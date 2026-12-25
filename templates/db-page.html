@@ -270,7 +270,7 @@
       <button type="button" onClick="{{ onDbReload }}" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;margin-bottom:12px">{{ dbErrMsg }}</button>
     </sc-if>
     <sc-if value="{{ dbBusy }}">
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,128px),1fr));gap:11px" aria-label="載入中">
+      <div class="hold-v" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,128px),1fr));gap:11px;align-content:start" aria-label="載入中">
         <sc-for list="{{ dbSkel }}" as="k" hint-placeholder-count="12">
           <div class="skel" style="aspect-ratio:1;border-radius:var(--r-lg)"></div>
         </sc-for>

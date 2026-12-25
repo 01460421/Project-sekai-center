@@ -360,15 +360,15 @@ function columnSprite(color) {   // 打擊光柱：直的漸層
 /* ===================== 介面字串（在 DOM 上，js/i18n.js 會照字典翻英日） ===================== */
 /* 設定視窗的分類：[鍵, 名稱, 圖示（24×24 線條圖，樣式在 templates/chartsim.html 的 .csd-cat svg）, 一句說明]。比照遊戲 LIVE 設定的分法再細分，讓每一項一眼就知道在哪一類（另外有搜尋） */
 const CATS = [
-  ['play', '遊玩與判定', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>', '自動演奏或自己打、判定寬鬆度、時機調整與倒數'],
+  ['play', '常用', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>', '自動演奏、音符速度、時機調整、音量、判定寬鬆度'],
   ['touch', '觸控與鍵盤', '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h1m3 0h1m3 0h1m3 0h1M7 14h10"/>', '遊玩時手指與鍵盤怎麼對應到軌道'],
-  ['view', '速度與畫面', '<path d="M4 18a8 8 0 1 1 16 0m-8 0 4-6"/>', '音符速度、版面與透視、軌道與背景'],
+  ['view', '版面與背景', '<path d="M4 18a8 8 0 1 1 16 0m-8 0 4-6"/>', '版面與透視、軌道與背景'],
   ['look', '音符外觀', '<rect x="3" y="9" width="18" height="6" rx="3"/><path d="M8 5h8M8 19h8"/>', '音符素材、形狀、大小、外框與顏色'],
   ['fx', '特效與顯示', '<path d="M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6"/>', '打擊特效、判定字、連擊數與譜面資訊'],
   ['vol', '音量與音效', '<path d="M4 9v6h4l5 4V5L8 9zm12 0a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>', 'BGM 與打擊音音量、音色、音源'],
   ['practice', '練習', '<path d="M4 12a8 8 0 0 1 14-5l2 2m0-5v5h-5m5 3a8 8 0 0 1-14 5l-2-2m0 5v-5h5"/>', '播放速度、A-B 循環、跳小節、節拍器與趣味模式'],
   ['team', '隊伍與分數', '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19a6 6 0 0 1 12 0m0 0a4.5 4.5 0 0 1 6.5-4"/>', '隊伍綜合力與技能（算分數用）、不死模式與結算'],
-  ['adv', '進階', '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/>', '全螢幕、效能、匯出與匯入設定'],
+  ['adv', '進階', '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/>', '判定細節、倒數、全螢幕、效能、匯出與匯入設定'],
 ];
 const OLD_TAB = { live: 'play', adv: 'view' };   // 舊版設定面板記住的分頁
 const THEME_N = { capsule: '膠囊', prism: '稜鏡', neon: '霓虹', flat: '平面' };
@@ -403,11 +403,11 @@ export function mountChartSim(root, ctx) {
     '<div class="mk-card cs-pick">' +
       '<div class="cs-pick-row"><input class="mk-in cs-q" type="search" enterkeyhint="search" placeholder="搜尋曲名（中文、日文、編號或 29+）" aria-label="搜尋曲名">' +
       '<button type="button" class="mk-btn p cs-cover" aria-haspopup="dialog">看封面選</button>' +
-      '<button type="button" class="mk-btn cs-bylv" aria-haspopup="dialog">依難度選</button>' +
+      '<button type="button" class="mk-btn cs-pmore" aria-expanded="false">更多</button>' +
+      '<div class="cs-pext"><button type="button" class="mk-btn cs-bylv" aria-haspopup="dialog">依難度選</button>' +
       '<label class="mk-btn cs-file">上傳 SUS<input type="file" accept=".sus,.txt,text/plain" hidden></label>' +
       '<label class="mk-btn cs-afile">自己的音檔<input type="file" accept="audio/*" hidden></label>' +
-      '<button type="button" class="mk-btn cs-demo">範例譜面</button>' +
-      '<button type="button" class="mk-btn cs-setb cs-setb2" aria-haspopup="dialog">' + IC.gear + '<span>模擬器設定</span></button></div>' +
+      '<button type="button" class="mk-btn cs-demo">範例譜面</button></div></div>' +
       '<div class="mk-results cs-results" hidden></div>' +
       '<div class="cs-diffs mk-chips"></div>' +
       '<div class="cs-info"></div>' +
@@ -422,21 +422,24 @@ export function mountChartSim(root, ctx) {
           '<div class="cs-bar">' +
             '<canvas class="cs-seek" aria-label="進度條（可拖曳）"></canvas>' +
             '<div class="cs-ctl">' +
-              '<button type="button" class="cs-ib" data-a="start" aria-label="回到開頭" title="回到開頭（Home）">' + IC.start + '</button>' +
               '<button type="button" class="cs-ib" data-a="prevm" aria-label="上一小節" title="上一小節（,）">' + IC.prev + '</button>' +
               '<button type="button" class="cs-ib cs-play" data-a="play" aria-label="播放" title="播放／暫停（空白鍵）">' + IC.play + '</button>' +
               '<button type="button" class="cs-ib" data-a="nextm" aria-label="下一小節" title="下一小節（.）">' + IC.next + '</button>' +
               '<span class="cs-time">0:00 / 0:00</span>' +
-              '<form class="cs-goto"><label><span>小節</span><input class="mk-in" type="number" inputmode="numeric" min="1" placeholder="小節" aria-label="跳到第幾小節"></label><button type="submit" class="cs-ib cs-go" aria-label="前往">GO</button></form>' +
               '<select class="cs-rate mk-in" aria-label="播放速度">' + SPEEDS.map(v => '<option value="' + v + '">' + v + '×</option>').join('') + '</select>' +
+              '<button type="button" class="cs-tb cs-tg" data-a="auto" title="自動演奏（P）">AUTO</button>' +
+              '<span class="cs-sp"></span>' +
+              '<button type="button" class="cs-tb cs-setb" aria-haspopup="dialog" aria-label="設定" title="模擬器設定（O）">' + IC.gear + '<span>設定</span></button>' +
+              '<button type="button" class="cs-tb cs-cmore" data-a="more" aria-expanded="false">更多</button>' +
+              '<button type="button" class="cs-ib" data-a="full" aria-label="全螢幕" title="全螢幕（F）">' + IC.full + '</button>' +
+            '</div>' +
+            '<div class="cs-ctl cs-ctl2" hidden>' +
+              '<button type="button" class="cs-ib" data-a="start" aria-label="回到開頭" title="回到開頭（Home）">' + IC.start + '</button>' +
+              '<form class="cs-goto"><label><span>小節</span><input class="mk-in" type="number" inputmode="numeric" min="1" placeholder="小節" aria-label="跳到第幾小節"></label><button type="submit" class="cs-ib cs-go" aria-label="前往">GO</button></form>' +
               '<button type="button" class="cs-tb" data-a="A" title="設定 A 點（[）">A</button><button type="button" class="cs-tb" data-a="B" title="設定 B 點（]）">B</button>' +
               '<button type="button" class="cs-ib cs-tg" data-a="loop" aria-label="A-B 循環" title="A-B 循環（L）">' + IC.loop + '</button>' +
-              '<button type="button" class="cs-tb cs-tg" data-a="auto" title="自動演奏（P）">AUTO</button>' +
-              '<button type="button" class="cs-tb cs-setb" aria-haspopup="dialog" title="模擬器設定（O）">' + IC.gear + '<span>設定</span></button>' +
-              '<span class="cs-sp"></span>' +
               '<button type="button" class="cs-ib" data-a="shot" aria-label="截圖 PNG" title="截圖 PNG（S）">' + IC.shot + '</button>' +
               '<button type="button" class="cs-ib cs-recb" data-a="rec" aria-label="錄影" title="錄影（R）">' + IC.rec + '</button>' +
-              '<button type="button" class="cs-ib" data-a="full" aria-label="全螢幕" title="全螢幕（F）">' + IC.full + '</button>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -463,24 +466,32 @@ export function mountChartSim(root, ctx) {
     q = String(q || '').trim().toLowerCase(); if (!q) return [];
     if (OL && OL.isQuery(q)) { const k = OL.parse(q); return (ctx.songs() || []).filter(s => DIFFS.some(d => s.lv && s.lv[d] != null && OL.key(OL.get(s.id, d, s.lv[d])) === k)).slice(0, 30); }
     if (/^(?:lv\.?\s*)?\d{1,2}\s*[+＋]$/i.test(q)) { olLoad().then(() => qIn.dispatchEvent(new Event('input'))).catch(() => {}); return []; }
-    return (ctx.songs() || []).filter(s => String(s.title || '').toLowerCase().includes(q) || String(ctx.jpTitle(s.id) || '').toLowerCase().includes(q) || String(s.id) === q).slice(0, 12);
+    const qq = SS && SS.query(q);
+    return (ctx.songs() || []).filter(s => { const jp = ctx.jpTitle(s.id) || ''; return String(s.id) === q || (s.title + '\n' + jp).toLowerCase().includes(q) || (qq && SS.match(SS.prep(s.id, s.title + ' ' + jp), qq)); }).slice(0, 12);
   };
+  /* 別名、譯名、羅馬拼音與繁簡（js/songsearch.js，全站共用）：第一次打字才載，載到再搜一次 */
+  let SS = null, ssP = null;
+  const ssLoad = () => ssP || (ssP = import(new URL('/js/songsearch.js?v=860456b68e', location.origin).href).then(m => m.ready().then(() => { SS = m; })).catch(() => {}).then(() => { if (qIn.value) qIn.dispatchEvent(new Event('input')); }));
   qIn.addEventListener('input', () => {
-    const list = search(qIn.value); resEl.hidden = !list.length; resEl.innerHTML = '';
+    if (qIn.value) ssLoad();
+    const list = search(qIn.value), none = !list.length && qIn.value.trim() && SS && (ctx.songs() || []).length;
+    resEl.hidden = !list.length && !none; resEl.innerHTML = '';
+    if (none) { const n = mk('p', 'cs-none'); n.setAttribute('role', 'status'); n.textContent = '找不到這首歌，換個關鍵字或看封面選。'; resEl.appendChild(n); }
     for (const s of list) {
       const b = mk('button'); b.type = 'button';
       const jp = ctx.jpTitle(s.id), img = s.jkt ? ctx.asset + '/music/jacket/' + s.jkt + '/' + s.jkt + '.webp' : '';
       b.innerHTML = '<img alt="" loading="lazy" referrerpolicy="no-referrer"><span style="min-width:0"><span class="t" translate="no"></span><span class="s" translate="no"></span></span>';
       if (img) b.querySelector('img').src = img; else b.querySelector('img').remove();
       b.querySelector('.t').textContent = s.title; b.querySelector('.s').textContent = (jp && jp !== s.title ? jp + ' · ' : '') + '#' + s.id + (OL && OL.isQuery(qIn.value) ? ' · ' + DIFFS.filter(d => s.lv && s.lv[d] != null && OL.key(OL.get(s.id, d, s.lv[d])) === OL.parse(qIn.value)).map(d => d.toUpperCase() + ' ' + OL.get(s.id, d, s.lv[d])).join(' / ') : '');
-      b.addEventListener('click', () => { qIn.value = ''; resEl.hidden = true; loadSong(s, st.diff || 'master'); });
+      b.addEventListener('click', () => { qIn.value = ''; resEl.hidden = true; loadSong(s, st.diff || 'master', true); });
       resEl.appendChild(b);
     }
   });
-  $('.cs-cover').addEventListener('click', () => ctx.pickSong((s, d) => loadSong(s, d || st.diff || 'master')));
+  $('.cs-pmore').addEventListener('click', e => { const on = $('.cs-pick').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', String(on)); });
+  $('.cs-cover').addEventListener('click', () => ctx.pickSong((s, d) => loadSong(s, d || st.diff || 'master', true)));
   /* 依難度選：同一個封面選歌視窗，一打開就是「目前難度（沒選過用 MASTER）高→低」的排序（EXPERT／MASTER／APPEND） */
-  $('.cs-bylv').addEventListener('click', () => ctx.pickSong((s, d) => loadSong(s, d || st.diff || 'master'), { sort: 'd' + Math.max(3, DIFFS.indexOf(st.diff || 'master')) }));
-  $('.cs-demo').addEventListener('click', () => loadText(DEMO, { title: 'DEMO', diff: 'master' }));
+  $('.cs-bylv').addEventListener('click', () => ctx.pickSong((s, d) => loadSong(s, d || st.diff || 'master', true), { sort: 'd' + Math.max(3, DIFFS.indexOf(st.diff || 'master')) }));
+  $('.cs-demo').addEventListener('click', () => { loadText(DEMO, { title: 'DEMO', diff: 'master' }); toStage(); });
   $('.cs-file input').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; const rd = new FileReader(); rd.onload = () => loadText(String(rd.result), { title: f.name.replace(/\.\w+$/, '') }); rd.readAsText(f); });
   $('.cs-afile input').addEventListener('change', e => {
     const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -494,13 +505,11 @@ export function mountChartSim(root, ctx) {
     for (const d of DIFFS) {
       const lv = s.lv && s.lv[d]; if (lv == null) continue;
       const b = mk('button', 'mk-chip cs-diff' + (d === st.diff ? ' on' : '')); b.type = 'button'; b.style.setProperty('--dc', DIFF_COL[d]);
-      b.innerHTML = '<b>' + d.toUpperCase() + '</b> <small>Lv.' + lvTxt(s, d) + '</small>'; b.addEventListener('click', () => loadSong(s, d)); diffsEl.appendChild(b);
+      b.innerHTML = '<b>' + d.toUpperCase() + '</b> <small>Lv.' + lvTxt(s, d) + '</small>'; b.addEventListener('click', () => loadSong(s, d, true)); diffsEl.appendChild(b);
     }
-    const t = mk('button', 'mk-chip cs-ol' + (olOn ? ' on' : '')); t.type = 'button'; t.setAttribute('aria-pressed', String(olOn)); t.textContent = '官方等級（含 +，日服新制）';
-    t.title = '改顯示日服新制的官方等級（含 +）；跟定數（小數）不同';
-    t.addEventListener('click', () => { olOn = !olOn; try { localStorage.setItem('sekai-olv', olOn ? '1' : '0'); } catch (e) {} (olOn ? olLoad() : Promise.resolve()).then(() => { renderDiffs(); if (st.song) { st.level = lvTxt(st.song, st.diff); renderInfo(); dirty.bg = true; } }).catch(() => {}); });
-    diffsEl.appendChild(t);
   }
+  /* 官方等級（含 +，日服 v7.2.0 新制）：設定 → 特效與顯示 的開關 */
+  function olSet(on) { olOn = on; try { localStorage.setItem('sekai-olv', on ? '1' : '0'); } catch (e) {} (on ? olLoad() : Promise.resolve()).then(() => { renderDiffs(); if (st.song) { st.level = lvTxt(st.song, st.diff); renderInfo(); dirty.bg = true; } }).catch(() => {}); }
   function renderInfo() {
     const D = st.D;
     if (!D) { infoEl.textContent = st.loading || st.err || '選一首歌與難度（或上傳 SUS、看範例譜面）就能開始播放。'; return; }
@@ -516,7 +525,15 @@ export function mountChartSim(root, ctx) {
     const a = mk('span', 'cs-astate'); a.textContent = st.audio ? (st.audioOk ? '音源已就緒' : '音源載入中…') : (st.loading ? '' : '沒有音源：用譜面時鐘播放（可開節拍器）'); infoEl.appendChild(a);
   }
 
-  async function loadSong(song, diff) {
+  /* 選好歌、譜面到了：舞台（含控制列）沒有整個在畫面內就捲到頁首下方 */
+  function toStage() {
+    if (shell || st.disposed) return;
+    const r = stage.getBoundingClientRect(), dk = document.querySelector('.dock'), bot = dk && dk.getClientRects().length ? dk.getBoundingClientRect().top : innerHeight;
+    const hh = ctx.topH();
+    if (r.top >= hh && r.bottom <= bot) return;
+    st.scrolled = true; try { window.scrollTo({ top: scrollY + r.top - hh - 8, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, scrollY + r.top - hh - 8); }
+  }
+  async function loadSong(song, diff, user) {
     const avail = DIFFS.filter(d => song.lv && song.lv[d] != null);
     if (!avail.length) { ctx.toast('這首沒有難度資料'); return; }
     if (!avail.includes(diff)) diff = avail.includes('master') ? 'master' : avail[avail.length - 1];
@@ -535,7 +552,7 @@ export function mountChartSim(root, ctx) {
     if (my !== st.req) return;
     st.fillerOff = filler || 0; st.filler = st.localAudio ? 0 : st.fillerOff;   // 自己上傳的音檔一律「譜面 0 秒＝音檔 0 秒」，換難度也不套官方留白；官方留白另外記著，換回官方音源時用
     if (!setChart(text)) { fail(''); return; }
-    st.loading = ''; renderInfo();
+    st.loading = ''; renderInfo(); if (user) toStage();
     const abn = ctx.songAbn(song);
     if (abn && !filler && !st.localAudio) ctx.toast('抓不到音檔開頭的留白秒數，音樂可能對不上譜面（重新整理再試）');   // 官方音檔的留白沒有 0 秒的：拿到 0 就是 musics.json 沒抓到
     if (abn && !st.localAudio) setAudio(ctx.cands(ctx.asset + '/music/long/' + abn + '/' + abn + '.mp3'));
@@ -1333,7 +1350,7 @@ export function mountChartSim(root, ctx) {
     play: toggle, start: () => seekTo(startTime()), prevm: () => stepMeasure(-1), nextm: () => stepMeasure(1),
     A: () => { st.A = st.now; if (st.B != null && st.B <= st.A) st.B = null; updateCtl(); }, B: () => { if (st.A != null && st.now <= st.A) { ctx.toast('B 點要在 A 點之後'); return; } st.B = st.now; if (st.A == null) st.A = startTime(); S.loop = true; saveSoon(); updateCtl(); },
     loop: () => { S.loop = !S.loop; saveSoon(); updateCtl(); }, auto: () => { S.auto = !S.auto; st.autoBack = false; saveSoon(); resetSched(); updateCtl(); syncPanel(); if (!S.auto) loadGame().catch(() => {}); },
-    shot: screenshot, rec: () => st.rec ? stopRec() : startRec(), full: fullscreen,
+    more: () => { const m = $('.cs-ctl2'); m.hidden = !m.hidden; dirty.size = true; updateCtl(); if (!m.hidden && !shell) m.scrollIntoView({ block: 'nearest' }); }, shot: screenshot, rec: () => st.rec ? stopRec() : startRec(), full: fullscreen,
   };
   wrap.querySelectorAll('.cs-ctl [data-a]').forEach(b => b.addEventListener('click', () => { const f = actions[b.dataset.a]; if (f) f(); }));
   rateSel.addEventListener('change', () => { if (rateSel.value) setRate(+rateSel.value); });
@@ -1341,6 +1358,9 @@ export function mountChartSim(root, ctx) {
   function updateCtl() {
     const pb = $('.cs-play'); pb.innerHTML = st.playing ? IC.pause : IC.play; pb.setAttribute('aria-label', st.playing ? '暫停' : '播放');
     big.hidden = st.playing || !st.D; big.innerHTML = IC.play;
+    const D0 = !st.D, c2 = $('.cs-ctl2'), mb = $('.cs-cmore');   // 還沒有譜面：會動到譜面的鈕停用；更多收著時，裡面有開著的（A／B、循環、錄影）就把「更多」標起來
+    [...$('.cs-bar').querySelectorAll('.cs-ctl button,.cs-ctl input')].forEach(b => { if (!/^(auto|more)$/.test(b.dataset.a) && !b.classList.contains('cs-setb')) b.disabled = D0; }); rateSel.disabled = D0;
+    mb.setAttribute('aria-expanded', String(!c2.hidden)); mb.classList.toggle('on', !c2.hidden || !!st.rec || st.A != null || st.B != null);
     $('[data-a="loop"]').classList.toggle('on', !!S.loop);
     $('[data-a="auto"]').classList.toggle('on', !!S.auto);
     $('[data-a="A"]').classList.toggle('on', st.A != null); $('[data-a="B"]').classList.toggle('on', st.B != null);
@@ -1508,14 +1528,18 @@ export function mountChartSim(root, ctx) {
   /* 第一次進遊玩：先選判定寬鬆度（之後記住，設定裡可改） */
   const JSRC = '遊戲標準數值參考社群實測與 Sonolus 開源重製引擎，非官方';
   function pickJudge(then) {
-    const box = mk('div', 'csr cs-jpick'); box.innerHTML = '<div class="csr-card"><div class="csr-ttl">判定要多寬？</div><p class="csr-note">之後可在「進階 → 判定」改。</p><div class="csr-btns"></div><p class="csr-note"></p></div>';
+    const box = mk('div', 'csr cs-jpick'); box.setAttribute('data-nogl', ''); box.innerHTML = '<div class="csr-card" role="dialog" aria-modal="true" aria-label="判定要多寬？"><div class="csr-ttl">判定要多寬？</div><p class="csr-note">之後可在「設定 → 常用」改。</p><div class="csr-btns"></div><p class="csr-note"></p></div>';
     box.querySelector('.csr-btns+.csr-note').textContent = JSRC;
     const bb = box.querySelector('.csr-btns');
     [['game', '遊戲標準', '照音符種類分開的窗，接近遊戲'], ['easy', '寬鬆', 'Perfect ±60ms'], ['easier', '更寬鬆', 'Perfect ±75ms']].forEach(([v, n, h], i) => {
       const b = mk('button', i ? '' : 'p'); b.type = 'button'; b.innerHTML = '<b></b><small></small>'; b.querySelector('b').textContent = n; b.querySelector('small').textContent = h;
       b.addEventListener('click', () => { S.judgeLv = v; S.judgePicked = true; saveSoon(); syncPanel(); box.remove(); then(); }); bb.appendChild(b);
     });
-    stage.appendChild(box); try { bb.firstChild.focus({ preventScroll: true }); } catch (e) {}
+    /* 固定在螢幕中央、掛在 body（全螢幕時掛在外殼）：以前疊在舞台裡，手機捲下去時標題被頁首蓋住。點旁邊或 Esc 取消 */
+    box.addEventListener('click', e => { if (e.target === box) box.remove(); });
+    box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); box.remove(); } });
+    if (st.jpick) st.jpick.remove(); st.jpick = box;
+    (shell ? shell.layer : document.body).appendChild(box); try { bb.firstChild.focus({ preventScroll: true }); } catch (e) {}
   }
   function startGame() {
     if (!S.judgePicked) { pickJudge(startGame); return; }
@@ -1565,7 +1589,7 @@ export function mountChartSim(root, ctx) {
     r.start(500); st.rec = r; st.recT0 = performance.now(); st.recS = -1; recDot.hidden = false; $('.cs-recb').innerHTML = IC.stop; $('.cs-recb').classList.add('on');
     if (!st.playing) play();
   }
-  function stopRec() { const r = st.rec; st.rec = null; if (!st.game && st.dprCap) { st.dprCap = 0; dirty.size = true; } recDot.hidden = true; $('.cs-recb').innerHTML = IC.rec; $('.cs-recb').classList.remove('on'); try { r.stop(); } catch (e) {} }
+  function stopRec() { const r = st.rec; st.rec = null; if (!st.game && st.dprCap) { st.dprCap = 0; dirty.size = true; } recDot.hidden = true; $('.cs-recb').innerHTML = IC.rec; $('.cs-recb').classList.remove('on'); try { r.stop(); } catch (e) {} updateCtl(); }
 
   /* ===================== 設定視窗 =====================
      設定不再是畫面旁邊的分頁卡片，而是按「設定」打開的視窗（role=dialog）：左邊分類（手機在上面一排）、右邊內容，最上面可以搜尋所有分類的設定。
@@ -1684,15 +1708,12 @@ export function mountChartSim(root, ctx) {
   /* 各分類的內容（add 依序加進目前的容器）；搜尋時每個分類都建一次再篩 */
   function buildCat(cat, add) {
     if (cat === 'play') {
-      add(noteP('關掉「自動演奏」後按播放，就會全螢幕進入遊玩模式：手指點判定線附近的軌道（可十指同時），長押按住、Flick 按住後往箭頭方向滑。暫停鈕在右上角，點一下就暫停。'));
-      add(toggleRow('auto', '自動演奏（關掉＝遊玩）'), btn('開始遊玩', () => { closeSet(); if (S.auto) { set('auto', false); syncPanel(); updateCtl(); } play(); }, 'p'),
-        head('判定'), judgeBox(), toggleRow('judgeAsym', '前後不對稱', null, '早按的窗略寬（×1.15）、晚按的略嚴（×0.85）'),
-        range('holdGap', '長押放開容許', 0, 300, 10, null, ' ms', '長押中途（中繼點）手指短暫離開這麼久以內不算斷；終點提早放開不適用'),
-        head('時機調整'), range('offset', '時機調整（音訊）', -400, 800, 1, null, ' ms', '移動判定與聲音的對齊：聲音比畫面晚聽到時調大；0 是本站的基準值（單位用毫秒，遊戲的單位未公開，近似）'),
-        range('visOff', '時機調整（畫面）', -200, 200, 1, null, ' ms', '只移動音符的畫面位置，不動判定；正數＝音符晚一點到判定線'));
-      add(calibrator());
-      add(head('開始與暫停'), toggleRow('countdown', '開始與繼續前倒數 3 秒'), toggleRow('resumeBack', '繼續時倒回 1 小節', null, '從暫停繼續時先往回 1 小節，讓手準備好'),
-        toggleRow('lockLand', '遊玩時鎖橫向', null, '支援的手機（Android 的 Chrome 等）全螢幕後自動轉成橫向'));
+      const cal = mk('details', 'cs-hz cs-calb'); cal.innerHTML = '<summary>跟著拍子校正</summary>'; cal.appendChild(calibrator());
+      add(toggleRow('auto', '自動演奏（關掉＝遊玩）'),
+        range('speed', '音符速度', 1, 12, .1, null, '', '數字越大落得越快'),
+        range('offset', '時機調整（音訊）', -400, 800, 1, null, ' ms', '聲音比畫面晚聽到時調大'), cal);
+      if (!dq.value) add(range('musVol', 'BGM 音量', 0, 100, 1, null, '%'), range('hitVol', 'SE 音量（打擊音）', 0, 100, 1, null, '%'));   // 搜尋時只列「音量與音效」那一份
+      add(judgeBox(), btn('開始遊玩', () => { closeSet(); if (S.auto) { set('auto', false); syncPanel(); updateCtl(); } play(); }, 'p'));
     } else if (cat === 'touch') {
       add(head('觸控'), ...(S.gameLayout ? [range('playW', '軌道寬度', 80, 100, 1, 'size', '%', '遊玩時判定線上 12 軌的總寬（預設：平板約畫面寬 90%、手機照遊戲比例）；觸控範圍跟著畫面上的軌道')] : []), range('touchH', '觸控區高度', 0, 80, 1, null, '%', '判定帶往判定線上方延伸多高（軌道高度的百分比，預設一半）；往下一直到畫面底邊（只留手勢條），帶子外的按下不算'), range('touchW', '觸控軌道寬度', 70, 150, 1, null, '%', '大於 100% 時每顆音符左右的判定範圍加寬，小於 100% 時縮窄（手指對應的軌道位置不變）'),
         chips('touchMap', '觸控換算', [['full', '全螢幕寬度'], ['lane', '跟畫面軌道一致']]), range('laneTol', '軌道邊界寬容', 0, 1, .05, null, ' 軌', '手指落在兩軌交界時，左右各多算這麼寬'),
@@ -1704,7 +1725,6 @@ export function mountChartSim(root, ctx) {
       const ki = kr.querySelector('input'); ki.value = S.keys; ki.addEventListener('change', () => { const t = ki.value.toLowerCase(); if ([...t].length === 12 && new Set(t).size === 12 && !/\s/.test(t)) { set('keys', t); ctx.toast(F('鍵盤改成「{0}」', t)); } else { ki.value = S.keys; ctx.toast('要剛好 12 個不重複的鍵'); } }); add(kr);
       add(head('問題回報'), toggleRow('diag', '錄製診斷記錄（回報問題用）', null, '遊玩時在記憶體裡記下觸控事件、換算到的軌道、每顆的判定與畫面更新間隔；結算畫面與暫停選單可下載診斷檔或複製摘要。只含裝置與瀏覽器資訊和這一局的設定，不含個人資料，也不會自動上傳'));
     } else if (cat === 'view') {
-      add(range('speed', '音符速度', 1, 12, .1, null, '', '1.0–12.0，每 0.1 一格；數字越大落得越快（10.0 約 0.74 秒）'));
       add(head('版面與透視'), toggleRow('gameLayout', '遊戲配置', 'size', '照遊戲內版面：判定線位置、透視、軌道寬度與頂端、combo 位置都用遊戲的比例；關掉才能自己調下面四項'));
       if (!S.gameLayout) add(range('laneW', '軌道寬度', 30, 100, 1, 'size', '%'), range('persp', '透視角度', 0, 95, 1, 'size', '%', '0＝正上方俯視、越大越有遠近感'),
         range('judgeY', '判定線位置', 50, 95, 1, 'size', '%'), range('topY', '軌道頂端', 0, 40, 1, 'size', '%'));
@@ -1737,7 +1757,7 @@ export function mountChartSim(root, ctx) {
         head('判定與連擊顯示'), toggleRow('jdgShow', '顯示判定字'), range('jdgSize', '判定字大小', 50, 200, 5, null, '%'), range('jdgY', '判定字位置', 5, 70, 1, null, '%', '判定線往上多高'),
         toggleRow('combo', '顯示連擊數'), range('comboSize', '連擊數大小', 50, 200, 5, null, '%'), chips('comboPos', '連擊數位置', [['right', '軌道右側'], ['center', '畫面中央']]),
         head('譜面資訊'), toggleRow('showBar', '小節線'), toggleRow('showBarNo', '小節號'), toggleRow('showBeat', '拍點線'), toggleRow('showBpm', 'BPM 變化'), toggleRow('showSkill', '技能發動點'),
-        toggleRow('showInfo', '時間、BPM 與曲名'), toggleRow('score', '分數條（自動演奏）'), toggleRow('showFps', 'FPS 與繪圖時間'));
+        toggleRow('showInfo', '時間、BPM 與曲名'), olRow(), toggleRow('score', '分數條（自動演奏）'), toggleRow('showFps', 'FPS 與繪圖時間'));
     } else if (cat === 'vol') {
       add(range('musVol', 'BGM 音量', 0, 100, 1, null, '%'), range('hitVol', 'SE 音量（打擊音）', 0, 100, 1, null, '%'),
         head('打擊音'), chips('hit', '音色', Object.entries(HIT_N)), btn('試聽', () => { const ac = ensureAC(); if (!ac) return; const s = sounds(); if (!s || S.hit === 'off') return; let t = ac.currentTime + .02; for (const k of ['tap', 'crit', 'flick', 'critFlick', 'trace', 'tick', 'end']) { blip(s[k], t, 1); t += .26; } }),
@@ -1761,8 +1781,7 @@ export function mountChartSim(root, ctx) {
       const jm = mk('form', 'cs-row cs-jump'); jm.innerHTML = '<span class="cs-l">跳到小節</span><input class="mk-in" type="number" inputmode="numeric" min="1" aria-label="小節號碼"><span class="cs-btns"></span>';
       jm.querySelector('.cs-btns').append(btn('前往', () => {}, 'p'), btn('上一小節', () => stepMeasure(-1)), btn('下一小節', () => stepMeasure(1)));
       jm.querySelector('.mk-btn.p').type = 'submit'; jm.addEventListener('submit', e => { e.preventDefault(); const v = +jm.querySelector('input').value; if (v > 0) gotoMeasure(v); }); add(jm);
-      add(head('練習輔助'), toggleRow('auto', '自動演奏', null, '關掉後按播放就是遊玩模式：用手指（可多指）、鍵盤或滑鼠實際打'));
-      add(toggleRow('metro', '節拍器', null, '每拍一聲、小節第一拍較高；沒有音源時也能跟著練'));
+      add(head('練習輔助'), toggleRow('metro', '節拍器', null, '每拍一聲、小節第一拍較高；沒有音源時也能跟著練'));
       add(range('metVol', '節拍器音量', 0, 100, 1, null, '%'));
       const fb = mk('div', 'cs-funbox'); add(head('趣味模式'), fb);
       loadFun().then(m => { if (fb.isConnected) fb.appendChild(m.funPanel({ fun: st.fun, set: funSet, rate: () => S.rate, setRate: v => { setRate(v); syncPanel(); }, mk })); }, () => { fb.textContent = '趣味模式載入失敗，請檢查網路後再試'; });
@@ -1772,6 +1791,11 @@ export function mountChartSim(root, ctx) {
       add(head('隊伍與技能（分數用）'), teamBox());
       add(head('血量與結算'), toggleRow('noDie', '不死模式', null, '血量歸零也繼續打到最後'), toggleRow('showRes', '自動演奏播完也顯示結算', null, '照上面的隊伍算全 Perfect 的分數'));
     } else if (cat === 'adv') {
+      add(head('判定'), judgeInfo(), toggleRow('judgeAsym', '前後不對稱', null, '早按的窗略寬（×1.15）、晚按的略嚴（×0.85）'),
+        range('holdGap', '長押放開容許', 0, 300, 10, null, ' ms', '長押中途（中繼點）手指短暫離開這麼久以內不算斷；終點提早放開不適用'),
+        range('visOff', '時機調整（畫面）', -200, 200, 1, null, ' ms', '只移動音符的畫面位置，不動判定；正數＝音符晚一點到判定線'),
+        head('開始與暫停'), toggleRow('countdown', '開始與繼續前倒數 3 秒'), toggleRow('resumeBack', '繼續時倒回 1 小節', null, '從暫停繼續時先往回 1 小節，讓手準備好'),
+        toggleRow('lockLand', '遊玩時鎖橫向', null, '支援的手機（Android 的 Chrome 等）全螢幕後自動轉成橫向'));
       add(head('全螢幕'), toggleRow('barHide', '全螢幕時自動隱藏控制列', null, '播放中 2.5 秒沒動就收起，點一下畫面再出現'),
         head('效能'), chips('fps', 'FPS 上限', [[30, '30'], [60, '60'], [120, '120'], [0, '不限']]), chips('dpr', '畫質（像素密度）', [[0, '自動'], [.5, '0.5×'], [.75, '0.75×'], [1, '1×'], [1.5, '1.5×'], [2, '2×']], 'size'));
       add(head('錄影'), chips('recFmt', '錄影格式', [['mp4', 'MP4'], ['webm', 'WebM']]));
@@ -1828,20 +1852,21 @@ export function mountChartSim(root, ctx) {
     if (!n) { const e = mk('p', 'csd-empty'); e.textContent = F('找不到「{0}」相關的設定', dq.value.trim()); pane.appendChild(e); }
     dBody.scrollTop = keep;
   }
-  /* 判定寬鬆度：三檔＋自訂（滑桿調 Perfect 窗，其餘照標準的比例），下面即時顯示各窗毫秒數 */
+  /* 判定寬鬆度：三檔＋自訂（滑桿調 Perfect 窗，其餘照標準的比例）；各窗的毫秒數在「進階」（judgeInfo） */
   function judgeBox() {
-    const box = mk('div', 'cs-judge'), info = mk('p', 'mk-note cs-jw'), src = mk('p', 'mk-note cs-jw'); src.textContent = JSRC;
-    const T = { easy: [60, 100, 130, 160], easier: [75, 120, 150, 180] }, fr = x => Math.round(x / 60 * 10000) / 10;
-    const show = () => { const f = a => a.map(x => '±' + (Math.round(x * 10) / 10)).join('／');
-      if (S.judgeLv === 'game') info.textContent = F('點擊 ±{0}／{1}／{2}／{3} ms；關鍵點擊 Perfect ±{4} ms；Flick 早 {5}／晚 {6} ms 起；長押終點與 Trace 較寬（各音符種類分開、早晚不對稱，數值為近似）', fr(2.5), fr(5), fr(6.5), fr(7.5), fr(3.3), fr(2.5), fr(2.5));
-      else { const w = S.judgeLv === 'custom' ? T.easy.map(x => x * S.judgePerf / 60) : T[S.judgeLv] || T.easy; info.textContent = F('點擊 Perfect／Great／Good／Bad：{0} ms；Flick、Trace、長押終點：{1} ms', f(w), f(w.map(x => x * 1.2))); }
-      pr.hidden = S.judgeLv !== 'custom'; src.hidden = S.judgeLv !== 'game'; };
+    const box = mk('div', 'cs-judge'), show = () => { pr.hidden = S.judgeLv !== 'custom'; };
     const ch = chips('judgeLv', '判定寬鬆度', [['game', '遊戲標準'], ['easy', '寬鬆'], ['easier', '更寬鬆'], ['custom', '自訂']]);
     ch.querySelectorAll('.mk-chip').forEach(b => b.addEventListener('click', show));
     const pr = range('judgePerf', '自訂 Perfect 窗', 30, 120, 1, null, ' ms', '其餘三個窗照「寬鬆」的比例跟著放大縮小');
-    pr.querySelector('input').addEventListener('input', show);
-    box.append(ch, pr, info, src); show(); return box;
+    box.append(ch, pr); show(); return box;
   }
+  function judgeInfo() {
+    const T = { easy: [60, 100, 130, 160], easier: [75, 120, 150, 180] }, fr = x => Math.round(x / 60 * 10000) / 10, f = a => a.map(x => '±' + (Math.round(x * 10) / 10)).join('／');
+    if (S.judgeLv === 'game') return noteP(F('點擊 ±{0}／{1}／{2}／{3} ms；關鍵點擊 Perfect ±{4} ms；Flick 早 {5}／晚 {6} ms 起；長押終點與 Trace 較寬（各音符種類分開、早晚不對稱，數值為近似）', fr(2.5), fr(5), fr(6.5), fr(7.5), fr(3.3), fr(2.5), fr(2.5)) + '。' + JSRC);
+    const w = S.judgeLv === 'custom' ? T.easy.map(x => x * S.judgePerf / 60) : T[S.judgeLv] || T.easy;
+    return noteP(F('點擊 Perfect／Great／Good／Bad：{0} ms；Flick、Trace、長押終點：{1} ms', f(w), f(w.map(x => x * 1.2))));
+  }
+  function olRow() { const i = mk('input'); i.type = 'checkbox'; i.checked = olOn; i.addEventListener('change', () => olSet(i.checked)); const r = row('官方等級（含 +，日服新制）', i); r.classList.add('cs-ck'); return r; }
   /* 隊伍：總綜合力（或 5 張各自的綜合力）、5 張卡的技能（加分／判定強化／回復），第 1 張是隊長 */
   function teamBox() {
     const T = S.team, box = mk('div', 'cs-team');
@@ -1928,7 +1953,7 @@ export function mountChartSim(root, ctx) {
   const api = {
     dispose() {
       st.disposed = true; st.req++; if (st.calStop) st.calStop(); if (st.game) st.game.exit(true);   // st.req++：還在抓的譜面回來後不再往下做（不然離開頁面後還會建 <audio> 把整首歌抓下來）
-      shellExit(); dlg.remove(); document.documentElement.classList.remove('csd-open'); cancelAnimationFrame(st.raf); window.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('orientationchange', onFs);
+      shellExit(); dlg.remove(); if (st.jpick) st.jpick.remove(); document.documentElement.classList.remove('csd-open'); cancelAnimationFrame(st.raf); window.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('orientationchange', onFs);
       document.removeEventListener('fullscreenchange', onFs); document.removeEventListener('webkitfullscreenchange', onFs);
       if (window.visualViewport) { visualViewport.removeEventListener('resize', dropRect); visualViewport.removeEventListener('scroll', dropRect); } window.removeEventListener('scroll', dropRect, true); clearTimeout(st.fsT1); clearTimeout(st.fsT2);
       if (io) io.disconnect(); if (ro) ro.disconnect(); else window.removeEventListener('resize', onFs); if (mq && mq.removeEventListener) mq.removeEventListener('change', onMq);

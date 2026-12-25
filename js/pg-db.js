@@ -104,7 +104,7 @@ export function pgDbMembers() {
       const hit = (...f) => !q || this.zk(f.join(' ')).includes(q);
       const chip = (on, c) => ({ on: !!on, bg: on ? (c || 'var(--cta)') : 'var(--card-2)', fg: on ? (c === 'var(--accent-deep)' ? 'var(--on-accent)' : '#fff') : 'var(--text-2)',   // accent-deep 在深色模式是亮青色：白字只有 2.2:1，改用 on-accent（深色模式是深藍）
       bd: on ? (c || 'var(--cta)') : 'var(--border)' });   // on 給 aria-pressed，選中狀態不只靠底色
-      const busy = s.dbLoad === this.DB_KEY[p];
+      const bk = this.DB_KEY[p], busy = s.dbLoad === bk || (!s[bk] && !s.dbErr && !!(this._dbP || {})[bk]);   // dbLoad 只記最後開始載的那一份（劇情頁會同時載卡片資料），自己的還在抓也算
       const PH = { cards: '搜尋卡名、角色、技能名…', story: '搜尋劇情標題、活動、角色…', chars: '搜尋角色或團名…', fixtures: '搜尋家具名、標籤、說明…', costumes: '搜尋服裝名、設計者、卡名…', exchanges: '搜尋兌換所或獎勵…', mstalk: '搜尋角色、家具名、條件…', materials: '搜尋素材名、說明…', comics: '搜尋漫畫標題（只比對標題文字）…', ost: '搜尋曲名…', lives: '搜尋 Live 名稱、歌單曲名…', news: '搜尋公告標題…' };
       const out = { dbShowSearch: true, dbq: s.dbq, dbPlaceholder: PH[p] || '搜尋…', dbBusy: busy, dbHasErr: !!s.dbErr, dbErrMsg: s.dbErr, dbMore: false, dbMoreLabel: '', dbEmpty: false, dbCount: busy ? '載入中…' : '' };
       let view = null;
@@ -846,7 +846,7 @@ export function pgDbMembers() {
     stFindRun(rows, q) {
       // 一定要用站根的絕對網址：這支是真正的 ES module，'./js/…' 會從 /js/ 算成 /js/js/story-find.js（2026/12 整個台詞搜尋 404）
       this.setState({ stFindRetry: false });
-      return (this._stFindMod || (this._stFindMod = import(new URL('/js/story-find.js?v=6edded8234', location.origin).href).catch(e => { this._stFindMod = null; throw e; })))
+      return (this._stFindMod || (this._stFindMod = import(new URL('/js/story-find.js?v=0000000000', location.origin).href).catch(e => { this._stFindMod = null; throw e; })))
         .then(m => m.stFindRun.call(this, rows, q), () => this.setState({ stFindRetry: true, stFindRes: null,
           stFindBusy: navigator.onLine === false ? '目前沒有網路連線（離線），連上網路後按「重試」。' : '台詞搜尋的程式檔載入失敗（可能是網站剛更新），按「重試」或重新整理頁面。' }));
     },

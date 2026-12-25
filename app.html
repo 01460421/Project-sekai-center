@@ -174,6 +174,8 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 .empty.loading{border-color:transparent;background:transparent;animation:fadeIn .3s cubic-bezier(.4,0,.2,1) .15s both}
 /* 整頁主清單的載入佔位：先撐出接近載入後的高度，資料到了下面的區塊不會被一口氣推下去（版面不跳） */
 .empty.loading.hold{min-height:min(72vh,680px)}
+/* 整頁的模板或主要資料還沒到：撐滿一個畫面，頁尾（接下來你可能需要、聲明）從畫面外開始，內容到了不會被推走、也不會誤點 */
+.hold-v{min-height:100vh}
 /* 系統狀態三張卡：探測結果回來前先撐住大概的高度 */
 .set-card.st-hold{min-height:230px}
 .set-card.st-hold + .set-card.st-hold + .set-card.st-hold{min-height:300px}

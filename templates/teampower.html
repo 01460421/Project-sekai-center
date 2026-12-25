@@ -8,21 +8,30 @@
 .tp-seg>button,.tp-tg{min-width:44px;min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums}
 .tp-seg>button[aria-pressed="true"],.tp-tg[aria-pressed="true"]{background:var(--cta);border-color:var(--cta);color:#fff}
 .tp-seg.n>button{padding:0;flex:1 1 0}
-.tp-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:4px 18px;align-items:end}
+.tp-hero{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;align-items:start}
+.tp-stk{position:sticky;top:calc(var(--head-h,58px) + var(--lh-h,0px));z-index:14;height:0}
+@media (max-height:480px){.tp-stk{top:var(--head-h,58px)}}
+.tp-stk>div{position:absolute;left:0;right:0;top:0;display:flex;align-items:baseline;gap:4px 12px;padding:7px 14px;border:1px solid var(--border);border-top:0;border-radius:0 0 var(--r-md) var(--r-md);background:var(--card);box-shadow:var(--sh-md);font-size:12px;font-weight:700;color:var(--text-2);font-variant-numeric:tabular-nums;visibility:hidden;opacity:0;transition:opacity .15s}
+.tp-stk.on>div{visibility:visible;opacity:1}
+.tp-stk b{font-size:16px;font-weight:900;color:var(--ink)}
+.tp-stk i{margin-left:auto;font-style:normal;font-size:14px;font-weight:800}
+.tp-smp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px;font-size:13px;font-weight:700;color:var(--text-2)}
 .tp-k{font-size:12px;font-weight:800;color:var(--text-3)}
 .tp-big{font-size:34px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.15;letter-spacing:.01em}
 .tp-big small{font-size:14px;font-weight:800;color:var(--text-3);margin-left:6px}
 .tp-line{font-size:12px;color:var(--text-2);line-height:1.7;margin-top:8px}
 .tp-hint{font-size:12px;line-height:1.7;margin-top:8px;padding:7px 11px;border-radius:var(--r-md);background:color-mix(in oklab,var(--cta) 12%,transparent);color:var(--ink);font-weight:700}
-.tp-stats{margin-top:12px}
+.tp-stats{margin-top:8px}
 .tp-stat{padding:9px 11px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);min-width:0}
 .tp-stat b{display:block;font-size:17px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums}
 .tp-stat span{display:block;font-size:12px;font-weight:800;color:var(--text-2)}
-.tp-stat small{display:block;font-size:12px;color:var(--text-3);line-height:1.5;margin-top:2px}
 .tp-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .tp-team{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
-.tp-slot{display:flex;flex-direction:column;gap:9px;min-width:0;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card-2);scroll-margin-top:calc(var(--head-h,58px) + 12px)}
+.tp-slot{display:flex;flex-direction:column;gap:9px;min-width:0;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card-2);scroll-margin-top:calc(var(--head-h,58px) + var(--lh-h,0px) + 52px)}
 .tp-slot[data-lead="true"]{border-color:color-mix(in oklab,var(--cta) 55%,var(--border));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--cta) 35%,transparent)}
+.tp-slot[data-dup="true"]{border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
+.tp-dup{color:var(--bad);font-size:12px;font-weight:800}
+.tp .tp-adj>*+*{margin-top:12px}
 .tp-sh{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--text-3)}
 .tp-lead{padding:2px 9px;border-radius:var(--r-pill);background:var(--cta);color:#fff;font-size:12px;font-weight:800}
 .tp-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:120px;width:100%;border:1.5px dashed var(--border);border-radius:var(--r-md);background:var(--card);color:var(--accent-deep);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
@@ -46,12 +55,11 @@
 .tp-out{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:9px;border-top:1px dashed var(--border)}
 .tp-out small{display:block;font-size:12px;font-weight:800;color:var(--text-3)}
 .tp-out b{font-size:19px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums}
-.tp-parts{font-size:12px;color:var(--text-3);line-height:1.6;font-variant-numeric:tabular-nums}
 .tp-sk{font-size:12px;color:var(--text-2);line-height:1.7;padding:8px 10px;border-radius:var(--r-md);background:var(--card)}
 .tp-sk b{color:var(--ink)}
 .tp-sk em{display:block;font-style:normal;font-weight:800;color:var(--accent-deep);margin-top:3px}
 .tp-warn{font-size:12px;line-height:1.7;padding:8px 11px;border-radius:var(--r-md);background:color-mix(in oklab,var(--bad) 12%,transparent);color:var(--ink);margin-top:10px}
-.tp-pick{margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);scroll-margin-top:calc(var(--head-h,58px) + 12px)}
+.tp-pick{margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);scroll-margin-top:calc(var(--head-h,58px) + var(--lh-h,0px) + 52px)}
 .tp-pick-h{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .tp-pick-h b{flex:1;font-size:15px;font-weight:800;color:var(--ink)}
 .tp-x{flex:none;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:50%;background:var(--card-2);color:var(--text-2);cursor:pointer}
@@ -67,10 +75,15 @@
 .tp-pc img.a{position:absolute;top:8px;left:8px;width:18px;height:18px}
 .tp-pc b{font-size:12px;font-weight:700;color:var(--ink);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .tp-pc span{font-size:12px;color:var(--text-3)}
+.tp-pc:disabled{cursor:not-allowed}
+.tp-pc:disabled img,.tp-pc:disabled b{opacity:.35}
+.tp-qk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin:6px 0 12px}
+.tp-qk label{display:flex;flex-direction:column;gap:4px;min-width:0}
+@media (min-width:900px){.tp-qk{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .tp .wp-item select{width:132px}
 .tp .wp-item .tp-num{flex:none;width:96px}
 @media (min-width:900px){.tp .wp-grp{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}.tp .wp-grp-h{grid-column:1/-1}}
-@media (max-width:420px){.tp .wp-item select{width:126px}.tp-big{font-size:30px}}
+@media (max-width:420px){.tp .wp-item select{width:126px}.tp-big{font-size:28px}.tp-big small{display:block;margin:0;font-size:12px}}
   </style>
   <div class="u-a3 tp">
     <div class="tp-top">
@@ -84,28 +97,31 @@
     <sc-if value="{{ tpLoading }}"><div class="empty loading hold">卡片與加成資料載入中…</div></sc-if>
     <sc-if value="{{ tpErrOn }}"><div class="empty">{{ tpErr }}<div style="margin-top:10px"><button type="button" class="set-btn" onClick="{{ onTpRetry }}">重試</button></div></div></sc-if>
     <sc-if value="{{ tpOn }}">
-      <div class="mk-card">
+      <div class="mk-card" ref="{{ tpHeroRef }}">
+        <sc-if value="{{ tpSampleOn }}"><div class="tp-smp"><span>這是範例隊伍</span><button type="button" class="set-btn" onClick="{{ onTpClear }}">清空，排我的隊</button></div></sc-if>
         <div class="tp-hero">
           <div><div class="tp-k">隊伍綜合力</div><div class="tp-big">{{ tpTotal }}</div></div>
           <div><div class="tp-k">推隊倍率</div><div class="tp-big">{{ tpMult }}<small><span>實效值</span> {{ tpEff }}</small></div></div>
         </div>
-        <div class="tp-line">{{ tpEffLine }}<sc-if value="{{ tpTeamNote }}"> · {{ tpTeamNote }}</sc-if></div>
+        <sc-if value="{{ tpBad }}"><div class="tp-warn"><b>隊伍無效</b> · {{ tpDup }}</div></sc-if>
+        <sc-if value="{{ tpEffLine }}"><div class="tp-line">{{ tpEffLine }}<sc-if value="{{ tpTeamNote }}"> · {{ tpTeamNote }}</sc-if></div></sc-if>
         <sc-if value="{{ tpHasBestLead }}"><div class="tp-hint">{{ tpBestLead }}</div></sc-if>
-        <div class="tp-stats"><div class="g-fill">
-          <sc-for list="{{ tpStats }}" as="x" hint-placeholder-count="5"><div class="tp-stat"><span>{{ x.k }}</span><b>{{ x.v }}</b><small>{{ x.sub }}</small></div></sc-for>
-        </div></div>
+        <details class="mt-fold" open="{{ isDesktop }}"><summary><span>看組成</span><small>{{ tpPartSum }}</small></summary><div class="tp-stats"><div class="g-fill">
+          <sc-for list="{{ tpStats }}" as="x" hint-placeholder-count="5"><div class="tp-stat"><span>{{ x.k }}</span><b>{{ x.v }}</b></div></sc-for>
+        </div></div></details>
         <div class="tp-btns">
           <button type="button" class="set-btn" onClick="{{ onTpShare }}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>複製分享連結</button>
           <button type="button" class="set-btn" onClick="{{ onTpReset }}">重設</button>
         </div>
       </div>
+      <div class="tp-stk" id="tpStk"><div><span>綜合力 <b>{{ tpTotal }}</b></span><span>倍率 <b>{{ tpMult }}</b></span><sc-if value="{{ tpBad }}"><i style="color:var(--bad)">隊伍無效</i></sc-if><sc-if value="{{ tpDiffOn }}"><i style="color:{{ tpDiffC }}">{{ tpDiff }}</i></sc-if></div></div>
 
       <div class="mk-card">
         <div class="mk-h"><b>隊伍</b><i>第 1 格是隊長；點卡面換卡</i></div>
         <div class="tp-team">
           <sc-for list="{{ tpSlots }}" as="c" hint-placeholder-count="5">
-            <div class="tp-slot" id="tpSlot{{ c.i }}" data-lead="{{ c.lead }}">
-              <div class="tp-sh"><span>第 {{ c.no }} 格</span><sc-if value="{{ c.lead }}"><span class="tp-lead">隊長</span></sc-if></div>
+            <div class="tp-slot" id="tpSlot{{ c.i }}" data-lead="{{ c.lead }}" data-dup="{{ c.dup }}">
+              <div class="tp-sh"><span>第 {{ c.no }} 格</span><sc-if value="{{ c.lead }}"><span class="tp-lead">隊長</span></sc-if><sc-if value="{{ c.dup }}"><span class="tp-dup">角色重複</span></sc-if></div>
               <sc-if value="{{ c.empty }}">
                 <button type="button" class="tp-add" onClick="{{ onTpOpen }}" data-i="{{ c.i }}" aria-expanded="{{ c.open }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>選卡<small>{{ c.label }}</small></button>
               </sc-if>
@@ -131,14 +147,12 @@
                   <sc-for list="{{ c.sls }}" as="b" hint-placeholder-count="4"><button type="button" onClick="{{ onTpSl }}" data-i="{{ c.i }}" data-v="{{ b.v }}" aria-pressed="{{ b.on }}">{{ b.v }}</button></sc-for>
                 </div></div>
                 <label class="tp-row"><span class="tp-lb">卡片等級</span><select class="tp-sel" value="{{ c.lv }}" onChange="{{ onTpLv }}" data-i="{{ c.i }}" sc-options="{{ c.lvOpts }}"></select></label>
-                <div class="tp-parts">{{ c.parts }}</div>
                 <sc-if value="{{ c.skText }}"><div class="tp-sk"><b class="notranslate">{{ c.skName }}</b> · {{ c.skText }}<sc-if value="{{ c.hasSkBits }}"><em>在這隊：{{ c.skBits }}</em></sc-if></div></sc-if>
                 </details>
               </sc-if>
             </div>
           </sc-for>
         </div>
-        <sc-if value="{{ tpHasDup }}"><div class="tp-warn">{{ tpDup }}</div></sc-if>
         <sc-if value="{{ tpHasMiss }}"><div class="tp-warn">{{ tpMiss }}</div></sc-if>
         <sc-if value="{{ tpPicking }}">
           <div class="tp-pick" id="tpPicker" role="region" aria-label="選卡">
@@ -151,7 +165,7 @@
             <sc-if value="{{ tpPickEmpty }}"><div class="empty">沒有符合的卡，換個關鍵字或篩選試試。</div></sc-if>
             <div class="tp-grid">
               <sc-for list="{{ tpPickList }}" as="p" hint-placeholder-count="24">
-                <button type="button" class="tp-pc" onClick="{{ onTpPickCard }}" data-id="{{ p.id }}" aria-pressed="{{ p.on }}"><img class="f" src="{{ p.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="" loading="lazy"><sc-if value="{{ p.atIc }}"><img class="a" src="{{ p.atIc }}" alt="" width="18" height="18" referrerpolicy="no-referrer"></sc-if><b class="notranslate">{{ p.name }}</b><span>{{ p.sub }}</span></button>
+                <button type="button" class="tp-pc" onClick="{{ onTpPickCard }}" data-id="{{ p.id }}" aria-pressed="{{ p.on }}" disabled="{{ p.off }}"><img class="f" src="{{ p.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="" loading="lazy"><sc-if value="{{ p.atIc }}"><img class="a" src="{{ p.atIc }}" alt="" width="18" height="18" referrerpolicy="no-referrer"></sc-if><b class="notranslate">{{ p.name }}</b><span>{{ p.sub }}</span></button>
               </sc-for>
             </div>
             <sc-if value="{{ tpPickMore }}"><div style="margin-top:10px;text-align:center"><button type="button" class="set-btn" onClick="{{ onTpMore }}">顯示更多</button></div></sc-if>
@@ -161,11 +175,11 @@
 
       <div class="mk-card">
         <div class="mk-h"><b>加成設定</b><i>只列這支隊伍用得到的；沒改過的照預設（跟進階計算一樣）</i></div>
-        <div class="wp-quick">
-          <select class="tp-sel" aria-label="全部區域道具設成" value="" onChange="{{ onTpAreaAll }}" sc-options="{{ tpAreaAll }}"></select>
-          <select class="tp-sel" aria-label="全部大門設成" value="" onChange="{{ onTpGateAll }}" sc-options="{{ tpGateAll }}"></select>
-          <select class="tp-sel" aria-label="隊上角色的玩偶全部設成" value="" onChange="{{ onTpDollAll }}" sc-options="{{ tpDollAll }}"></select>
-          <select class="tp-sel" aria-label="隊上角色等級全部設成" value="" onChange="{{ onTpRankAll }}" sc-options="{{ tpRankAll }}"></select>
+        <div class="tp-qk">
+          <label><span class="tp-lb">全部區域道具</span><select class="tp-sel" value="{{ tpAreaCur }}" onChange="{{ onTpAreaAll }}" sc-options="{{ tpAreaAll }}"></select></label>
+          <label><span class="tp-lb">全部大門</span><select class="tp-sel" value="{{ tpGateCur }}" onChange="{{ onTpGateAll }}" sc-options="{{ tpGateAll }}"></select></label>
+          <label><span class="tp-lb">全隊玩偶</span><select class="tp-sel" value="{{ tpDollCur }}" disabled="{{ tpNone }}" onChange="{{ onTpDollAll }}" sc-options="{{ tpDollAll }}"></select></label>
+          <label><span class="tp-lb">全隊角色等級</span><select class="tp-sel" value="{{ tpRankCur }}" disabled="{{ tpNone }}" onChange="{{ onTpRankAll }}" sc-options="{{ tpRankAll }}"></select></label>
         </div>
         <details class="mt-fold mt-dk" open="{{ isDesktop }}"><summary><span>逐項調整</span><small>角色等級、區域道具、大門、玩偶</small></summary>
         <sc-if value="{{ tpHasChars }}">
