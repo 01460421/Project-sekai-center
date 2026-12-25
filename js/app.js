@@ -104,7 +104,7 @@ class Component extends DCLogic {
     const seq = this._langSeq = (this._langSeq || 0) + 1;
     if (v === 'zh-TW' && !this._i18n) return;
     try {
-      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=b2ba71172f');
+      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=db7a091f99');
       /* 英文、日文的全站詞典（各約一兩百 KB）只有選了那個語言才下載；簡中另有一份幾 KB 的逐句修正（其餘由 OpenCC 轉） */
       const DICTS = { en: () => import(scData('i18n-en.js')), ja: () => import(scData('i18n-ja.js')), 'zh-CN': () => import(scData('i18n-zh-hans.js')) };
       let dict = null;
@@ -531,7 +531,7 @@ class Component extends DCLogic {
      所以那一頁只有「載入中…」。開始換頁（go）就先載；滑鼠移到、手指碰到側欄／分頁籤／卡片的入口（data-p）時也先載。
      PM：模組 → [網址（stamp-assets 會換戳記）, 匯出的函式名, [模板（templates/<名>.html）…], [用到它的頁…]]。 */
   PM = {
-    db: ['./js/pg-db.min.js?v=5e31504066', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
+    db: ['./js/pg-db.min.js?v=ee231b4156', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
     bot: ['./js/pg-bot.min.js?v=ab76de0b8b', 'pgBotMembers', ['bot'], ['bot']],
     wlsup: ['./js/pg-wlsup.min.js?v=d8e2cdda61', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
     analysis: ['./js/pg-analysis.min.js?v=5328f58533', 'pgAnalysisMembers', ['analysis'], ['analysis']],
@@ -4284,7 +4284,7 @@ class Component extends DCLogic {
   wzLoad() {
     if (this._wzReady) return this._wzReady;
     this.setState({ wzErr: '' });
-    this._wzReady = import('./js/wl3zone.js?v=556d279115').then(m => { Object.assign(this, m.wzMembers.call(this)); this._wzH = this.wzHandlers(); this.wzInit(); return true; })
+    this._wzReady = import('./js/wl3zone.js?v=de655a173a').then(m => { Object.assign(this, m.wzMembers.call(this)); this._wzH = this.wzHandlers(); this.wzInit(); return true; })
       .catch(() => { this._wzReady = null; this.setState({ wzErr: 'WL3 專區載入失敗，請檢查網路後按「重試」。' }); return false; });
     return this._wzReady;
   }
@@ -4293,7 +4293,7 @@ class Component extends DCLogic {
   wpLoad() {
     if (this._wpReady) return this._wpReady;
     this.setState({ wpErr: '' });
-    this._wpReady = import('./js/wl3pow.js?v=983f5b147c').then(m => { Object.assign(this, m.wpMembers.call(this)); this._wpH = this.wpHandlers(); this.wpInit(); return true; })
+    this._wpReady = import('./js/wl3pow.js?v=186a0f7976').then(m => { Object.assign(this, m.wpMembers.call(this)); this._wpH = this.wpHandlers(); this.wpInit(); return true; })
       .catch(() => { this._wpReady = null; this.setState({ wpErr: 'WL3 計算器載入失敗，請檢查網路後按「重試」。' }); return false; });
     return this._wpReady;
   }
@@ -4996,29 +4996,42 @@ class Component extends DCLogic {
   }
 
   /* ---------- 提問所／討論串 ---------- */
-  async loadQa() {
+  /* 給使用者看的失敗原因：後端的 message；代碼（cooldown…）與瀏覽器的英文錯誤不顯示 */
+  qaWhy(e, d) { return (e && e.data && e.data.message) || (e && e.name === 'TimeoutError' && e.message) || d; }
+  /* more＝載入更多：以最後一則的 updated_at 當 before 往前翻（後端一次 30 則），依 id 去重接在後面 */
+  async loadQa(more) {
     const seq = this._qaSeq = (this._qaSeq || 0) + 1;   // 連點分類時，慢回來的舊分類不能蓋掉新分類的列表
-    this.setState({ qaLoad: true, qaMsg: '' });
+    const old = more === true ? (this.state.qaList || []) : [], last = old[old.length - 1];
+    this.setState({ qaLoad: true, qaMsg: '', qaErrMore: false });
     try {
-      const d = await this.api('/api/qa?kind=' + encodeURIComponent(this.state.qaKind || 'question'), { timeout: 15000 });
+      const d = await this.api('/api/qa?kind=' + encodeURIComponent(this.state.qaKind || 'question') + (last ? '&before=' + encodeURIComponent(last.updated_at) : ''), { timeout: 15000 });
       if (seq !== this._qaSeq) return;
-      this.setState({ qaList: (d && Array.isArray(d.threads)) ? d.threads : [], qaCanPost: !!(d && d.can_post), qaLoad: false, qaErr: false });
-    } catch (e) { if (seq === this._qaSeq) this.setState({ qaLoad: false, qaErr: true, qaMsg: '載入失敗，請稍後再試' }); }   // qaErr：列表要顯示錯誤＋重試，不能說「還沒有提問」
+      const got = (d && Array.isArray(d.threads)) ? d.threads : [], have = new Set(old.map(x => x.id));
+      this.setState({ qaList: old.concat(got.filter(x => !have.has(x.id))), qaMore: got.length >= 30, qaCanPost: !!(d && d.can_post), qaLoad: false, qaErr: false });
+    } catch (e) { if (seq === this._qaSeq) this.setState({ qaLoad: false, qaErr: true, qaErrMore: !!last, qaMsg: '載入失敗，請稍後再試' }); }   // qaErr：列表要顯示錯誤＋重試，不能說「還沒有提問」
   }
   async openQa(id) {
-    if (!id) { this.setState({ qaOpen: null, qaThread: null, qaPosts: [], qaReplyTo: null }); return; }
-    this.setState({ qaOpen: id, qaThread: null, qaPosts: [], qaMsg: '' });
+    const cur = this.state.qaOpen, D = this._qaDrafts = this._qaDrafts || {};   // 回覆草稿依主題分開存，不會帶到別的主題
+    if (cur && cur !== id) D[cur] = this.state.qaReply;
+    if (!id) { this.setState({ qaOpen: null, qaThread: null, qaPosts: [], qaReplyTo: null, qaThErr: '' }); return; }
+    if (cur === id && this.state.qaThread) this.setState({ qaMsg: '', qaThErr: '' });   // 同一串重讀：先留著舊內容，不閃空白
+    else this.setState(Object.assign({ qaOpen: id, qaThread: null, qaPosts: [], qaMsg: '', qaThErr: '' }, cur === id ? {} : { qaReply: D[id] || '', qaReplyTo: null }));
     try {
       const d = await this.api('/api/qa/' + encodeURIComponent(id), { timeout: 15000 });
       if (this.state.qaOpen !== id) return;   // 已經返回列表或改開別串：舊回應不能把另一串的內容塞進來
-      this.setState({ qaThread: (d && d.thread) || null, qaPosts: (d && Array.isArray(d.posts)) ? d.posts : [], qaCanPost: !!(d && d.can_post) });
-    } catch (e) { if (this.state.qaOpen === id) this.setState({ qaMsg: '讀取失敗' }); }
+      if (!d || !d.thread) throw new Error('empty');
+      this.setState({ qaThread: d.thread, qaPosts: (d && Array.isArray(d.posts)) ? d.posts : [], qaCanPost: !!(d && d.can_post) });
+    } catch (e) {
+      if (this.state.qaOpen !== id) return;
+      const gone = !!(e && e.status === 404);
+      this.setState(gone || !this.state.qaThread ? { qaThread: null, qaPosts: [], qaThErr: gone ? 'gone' : 'fail' } : { qaMsg: '讀取失敗' });
+    }
   }
   async qaSend(path, body) {
     if (this.state.qaBusy) return null;
     this.setState({ qaBusy: true, qaMsg: '' });
     try { const d = await this.api(path, { method: 'POST', body: body || {}, timeout: 20000 }); this.setState({ qaBusy: false }); return d; }   // 加逾時：連線卡住時 qaBusy 以前要鎖到 240 秒
-    catch (e) { this.setState({ qaBusy: false, qaMsg: (e && e.message) || '送出失敗' }); return null; }
+    catch (e) { this.setState({ qaBusy: false, qaMsg: this.qaWhy(e, '送出失敗') }); return null; }
   }
   async loadNotices() {
     if (this.state.me === null) return;   // 沒登入就不打（只會 401，畫面上已經是登入提示）
@@ -7931,7 +7944,7 @@ class Component extends DCLogic {
         man: g[9] === 'jp' ? '' : !(s.me && s.me.is_admin) ? (g[8] == null ? '卡池列表尚未收錄' : '') : g[8] == null ? '站上列表沒有' : g[8] === 0 ? '站上列表一致' : '站上列表差 ' + sg(g[8]) + ' 天', manC: g[8] == null ? 'var(--text-3)' : g[8] === 0 ? 'var(--ok)' : 'var(--bad)',
         gid: g[9] !== 'jp' ? g[0] : '', role: g[9] !== 'jp' ? 'button' : 'group', tab: g[9] !== 'jp' ? '0' : '-1', cur: g[9] !== 'jp' ? 'pointer' : 'default',
         jpWhen: g[9] === 'jp' ? '日服推估 ' + fjt(g[11]) + ' · 規則：' + (g[12] || '') : '',
-        conf: g[9] !== 'tw' ? '信心 ' + Math.round((g[10] || 0) * 100) + '%' : '' }));
+        conf: g[9] === 'tw' ? '' : g[10] == null ? '無回測樣本' : '信心 ' + Math.round(g[10] * 100) + '%' }));
       out.sdGaMore = gl.length > lim; out.sdGaMoreN = gl.length - lim;
       out.sdGaNote = '卡池照日服名稱分類，每一類從過去台服實際開放時間學一個修正量（周年、新春、禮物這類台服常自己排）；「站上列表」是卡池列表頁手動維護的台服排程，差幾天就標出來給站方核對。「日服未公布 · 推估」是連日服都還沒開的池：每一類用回測最準的那條規律往後推（活動池跟著推估的活動、生日池照生日前 4 天、通行證每月第一個週一、周年與新春照去年同日），名稱是照格式推的，PU 卡未知。';
     }
@@ -10423,6 +10436,11 @@ class Component extends DCLogic {
             return Object.assign({ v, n }, st, { fg: on ? '#fff' : 'var(--text)' });
           }),
           qaIsList: !s.qaOpen, qaIsThread: !!s.qaOpen, qaHasThread: !!t,
+          qaThLoad: !!s.qaOpen && !t && !s.qaThErr, qaThErrOn: !t && !!s.qaThErr, qaThFail: s.qaThErr === 'fail', qaThErrTxt: s.qaThErr === 'gone' ? '主題不存在或已刪除' : '讀取失敗',
+          qaMoreOn: !!s.qaMore && !s.qaLoad && !s.qaErr && !!(s.qaList || []).length,
+          /* 主題頁不能回覆的原因 */
+          qaNoReply: !t || s.qaCanPost ? '' : t.locked ? '主題已鎖定，不能回覆' : !me ? '登入並核准後可回覆' : me.status !== 'approved' ? '帳號核准後可回覆' : '這個帳號目前不能回覆', qaNoReplyIn: !!t && !t.locked && !me,
+          qaMsgOut: !!s.qaMsg && !(t && s.qaCanPost), qaMsgC: s.qaBusy ? 'var(--accent-deep)' : 'var(--bad)',   // 處理中以外的訊息都是失敗原因
           qaLoading: !!s.qaLoad, qaNone: !s.qaLoad && !s.qaErr && !(s.qaList || []).length,
           qaCanPost: !!s.qaCanPost, qaLoggedOut: !me,
           qaPending: !!(me && me.status !== 'approved'),
@@ -12015,10 +12033,12 @@ class Component extends DCLogic {
       onWToggle: e => this.toggleWatch(e.currentTarget.dataset.id, e.currentTarget.dataset.on !== '1'),
       onWDelete: e => this.deleteWatch(e.currentTarget.dataset.id),
       onTutHint: () => this.setState(st => ({ tutHint: !st.tutHint })),
-      onQaKind: e => { this.setState({ qaKind: e.currentTarget.dataset.v, qaOpen: null }); setTimeout(() => this.loadQa(), 0); },
+      onQaKind: e => { this.setState({ qaKind: e.currentTarget.dataset.v, qaOpen: null, qaList: [], qaLoad: true, qaErr: false, qaMore: false, qaMsg: '' }); setTimeout(() => this.loadQa(), 0); },
       onQaOpen: e => this.openQa(e.currentTarget.dataset.id),
       onQaBack: () => { this.openQa(null); this.loadQa(); },
-      onQaReload: () => this.loadQa(),
+      onQaReload: () => this.loadQa(!!this.state.qaErrMore),   // 「載入更多」失敗後的重試接著往下載，不從頭來
+      onQaMore: () => this.loadQa(true),
+      onQaRetry: () => this.openQa(this.state.qaOpen),
       onQaPost: async () => {
         const d = await this.qaSend('/api/qa', { kind: this.state.qaKind, title: this.state.qaTitle, body: this.state.qaBody });
         if (d && d.ok) { this.setState({ qaTitle: '', qaBody: '' }); this.openQa(d.id); }
@@ -12032,7 +12052,7 @@ class Component extends DCLogic {
         const id = this.state.qaOpen; if (!id) return;
         const rt = this.state.qaReplyTo;
         const d = await this.qaSend('/api/qa/' + encodeURIComponent(id) + '/reply', { body: this.state.qaReply, reply_to: rt ? rt.id : null });
-        if (d && d.ok) { this.setState({ qaReply: '', qaReplyTo: null }); if (this.state.qaOpen === id) this.openQa(id); }
+        if (d && d.ok) { if (this._qaDrafts) delete this._qaDrafts[id]; if (this.state.qaOpen === id) { this.setState({ qaReply: '', qaReplyTo: null }); this.openQa(id); } }
         else if (d && d.message) this.setState({ qaMsg: d.message });
       },
       onQaAsk: async () => {
@@ -12050,7 +12070,7 @@ class Component extends DCLogic {
           const d = await this.api('/api/qa/' + encodeURIComponent(id) + '/reply', { method: 'POST', body: { body: ans, via_ai: 1 }, timeout: 20000 });
           this.setState({ qaBusy: false, qaMsg: (d && d.ok) ? '' : ((d && d.message) || '送出失敗') });
           if (d && d.ok && this.state.qaOpen === id) this.openQa(id);   // 助手要查 20～60 秒：這段時間已經回列表或改看別串的，不要被拉回這一串
-        } catch (e) { this.setState({ qaBusy: false, qaMsg: (e && e.message) || '助手呼叫失敗' }); }
+        } catch (e) { this.setState({ qaBusy: false, qaMsg: this.qaWhy(e, '助手呼叫失敗') }); }
       },
       // id、pid 進網址前先編碼、空的不送（回覆那支有編，這四支以前直接串：id 是空的會打到 /api/qa/null/…）；回來時還在同一串才重讀
       onQaSolve: async () => { const id = this.state.qaOpen; if (!id) return; const d = await this.qaSend('/api/qa/' + encodeURIComponent(id) + '/solve'); if (d && d.ok && this.state.qaOpen === id) this.openQa(id); },

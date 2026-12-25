@@ -93,7 +93,7 @@
         <div id="ana-detail" style="scroll-margin-top:80px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:17px 19px;margin-bottom:13px">
           <div style="display:flex;align-items:baseline;gap:11px;flex-wrap:wrap;margin-bottom:13px">
             <span style="font-family:var(--font-num);font-size:20px;font-weight:800;color:var(--accent-deep)">{{ anaPRank }}</span>
-            <span class="u-ffc0">{{ anaPName }}</span>
+            <span translate="no" class="u-ffc0">{{ anaPName }}</span>
             <span style="font-size:13px;color:var(--text-2)">累計 <b class="u-cf6">{{ anaPScore }}</b></span>
             <span style="font-size:13px;color:var(--text-2)">上局 <b class="u-cf6">{{ anaPLast }}</b></span>
           </div>
@@ -191,7 +191,7 @@
         <input type="search" enterkeyhint="search" placeholder="搜尋名稱或名次…" value="{{ anaQ }}" onInput="{{ onField }}" data-k="anaQ" style="width:100%;padding:10px 15px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text);font-size:13px;outline:none;margin-bottom:10px" style-focus="border-color:var(--accent)">
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,186px),1fr));gap:7px;max-height:290px;overflow-y:auto">
           <sc-for list="{{ anaPickRows }}" as="p" hint-placeholder-count="12">
-            <button type="button" onClick="{{ onAnaPick }}" data-uid="{{ p.uid }}" style="text-align:left;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:{{ p.bg }};color:{{ p.fg }};font-size:12px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ p.n }}</button>
+            <button translate="no" type="button" onClick="{{ onAnaPick }}" data-uid="{{ p.uid }}" style="text-align:left;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:{{ p.bg }};color:{{ p.fg }};font-size:12px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ p.n }}</button>
           </sc-for>
         </div>
         <div style="font-size:12px;color:var(--text-3);margin-top:9px">{{ anaPlayerMsg }}</div>
@@ -216,7 +216,7 @@
         <sc-for list="{{ anaFast }}" as="f" hint-placeholder-count="10">
           <div style="display:grid;grid-template-columns:{{ anaFastCols }};gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;align-items:center">
             <span style="font-weight:800;color:var(--accent-deep);font-family:var(--font-num)">{{ f.rank }}</span>
-            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:700">{{ f.name }}</span>
+            <span translate="no" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:700">{{ f.name }}</span>
             <span style="text-align:right;font-family:var(--font-num);font-weight:800">{{ f.s1 }}</span>
             <sc-if value="{{ anaWide }}"><span style="text-align:right;font-family:var(--font-num);color:var(--text-2)">{{ f.cnt }}</span></sc-if>
             <sc-if value="{{ anaWide }}"><span style="text-align:right;font-size:11px;color:var(--text-3)">{{ f.seen }}</span></sc-if>
@@ -231,7 +231,7 @@
           <sc-for list="{{ anaSurge }}" as="x" hint-placeholder-count="6">
             <div style="display:grid;grid-template-columns:52px minmax(0,1fr) 70px;gap:7px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;align-items:center">
               <span style="font-weight:800;color:var(--accent-deep);font-family:var(--font-num)">{{ x.rank }}</span>
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ x.name }}</span>
+              <span translate="no" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ x.name }}</span>
               <span style="text-align:right;font-family:var(--font-num);font-weight:800;color:var(--ok)">{{ x.ratio }}</span>
             </div>
           </sc-for>
@@ -243,7 +243,7 @@
           <sc-for list="{{ anaCool }}" as="x" hint-placeholder-count="6">
             <div style="display:grid;grid-template-columns:52px minmax(0,1fr) 70px;gap:7px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;align-items:center">
               <span style="font-weight:800;color:var(--accent-deep);font-family:var(--font-num)">{{ x.rank }}</span>
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ x.name }}</span>
+              <span translate="no" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ x.name }}</span>
               <span style="text-align:right;font-family:var(--font-num);font-weight:800;color:var(--bad)">{{ x.ratio }}</span>
             </div>
           </sc-for>
@@ -273,7 +273,7 @@
         <div style="font-size:12px;color:var(--text-3);margin-top:9px">{{ hisMsg }}</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,178px),1fr));gap:7px;margin-top:11px;max-height:200px;overflow-y:auto">
           <sc-for list="{{ hisPickRows }}" as="p" hint-placeholder-count="10">
-            <button type="button" onClick="{{ onHisPick }}" data-uid="{{ p.uid }}" style="text-align:left;padding:8px 11px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ p.n }}</button>
+            <button translate="no" type="button" onClick="{{ onHisPick }}" data-uid="{{ p.uid }}" style="text-align:left;padding:8px 11px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ p.n }}</button>
           </sc-for>
         </div>
       </div>

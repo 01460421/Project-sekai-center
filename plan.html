@@ -158,7 +158,7 @@ details.adv>div.row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
-import { SCHED_FORECAST as F } from './data/schedule-forecast.js?v=e1631f7182';
+import { SCHED_FORECAST as F } from './data/schedule-forecast.js?v=566296d9f8';
 import { CHARS } from './data/mysekai-studio.js?v=f8371d5a3f';
 import { CARDS } from './data/cards-index.js?v=ba52d3e4e4';
 const ASSET = 'https://storage.sekai.best/sekai-jp-assets', GAMES = 'https://games.project-sekai-center.com';
@@ -183,9 +183,12 @@ if (h.get('p')) { try { Object.assign(S, JSON.parse(new TextDecoder().decode(Uin
 /* 分享連結與 localStorage 的內容不可信：只留已知的鍵、數字欄位轉成數字。這些值會拼進 innerHTML，以前 #p= 裡放字串就能執行腳本 */
 ['free', 'paid', 'ticket', 'pink', 'perDay', 'perEv', 'perMo', 'months', 'evTier', 'evOther'].forEach(k => { const v = Number(S[k]); S[k] = isFinite(v) && v >= 0 ? v : 0; });
 S.months = Math.min(36, Math.max(1, Math.round(S.months) || 12)); S.pink = Math.min(9999, Math.round(S.pink));
-/* 卡池鍵：有 id 的用 id；日服還沒公布的推估池 id 都是 0，用「x＋開始分鐘」分開（以前全部共用 0，勾一池等於勾了全部） */
-const okKey = k => /^(\d+|x\d+)$/.test(k);
-function cleanMap(o, max) { const pk = {}; if (o && typeof o === 'object') for (const k of Object.keys(o)) { const v = Number(o[k]); if (okKey(k) && k !== '0' && isFinite(v) && v > 0) pk[k] = Math.min(max, Math.round(v)); } return pk; }
+/* 卡池鍵：有 id 的用 id；日服還沒公布的推估池 id 都是 0，用「x＋開始分鐘-名稱雜湊」分開（同一時間常有好幾池，只用時間會填一池扣好幾次） */
+const okKey = k => /^(\d+|x\d+(-[0-9a-z]+)?)$/.test(k);
+const gKey = g => { if (g[0]) return String(g[0]); let v = 5381; for (const c of String(g[1])) v = (v * 33 + c.codePointAt(0)) >>> 0; return 'x' + Math.round(g[4] / 60000) + '-' + v.toString(36); };
+/* 舊存檔與舊分享連結只有「x＋開始分鐘」：歸到那個時間第一個要花水晶的池 */
+const OLDX = {}; (F.gaFuture || []).forEach(g => { if (g[0]) return; const o = 'x' + Math.round(g[4] / 60000), k = costOf(g).k; if (!OLDX[o] && (k === 'j' || k === 'p')) OLDX[o] = gKey(g); });
+function cleanMap(o, max) { const pk = {}; if (o && typeof o === 'object') for (const k of Object.keys(o)) { const v = Number(o[k]); if (okKey(k) && k !== '0' && isFinite(v) && v > 0) pk[OLDX[k] || k] = Math.min(max, Math.round(v)); } return pk; }
 S.picks = cleanMap(S.picks, 3000); S.pinkUse = cleanMap(S.pinkUse, 100);
 S.inc = (Array.isArray(S.inc) ? S.inc : []).slice(0, 8).filter(x => x && typeof x === 'object').map(x => { const num = (v, mx) => { v = Number(v); return isFinite(v) && v > 0 ? Math.min(mx, Math.round(v)) : 0; }; return { n: String(x.n == null ? '' : x.n).slice(0, 20), f: num(x.f, 1e6), p: num(x.p, 1e6), m: num(x.m, 36) }; });
 S.once = (Array.isArray(S.once) ? S.once : []).slice(0, 12).filter(x => x && typeof x === 'object').map(x => { const num = v => { v = Number(v); return isFinite(v) && v > 0 ? Math.min(1e6, Math.round(v)) : 0; }; return { n: String(x.n == null ? '' : x.n).slice(0, 20), d: /^\d{4}-\d{2}-\d{2}$/.test(String(x.d || '')) ? String(x.d) : '', f: num(x.f), p: num(x.p) }; });
@@ -286,7 +289,7 @@ const jpLast = (F.gaFuture || []).filter(g => g[9] === 'pred').reduce((a, g) => 
 const horizon = () => Math.max(now + S.months * 30.5 * DAY, jpLast + DAY);
 function gachas() {
   const lim = horizon();
-  return (F.gaFuture || []).filter(g => g[5] > now && g[4] <= lim).sort((a, b) => a[4] - b[4]).map(g => ({ id: g[0], key: g[0] ? String(g[0]) : 'x' + Math.round(g[4] / 60000), name: g[1], ceil: g[2], type: g[3], s: g[4], e: g[5], pu: (g[6] || []).map(c => ({ id: c[0], ch: c[1], rar: c[2], abn: c[3], attr: c[4], sk: c[5] })), ev: g[7], src: g[9], conf: g[10], jpS: g[11] || 0, meta: g[13], cost: costOf(g) }));
+  return (F.gaFuture || []).filter(g => g[5] > now && g[4] <= lim).sort((a, b) => a[4] - b[4]).map(g => ({ id: g[0], key: gKey(g), name: g[1], ceil: g[2], type: g[3], s: g[4], e: g[5], pu: (g[6] || []).map(c => ({ id: c[0], ch: c[1], rar: c[2], abn: c[3], attr: c[4], sk: c[5] })), ev: g[7], src: g[9], conf: g[10], jpS: g[11] || 0, meta: g[13], cost: costOf(g) }));
 }
 const ceilOf = r => r.ceil === 'ceil' && r.cost.k === 'j' ? (r.type === 'birthday' ? 100 : 300) : 0;   // 有天井（交換）的池才算：生日池 100 抽，其他 300 抽
 /* 照時間順序扣：招募券只用在一般池；一般池先扣免費水晶、不夠再扣付費；有償池只扣付費；粉券（1 張抵 10 抽的天井次數）也照順序分配，用超過持有數就標不夠 */

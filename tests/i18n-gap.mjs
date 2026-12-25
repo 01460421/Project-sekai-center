@@ -24,4 +24,15 @@ const n = miss.length, ok = n <= MAX;
 console.log((ok ? 'ok   ' : 'FAIL ') + `i18n：缺 ${n} 條（基準 ${MAX}）`);
 if (!ok) { console.log('最可能是新加的字串（補進 tools/i18n/en.json 與 ja.json 後跑 python3 tools/build-i18n.py）：'); miss.slice(-15).forEach(s => console.log('  ' + s)); }
 else if (n < MAX) console.log(`缺漏變少了，可以把 tests/i18n-gap.mjs 的 MAX 調成 ${n}`);
-process.exit(ok ? 0 : 1);
+// 填好值的實例：句中帶文字變數（卡名、曲名、伺服器）時也要翻得到；只看鍵存不存在抓不到這種
+const I = await import('../js/i18n.js');
+let bad = 0;
+for (const l of ['en', 'ja']) {
+  I.setDict(l, (await import('../data/i18n-' + l + '.js')).I18N);
+  try { await I.applyLang(l); } catch (e) {}   // node 沒有 document：語言先設好、走訪頁面那步才丟例外，不影響 tr()
+  for (const t of ['伺服器：台服 · 語言：English（點擊切換）', '標為已持有：未收錄的卡名甲', '結束前提醒：未收錄的卡池乙', '試聽 未收錄的歌名丙', '代表卡角色：初音未來', '約 2.5 小時（每場約 125 秒）', '約 45 分鐘（每場約 125 秒）']) {
+    const r = I.tr(t); if (r === t) { bad++; console.log('  ' + l + ' 沒翻到：' + t); }
+  }
+}
+console.log((bad ? 'FAIL ' : 'ok   ') + 'i18n：填好值的實例');
+process.exit(ok && !bad ? 0 : 1);

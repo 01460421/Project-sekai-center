@@ -1,5 +1,9 @@
 <!-- isCalc 這一頁的模板。殼層 app.html 在 isCalc 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <style>
+/* 英日文的分頁籤比中文長：手機上格寬至少跟文字一樣，放不下就橫滑（中文照舊均分） */
+@media (max-width:640px){:root:not([lang^="zh"]) .subtabs[data-tb][data-tb]{grid-auto-columns:minmax(max-content,1fr);overflow-x:auto!important;scrollbar-width:none}}
+  </style>
   <div class="u-a3">
 
     <!-- 簡易模式（預設）：只問綜合力與目標，算出大概要打幾場、幾小時；其他參數用共用設定的預設值，進階模式才攤開 -->
