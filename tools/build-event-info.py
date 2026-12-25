@@ -15,7 +15,7 @@ eventExchangeSummaries（活動商店換到的卡＝活動獲取）、resourceBo
   每期：[id, 名稱, 類型(marathon|cheerful_carnival|world_bloom), 團體（master 寫 none 時由加成角色推）, 素材名, 開始, 結算, 排名公布, 發放, 結束, 商店截止,
         加成屬性（兩種以上為 all＝全屬性）, [[角色 id, 團體]…（加成角色）], [[卡 id, 角色, 星級, 屬性索引, 素材名, 卡名, 加成%, 隊長加成%, 來源(0 抽卡／1 活動商店)]…],
         獎勵表鍵, [[章節, 角色 id, 開始, 結算, 結束]…（WL）], [[隊伍 id, 隊伍名]…]（嘉年華）, 中場發表 1, 中場發表 2, 嘉年華主題, 虛擬 Live id,
-        [屬性加成%, 角色加成%, 屬性＋角色都符合的加成%, [各活動卡的屬性／角色加成%（順序同活動卡）]]（eventDeckBonuses；沒有那種加成是 0）]
+        加成 [屬性%, 角色%, 屬性與角色都中%, 例外 [[角色 id, 角色%, 都中%]…]（沒有是空陣列）, [各活動卡的屬性／角色加成%（順序同活動卡）]]（eventDeckBonuses；沒有那種加成是 0）]
   MASTER_SRV=jp 時改吃日服 master、輸出 data/event-info-jp.js（形狀相同）。日服 master 沒有 resourceBoxDetails.json，
   同樣的明細掛在 resourceBoxes.json（35 MB）每個箱子的 details 底下，這裡攤平成同一種列。
 
@@ -23,6 +23,7 @@ eventExchangeSummaries（活動商店換到的卡＝活動獲取）、resourceBo
     MASTER_SRV=jp python3 tools/build-event-info.py    # 日服版
     python3 tools/stamp-assets.py
 """
+import collections
 import json
 import pathlib
 import re
@@ -77,7 +78,7 @@ def main():
         print('events.json 沒有資料，不更新', file=sys.stderr)
         return 1
     ev_cards = load('eventCards')
-    deck_bonus = load('eventDeckBonuses')
+    deck_bonuses = load('eventDeckBonuses')
     blooms = load('worldBlooms')
     cc_teams = load('cheerfulCarnivalTeams')
     cc_sum = load('cheerfulCarnivalSummaries')
@@ -160,7 +161,7 @@ def main():
     for c in ev_cards:
         cards_of.setdefault(c['eventId'], []).append(c)
     bonus_of = {}
-    for b in deck_bonus:
+    for b in deck_bonuses:
         bonus_of.setdefault(b['eventId'], []).append(b)
     wl_of = {}
     for w in blooms:
@@ -169,6 +170,22 @@ def main():
     for t in cc_teams:
         teams_of.setdefault(t['eventId'], []).append(t)
     ccs_of = {s['eventId']: s for s in cc_sum}
+
+    def deck_bonus(bl):
+        """eventDeckBonuses → [屬性%, 角色%, 都中%, 例外]：各取最多角色適用的值，數值不同的角色（第 36 期初音未來）列進例外。"""
+        num = lambda v: int(v) if v == int(v) else v
+        mode = lambda vs: collections.Counter(vs).most_common(1)[0][0] if vs else 0
+        attr_r, char_r, both_r = [], {}, {}
+        for b in bl:
+            v = num(b.get('bonusRate') or 0)
+            u = b.get('gameCharacterUnitId')
+            if not u:
+                attr_r.append(v)
+            else:
+                (both_r if b.get('cardAttr') else char_r)[(gcu_by.get(u) or {}).get('gameCharacterId') or u] = v
+        c, t = mode(list(char_r.values())), mode(list(both_r.values()))
+        odd = [[k, char_r.get(k, 0), both_r.get(k, 0)] for k in sorted(set(char_r) | set(both_r)) if char_r.get(k, c) != c or both_r.get(k, t) != t]
+        return [mode(attr_r), c, t] + ([odd] if odd else [])
 
     rows = []
     for e in sorted(events, key=lambda x: x['id']):
@@ -200,9 +217,8 @@ def main():
                               ATTRS.index(cd['attr']) if cd.get('attr') in ATTRS else -1, cd.get('assetbundleName') or '', cd.get('prefix') or '',
                               c.get('bonusRate') or 0, c.get('leaderBonusRate') or 0, 1 if c['cardId'] in ex_cards.get(eid, set()) else 0])
         # 屬性／角色加成的 %：各期不同（第 36 期以前屬性與角色各 20、World Link 終章 5），不要在前端寫死
-        top = lambda f: pct(max([b.get('bonusRate') or 0 for b in bl if f(b)] or [0]))
-        deck = [top(lambda b: b.get('cardAttr') and not b.get('gameCharacterUnitId')), top(lambda b: b.get('gameCharacterUnitId') and not b.get('cardAttr')),
-                top(lambda b: b.get('cardAttr') and b.get('gameCharacterUnitId')), [pct(deck_bonus_of(c_by.get(r[0]) or {}, bl, gcu_by)) for r in card_rows]]
+        db = deck_bonus(bl)
+        deck = [*db[:3], db[3] if len(db) > 3 else [], [pct(deck_bonus_of(c_by.get(r[0]) or {}, bl, gcu_by)) for r in card_rows]]
         wl = [[w.get('chapterNo') or 0, w.get('gameCharacterId') or 0, w.get('chapterStartAt') or 0, w.get('aggregateAt') or 0, w.get('chapterEndAt') or 0]
               for w in sorted(wl_of.get(eid, []), key=lambda w: w.get('chapterNo') or 0) if not w.get('isSupplemental')]
         teams = [[t['id'], t.get('teamName') or ''] for t in sorted(teams_of.get(eid, []), key=lambda t: t.get('seq') or 0)]

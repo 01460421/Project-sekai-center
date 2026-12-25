@@ -44,8 +44,8 @@
       </select>
       <button type="button" class="set-btn set-btn-p" onClick="{{ onShuffleAll }}" title="隨機連續播放全曲庫" style="min-height:44px;font-size:13px;font-weight:800">隨機播放</button>
       <div role="group" aria-label="檢視方式" style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2)">
-        <button type="button" onClick="{{ onSet }}" data-k="songView" data-v="list" title="列表檢視" aria-label="列表檢視" aria-pressed="{{ songList }}" style="min-height:36px;min-width:40px;padding:7px 13px;border:none;border-radius:var(--r-pill);background:{{ listBtnBg }};color:{{ listBtnFg }};font-size:12px;font-weight:700;cursor:pointer">☰</button>
-        <button type="button" onClick="{{ onSet }}" data-k="songView" data-v="grid" title="方格檢視" aria-label="方格檢視" aria-pressed="{{ songGrid }}" style="min-height:36px;min-width:40px;padding:7px 13px;border:none;border-radius:var(--r-pill);background:{{ gridBtnBg }};color:{{ gridBtnFg }};font-size:12px;font-weight:700;cursor:pointer">▦</button>
+        <button type="button" onClick="{{ onSet }}" data-k="songView" data-v="list" title="列表檢視" aria-label="列表檢視" aria-pressed="{{ songList }}" style="min-height:36px;min-width:40px;padding:7px 13px;border:none;border-radius:var(--r-pill);background:{{ listBtnBg }};color:{{ listBtnFg }};box-shadow:{{ listBtnSh }};font-size:12px;font-weight:700;cursor:pointer">☰</button>
+        <button type="button" onClick="{{ onSet }}" data-k="songView" data-v="grid" title="方格檢視" aria-label="方格檢視" aria-pressed="{{ songGrid }}" style="min-height:36px;min-width:40px;padding:7px 13px;border:none;border-radius:var(--r-pill);background:{{ gridBtnBg }};color:{{ gridBtnFg }};box-shadow:{{ gridBtnSh }};font-size:12px;font-weight:700;cursor:pointer">▦</button>
       </div>
     <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px">
       <sc-for list="{{ songUnitChips }}" as="u" hint-placeholder-count="7">
@@ -128,7 +128,7 @@
       </sc-if>
       <sc-if value="{{ songBusy }}">
         <div class="empty loading">
-          <span style="display:inline-block;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--border-2);border-top-color:var(--accent);animation:spin .8s linear infinite;vertical-align:-4px;margin-right:8px"></span>{{ songStatus }}
+          {{ songStatus }}
         </div>
       </sc-if>
     </div>
@@ -160,8 +160,8 @@
         <div class="sgs-empty" style="grid-column:1/-1"><div>找不到歌曲</div><button type="button" class="set-btn set-btn-p" onClick="{{ onSongClearAll }}" style="min-height:44px">清除搜尋與篩選</button></div>
       </sc-if>
       <sc-if value="{{ songBusy }}">
-        <div style="grid-column:1/-1;padding:36px;text-align:center;color:var(--text-3);font-size:13px">
-          <span style="display:inline-block;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--border-2);border-top-color:var(--accent);animation:spin .8s linear infinite;vertical-align:-4px;margin-right:8px"></span>{{ songStatus }}
+        <div class="empty loading" style="grid-column:1/-1">
+          {{ songStatus }}
         </div>
       </sc-if>
     </div>

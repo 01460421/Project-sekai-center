@@ -11,7 +11,9 @@
    - 對唱分部：js/krparts.js（這個版本有 2 位以上歌手才載）；每句依角色上色、選「我唱誰」，評分只算自己的句子。
    - 控制區：第一列「快速組合」（跟唱／練習／KTV，PRESETS；手動改過、哪組都不像就顯示「自訂」）＋「更多設定」；
      外面只留常用的（原文、羅馬拼音、中文翻譯、畫面字幕、去人聲、唱歌評分），英文翻譯、自動對齊、A–B、歌詞樣式、修正歌詞、歌詞時間收在「更多設定」（pref.more 記住開關）。
-     手機上下拉選單也收進「更多設定」（兩欄），打開一首歌後自動捲到看得到歌詞框開頭（revealLyrics）。
+     手機外面只留兩列：快速組合＋「更多設定」、去人聲＋唱歌評分；下拉選單與原文／拼音／翻譯等切換鈕都收進「更多設定」，分部面板移到歌詞框下面，
+     打開一首歌後自動捲到看得到前幾句歌詞（revealLyrics）。
+   - 選歌：搜尋、團體一列（橫捲）、排序＋「篩選」（等級與條件收在裡面，按鈕上顯示已選幾項）。
      出錯的訊息放 .kr-alert，依原因附處理按鈕（再試一次／換成遊戲版／換演唱版本／重新整理／回報問題＝站上的 [data-report]）。
    - 唱歌評分（遊戲版）：js/ktvscore.js，按了才載；跟去人聲共用同一個音訊圖（ensureGraph），這裡只負責按鈕、交出 AudioContext／tap／歌詞時間、開始與停止。
    用法：const m = await import('./js/karaoke.js'); const h = m.mountKaraoke(el, ctx); … h.dispose()
@@ -47,25 +49,31 @@ const CSS = `
 .kr{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
 .kr-pick{min-width:0;position:sticky;top:12px;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 120px);padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)}
 .kr-q{width:100%;min-height:40px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--bg,transparent);color:var(--text);font:inherit;font-size:14px}
-.kr-units{display:flex;flex-wrap:wrap;gap:5px}
-.kr-flt{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.kr-flt select{font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);color:var(--text);max-width:100%}
-.kr-ff{display:flex;flex-wrap:wrap;gap:5px}.kr-ff button{font:inherit;font-size:12px;padding:4px 9px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);cursor:pointer}.kr-ff button[aria-pressed="true"]{background:var(--accent-solid);border-color:var(--accent-solid);color:#fff}
-.kr-cnt{font-size:12px;color:var(--text-3)}
+.kr-qw{position:relative;flex:none}.kr-qw .kr-q{padding-right:40px}.kr-q::-webkit-search-cancel-button{display:none}
+.kr-qx{position:absolute;right:4px;top:0;bottom:0;margin:auto 0;width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--text-3);font-size:14px;cursor:pointer}.kr-qx[hidden]{display:none}
+.kr-units{display:flex;flex-wrap:nowrap;gap:5px;flex:none;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 12px}
+.kr-units::-webkit-scrollbar{display:none}
+.kr-flt{display:flex;gap:6px;align-items:center;flex:none}.kr-flt .kr-sort{flex:1 1 0;min-width:0}.kr-flt .kr-fbtn{margin-left:0;flex:none}
+.kr-fbox{display:flex;flex-direction:column;align-items:flex-start;gap:8px;flex:none;padding:10px;border:1px solid var(--border);border-radius:var(--r-md)}.kr-fbox[hidden]{display:none}.kr-fbtn.on{color:var(--ink);border-color:color-mix(in oklab,var(--accent,#0b8fa3) 50%,var(--border))}.kr-fbtn[aria-expanded="true"] .cv{transform:rotate(180deg)}
+.kr-flt select,.kr-fbox select{min-height:36px;font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);color:var(--text);max-width:100%}
+.kr-ff{display:flex;flex-wrap:wrap;gap:5px}.kr-ff button{min-height:32px;font:inherit;font-size:12px;padding:4px 9px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);cursor:pointer}.kr-ff button[aria-pressed="true"]{background:var(--cta,#0b8fa3);border-color:var(--cta,#0b8fa3);color:#fff}
+.kr-cnt{flex:none;font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 /* font 簡寫裡不能放 inherit（整條宣告會被丟掉、退回瀏覽器預設 13.3px／400），拆成三個屬性；高度 36px 才好點 */
-.kr-chip{min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-weight:600;font-size:12px;font-family:inherit;cursor:pointer}
+.kr-chip{min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-weight:600;font-size:12px;font-family:inherit;cursor:pointer;flex:none;white-space:nowrap}
 .kr-chip.on{background:var(--cta,#0b8fa3);border-color:transparent;color:#fff}
 .kr-list{overflow:auto;display:flex;flex-direction:column;gap:2px;margin:0 -4px;padding:0 4px;overscroll-behavior:contain}
 .kr-song{display:flex;align-items:center;gap:10px;padding:6px;border:0;border-radius:10px;background:none;color:var(--text);text-align:left;cursor:pointer;font:inherit}
 .kr-song:hover{background:var(--card-2,rgba(0,0,0,.04))}.kr-song.on{background:color-mix(in oklab,var(--accent,#0b8fa3) 14%,transparent)}
 .kr-song img,.kr-song .kr-ph{width:48px;height:48px;border-radius:8px;flex:none;object-fit:cover;background:var(--card-2,#eee)}
 .kr-song .kr-ph{display:grid;place-items:center;color:var(--text-3)}.kr-ph svg{width:20px;height:20px}
-.kr-lhd{font-size:12px;line-height:1.6;color:var(--text-3)}.kr-lhd .kr-tag{margin:0 2px 0 6px}
 .kr-chip img{width:16px;height:16px;object-fit:contain;vertical-align:-3px;margin-right:4px}
 .kr-chip.on img{filter:brightness(0) invert(1)}
 .kr-song b{display:block;font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kr-song span{display:block;font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kr-tag.ai,.kr-song .kr-tag.ai{background:color-mix(in oklab,#1fbf75 20%,transparent)}
-.kr-tag,.kr-song .kr-tag{display:inline-block;margin-left:4px;padding:0 5px;border-radius:5px;background:color-mix(in oklab,#7b6cff 18%,transparent);color:var(--text-2);font-size:12px;font-weight:700}
+/* 第二行：作曲者太長自己省略，標籤永遠完整靠右 */
+.kr-song .m{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;color:var(--text-3)}
+.kr-song .m>span{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kr-song .m>em{display:flex;gap:4px;flex:none;font-style:normal}
+.kr-tag{flex:none;padding:0 5px;border-radius:var(--r-xs,5px);line-height:1.5;white-space:nowrap;background:color-mix(in oklab,#7b6cff 18%,transparent);color:var(--text-2);font-size:12px;font-weight:700}
 .kr-more{min-height:34px;border:1px dashed var(--border);border-radius:10px;background:none;color:var(--text-2);cursor:pointer;font:inherit;font-size:12px}
 .kr-main{display:flex;flex-direction:column;gap:12px;min-width:0}
 .kr-stage{position:relative;aspect-ratio:16/9;border-radius:var(--r-lg);overflow:hidden;background:#0b1020;color:#fff;box-shadow:0 10px 30px rgba(10,16,32,.25)}
@@ -132,15 +140,16 @@ html.kr-pfs-on body *{visibility:hidden}html.kr-pfs-on .kr-stage.kr-pfs{visibili
 .kr-morebtn .cv{transition:transform .2s}
 .kr-opts.open .kr-morebtn{color:var(--ink);border-color:color-mix(in oklab,var(--accent,#0b8fa3) 50%,var(--border))}
 .kr-opts.open .kr-morebtn .cv{transform:rotate(180deg)}
-.kr-sels{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
-.kr-sel{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}
-.kr-tgs,.kr-advtg{display:flex;flex-wrap:wrap;gap:6px}
+.kr-sels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;align-items:center}
+.kr-sel{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}.kr-sel>span{flex:none;min-width:52px}.kr-opts .kr-sel>select{flex:1 1 0;max-width:none}
+.kr-tgs,.kr-dtg,.kr-advtg{display:flex;flex-wrap:wrap;gap:6px}
 .kr-adv{display:none;flex-direction:column;gap:10px;padding-top:10px;border-top:1px dashed var(--border)}
 .kr-opts.open .kr-adv{display:flex}
 .kr-status:empty,.kr-alert:empty{display:none}
 /* 出錯時的說明＋處理按鈕：跟一般狀態訊息分開放，後面陸續來的提示（翻譯好了、對齊中…）不會把它蓋掉 */
 .kr-alert{padding:8px 10px;border-left:3px solid #f59e0b;border-radius:8px;background:color-mix(in oklab,#f59e0b 9%,transparent);font-size:12px;line-height:1.6;color:var(--text-2)}
 .kr-sact{display:inline-flex;align-items:center;gap:4px;min-height:32px;margin:4px 6px 0 0;padding:0 11px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--ink);font-weight:700;font-size:12px;font-family:inherit;cursor:pointer;vertical-align:middle}
+.kr-sact[hidden]{display:none}
 .kr-sact svg{width:13px;height:13px;flex:none}
 .kr-st-t{display:block}
 .kr-opts select{max-width:min(260px,100%);min-width:0;min-height:32px;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg,transparent);color:var(--text);font:inherit;font-size:13px}
@@ -216,7 +225,7 @@ html.kr-pfs-on body *{visibility:hidden}html.kr-pfs-on .kr-stage.kr-pfs{visibili
 @media (max-width:860px){
   .kr{grid-template-columns:minmax(0,1fr)}
   .kr-pick{position:static;max-height:none;padding:0;border:0;background:none;gap:0}
-  .kr-pick.fold .kr-list,.kr-pick.fold .kr-units,.kr-pick.fold .kr-flt,.kr-pick.fold .kr-ff,.kr-pick.fold .kr-q,.kr-pick.fold .kr-sheet-h{display:none}
+  .kr-pick.fold .kr-list,.kr-pick.fold .kr-units,.kr-pick.fold .kr-flt,.kr-pick.fold .kr-fbox,.kr-pick.fold .kr-qw,.kr-pick.fold .kr-sheet-h{display:none}
   .kr-fold{display:flex;align-items:center;gap:11px;width:100%;min-height:62px;padding:8px 10px 8px 8px;border:1px solid var(--border);border-radius:16px;background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer;box-shadow:var(--sh-xs)}
   .kr-fold img{width:46px;height:46px;flex:none;border-radius:10px;object-fit:cover;background:var(--card-2,#eee)}
   .kr-fold .t{flex:1;min-width:0}
@@ -231,29 +240,32 @@ html.kr-pfs-on body *{visibility:hidden}html.kr-pfs-on .kr-stage.kr-pfs{visibili
   .kr-sheet-h b{flex:1;font-size:16px;font-weight:800;color:var(--ink);padding-top:6px}
   .kr{padding-bottom:72px}   /* 最底下的選項與說明能捲到浮動聊天鈕上方，不會被它蓋住 */
   .kr-x{width:36px;height:36px;border:0;border-radius:50%;background:var(--card-2,rgba(0,0,0,.05));color:var(--text-2);font-size:16px;cursor:pointer}
-  .kr-units{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px 2px;flex:none}
-  .kr-units::-webkit-scrollbar{display:none}
-  .kr-chip{flex:none;min-height:40px}
+  .kr-units{margin:0 -14px;padding:0 14px 2px}
+  .kr-chip{min-height:40px}
+  .kr-ff button{min-height:36px}
   .kr-q{flex:none;min-height:44px;font-size:16px}
   .kr-list{flex:1;min-height:0;max-height:none;margin:0 -8px;padding:0 8px}
   .kr-song{min-height:62px;padding:8px 6px;gap:12px}
   .kr-song img{width:48px;height:48px;border-radius:10px}
   .kr-song b{font-size:14px}
-  .kr-song span{font-size:12px;margin-top:2px}
+  .kr-song .m{margin-top:2px}
   .kr.picking .kr-scrim{display:block;position:fixed;inset:0;z-index:1399;background:rgba(8,12,28,.45);animation:krFade .2s ease-out}
   .kr-lyrics{max-height:46vh}
   .kr-lyrics.pin::after{height:calc(46vh - 70px)}
-  /* 手機控制區預設精簡：只有快速組合＋常用切換鈕；下拉選單（兩欄）跟進階設定一起收在「更多設定」裡 */
+  /* 手機控制區預設精簡：快速組合＋「更多設定」、去人聲＋唱歌評分兩列；下拉選單與顯示切換鈕收在「更多設定」裡，分部面板放到歌詞框下面 */
   .kr-main{gap:10px}
   .kr-opts{padding:10px;gap:8px}
-  .kr-opts:not(.open) .kr-sels{display:none}
-  .kr-sels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .kr-opts:not(.open) .kr-sels,.kr-opts:not(.open) .kr-dtg,.kr-opts:not(.open) .kr-pdesc{display:none}
+  .kr-custom{display:none}
+  .kr-main>.kr-parts{order:1}.kr-main>.kr-credit,.kr-main>.kr-note{order:2}
+  .kr-tgs>.kr-tg{flex:1 1 0;white-space:nowrap}.kr-tgs>.kr-ktvb{justify-content:center}
+  .kr-sels{gap:8px}
   .kr-sel{flex-direction:column;align-items:stretch;gap:3px;font-size:11px;font-weight:700;color:var(--text-3)}
-  .kr-sel select{max-width:none;width:100%;min-height:36px}
+  .kr-sel.w{grid-column:1/-1}
+  .kr-opts .kr-sel>select{flex:none;width:100%;min-height:36px}
   .kr-adv{padding-top:8px}
 }
 @media (max-width:560px){.kr-pres-l{display:none}}
-@media (max-width:340px){.kr-sels{grid-template-columns:minmax(0,1fr)}}
 html.kr-picking .m-dock,html.kr-picking .dock,html.kr-picking .hp-fab{display:none!important}   /* 選歌面板打開時，網站底部導覽與對話按鈕先收起來，不要蓋住面板 */
 @keyframes krUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes krFade{from{opacity:0}to{opacity:1}}
@@ -292,15 +304,18 @@ export function mountKaraoke(root, ctx) {
     <aside class="kr-pick">
       <button type="button" class="kr-fold" aria-haspopup="dialog"></button>
       <div class="kr-sheet-h"><b>${esc(tr('選歌'))}</b><button type="button" class="kr-x" aria-label="${esc(tr('關閉'))}">✕</button></div>
-      <input class="kr-q" type="search" placeholder="${esc(tr('搜尋歌名或作曲者'))}" aria-label="${esc(tr('搜尋歌名或作曲者'))}">
+      <div class="kr-qw"><input class="kr-q" type="search" placeholder="${esc(tr('搜尋歌名或作曲者'))}" aria-label="${esc(tr('搜尋歌名或作曲者'))}"><button type="button" class="kr-qx" hidden aria-label="${esc(tr('清除搜尋'))}">✕</button></div>
       <div class="kr-units"></div>
       <div class="kr-flt">
         <select class="kr-sort" aria-label="${esc(tr('排序'))}">${[['new','最新加入'],['old','最早加入'],['title','歌名'],['comp','作曲者'],['lvd','MASTER 等級（高→低）'],['lva','MASTER 等級（低→高）'],['apd','APPEND 等級（高→低）'],['bpmd','BPM（快→慢）'],['bpma','BPM（慢→快）'],['lend','歌長（長→短）'],['lena','歌長（短→長）'],['rnd','隨機']].map(([v,t]) => `<option value="${v}">${esc(tr(t))}</option>`).join('')}</select>
-        <select class="kr-lvf" aria-label="${esc(tr('MASTER 等級'))}"><option value="0">${esc(tr('全部等級'))}</option>${[20,25,28,30,32,34].map(n => `<option value="${n}">MASTER ${n}+</option>`).join('')}</select>
+        <button type="button" class="kr-morebtn kr-fbtn" aria-expanded="false" aria-controls="kr-fbox"><span>${esc(tr('篩選'))}</span>${CHEV_SVG}</button>
         <span class="kr-cnt"></span>
       </div>
-      <div class="kr-ff">${[['full','完整版'],['mv','有 MV'],['inst','有伴奏'],['asr','AI 歌詞'],['app','有 APPEND'],['jp','日服限定'],['av','有 Another Vocal'],['sung','我練過']].map(([k,t]) => `<button type="button" data-f="${k}" aria-pressed="false">${esc(tr(t))}</button>`).join('')}</div>
-      <div class="kr-lhd">${esc(tr('標籤'))}<span class="kr-tag">${esc(tr('完整版'))}</span>${esc(tr('YouTube 完整版'))}<span class="kr-tag">MV</span>${esc(tr('有 MV'))}<span class="kr-tag">${esc(tr('伴奏'))}</span>${esc(tr('有伴奏音軌'))}<span class="kr-tag ai">${esc(tr('AI 歌詞'))}</span>${esc(tr('AI 已對好時間'))}</div>
+      <div class="kr-fbox" id="kr-fbox" hidden>
+        <select class="kr-lvf" aria-label="${esc(tr('MASTER 等級'))}"><option value="0">${esc(tr('全部等級'))}</option>${[20,25,28,30,32,34].map(n => `<option value="${n}">MASTER ${n}+</option>`).join('')}</select>
+        <div class="kr-ff">${[['full','完整版（YouTube）'],['mv','有 MV'],['inst','有伴奏'],['asr','AI 歌詞'],['app','有 APPEND'],['jp','日服限定'],['av','有 Another Vocal'],['sung','我練過']].map(([k,t]) => `<button type="button" data-f="${k}" aria-pressed="false">${esc(tr(t))}</button>`).join('')}</div>
+        <button type="button" class="kr-sact" data-clr="f">${esc(tr('清除篩選'))}</button>
+      </div>
       <div class="kr-list" role="listbox"></div>
     </aside>
     <section class="kr-main">
@@ -331,12 +346,12 @@ export function mountKaraoke(root, ctx) {
         </div>
         <div class="kr-pdesc" aria-live="polite"></div>
         <div class="kr-sels">
-          <label class="kr-sel"><span>${esc(tr('演唱版本'))}</span> <select class="kr-voc"></select></label>
+          <label class="kr-sel w"><span>${esc(tr('演唱版本'))}</span> <select class="kr-voc"></select></label>
+          <label class="kr-sel w"><span>${esc(tr('歌詞版本'))}</span> <select class="kr-lyr"></select></label>
           <label class="kr-sel kr-mvl"><span>${esc(tr('畫面'))}</span> <select class="kr-mvsel"></select></label>
-          <label class="kr-sel"><span>${esc(tr('歌詞版本'))}</span> <select class="kr-lyr"></select></label>
           <label class="kr-sel"><span>${esc(tr('速度'))}</span> <select class="kr-rate"><option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1">1×</option></select></label>
         </div>
-        <div class="kr-tgs">
+        <div class="kr-dtg">
           <button type="button" class="kr-tg" data-tg="o" aria-pressed="false">${esc(tr('原文'))}</button>
           <button type="button" class="kr-tg" data-tg="r" aria-pressed="false">${esc(tr('羅馬拼音'))}</button>
           <button type="button" class="kr-tg" data-tg="k" aria-pressed="false" title="${esc(tr('在原文的漢字上方標平假名讀音（由羅馬拼音推算）'))}">${esc(tr('平假名'))}</button>
@@ -344,6 +359,8 @@ export function mountKaraoke(root, ctx) {
           <button type="button" class="kr-tg" data-tg="z" aria-pressed="false">${esc(tr('中文翻譯'))}</button>
           <button type="button" class="kr-tg" data-tg="wp" aria-pressed="false" title="${esc(tr('唱到哪裡就把字填上顏色；關掉時整句一起亮'))}">${esc(tr('逐字上色'))}</button>
           <button type="button" class="kr-tg" data-tg="sub" aria-pressed="false">${esc(tr('畫面字幕'))}</button>
+        </div>
+        <div class="kr-tgs">
           <button type="button" class="kr-tg kr-nv kr-beta" aria-pressed="false">${esc(tr('去人聲'))}</button>
           <button type="button" class="kr-tg kr-ktvb kr-beta" aria-pressed="false" aria-disabled="false">${MIC_SVG}${esc(tr('唱歌評分'))}</button>
         </div>
@@ -480,18 +497,25 @@ export function mountKaraoke(root, ctx) {
   });
 
   /* ---- 選歌清單 ---- */
-  /* 已辨識：AI 已經聽過的歌（遊戲版音檔名、完整版影片 id → 歌曲 id），打開就是秒出歌詞 */
+  /* AI 已經聽過的歌（遊戲版音檔名、完整版影片 id → 歌曲 id），打開就是秒出歌詞 */
   const ASRD = new Map();   // 歌曲 id → { g: 遊戲版有, y: 完整版有 }
   const asrMark = (id, k) => { if (!id) return; const o = ASRD.get(id) || {}; o[k] = 1; ASRD.set(id, o); };
   const songOfAbn = abn => { for (const id in VOC) if ((VOC[id] || []).some(v => v[0] === abn)) return +id; return 0; };
   const songOfVid = vid => { for (const id in YTD) { const y = YTD[id] || {}; if ((y.m && y.m[0] === vid) || Object.values(y.v || {}).some(e => e[0] === vid)) return +id; } return 0; };
   const renderUnits = () => {
-    $('.kr-units').innerHTML = UNITS.map(([v, n]) => `<button type="button" class="kr-chip${v === unit ? ' on' : ''}" data-u="${v}">${v ? `<img src="/img/unit/${v}.webp" alt="" width="16" height="16" loading="lazy">` : ''}${esc(v ? n : tr(n))}</button>`).join('')   // 團體膠囊加團徽（跟歌曲清單同一套）
-      + `<button type="button" class="kr-chip${unit === 'asr' ? ' on' : ''}" data-u="asr">${esc(tr('已辨識'))}${ASRD.size ? ' ' + ASRD.size : ''}</button>`;
+    $('.kr-units').innerHTML = UNITS.map(([v, n]) => `<button type="button" class="kr-chip${v === unit ? ' on' : ''}" data-u="${v}">${v ? `<img src="/img/unit/${v}.webp" alt="" width="16" height="16" loading="lazy">` : ''}${esc(v ? n : tr(n))}</button>`).join('');   // 團體膠囊加團徽（跟歌曲清單同一套）
   };
   renderUnits();
   const jacket = s => s.jkt ? ctx.asset + '/thumbnail/music_jacket/' + s.jkt + '.webp' : '';
-  const flags = s => { const v = VOC[s.id] || [], y = YTD[s.id]; return (y ? '<span class="kr-tag">' + esc(tr('完整版')) + '</span>' : '') + (MVO.has(s.id) || MVS.has(s.id) || (y && y.m) ? '<span class="kr-tag">MV</span>' : '') + (v.some(x => x[1] === 'i') ? '<span class="kr-tag">' + esc(tr('伴奏')) + '</span>' : '') + (ASRD.has(s.id) ? '<span class="kr-tag ai">' + esc(tr('AI 歌詞')) + '</span>' : ''); };
+  /* 每首最多兩個標籤；大多數的歌都有 AI 歌詞，只標少數還沒有的（清單載到之後才知道） */
+  const flags = s => {
+    const v = VOC[s.id] || [], y = YTD[s.id], t = [];
+    if (ASRD.size && !ASRD.has(s.id)) t.push(tr('無 AI 歌詞'));
+    if (y) t.push(tr('完整版'));
+    if (MVO.has(s.id) || MVS.has(s.id) || (y && y.m)) t.push('MV');
+    if (v.some(x => x[1] === 'i')) t.push(tr('伴奏'));
+    return t.length ? '<em>' + t.slice(0, 2).map(x => '<i class="kr-tag" style="font-style:normal">' + esc(x) + '</i>').join('') + '</em>' : '';
+  };
   /* 搜尋也比對中文譯名、英文名、暱稱與羅馬拼音（js/songsearch.js，第一次打字才載；別名資料載好再重畫一次）。模組還沒到就照舊只比曲名與作曲者 */
   let SS = null, ssP = null;
   const ssLoad = () => {
@@ -539,15 +563,29 @@ export function mountKaraoke(root, ctx) {
     if (qq && !SS) ssLoad();
     if (qq && SS && !SS.loaded()) SS.ready().then(r => { if (r && !closed && query.trim()) renderList(); });
     const sq = qq && SS ? SS.query(query) : null;
-    let rows = SONGS.filter(s => (!unit || (unit === 'asr' ? ASRD.has(s.id) : (s.units || []).includes(unit))) && (!qq || (sq ? SS.hit(s.id, s.title + ' ' + (s.composer || ''), sq) : (s.title + ' ' + (s.composer || '')).toLowerCase().includes(qq))) && passF(s));
+    let rows = SONGS.filter(s => (!unit || (s.units || []).includes(unit)) && (!qq || (sq ? SS.hit(s.id, s.title + ' ' + (s.composer || ''), sq) : (s.title + ' ' + (s.composer || '')).toLowerCase().includes(qq))) && passF(s));
     rows = sortRows(rows);
     const cn = $('.kr-cnt'); if (cn) cn.textContent = rows.length + ' ' + tr('首');
-    list.innerHTML = rows.slice(0, shown).map(s => `<button type="button" class="kr-song${cur && cur.id === s.id ? ' on' : ''}" data-id="${s.id}" role="option">${jacket(s) ? `<img src="${esc(jacket(s))}" alt="" width="48" height="48" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : NOTE_PH}<div style="min-width:0"><b>${esc(s.title)}</b><span>${esc(s.composer || '')}${flags(s)}</span></div></button>`).join('')
+    list.innerHTML = rows.slice(0, shown).map(s => `<button type="button" class="kr-song${cur && cur.id === s.id ? ' on' : ''}" data-id="${s.id}" role="option">${jacket(s) ? `<img src="${esc(jacket(s))}" alt="" width="48" height="48" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : NOTE_PH}<div style="flex:1;min-width:0"><b>${esc(s.title)}</b><div class="m"><span>${esc(s.composer || '')}</span>${flags(s)}</div></div></button>`).join('')
       // 寫清楚這次多載幾首、還剩幾首（以前「再顯示更多（679）」像是一次載 679 首）
       + (rows.length > shown ? `<button type="button" class="kr-more">${esc(tr('再顯示'))} ${Math.min(120, rows.length - shown)} ${esc(tr('首'))}（${esc(tr('還有'))} ${rows.length - shown} ${esc(tr('首'))}）</button>` : '')
-      + (!rows.length ? `<div class="kr-empty">${esc(tr('沒有符合的歌曲'))}</div>` : '');
+      + (!rows.length ? `<div class="kr-empty">${esc(tr('沒有符合的歌曲'))}${query.trim() || unit || lvMin || ff.size ? `<br><button type="button" class="kr-sact" data-clr="all">${esc(tr('清除搜尋與篩選'))}</button>` : ''}</div>` : '');
+    /* 篩選鈕：顯示已選幾項（會存進設定，下次打開仍套用，所以收起來時也要看得到） */
+    const n = ff.size + (lvMin ? 1 : 0), fb = $('.kr-fbtn');
+    fb.firstElementChild.textContent = tr('篩選') + (n ? ' ' + n : ''); fb.classList.toggle('on', !!n);
+    $('.kr-fbox [data-clr]').hidden = !n; $('.kr-qx').hidden = !query;
   };
   q.addEventListener('input', () => { query = q.value; shown = 80; renderList(); });
+  const clearQ = () => { q.value = query = ''; shown = 80; renderList(); };
+  const clearF = all => {
+    lvMin = 0; ff.clear(); $('.kr-lvf').value = '0'; root.querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', 'false')); keepF();
+    if (all) { unit = ''; renderUnits(); clearQ(); } else { shown = 80; renderList(); }
+  };
+  $('.kr-qx').addEventListener('click', () => { clearQ(); try { q.focus(); } catch (e) {} });
+  $('.kr-pick').addEventListener('click', e => { const b = e.target.closest('[data-clr]'); if (b) clearF(b.dataset.clr === 'all'); });
+  $('.kr-fbtn').addEventListener('click', () => { const x = $('.kr-fbox'); x.hidden = !x.hidden; $('.kr-fbtn').setAttribute('aria-expanded', x.hidden ? 'false' : 'true'); });
+  /* 電腦：團體列是單列橫捲，滑鼠滾輪也能捲 */
+  $('.kr-units').addEventListener('wheel', e => { const el = $('.kr-units'); if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return; e.preventDefault(); el.scrollLeft += e.deltaY; }, { passive: false });
   const keepF = () => { pref.sort = sortBy; pref.lvMin = lvMin; pref.ff = [...ff]; savePref(); };
   $('.kr-sort').value = sortBy; $('.kr-lvf').value = String(lvMin);
   root.querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', ff.has(b.dataset.f) ? 'true' : 'false'));
@@ -575,7 +613,7 @@ export function mountKaraoke(root, ctx) {
     root.querySelectorAll('[data-u]').forEach(x => x.classList.toggle('on', x === b)); renderList(); });
   list.addEventListener('click', e => {
     if (e.target.closest('.kr-more')) { shown += 120; renderList(); return; }
-    const b = e.target.closest('[data-id]'); if (b) { select(+b.dataset.id, true); fold(true); revealLyrics(false); }
+    const b = e.target.closest('[data-id]'); if (b) { select(+b.dataset.id, true); fold(true); if (mobile() && query) clearQ(); revealLyrics(false); }
   });
 
   /* ---- 音檔：sekai.best 日服 → 鏡像日服 → sekai.best 台服 → 鏡像台服 ---- */
@@ -844,7 +882,7 @@ export function mountKaraoke(root, ctx) {
       sp: lyr.sp ? lyr.lines.map(l => (l.p ? l.p.filter(x => chars.includes(x)) : null)) : null,
       noPeek: !lyr.sp && !!(lyr.asr && cur && spIdxV && spIdxV[cur.id]) };   // 這首有 Sekaipedia 資料：等它對好就有分部，不必先去問 AI 分部的快取   // Sekaipedia 的分部（團名展開的成員跟這個版本的歌手取交集）
     if (parts) { parts.set(c); parts.decorate(); return; }
-    (partsP || (partsP = import(new URL('/js/krparts.js?v=2530006c0f', location.origin).href))).then(m => {
+    (partsP || (partsP = import(new URL('/js/krparts.js?v=a76bca31e5', location.origin).href))).then(m => {
       if (closed) return;
       if (!parts) parts = m.createParts({ host: $('.kr-parts'), box: $('.kr-lyrics'), tr, api: ctx.api, names: ctx.names, onChange: () => setSub() });
       partsSync();
@@ -963,7 +1001,7 @@ export function mountKaraoke(root, ctx) {
       res = r.ok ? await r.json() : [];
     } catch (e) { res = null; }
     if (tok !== findLyrics.tok || closed) return;
-    const asrOpt = `<option value="asr">${esc(tr('AI 即時辨識'))} (Beta)</option>`;
+    const asrOpt = `<option value="asr">${esc(tr('AI 歌詞'))}</option>`;
     if (res === null) { $('.kr-lyr').innerHTML = asrOpt; $('.kr-lyr').value = 'asr'; useAsr(); return; }   // LRCLIB 連不上：直接 AI 辨識
     cands = (Array.isArray(res) ? res : []).filter(c => c && (c.syncedLyrics || c.plainLyrics) && !c.instrumental)
       .map(c => Object.assign(c, { _sc: scoreCand(c, s, v) })).sort((a, b) => b._sc - a._sc).slice(0, 12);
@@ -1040,7 +1078,7 @@ export function mountKaraoke(root, ctx) {
     // 網路中斷或 AI 暫時失敗（不是額度、沒開放）：自動再試一次
     if (!again && (!r || d.error === 'ai' || (r.status >= 500 && d.error !== 'no_ai'))) { setTimeout(() => { if (tok === asrTok && !closed) useAsr(fb, true); }, 3000); return; }
     const cap = d.error === 'cap_day' || d.error === 'cap_ip';
-    asrFail(fb, cap ? tr('今天的 AI 辨識額度用完了，明天再來') : d.error === 'no_ai' ? tr('AI 辨識目前沒有開放') : !r && offline() ? tr('網路好像斷了，AI 歌詞載不到：連上網路後再選一次「AI 即時辨識」') : tr('AI 辨識沒成功，等一下再選一次「AI 即時辨識」'), cap);
+    asrFail(fb, cap ? tr('今天的 AI 辨識額度用完了，明天再來') : d.error === 'no_ai' ? tr('AI 辨識目前沒有開放') : !r && offline() ? tr('網路好像斷了，AI 歌詞載不到：連上網路後再選一次「AI 歌詞」') : tr('AI 辨識沒成功，等一下再選一次「AI 歌詞」'), cap);
   };
   // 預設走 AI 歌詞卻失敗：有 LRCLIB 歌詞就自動換過去（會再自動對齊到遊戲版）
   const asrFail = (fb, msg, cap) => {
@@ -1424,11 +1462,11 @@ export function mountKaraoke(root, ctx) {
     abPlace();
   }
   const setMore = (on, save) => {
-    $('.kr-opts').classList.toggle('open', !!on); $('.kr-morebtn').setAttribute('aria-expanded', on ? 'true' : 'false');
+    $('.kr-opts').classList.toggle('open', !!on); $('.kr-opts .kr-morebtn').setAttribute('aria-expanded', on ? 'true' : 'false');
     if (save !== false) { pref.more = !!on; savePref(); }
     abPlace();
   };
-  $('.kr-morebtn').addEventListener('click', () => setMore(!moreOpen()));
+  $('.kr-opts .kr-morebtn').addEventListener('click', () => setMore(!moreOpen()));
   /* 畫面上緣被固定的頁首蓋住多少（捲動定位要扣掉） */
   const headH = () => { const h = document.querySelector('.app-head'); if (!h) return 0; const cs = getComputedStyle(h); return /fixed|sticky/.test(cs.position) ? Math.max(0, h.getBoundingClientRect().bottom) : 0; };
   /* KTV：舞台（MV＋字幕）進全螢幕；iPhone 沒有網頁全螢幕，就把舞台捲到最上面並提示橫放 */
@@ -1498,7 +1536,7 @@ export function mountKaraoke(root, ctx) {
       let bottom = innerHeight;
       document.querySelectorAll('.amp-mini,.dock,.m-dock').forEach(e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
         if (r.height && cs.display !== 'none' && cs.visibility !== 'hidden' && /fixed|sticky/.test(cs.position) && r.top > innerHeight / 2) bottom = Math.min(bottom, r.top); });
-      const top = headH() + 8, need = $('.kr-lyrics').getBoundingClientRect().top + 96 - bottom;
+      const top = headH() + 8, need = $('.kr-lyrics').getBoundingClientRect().top + 280 - bottom;   // 280：約 3 句歌詞
       if (need > 0) {
         const ft = $('.kr-fold').getBoundingClientRect().top, stt = $('.kr-stage').getBoundingClientRect().top;
         const dy = Math.min(need, Math.max(ft - top >= need ? ft - top : stt - top, 0));

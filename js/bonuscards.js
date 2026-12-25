@@ -35,8 +35,8 @@ export function bcMembers() {
       out.bcNone = !list.length;
       out.bcCount = (q || ch ? '符合 {0} 期' : '共 {0} 期').replace('{0}', list.length);
       out.bcEvs = list.slice(0, n).map(e => {
-        const A = this.SM_ATTR[e.attr], T = this.DV_EV_TYPES[e.type] || [e.type, '#8b93ac'], B = e.bn || [0, 0, 0, []];
-        const all = e.cards.map((c, i) => ({ c, f: +c[6] || 0, b: +(B[3] || [])[i] || 0 }));
+        const A = this.SM_ATTR[e.attr], T = this.DV_EV_TYPES[e.type] || [e.type, '#8b93ac'], B = e.bn || [0, 0, 0, [], []];
+        const all = e.cards.map((c, i) => ({ c, f: +c[6] || 0, b: +(B[4] || [])[i] || 0 }));
         // 第 35 期以前沒有「當期加成」：改列當期卡池的卡，合計只有屬性／角色加成
         let cards = all.filter(x => x.f > 0); if (!cards.length) cards = all.filter(x => !x.c[8] && x.b > 0);
         cards.sort((x, y) => (y.f + y.b) - (x.f + x.b) || y.c[2] - x.c[2] || x.c[0] - y.c[0]);
