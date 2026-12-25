@@ -24,6 +24,7 @@ TARGETS = [
     (ROOT / 'js' / 'app.js', ROOT / 'js' / 'app.min.js', False),
     (ROOT / 'js' / 'ai.js', ROOT / 'js' / 'ai.min.js', True),
     (ROOT / 'js' / 'car.js', ROOT / 'js' / 'car.min.js', True),
+    (ROOT / 'js' / 'sharecharts.js', ROOT / 'js' / 'sharecharts.min.js', True),   # 分享專區的圖表引擎（js/pg-sharezone.js 進頁才載）
     (ROOT / 'js' / 'wallart.js', ROOT / 'js' / 'wallart.min.js', True),   # 桌布專區的繪圖引擎（js/pg-wallpaper.js 進頁才載）
     (ROOT / 'js' / 'wallart2.js', ROOT / 'js' / 'wallart2.min.js', True),   # 桌布專區的後六種設計（選到才載）
     (ROOT / 'js' / 'stkclean.js', ROOT / 'js' / 'stkclean.min.js', True),   # 貼圖製作器的「去掉原本的字」與筆刷（按了才載）

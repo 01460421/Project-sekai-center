@@ -169,7 +169,7 @@ class Component extends DCLogic {
     ['sekai-shop-owned', '儲值分析：已購買'], ['sekai-shop-price-ov', '儲值分析：自填價格'],
     ['sekai-shop-roleid', '儲值分析：官網 role_id'], ['sekai-shop-webcart', '儲值分析：選購清單'],
     ['sekai-shop-owned-jp', '儲值分析：已購買（日服）'], ['sekai-shop-price-ov-jp', '儲值分析：自填價格（日服）'],
-    ['sekai-base-ep', 'EP 計算器設定'], ['sekai-teampower', '組隊綜合力：隊伍與加成'], ['sekai-wallpaper', '桌布專區：上次的設定與自己存的組合'], ['sekai-cards-lv', '收集率：專精與技能等級'], ['sekai-hk-asset', 'Haruki 專區：素材節點'], ['sekai-theme', '主題'], ['sekai-tone', '配色風格'], ['sekai-visual', '視覺模式'], ['sekai-skin', '顯示版本'], ['sekai-unit', '團體主題色'], ['sekai-srv', '伺服器（台服／日服）'], ['sekai-jpnm', '日服模式的人名寫法'], ['sekai-home-mode', '首頁模式（新手／衝榜）'], ['sekai-tut-done', '教學大全：看完的條目'], ['sekai-last-seen', '首頁：你上次看到這裡'], ['sekai-lang', '介面語言']
+    ['sekai-base-ep', 'EP 計算器設定'], ['sekai-teampower', '組隊綜合力：隊伍與加成'], ['sekai-sharezone', '分享專區：圖片配色'], ['sekai-wallpaper', '桌布專區：上次的設定與自己存的組合'], ['sekai-cards-lv', '收集率：專精與技能等級'], ['sekai-hk-asset', 'Haruki 專區：素材節點'], ['sekai-theme', '主題'], ['sekai-tone', '配色風格'], ['sekai-visual', '視覺模式'], ['sekai-skin', '顯示版本'], ['sekai-unit', '團體主題色'], ['sekai-srv', '伺服器（台服／日服）'], ['sekai-jpnm', '日服模式的人名寫法'], ['sekai-home-mode', '首頁模式（新手／衝榜）'], ['sekai-tut-done', '教學大全：看完的條目'], ['sekai-last-seen', '首頁：你上次看到這裡'], ['sekai-lang', '介面語言']
   ];
   bkCollect() {
     const d = {};
@@ -378,6 +378,7 @@ class Component extends DCLogic {
     guessjacket:['猜封面', '看一小塊曲繪猜歌名：十題一局，可調選項數與難度'],
     guessmusic:['聽歌猜曲', '聽一小段歌曲猜歌名：1、3、5、8 秒逐段加長，可打字作答'],
     stickers: ['貼圖製作器', '官方貼圖或自己的圖加上文字，匯出 PNG 或直接複製'],
+    sharezone:['分享專區','42 張資料圖表：組隊、歌曲、活動、抽卡、課金、養成與教學。可切台服／日服、淺色／深色，下載 PNG'],
     wallpaper:['桌布專區', '選一張卡面（台服或日服卡），套上縱書、水彩、霓虹、漫畫、月曆等十二種設計，自己調文字、配色與畫面，下載電腦與手機桌布（最高 4K）'],
     songcard: ['樂曲追加圖產生器', '官方風格的「樂曲追加決定」圖：選曲自動帶入曲圖、創作者、MV、APPEND 與演唱陣容，附片假名轉換器'],
     chart:    ['譜面預覽產生器', '整首譜面攤成一張直欄式的圖：官方譜面檔直接畫，附每小節 combo、BPM 與技能點'],
@@ -405,7 +406,7 @@ class Component extends DCLogic {
     ['圖鑑', [['cards', '卡片', '#7fb4f7', ['cardlib', 'art', 'bonuscards', 'skillmult']], ['chars', '角色與服裝', '#ff9db4', ['costumes', 'cos3d', 'collect']],
               ['songs', '歌曲', '#c39df2', ['ost', 'karaoke']], ['story', '劇情與漫畫', '#9aa9ff', ['comics']], ['fixtures', '豆森 MySekai', '#b8e561', ['mstalk', 'bdayparty', 'dolls']], ['materials', '素材與兌換', '#ffc46b', ['exchanges']]]],
     ['工具', [['calc', '計算中心', '#7fb4f7', ['deckpro', 'teampower']], ['gachasim', '抽卡與存石', '#c39df2', ['plan', 'shop']],
-              ['b30', '製作', '#5ec9f2', ['mystudio', 'namecard', 'stickers', 'wallpaper', 'songcard', 'chart', 'chartsim']], ['guesswho', '小遊戲', '#ffd94d', ['guessjacket', 'guessmusic']]]],
+              ['b30', '製作', '#5ec9f2', ['sharezone', 'mystudio', 'namecard', 'stickers', 'wallpaper', 'songcard', 'chart', 'chartsim']], ['guesswho', '小遊戲', '#ffd94d', ['guessjacket', 'guessmusic']]]],
     ['我的', [['profile', '我的帳號分析', '#f0a8d0', ['rate', 'haruki']], ['account', '帳號與設定', '#8be0d0', ['settings', 'botadm', 'admin']],
               ['tut', '說明與社群', '#b8e561', ['assistant', 'qa', 'whatsnew', 'updates', 'res', 'credits', 'status', 'android', 'mac', 'windows']]]],
   ];
@@ -541,6 +542,7 @@ class Component extends DCLogic {
     gachasim: ['./js/pg-gachasim.min.js?v=563711051b', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
     quiz: ['./js/pg-quiz.min.js?v=314ffb0c1a', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket', 'guessmusic']],
     teampower: ['./js/pg-teampower.min.js?v=dc3171845f', 'pgTeampowerMembers', ['teampower'], ['teampower']],
+    sharezone: ['./js/pg-sharezone.min.js?v=12cd7fc3f4', 'pgSharezoneMembers', ['sharezone'], ['sharezone']],   // 分享專區：圖表清單與下載；計算與畫法在 js/sharecharts.js
     wallpaper: ['./js/pg-wallpaper.min.js?v=580b13bea1', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
     songs: ['./js/pg-songs.min.js?v=67acc16c87', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
     twpend: ['./js/pg-twpend.min.js?v=c29e81f824', 'pgTwpendMembers', ['twpend'], ['twpend']],
@@ -567,7 +569,7 @@ class Component extends DCLogic {
   }
   loadDisc() {
     if (this._discP) return this._discP;
-    this._discP = import('./js/discover.js?v=246c614f13').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
+    this._discP = import('./js/discover.js?v=e620d4802e').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
       .catch(() => { this._discP = null; });
     return this._discP;
   }
@@ -1045,7 +1047,7 @@ class Component extends DCLogic {
       // 工具頁（計算、產生器、小遊戲）也不冒：泡泡會蓋住表單欄位與作答按鈕
       // 帳號分析、Haruki、助手這類長表單頁也不冒：泡泡會壓在說明文字或輸入列上
       // 活動類（榜線預測、排名表、日服現況）也不冒：泡泡正好壓在右側的分數欄
-      const gridPage = () => this.DB_PAGES.includes(this.state.page) || ['event', 'evinfo', 'jpnow', 'rank', 'cardlib', 'art', 'skillmult', 'bonuscards', 'cos3d', 'collect', 'calc', 'deckpro', 'teampower', 'gachasim', 'plan', 'shop', 'b30', 'mystudio', 'namecard', 'stickers', 'wallpaper', 'songcard', 'chart', 'chartsim', 'guesswho', 'guessjacket', 'guessmusic', 'profile', 'haruki', 'assistant', 'account', 'rate'].includes(this.state.page);
+      const gridPage = () => this.DB_PAGES.includes(this.state.page) || ['event', 'evinfo', 'jpnow', 'rank', 'cardlib', 'art', 'skillmult', 'bonuscards', 'cos3d', 'collect', 'calc', 'deckpro', 'teampower', 'gachasim', 'plan', 'shop', 'b30', 'mystudio', 'namecard', 'stickers', 'wallpaper', 'sharezone', 'songcard', 'chart', 'chartsim', 'guesswho', 'guessjacket', 'guessmusic', 'profile', 'haruki', 'assistant', 'account', 'rate'].includes(this.state.page);
       if (!seen && !this.state.hpOpen) setTimeout(() => { if (!this.state.hpOpen && !this.state.guide && !gridPage()) { this.setState({ hpTip: true }); try { localStorage.setItem('sekai-hp-tip', '1'); } catch (e) {}
         const off = () => { window.removeEventListener('scroll', off); if (this.state.hpTip) this.setState({ hpTip: false }); }; setTimeout(() => window.addEventListener('scroll', off, { passive: true }), 400); setTimeout(off, 6000); } }, 6000);   // 6 秒沒理它也自己收起
     }).catch(() => {}), 2500));
@@ -7080,7 +7082,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=1ad54c18d6').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=32d73e4bcd').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=b68a873b6f').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=32d73e4bcd').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -8737,7 +8739,7 @@ class Component extends DCLogic {
     cards: ['dbq', 'cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdSort', 'cdFut', 'cdSk', 'cdYr', 'cdJp'], chars: ['dbq'], fixtures: ['dbq', 'fixGenre', 'fixSub', 'fixChar', 'fixAttr', 'fixSort'], costumes: ['dbq', 'cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosSort', 'cosFut', 'cosImgOk'], exchanges: ['dbq', 'exCat', 'exStat'], mstalk: ['dbq', 'mstView', 'mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'], materials: ['dbq', 'matType'], comics: ['dbq'],
     ost: ['dbq', 'ostCat', 'ostUnit'], karaoke: ['krSong'], chartsim: ['csSong', 'csDiff'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq', 'stEp', 'stL', 'stTk', 'stLU', 'stLO', 'stEU', 'stEO', 'stLM'], stickers: ['stkChar', 'stkq'],
     guesswho: ['qzDiff', 'qzTime'], guessjacket: ['qzJMode', 'qzDiff', 'qzAns', 'qzOpts', 'qzTime'], guessmusic: ['qzDiff', 'qzAns', 'qzOpts', 'qzTime'], car: ['g', 'car', 'carView', 'carTab', 'carStView', 'carDate', 'carAs'], botadm: ['bb', 'bg', 'bt'],
-    lookup: ['luId'], profile: ['pfId', 'pfVs', 'pfTab', 'pfPcs'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'], wallpaper: ['bzs', 'bzd'], tut: ['tcat'] };
+    lookup: ['luId'], profile: ['pfId', 'pfVs', 'pfTab', 'pfPcs'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'], wallpaper: ['bzs', 'bzd'], sharezone: ['szId', 'szSrv'], tut: ['tcat'] };
   /* 路徑形式的網址（/songs、/recap?recapEv=183）：正式站一律用；本機 python http.server 只會給 /app.html，
      所以主機名是 localhost／127.0.0.1 且目前在 .html 上時維持 ?page=（重新整理才不會 404）。讀網址兩種都認得。 */
   _pathMode() {
@@ -10229,6 +10231,7 @@ class Component extends DCLogic {
       isCollect: s.page === 'collect', isGachaSim: s.page === 'gachasim',
       isTeamPower: s.page === 'teampower', ...(this.pgTeampowerVals ? this.pgTeampowerVals(s) : {}),
       isTwpend: s.page === 'twpend', ...(this.pgTwpendVals ? this.pgTwpendVals(s) : {}),   // 台服尚未實裝（page=twpend）：js/pg-twpend.js（進頁才載）
+      isSharezone: s.page === 'sharezone', ...(this.pgSharezoneVals ? this.pgSharezoneVals(s) : {}),   // 分享專區（page=sharezone）：js/pg-sharezone.js（進頁才載）
       isWallpaper: s.page === 'wallpaper', ...(this.pgWallpaperVals ? this.pgWallpaperVals(s) : {}),   // 桌布專區（page=wallpaper）：js/pg-wallpaper.js（進頁才載），畫法在 js/wallart.js   // 組隊綜合力與倍率（page=teampower）：js/pg-teampower.js（進頁才載）
       isAccount: s.page === 'account',
       ...(() => {

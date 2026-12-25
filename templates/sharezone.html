@@ -1,0 +1,60 @@
+<!-- isSharezone 這一頁的模板（分享專區）。殼層 app.html 在 isSharezone 成立時才抓這個檔（js/app.js 的 loadTpl）；
+     值與處理函式來自 js/pg-sharezone.js（進頁才載），圖表的計算與畫法在 js/sharecharts.js。 -->
+  <style>
+.sz-top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.sz-seg{display:flex;gap:6px}
+.sz-cats{display:flex;gap:6px;margin:10px 0 12px;overflow-x:auto;scrollbar-width:none}
+.sz-cats::-webkit-scrollbar{display:none}
+.sz-seg>button,.sz-cats>button{flex:none;min-width:44px;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.sz-seg>button[aria-pressed="true"],.sz-cats>button[aria-pressed="true"]{background:var(--cta);border-color:var(--cta);color:#fff}
+.sz-cnt{font-size:13px;color:var(--text-3);margin-left:auto}
+.sz-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+@media (max-width:640px){.sz-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+.sz-it{display:flex;flex-direction:column;min-width:0;padding:0;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer;overflow:hidden}
+.sz-it canvas{display:block;width:100%;aspect-ratio:5/4;background:var(--card-2);border-bottom:1px solid var(--border);object-fit:cover;object-position:top}
+.sz-it b{padding:9px 12px 0;font-size:15px;font-weight:800;line-height:1.4;color:var(--ink)}
+.sz-it span{padding:2px 12px 11px;font-size:13px;line-height:1.5;color:var(--text-3)}
+.sz-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.sz-bar .sz-sp{margin-left:auto}
+.sz-h{margin:0 0 10px}
+.sz-h b{display:block;font-size:19px;font-weight:800;color:var(--ink)}
+.sz-h span{font-size:14px;color:var(--text-3)}
+.sz-stage{position:relative;min-height:240px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);overflow:hidden}
+.sz-stage canvas{display:block;width:100%;height:auto}
+.sz-veil{position:absolute;left:0;right:0;top:0;height:240px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--text-2);background:var(--card-2)}
+.sz-act{display:flex;gap:8px;margin:10px 0}
+.sz-act>button{flex:1;min-height:48px;justify-content:center;text-align:center}
+.sz-dl{border:0;border-radius:var(--r-pill);background:var(--cta);color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.sz-dl[disabled]{opacity:.55;cursor:default}
+  </style>
+  <div class="u-a3 sz">
+    <sc-if value="{{ szList }}">
+      <div class="sz-top">
+        <div class="sz-seg" role="group" aria-label="伺服器"><sc-for list="{{ szSrvOpts }}" as="t" hint-placeholder-count="2"><button type="button" onClick="{{ onSzSrv }}" data-v="{{ t.v }}" aria-pressed="{{ t.on }}">{{ t.n }}</button></sc-for></div>
+        <div class="sz-seg" role="group" aria-label="圖片配色"><sc-for list="{{ szThOpts }}" as="t" hint-placeholder-count="2"><button type="button" onClick="{{ onSzTh }}" data-v="{{ t.v }}" aria-pressed="{{ t.on }}">{{ t.n }}</button></sc-for></div>
+        <span class="sz-cnt">{{ szCnt }}</span>
+      </div>
+      <div class="sz-cats" role="group" aria-label="分類"><sc-for list="{{ szCats }}" as="t" hint-placeholder-count="8"><button type="button" onClick="{{ onSzCat }}" data-v="{{ t.v }}" aria-pressed="{{ t.on }}">{{ t.n }}</button></sc-for></div>
+      <div class="sz-grid">
+        <sc-for list="{{ szItems }}" as="x" hint-placeholder-count="12"><button type="button" class="sz-it" onClick="{{ onSzOpen }}" data-id="{{ x.id }}"><canvas ref="{{ x.ref }}" width="480" height="384" aria-hidden="true"></canvas><b>{{ x.n }}</b><span>{{ x.d }}</span></button></sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ szOne }}">
+      <div class="sz-bar">
+        <button type="button" class="set-btn" onClick="{{ onSzBack }}">回清單</button>
+        <button type="button" class="set-btn" onClick="{{ onSzOpen }}" data-id="{{ szPrev }}" disabled="{{ szNoPrev }}">上一張</button>
+        <button type="button" class="set-btn" onClick="{{ onSzOpen }}" data-id="{{ szNext }}" disabled="{{ szNoNext }}">下一張</button>
+        <span class="sz-cnt" style="margin:0">{{ szPos }}</span>
+        <sc-if value="{{ szSrvOn }}"><div class="sz-seg sz-sp" role="group" aria-label="伺服器"><sc-for list="{{ szSrvOpts }}" as="t" hint-placeholder-count="2"><button type="button" onClick="{{ onSzSrv }}" data-v="{{ t.v }}" aria-pressed="{{ t.on }}">{{ t.n }}</button></sc-for></div></sc-if>
+        <sc-if value="{{ szTwOnly }}"><span class="sz-cnt">只有台服資料</span></sc-if>
+        <div class="sz-seg" role="group" aria-label="圖片配色"><sc-for list="{{ szThOpts }}" as="t" hint-placeholder-count="2"><button type="button" onClick="{{ onSzTh }}" data-v="{{ t.v }}" aria-pressed="{{ t.on }}">{{ t.n }}</button></sc-for></div>
+      </div>
+      <div class="sz-h"><b>{{ szT }}</b><span>{{ szDs }}</span></div>
+      <div class="sz-act"><button type="button" class="sz-dl" onClick="{{ onSzDl }}" disabled="{{ szNo }}">下載 PNG</button><button type="button" class="set-btn" onClick="{{ onSzShare }}" disabled="{{ szNo }}">分享</button></div>
+      <div class="sz-stage">
+        <canvas ref="{{ szRef }}" role="img" aria-label="{{ szT }}"></canvas>
+        <sc-if value="{{ szLoad }}"><div class="sz-veil" role="status">繪製中…<sc-if value="{{ szPctOn }}"><span>{{ szPctT }}</span></sc-if></div></sc-if>
+        <sc-if value="{{ szBad }}"><div class="sz-veil" role="alert">資料載入失敗 {{ szErT }}<button type="button" class="set-btn" onClick="{{ onSzRetry }}">重試</button></div></sc-if>
+      </div>
+    </sc-if>
+  </div>
