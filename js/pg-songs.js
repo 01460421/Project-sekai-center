@@ -149,8 +149,8 @@ export function pgSongsMembers() {
       rows.push({ l: '台服', v: x.jp ? '尚未實裝' : !x.published ? '已收錄' : x.published > now ? '預定 ' + ymd(x.published, 8) + ' 上線' : '已收錄（' + ymd(x.published, 8) + ' 上線）' });
       const jpAt = x.jp ? x.published : x.jpp;
       rows.push({ l: '日服', v: jpAt ? (jpAt > now ? '預定 ' + ymd(jpAt, 9) + ' 上線' : '已收錄（' + ymd(jpAt, 9) + ' 上線）') : x.jp ? '已收錄' : '日服資料沒有這首（台服獨佔或已下架）' });
-      const aTw = x.jp ? null : lv.append, aJp = x.jp ? lv.append : x.jpa;
-      if (aTw || aJp) rows.push({ l: 'APPEND', v: [aTw ? '台服 Lv' + aTw : '台服尚未實裝', aJp ? '日服 Lv' + aJp : '日服沒有'].join(' · ') });
+      const aTw = x.jp || x.apJp ? null : lv.append, aJp = x.jp ? lv.append : x.jpa;
+      if (aTw || aJp) rows.push({ l: 'APPEND', v: [aTw ? '台服 Lv' + aTw : '台服尚未實裝', aJp ? '日服 Lv' + (this._olv ? this._olv.get(x.id, 'append', aJp) : aJp) : '日服沒有'].join(' · ') });
       const b = s.songBpm && s.songBpm[x.id];
       if (b && Array.isArray(b[4]) && b[4].length > 1) rows.push({ l: 'BPM 變速', v: b[4].join(' → ') });
       const at = this.sgAttr(x.id);

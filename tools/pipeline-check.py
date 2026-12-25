@@ -4,10 +4,13 @@
 
 規則跟 worker/src/pipeline.js 的 summarize() 一樣（改一邊要改另一邊）；這裡多一道是因為 Worker 向 GitHub
 查詢偶爾會被共用出口 IP 的限流擋下，而 Actions 裡用 GITHUB_TOKEN 查永遠查得到。
+另外直接看 data/ 裡的卡片索引有沒有落後（check_cards，只有這裡有）。
 
     { gh api "repos/<owner>/<repo>/actions/runs?per_page=100"; for f in <每個排程工作>; do gh api "repos/<owner>/<repo>/actions/workflows/$f/runs?per_page=10"; done; } | python3 tools/pipeline-check.py
 """
 import json
+import pathlib
+import re
 import sys
 import time
 
@@ -52,6 +55,29 @@ def check(runs, now=None):
     return lines, bad
 
 
+def check_cards(root, now=None):
+    """日服／台服卡片索引有沒有卡住：排程步驟失敗只 echo、整體仍是 success，看 runs 看不出來（2026/12/13～24 連續 13 次沒更新都沒告警），
+    所以直接比 repo 裡的資料檔。data/ 不在（只取了 tools/）就略過。回傳異常清單。"""
+    now = time.time() if now is None else now
+    bad = []
+    for label, suf in (('台服', ''), ('日服', '-jp')):
+        fs = [root / 'data' / f'{n}{suf}.js' for n in ('card-params', 'cards-index', 'cards-extra')]
+        if not all(f.is_file() for f in fs):
+            continue
+        par, idx, ext = (f.read_text(encoding='utf-8') for f in fs)
+        ids = {int(x) for x in re.findall(r'"(\d+)":\["', par)}
+        rows = {int(r[0]): r[1] for r in re.findall(r'^\[(\d+),.*"([^"]*)?\],$', idx, re.M)}
+        rel = {int(a): int(b) for a, b in re.findall(r'"(\d+)":\[\d+,(\d+),', ext)}
+        lost = sorted(i for i in ids if i not in rows or i not in rel)
+        if lost:
+            bad.append(f'{label}卡片索引少 {len(lost)} 張（{lost[:5]}…），build-cards-index.py 沒有更新')
+        # 第 10 欄 0＝素材未上架：釋出超過 3 天還是 0，就是素材檢查出了問題（例：1458～1463 被藏了三個月）
+        hid = sorted(i for i, tail in rows.items() if tail.split(',')[1:2] == ['0'] and 0 < rel.get(i, 0) < now - 3 * 86400)
+        if hid:
+            bad.append(f'{label}有 {len(hid)} 張已釋出超過 3 天的卡仍標成素材未上架（{hid[:5]}…）')
+    return bad
+
+
 def main():
     try:
         # stdin 可以接好幾份 runs JSON（全 repo 一份＋每個排程工作各一份），照 id 合併去重
@@ -72,6 +98,9 @@ def main():
         return 1
     lines, bad = check(runs)
     print('\n'.join(lines))
+    cards = check_cards(pathlib.Path(__file__).resolve().parent.parent)
+    print('卡片索引：' + ('；'.join(cards) or '正常'))
+    bad += cards
     if bad:
         print('::error::資料管線異常：' + '；'.join(bad))
         return 1

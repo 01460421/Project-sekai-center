@@ -109,7 +109,7 @@ export function makerMembers() {
   /* ===================== 模組啟動：還原兩頁的設定、準備圖片 ===================== */
   mkInit() {
     const sc = SC_DEF(), cp = CP_DEF();
-    try { const d = JSON.parse(localStorage.getItem('sekai-songcard-v1') || 'null'); if (d && typeof d === 'object') { ['lang', 'title', 'lyr', 'comp', 'arr', 'mv', 'vs', 'unit', 'extra', 'foot', 'bg'].forEach(k => { if (typeof d[k] === 'string') sc[k] = d[k]; }); if (typeof d.append === 'boolean') sc.append = d.append; if (Array.isArray(d.chars)) sc.chars = d.chars.filter(x => Number.isInteger(x) && x >= 1 && x <= 26); if (Number.isInteger(d.seed)) sc.seed = d.seed; } } catch (e) {}
+    try { const d = JSON.parse(localStorage.getItem('sekai-songcard-v1') || 'null'); if (d && typeof d === 'object') { ['lang', 'title', 'lyr', 'comp', 'arr', 'mv', 'vs', 'unit', 'extra', 'foot', 'bg'].forEach(k => { if (typeof d[k] === 'string') sc[k] = d[k]; }); if (typeof d.append === 'boolean') sc.append = d.append; if (Array.isArray(d.chars)) sc.chars = d.chars.filter(x => Number.isInteger(x) && x >= 1 && x <= 26); if (Number.isInteger(d.seed)) sc.seed = d.seed; if (Number.isInteger(d.songId) && d.songId > 0) sc.songId = d.songId; } } catch (e) {}
     if (!LBL[sc.lang]) sc.lang = 'jp'; if (!['3d', '2d', 'none'].includes(sc.mv)) sc.mv = '3d'; if (sc.unit && !UNITS[sc.unit]) sc.unit = ''; if (sc.bg !== 'draw') sc.bg = 'img';
     try { const d = JSON.parse(localStorage.getItem('sekai-chart-v1') || 'null'); if (d && typeof d === 'object') { if (d.lang === 'tw' || d.lang === 'jp') cp.lang = d.lang; if (MPC.includes(d.mpc)) cp.mpc = d.mpc; ['combo', 'bpm', 'skill'].forEach(k => { if (typeof d[k] === 'boolean') cp[k] = d[k]; }); if (d.zoom === 'zoom') cp.zoom = 1; else if (d.zoom === 'fit' || (d.zoom >= ZMIN && d.zoom <= ZMAX)) cp.zoom = d.zoom; if (Number.isInteger(d.songId)) cp.songId = d.songId; if (DIFFS.includes(d.diff)) cp.diff = d.diff; } } catch (e) {}
     this._sc = { jacket: null, logo: null, bg: null, bgReady: false, units: {}, song: null };
@@ -138,6 +138,8 @@ export function makerMembers() {
     try { jpCss.then(() => Promise.all(['800 72px "M PLUS Rounded 1c"', '900 92px "Noto Sans JP"', '700 46px "Noto Sans JP"', '700 40px "Noto Sans TC"', '900 40px "Noto Sans TC"'].map(f => document.fonts.load(f).catch(() => null))).then(() => { this._mkFonts = true; this.scRedraw(); this._cp.drawKey = ''; this.cpRedraw(); })); } catch (e) {}
     this.setState({ sc, cp, mkReady: true, mkErr: '' });
     this.mkDbLoad();
+    // 重新整理後：曲名等欄位有存、曲圖沒有，照存下的歌再抓一次（以前曲圖欄變回空的，下載的圖就少了曲圖）
+    if (sc.songId) this.loadSongs().then(() => { const id = this.state.sc.songId, s = id && (this.state.songs || []).find(x => x.id === id); if (s && !this._sc.jacket && !this._sc.song) { this._sc.song = s; this.scLoadJacket(s); } });
     if (cp.songId) this.loadSongs().then(() => { const s = (this.state.songs || []).find(x => x.id === cp.songId); if (s && !this._cp.score) this.cpApplySong(s, cp.diff); });
   },
 
@@ -184,7 +186,7 @@ export function makerMembers() {
   scSet(patch) {
     const sc = Object.assign({}, this.state.sc, patch);
     this.setState({ sc });
-    try { localStorage.setItem('sekai-songcard-v1', JSON.stringify({ bg: sc.bg, lang: sc.lang, title: sc.title, lyr: sc.lyr, comp: sc.comp, arr: sc.arr, mv: sc.mv, append: sc.append, vs: sc.vs, unit: sc.unit, chars: sc.chars, extra: sc.extra, foot: sc.foot, seed: sc.seed })); } catch (e) {}
+    try { localStorage.setItem('sekai-songcard-v1', JSON.stringify({ bg: sc.bg, lang: sc.lang, title: sc.title, lyr: sc.lyr, comp: sc.comp, arr: sc.arr, mv: sc.mv, append: sc.append, vs: sc.vs, unit: sc.unit, chars: sc.chars, extra: sc.extra, foot: sc.foot, seed: sc.seed, songId: sc.songId || 0 })); } catch (e) {}
   },
   scRedraw() { clearTimeout(this._scD); this._scD = setTimeout(() => this.scDraw(), 30); },
   scVals(s) {
@@ -193,10 +195,11 @@ export function makerMembers() {
     const vsNames = []; const db = this._mkDb;
     if (db) { const list = (sc.songId && (db.vTw[sc.songId] || db.vJp[sc.songId])) || []; list.forEach(v => (v.characters || []).forEach(c => { const n = c.characterType === 'game_character' ? chName(c.characterId, sc.lang) : (sc.lang === 'tw' ? (db.ocTw[c.characterId] || db.ocJp[c.characterId]) : (db.ocJp[c.characterId] || db.ocTw[c.characterId])); if (n && !vsNames.includes(n)) vsNames.push(n); })); }
     this.scRedraw();
+    const nSong = (s.songs || []).length, res = this.mkSearch(sc.q, sc.lang);
     return {
       scLangs: [['jp', '日文'], ['tw', '繁中']].map(([v, n]) => Object.assign({ v, n }, chip(sc.lang === v))),
-      scQ: sc.q, scResults: this.mkSearch(sc.q, sc.lang), scHasResults: !!sc.q.trim(),
-      scDbNote: !(s.songs || []).length ? (s.songErr || '曲庫載入中…') : s.mkDb === 2 ? '曲庫共 ' + s.songs.length + ' 首；作詞曲編與演唱者的細節抓不到，選曲只帶曲圖與曲名，其餘手填。' : s.mkDb ? '曲庫共 ' + s.songs.length + ' 首（台服 master 為主，日服補台服未實裝曲）。選一首就帶入；帶入後仍可逐項修改。' : '曲庫共 ' + s.songs.length + ' 首；作詞曲編與演唱者載入中…',
+      scQ: sc.q, scResults: res, scHasResults: res.length > 0, scNoRes: !sc.q.trim() || res.length ? '' : nSong ? '找不到這首歌，可直接在 03 填曲名' : s.songErr || '曲庫載入中…',
+      scDbNote: !(s.songs || []).length ? (s.songErr || '曲庫載入中…') : this.fmt(s.mkDb === 2 ? '共 {0} 首（台服＋日服）；作詞曲編與演唱者抓不到，請手填' : s.mkDb ? '共 {0} 首（台服＋日服）' : '共 {0} 首（台服＋日服）；作詞曲編與演唱者載入中…', nSong),
       scEmpty: !String(sc.title || '').trim() && !this._sc.jacket,
       scTitle: sc.title, scLyr: sc.lyr, scComp: sc.comp, scArr: sc.arr, scVs: sc.vs, scExtra: sc.extra, scFoot: sc.foot,
       scJacketName: sc.jacketLabel || '點這裡選擇曲圖', scJacketHas: !!this._sc.jacket, scTaint: !!sc.tainted,
@@ -228,7 +231,7 @@ export function makerMembers() {
       onScShuffle: () => this.scSet({ bg: 'draw', seed: (this.state.sc.seed * 31 + 7) % 100000 }),
       onScBgImg: () => this.scSet({ bg: 'img' }),
       onScSample: () => this.scSample(),
-      onScReset: () => { const k = { j: this._sc.jacket, l: this._sc.logo, s: this._sc.song }, prev = this.state.sc; setTimeout(() => this._toastUndo('已全部重設', () => { Object.assign(this._sc, { jacket: k.j, logo: k.l, song: k.s }); this.scSet(Object.assign({}, prev, { imgV: this.state.sc.imgV + 1 })); }, 8000), 0); this._sc.jacket = null; this._sc.logo = null; this._sc.song = null; this.scSet(Object.assign(SC_DEF(), { lang: this.state.sc.lang, imgV: this.state.sc.imgV + 1 })); },
+      onScReset: () => { const k = { j: this._sc.jacket, l: this._sc.logo, s: this._sc.song }, prev = this.state.sc; setTimeout(() => this._toastUndo('已全部重設', () => { Object.assign(this._sc, { jacket: k.j, logo: k.l, song: k.s }); this.scSet(Object.assign({}, prev, { imgV: this.state.sc.imgV + 1 })); if (k.s && !k.j) this.scLoadJacket(k.s); }, 8000), 0); this._sc.jacket = null; this._sc.logo = null; this._sc.song = null; this.scSet(Object.assign(SC_DEF(), { lang: this.state.sc.lang, imgV: this.state.sc.imgV + 1 })); },
       onScSave: () => this.scExport('save'),
       onScCopy: () => this.scExport('copy'),
       onScDragOver: e => { e.preventDefault(); e.currentTarget.style.outline = '3px solid var(--accent)'; },
@@ -271,6 +274,7 @@ export function makerMembers() {
     const patch = { songId: song.id, q: '', title: this.mkSongTitle(song, lang), lyr: m.lyricist || '', comp: m.composer || song.composer || '', arr: m.arranger || '',
       append: !!(song.lv && song.lv.append), vs: v.vs.join('／'), unit: v.sekai ? v.sekai.unit : '', chars: v.sekai ? v.sekai.ids.slice() : [], extra: v.sekai ? v.sekai.extra.join('／') : '', logoLabel: '' };
     if (m.categories) patch.mv = cats.includes('mv') ? '3d' : cats.includes('mv_2d') ? '2d' : 'none';
+    if (this._sc.song) { this._sc.jacket = null; patch.jacketLabel = ''; patch.tainted = false; patch.imgV = sc.imgV + 1; }   // 上一首帶入的曲圖先拿掉：新曲圖抓不到時不會配到別首的圖
     this._sc.logo = null; this._sc.song = song;
     this.scSet(patch);
     this.scLoadJacket(song);
@@ -279,13 +283,15 @@ export function makerMembers() {
     const abn = song.jkt || ('jacket_s_' + String(song.id).padStart(3, '0'));
     const tryUrl = (url, cors) => new Promise((res, rej) => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; im.onload = () => res(im); im.onerror = rej; im.src = url; });
     const urls = [JACKET(abn), JACKET_TC(abn)];
+    this._sc.jkBusy = song;   // 載入中才擋匯出；成功或失敗都清掉
     (async () => {
       let im = null, tainted = false;
       for (const u of urls) { try { im = await tryUrl(u, true); break; } catch (e) {} }
       if (!im) for (const u of urls) { try { im = await tryUrl(u, false); tainted = true; break; } catch (e) {} }
+      if (this._sc.jkBusy === song) this._sc.jkBusy = null;
       if (this._sc.song !== song) return;
       if (!im) { this._toast('曲圖抓不到，請自己上傳'); return; }
-      this._sc.jacket = im; this.scSet({ jacketLabel: abn + '.png（素材鏡像）', tainted, imgV: this.state.sc.imgV + 1 });
+      this._sc.jacket = im; this.scSet({ jacketLabel: abn + '.png', tainted, imgV: this.state.sc.imgV + 1 });
     })();
   },
   scSample() {
@@ -297,10 +303,12 @@ export function makerMembers() {
   scExport(mode) {
     const cv = this._scCanvas; if (!cv) return;
     if (!String(this.state.sc.title || '').trim() && !this._sc.jacket) { this._toast('先選一首歌或填曲名'); return; }
+    if (!this._sc.jacket && this._sc.song && this._sc.jkBusy === this._sc.song) { this._toast('曲圖載入中，請稍候再下載'); return; }
     if (this.state.sc.tainted) { this._toast('這張曲圖來自外站而且拿不到跨網域授權，無法匯出；改成上傳圖片檔就可以'); return; }
-    this.scDraw();
+    this.scDraw(true);   // 輸出：沒放曲圖時不畫虛線框與提示字
     try {
       cv.toBlob(b => {
+        this.scDraw();
         if (!b) { this._toast('匯出失敗'); return; }
         if (mode === 'copy') {
           // 複製失敗就真的改用下載（以前只說「改用下載」卻沒有下載）
@@ -316,7 +324,7 @@ export function makerMembers() {
   },
 
   /* ===================== 追加圖：畫 ===================== */
-  scDraw() {
+  scDraw(out) {
     const cv = this._scCanvas, sc = this.state.sc; if (!cv || !sc || this.state.page !== 'songcard') return;
     const ctx = cv.getContext('2d'), L = LBL[sc.lang] || LBL.jp, I = this._sc;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 1920, 1080);
@@ -372,10 +380,12 @@ export function makerMembers() {
       if (I.jacket) { const im = I.jacket, s = Math.max(w / im.naturalWidth, w / im.naturalHeight), sw = w / s, sh = w / s, sx = (im.naturalWidth - sw) / 2, sy = (im.naturalHeight - sh) / 2; ctx.drawImage(im, sx, sy, sw, sh, x, y, w, w); }
       else {
         const g = ctx.createLinearGradient(x, y, x + w, y + w); g.addColorStop(0, '#5a4f8f'); g.addColorStop(1, '#2e2b55'); ctx.fillStyle = g; ctx.fillRect(x, y, w, w);
+        if (!out) {
         ctx.save(); ctx.setLineDash([16, 12]); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 4; ctx.strokeRect(x + 22, y + 22, w - 44, w - 44); ctx.restore();
         ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.font = font('900', 64, F_SANS); ctx.fillText('曲圖', x + w / 2, y + w / 2 - 20); ctx.font = font('700', 26, F_SANS); ctx.fillText('上傳、拖進來或 Ctrl+V 貼上', x + w / 2, y + w / 2 + 40);
+        ctx.font = font('900', 64, F_SANS); ctx.fillText('曲圖', x + w / 2, y + w / 2 - 20); ctx.font = font('700', 26, F_SANS); ctx.fillText(this.state.mobile ? '選曲自動帶入，或上傳圖片' : '上傳、拖進來或 Ctrl+V 貼上', x + w / 2, y + w / 2 + 40);
         ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        }
       }
     }
     /* 標頭：音符圖示＋漸層字 */

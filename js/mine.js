@@ -275,7 +275,7 @@ function cosRows(app, o, s) {
 /* 卡片比較：2～4 張並排 */
 function cmpVals(app, o, s) {
   const ids = (s.cmpIds || []).slice(0, 4), on = !!s.cmpOn || ids.length > 0;
-  o.cmpOn = on; o.cmpBtn = on ? '收起比較' : '卡片比較（選 2～4 張）';
+  o.cmpOn = on; o.cmpBtn = on ? '收起比較' : '比較';
   o.cmpPressed = on ? 'true' : 'false';
   o.onCmpMode = () => app.setState({ cmpOn: on ? 0 : 1, cmpIds: on ? [] : (s.cmpIds || []) });
   o.onCmpPick = e => {

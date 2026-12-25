@@ -279,10 +279,10 @@
 
     <!-- 卡片圖鑑 -->
     <sc-if value="{{ isCards }}">
-      <div class="lnav" data-lnav="cards"></div>
-      <!-- 卡片比較（js/mine.js）：選 2～4 張並排比三維、綜合力與技能 -->
+      <!-- 跳到＋卡片比較（js/mine.js：選 2～4 張並排比三維、綜合力與技能）同一排 -->
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px">
-        <button type="button" class="set-btn" onClick="{{ onCmpMode }}" aria-pressed="{{ cmpPressed }}">{{ cmpBtn }}</button>
+        <div class="lnav" data-lnav="cards" style="margin:0"></div>
+        <button type="button" class="set-btn" onClick="{{ onCmpMode }}" title="選 2～4 張並排比較" aria-pressed="{{ cmpPressed }}">{{ cmpBtn }}</button>
         <sc-if value="{{ cmpHint }}"><span class="u-fc2">{{ cmpHint }}</span></sc-if>
         <sc-if value="{{ cmpHas }}"><button type="button" class="set-btn" onClick="{{ onCmpClear }}">清除比較</button></sc-if>
       </div>
@@ -316,7 +316,7 @@
               <span style="position:absolute;right:6px;top:6px;padding:2px 7px;border-radius:var(--r-pill);background:rgba(10,14,28,.78);color:#ffd94d;font-size:11px;font-weight:800"><sc-if value="{{ c.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ c.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ c.rarRest }}</sc-if><sc-if value="{{ !c.rarBd }}">{{ c.rar }}</sc-if></span>
               <sc-if value="{{ c.fut }}"><span class="db-fut">{{ c.fut }}</span></sc-if>
               <sc-if value="{{ c.cmp }}"><button type="button" class="cd-cmp" onClick="{{ onCmpPick }}" data-id="{{ c.id }}" aria-pressed="{{ c.cmpSel }}">{{ c.cmpLbl }}</button></sc-if>
-              <button type="button" class="cd-own" onClick="{{ onCdOwn }}" data-id="{{ c.id }}" aria-pressed="{{ c.own }}" aria-label="{{ c.ownLbl }}" title="已持有（跟收集率同一份紀錄）"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>持有</span></button>
+              <button type="button" class="cd-own" onClick="{{ onCdOwn }}" data-id="{{ c.id }}" aria-pressed="{{ c.own }}" aria-label="{{ c.ownLbl }}" title="已持有（跟收集率同一份紀錄）"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="{{ c.ownD }}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>已持有</span></button>
             </div>
             <div style="padding:7px 9px 8px"><button type="button" class="rb" data-kind="card" data-id="{{ c.id }}" aria-haspopup="dialog" style="font-size:12px;font-weight:700;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.7em">{{ c.name }}</button><div style="font-size:11px;color:var(--text-3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.sub }}</div></div>
           </div>

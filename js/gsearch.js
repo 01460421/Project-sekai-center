@@ -570,13 +570,14 @@ function compute(app, orig, q) {
   // 2.5) 等級搜尋（「29+」「Lv31+」「Lv31」）：符合的譜面排在歌曲組最前面，另給一列「在歌曲清單看全部」
   const LQ = lvQ(q);
   if (LQ) {
+    const olJ = A.SRV === 'jp'; if (olJ && A.olvOn) A.olvOn();   // 日服模式一律用日服等級
     const O = A._olv || null;
     if (LQ.plus && !O) {
       /* olvMod() 載入失敗時也是 resolve（主程式自己接住了）：以前這裡照樣 bump → 重畫 → 還是沒有資料 → 再載，離線時搜「29+」會無限重試；現在載到了才重畫，失敗隔 30 秒才再試 */
       if (!olvWait && A.olvMod && Date.now() - olvFail > 3e4) { olvWait = 1; const end = () => { olvWait = 0; if (A._olv) bump(''); else olvFail = Date.now(); }; Promise.resolve(A.olvMod()).then(end, end); }
       put('guide', 59, { tag: '建議', tagBg: '#2fbf8f', main: '載入官方等級（日服新制，含 +）…', sub: '找官方等級 ' + LQ.t + ' 的譜面', run: lvGo(LQ) });
     } else {
-      const useO = !!(O && (LQ.plus || s.olv)), lvOf = (x, d) => useO ? O.key(O.get(x.id, d, x.lv[d])) : +x.lv[d], shown = (x, d) => useO ? O.get(x.id, d, x.lv[d]) : x.lv[d];
+      const useO = !!(O && (LQ.plus || s.olv || olJ)), lvOf = (x, d) => useO ? O.key(O.get(x.id, d, x.lv[d])) : +x.lv[d], shown = (x, d) => useO ? O.get(x.id, d, x.lv[d]) : x.lv[d];
       let n = 0;
       (s.songs || []).forEach(x => {
         if (!x.lv) return;

@@ -73,7 +73,7 @@
       <sc-if value="{{ sgNt.miss }}"><p class="sg-nt-x">{{ sgNt.miss }}</p></sc-if>
     </div>
   </sc-if>
-  <div class="ol-row" data-mts="sum"><button type="button" class="ol-tg" onClick="{{ onOlv }}" aria-pressed="{{ olvOn }}" title="改顯示日服新制的官方等級（含 +）；跟定數（小數）不同">官方等級（含 +，日服新制）</button></div>
+  <sc-if value="{{ olvTg }}"><div class="ol-row" data-mts="sum"><button type="button" class="ol-tg" onClick="{{ onOlv }}" aria-pressed="{{ olvOn }}" title="改顯示日服新制的官方等級（含 +）；跟定數（小數）不同">官方等級（含 +，日服新制）</button></div></sc-if>
   <sc-if value="{{ olvNote }}"><p class="ol-note" data-mts="sum">{{ olvNote }}</p></sc-if>
   <sc-if value="{{ songDetailData.cstSrc }}"><p class="sg-src" data-mts="sum">{{ songDetailData.cstSrc }} <span lang="ja">{{ songDetailData.cstName }}</span><button type="button" onClick="{{ onDbRelated }}" data-p="b30" data-patch="{}" aria-label="定數說明（B30 產生器）">?</button></p></sc-if>
   <button type="button" onClick="{{ onPlaySong }}" data-abn="{{ songDetailData.abn }}" class="sg-play" data-mts="sum"><svg viewBox="0 0 24 24" width="15" height="15" fill="#fff"><path d="M8 5v14l11-7z"></path></svg>播放</button>

@@ -159,7 +159,7 @@ export function pgQuizMembers() {
       const lvText = x => { const lv = x.lv || {}; return lv.master != null ? 'MASTER ' + lv.master : lv.append != null ? 'APPEND ' + lv.append : '等級不明'; };
       const rounds = picked.map(x => {
         if (kind === 'who') {
-          const trained = (x[2] === 3 || x[2] === 4) && Math.random() < 0.5;
+          const trained = x[10] === 1 || ((x[2] === 3 || x[2] === 4) && Math.random() < 0.5);   // 第 11 欄 1＝取得即特訓後：沒有特訓前卡面
           const base = this.ASSET + '/character/member/' + x[8] + '/card_' + (trained ? 'after_training' : 'normal');
           // 先試 webp（小很多），沒有再退回實測存在的 png
           return { id: x[0], answer: x[1], name: this.charName(x[1]), title: x[7], urls: [base + '.webp', base + '.png'], thumb: this.cardImg(x[8], x[2]) };

@@ -61,7 +61,7 @@
       <label>等級 <input type="text" inputmode="{{ lvIm }}" maxlength="4" placeholder="最低" aria-label="等級最低" value="{{ slv0 }}" onInput="{{ onField }}" data-k="slv0">～<input type="text" inputmode="{{ lvIm }}" maxlength="4" placeholder="最高" aria-label="等級最高" value="{{ slv1 }}" onInput="{{ onField }}" data-k="slv1"></label>
       <label>定數 <input type="number" inputmode="decimal" step="0.1" min="1" max="40" placeholder="最低" aria-label="定數最低" value="{{ sc0 }}" onInput="{{ onField }}" data-k="sc0">～<input type="number" inputmode="decimal" step="0.1" min="1" max="40" placeholder="最高" aria-label="定數最高" value="{{ sc1 }}" onInput="{{ onField }}" data-k="sc1"></label>
       <sc-if value="{{ songFiltOn }}"><button type="button" class="sf-x" onClick="{{ onSongFiltClear }}">清除篩選</button></sc-if>
-      <button type="button" class="ol-tg" onClick="{{ onOlv }}" aria-pressed="{{ olvOn }}" title="改顯示日服新制的官方等級（含 +）；跟定數（小數）不同">官方等級（含 +）</button>
+      <sc-if value="{{ olvTg }}"><button type="button" class="ol-tg" onClick="{{ onOlv }}" aria-pressed="{{ olvOn }}" title="改顯示日服新制的官方等級（含 +）；跟定數（小數）不同">官方等級（含 +）</button></sc-if>
       <span class="sf-seg" role="group" aria-label="曲名語言（跟 B30 共用）" title="曲名語言（跟 B30 共用）"><sc-for list="{{ songZhChips }}" as="u" hint-placeholder-count="2"><button type="button" onClick="{{ onSongZh }}" data-v="{{ u.v }}" aria-pressed="{{ u.on }}">{{ u.n }}</button></sc-for></span>
     </div>
     <sc-if value="{{ olvNote }}"><p class="ol-note">{{ olvNote }}</p></sc-if>
