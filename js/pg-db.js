@@ -649,7 +649,7 @@ export function pgDbMembers() {
         : p === 'costumes' ? [s.cosSrc >= 0, s.cosRar >= 0, s.cosSex >= 0, !!s.cosFut, !!s.cosImgOk, (s.cosSort || 'new') !== 'new'].filter(Boolean).length
         : p === 'mstalk' ? [!!s.mstStat, !!s.mstKind, !!s.mstOwnF].filter(Boolean).length : 0;
       out.dbXf = !!s.dbXf; out.dbXfCls = s.dbXf ? 'on' : ''; out.dbXfLabel = (s.dbXf ? '收合篩選' : '更多篩選') + (xfN ? '（已套用 ' + xfN + ' 項）' : '') + (s.dbXf ? ' ▴' : ' ▾');
-      out.dbPickNav = !!(view && this._dbNav && s.dbPick && this._dbNav.kind === s.dbPick.kind && this._dbNav.ids.length > 1);
+      out.dbPickNav = !!(view && this._dbNav && s.dbPick && this._dbNav.kind === s.dbPick.kind && this._dbNav.ids.length > 1 && this._dbNav.ids.indexOf(s.dbPick.id) >= 0);   // 篩選外的卡（未上線、日服先行）從別頁點進來時不在列表裡：不顯示「第 0 張」
       const nv = (this._dbNav && this._dbNav.ids) || [], pi = this.n(nv.indexOf((s.dbPick || {}).id) + 1), pn = this.n(nv.length), pkd = (s.dbPick || {}).kind;   // 寫明是「列表裡的第幾張」，不跟卡片 ID 混在一起
     out.dbPickPos = !out.dbPickNav ? '' : pkd === 'card' ? '列表第 ' + pi + ' / ' + pn + ' 張' : pkd === 'char' ? '列表第 ' + pi + ' / ' + pn + ' 位' : pkd === 'cos' ? '列表第 ' + pi + ' / ' + pn + ' 件' : '列表第 ' + pi + ' / ' + pn + ' 項';   // 寫明是「列表裡的第幾張」，不跟卡片 ID 混在一起
       out.dbPickOpen = !!view;

@@ -1,13 +1,43 @@
 <!-- isTwpend 這一頁的模板（台服尚未實裝）。殼層 app.html 在 isTwpend 成立時才抓這個檔（js/app.js 的 loadTpl）。
-     值都來自 js/pg-twpend.js 的 pgTwpendVals。 -->
+     值都來自 js/pg-twpend.js 的 pgTwpendVals。共用外觀在 css/polish.css 的 .twp-*，這裡只補本頁的日期標題、卡片小圖與整列可點。 -->
+<style>
+.twp-d{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:12px 2px 6px;font-size:12px;color:var(--text-3)}
+.twp-d b{font-size:14px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.twp-d b.est{font-weight:600;color:var(--text-2)}
+.twp-d i{font-style:normal;font-weight:700}
+.twp-m{scroll-margin-top:calc(var(--nav-height,56px) + 16px)}
+.twp button.twp-row{width:100%;min-height:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.twp button.twp-row:disabled{cursor:default}
+.twp .twp-tx,.twp .twp-tx>span{display:block}
+.twp .twp-row .twp-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;line-height:1.4;overflow-wrap:anywhere}
+.twp-list+.twp-cards{margin-top:8px}
+.twp-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.twp-cards .twp-img{width:44px;height:44px}
+.twp-go{flex:none;width:7px;height:7px;border-right:2px solid var(--text-3);border-bottom:2px solid var(--text-3);transform:rotate(-45deg)}
+.twp-how{margin-top:6px;font-size:12px;color:var(--text-2);line-height:1.7}.twp-how>summary{cursor:pointer;font-weight:700}
+.twp-mon{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.twp-mon button{flex:none;min-height:36px;padding:6px 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+@media (max-width:640px){
+.twp-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.twp-cards .twp-row{gap:8px;padding:6px 8px;align-items:flex-start}
+.twp-cards .twp-go{display:none}
+.twp-cards .twp-s{white-space:normal}
+.twp-img.wide{width:64px}
+.twp .mk-card>.mk-h{margin:0}.twp .mk-card>.mk-h>b{display:none}.twp-bar{margin-top:4px}.twp-how{margin-top:0}
+}
+</style>
   <div class="u-a3 twp">
     <sc-if value="{{ twpLoading }}"><div class="empty loading">清單載入中…</div></sc-if>
     <!-- 清單沒載到時給一顆重試（onTwpRetry 在 js/pg-twpend.js）；以前只能整頁重新整理 -->
     <sc-if value="{{ twpHasErr }}"><div class="empty">{{ twpErr }} <button type="button" class="set-btn" onClick="{{ onTwpRetry }}">重試</button></div></sc-if>
     <sc-if value="{{ twpReady }}">
     <div class="mk-card" style="margin-bottom:14px">
-      <div class="mk-h"><b>日服有、台服還沒有</b><i>{{ twpSum }}</i></div>
-      <div style="font-size:12px;color:var(--text-2);line-height:1.7">依預測的台服上線時間排序。「台服已排定」是台服 master 裡已經排好的時間；「依卡池預測」「依活動預測」來自<a href="/event/calendar/sched" onClick="{{ onGo }}" data-p="sched" style="color:var(--accent-deep)">排程預測</a>（逐期回測的規則）；其餘照「日服同一天加一年」推估，實際可能提早、延後或不實裝。</div>
+      <div class="mk-h"><b>日服有、台服還沒有</b><i><span>{{ twpSum }}</span><span style="margin-left:10px">{{ twpBuilt }}</span></i></div>
+      <details class="twp-how"><summary>依預測的台服上線日排序，推估日期可能變動</summary>
+        <div>台服已排定：台服遊戲資料裡已經排好的時間</div>
+        <div>依卡池預測、依活動預測：來自<a href="/event/calendar/sched" onClick="{{ onGo }}" data-p="sched" style="color:var(--accent-deep)">排程預測</a></div>
+        <div>日服加一年：日服同一天加一年，可能提早、延後或不實裝</div>
+      </details>
       <div class="twp-bar">
         <div class="twp-kinds" role="group" aria-label="類型">
           <sc-for list="{{ twpKinds }}" as="c" hint-placeholder-count="4">
@@ -16,41 +46,60 @@
         </div>
         <input type="search" value="{{ twpQ }}" onInput="{{ onTwpQ }}" placeholder="搜尋曲名、卡名、角色、活動" aria-label="搜尋曲名、卡名、角色、活動">
       </div>
-      <div style="font-size:11px;color:var(--text-3);margin-top:8px">{{ twpBuilt }}</div>
+      <sc-if value="{{ twpHasMonths }}"><div class="chips-scroll twp-mon" role="group" aria-label="跳到月份">
+        <sc-for list="{{ twpMonths }}" as="m" hint-placeholder-count="6"><button type="button" onClick="{{ onTwpMonth }}" data-i="{{ m.i }}" data-n="{{ m.n }}">{{ m.m }}</button></sc-for>
+      </div></sc-if>
     </div>
     <sc-if value="{{ twpEmpty }}"><div class="empty">沒有符合的項目</div></sc-if>
     <sc-for list="{{ twpGroups }}" as="g" hint-placeholder-count="3">
-      <div class="twp-m"><b>{{ g.m }}</b><i>{{ g.n }}</i></div>
-      <div class="twp-list">
-        <sc-for list="{{ g.items }}" as="r" hint-placeholder-count="6">
-          <div class="twp-row">
-            <img class="twp-img {{ r.wide }}" src="{{ r.img }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
-            <div class="twp-tx">
-              <div class="twp-t"><span class="twp-tag">{{ r.tag }}</span><span>{{ r.t }}</span></div>
-              <div class="twp-s"><sc-if value="{{ r.hasAttr }}"><img src="{{ r.attrIc }}" alt="" width="14" height="14" loading="lazy" referrerpolicy="no-referrer"></sc-if>{{ r.sub }}</div>
-              <div class="twp-s">{{ r.jpWhen }}</div>
-            </div>
-            <div class="twp-w"><b>{{ r.twWhen }}</b><span>{{ r.left }}</span><i style="color:{{ r.srcC }}">{{ r.src }}</i></div>
-          </div>
-        </sc-for>
-      </div>
+      <div class="twp-m" id="{{ g.id }}"><b>{{ g.m }}</b><i>{{ g.n }}</i></div>
+      <sc-for list="{{ g.days }}" as="d" hint-placeholder-count="3">
+        <div class="twp-d"><b class="{{ d.cls }}">{{ d.when }}</b><span>{{ d.left }}</span><sc-for list="{{ d.srcs }}" as="x" hint-placeholder-count="1"><i style="color:{{ x.c }}">{{ x.n }}</i></sc-for><span>{{ d.jpWhen }}</span></div>
+        <sc-if value="{{ d.hasRows }}"><div class="twp-list">
+          <sc-for list="{{ d.rows }}" as="r" hint-placeholder-count="2">
+            <button type="button" class="twp-row" onClick="{{ onDbRelated }}" data-p="{{ r.go }}" data-patch="{{ r.patch }}" disabled="{{ r.off }}" title="{{ r.tip }}">
+              <img class="twp-img {{ r.wide }}" src="{{ r.img }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+              <span class="twp-tx">
+                <span class="twp-t"><sc-if value="{{ r.hasTag }}"><span class="twp-tag">{{ r.tag }}</span></sc-if><span>{{ r.t }}</span></span>
+                <span class="twp-s"><sc-if value="{{ r.hasAttr }}"><img src="{{ r.attrIc }}" alt="" width="14" height="14" loading="lazy" referrerpolicy="no-referrer"></sc-if>{{ r.sub }}</span>
+                <sc-if value="{{ r.showJp }}"><span class="twp-s">{{ r.jpWhen }}</span></sc-if>
+              </span>
+              <sc-if value="{{ r.go }}"><span class="twp-go" aria-hidden="true"></span></sc-if>
+            </button>
+          </sc-for>
+        </div></sc-if>
+        <sc-if value="{{ d.hasCards }}"><div class="twp-cards">
+          <sc-for list="{{ d.cards }}" as="r" hint-placeholder-count="4">
+            <button type="button" class="twp-row" onClick="{{ onDbRelated }}" data-p="{{ r.go }}" data-patch="{{ r.patch }}" disabled="{{ r.off }}" title="{{ r.tip }}">
+              <img class="twp-img {{ r.wide }}" src="{{ r.img }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+              <span class="twp-tx">
+                <span class="twp-t"><span>{{ r.t }}</span></span>
+                <span class="twp-s"><sc-if value="{{ r.hasAttr }}"><img src="{{ r.attrIc }}" alt="" width="14" height="14" loading="lazy" referrerpolicy="no-referrer"></sc-if>{{ r.sub }}</span>
+                <sc-if value="{{ r.showJp }}"><span class="twp-s">{{ r.jpWhen }}</span></sc-if>
+              </span>
+              <sc-if value="{{ r.go }}"><span class="twp-go" aria-hidden="true"></span></sc-if>
+            </button>
+          </sc-for>
+        </div></sc-if>
+      </sc-for>
     </sc-for>
     <sc-if value="{{ twpMore }}"><button type="button" class="twp-more" onClick="{{ onTwpMore }}">{{ twpMoreN }}</button></sc-if>
     <sc-if value="{{ twpHasLate }}">
-      <details class="mk-card twp-late">
+      <details class="mk-card twp-late" open="{{ twpLateOpen }}">
         <summary>{{ twpLateN }}</summary>
         <div style="font-size:12px;color:var(--text-2);margin:6px 0 10px">預測日已經過了一個月還沒上：多半是台服不實裝的合作曲或活動，或是台服調過順序。</div>
         <div class="twp-list">
           <sc-for list="{{ twpLate }}" as="r" hint-placeholder-count="4">
-            <div class="twp-row">
+            <button type="button" class="twp-row" onClick="{{ onDbRelated }}" data-p="{{ r.go }}" data-patch="{{ r.patch }}" disabled="{{ r.off }}" title="{{ r.tip }}">
               <img class="twp-img {{ r.wide }}" src="{{ r.img }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
-              <div class="twp-tx">
-                <div class="twp-t"><span class="twp-tag">{{ r.tag }}</span><span>{{ r.t }}</span></div>
-                <div class="twp-s">{{ r.sub }}</div>
-                <div class="twp-s">{{ r.jpWhen }}</div>
-              </div>
-              <div class="twp-w"><b>{{ r.twWhen }}</b><span>{{ r.left }}</span></div>
-            </div>
+              <span class="twp-tx">
+                <span class="twp-t"><sc-if value="{{ r.hasTag }}"><span class="twp-tag">{{ r.tag }}</span></sc-if><span>{{ r.t }}</span></span>
+                <span class="twp-s"><sc-if value="{{ r.hasAttr }}"><img src="{{ r.attrIc }}" alt="" width="14" height="14" loading="lazy" referrerpolicy="no-referrer"></sc-if>{{ r.sub }}</span>
+                <span class="twp-s">{{ r.jpWhen }}</span>
+              </span>
+              <span class="twp-w"><b>{{ r.twWhen }}</b><span>{{ r.left }}</span></span>
+              <sc-if value="{{ r.go }}"><span class="twp-go" aria-hidden="true"></span></sc-if>
+            </button>
           </sc-for>
         </div>
       </details>
