@@ -516,28 +516,34 @@ function buildMini() {
   document.body.appendChild(m);
   return m;
 }
+/* 每 400ms 會跑一次：值跟上次寫的一樣就不碰 DOM。以前每次都重寫，css 的 :has() 規則會讓整頁樣式重算，靜置時手機主執行緒也一直忙 */
+function put(el, k, v) {
+  const o = el._put || (el._put = {}); if (o[k] === v) return; o[k] = v;
+  if (k === 'text') el.textContent = v; else if (k === 'html') el.innerHTML = v; else if (k === 'hidden') el.hidden = v; else if (k.slice(0, 2) === '--') el.style.setProperty(k, v);
+  else if (k === 'width' || k === 'display') el.style[k] = v; else el.setAttribute(k, v);
+}
 function syncMini() {
   const m = ui.mini, s = curSong(), on = playing();
   const title = s ? s.title : (A.state.playerCur || '');
   const art = m.querySelector('.am-art'), src = s ? jk(s) : '';
   if (src) { if (art.tagName !== 'IMG') { const im = document.createElement('img'); im.className = 'am-art'; im.alt = ''; im.referrerPolicy = 'no-referrer'; art.replaceWith(im); } const im = m.querySelector('.am-art'); if (im.dataset.s !== src) { im.dataset.s = src; im.src = src; } }   // 比對自己設過的網址：備援（js/sb-fallback.js）把 src 換成鏡像後不要再設回去，否則會一直重載、封面閃爍
   else if (art.tagName === 'IMG') { const ph = document.createElement('span'); ph.className = 'am-art am-ph'; ph.innerHTML = IC.note; art.replaceWith(ph); }
-  m.querySelector('.am-t b').textContent = title || tr('沒有播放中的歌曲');
+  put(m.querySelector('.am-t b'), 'text', title || tr('沒有播放中的歌曲'));
   const sub = m.querySelector('.am-t span');
-  sub.textContent = djMsg ? 'DJ ' + djMsg.name + '：' + djMsg.text : title ? (subOf(s) || (on ? tr('播放中') : tr('已暫停'))) : tr('點這裡選歌或打開播放清單');
+  put(sub, 'text', djMsg ? 'DJ ' + djMsg.name + '：' + djMsg.text : title ? (subOf(s) || (on ? tr('播放中') : tr('已暫停'))) : tr('點這裡選歌或打開播放清單'));
   sub.classList.toggle('dj', !!djMsg);
   const rs = rdState(), rt = m.querySelector('.am-rt');
-  rt.hidden = !rs;
+  put(rt, 'hidden', !rs);
   if (rs && rt.dataset.k !== rs.key) { rt.dataset.k = rs.key; rt.querySelector('span').textContent = rs.name; rt.title = rs.name; rt.style.setProperty('--c', rs.color || ''); }
-  if (!rs) rt.dataset.k = '';
+  if (!rs && rt.dataset.k) rt.dataset.k = '';
   // 手機、沒有歌（沒載入、沒開電台）：收成右下角一顆小音符鈕（.idle，樣式在 CSS 的 600px 段），點了打開曲庫
   const idle = !title && !rs && !djMsg; m.classList.toggle('idle', idle); placeIdle(m);
-  const pp = m.querySelector('.am-pp'); pp.innerHTML = on ? IC.pause : IC.play; pp.setAttribute('aria-label', idle ? tr('點這裡選歌或打開播放清單') : tr(on ? '暫停' : '播放'));
-  m.querySelector('.am-nx').style.display = (A._queue && A._queue.length > 1) ? '' : 'none';
+  const pp = m.querySelector('.am-pp'); put(pp, 'html', on ? IC.pause : IC.play); put(pp, 'aria-label', idle ? tr('點這裡選歌或打開播放清單') : tr(on ? '暫停' : '播放'));
+  put(m.querySelector('.am-nx'), 'display', (A._queue && A._queue.length > 1) ? '' : 'none');
   const a = audio(), pct = (a && a.duration ? Math.min(100, a.currentTime / a.duration * 100) : 0);
-  m.querySelector('.am-bar i').style.width = pct + '%';
+  put(m.querySelector('.am-bar i'), 'width', pct + '%');
   m.classList.toggle('on', on);
-  if (m.classList.contains('disc')) { placeDisc(); m.style.setProperty('--amp-p', pct.toFixed(1) + '%'); const h = m.querySelector('.am-hole'); const ic = on ? 'pause' : 'play'; if (h.dataset.ic !== ic) { h.dataset.ic = ic; h.innerHTML = IC[ic]; } }
+  if (m.classList.contains('disc')) { placeDisc(); put(m, '--amp-p', pct.toFixed(1) + '%'); const h = m.querySelector('.am-hole'); const ic = on ? 'pause' : 'play'; if (h.dataset.ic !== ic) { h.dataset.ic = ic; h.innerHTML = IC[ic]; } }
 }
 
 /* ---- 全螢幕 ---- */
@@ -1202,8 +1208,8 @@ export function mount(app) {
   import(new URL('/js/musicx.js?v=c83ac3cd3f', location.origin).href).then(m => { MX = m; m.init(A, { tr, toast, songById, openFull, newPl, addToPl, playList, openPl: id => { plView = id; cpView = null; if (open) setPanel('lib'); } }); }).catch(() => {});   // 睡眠定時器、播放清單分享連結（js/musicx.js）
   viz();
   sync(true);
-  clearInterval(poll);
-  poll = setInterval(() => { if (document.hidden || document.documentElement.classList.contains('cs-gaming')) return; sync(); }, 400);   // 譜面模擬器全螢幕／遊玩中不輪詢
+  clearInterval(poll); let slow = 0;   // 沒有歌、沒開電台：5 次才跑 1 次（2 秒），一開始播就恢復 0.4 秒
+  poll = setInterval(() => { if (document.hidden || document.documentElement.classList.contains('cs-gaming')) return; if (!open && ui.mini.classList.contains('idle') && !curSong() && !A.state.playerCur && !playing() && !djMsg && !rdState() && ++slow % 5) return; sync(); }, 400);   // 譜面模擬器全螢幕／遊玩中不輪詢
   window.addEventListener('sc-amp-open', e => openFull((e.detail && e.detail.p) || ''));
   window.addEventListener('popstate', onPop, true);
   try { if (history.state && history.state.amp) { const st = Object.assign({}, history.state); delete st.amp; history.replaceState(st, '', location.href); } } catch (e) {}   // 重新整理前留下的播放器那一筆

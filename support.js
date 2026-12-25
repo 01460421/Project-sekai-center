@@ -719,7 +719,7 @@
       const html = reg[src];
       if (html == null) {
         try { if (window.__dcTplLoad) window.__dcTplLoad(src); } catch (e) {}
-        return h("div", { key, className: "empty loading", "aria-busy": "true" }, "載入中…");
+        return h("div", { key, className: "empty loading" + (/\/m-/.test(src) ? "" : " hold-v"), "aria-busy": "true" }, "載入中…");
       }
       if (kids === null || from !== html) {
         const tpl = document.createElement("template");

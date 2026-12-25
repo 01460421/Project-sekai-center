@@ -29,7 +29,7 @@ export function pgQuizMembers() {
       const out = {
         qzIsWho: kind === 'who', qzIsJacket: kind === 'jacket', qzIsMusic: kind === 'music', qzSongKind: kind !== 'who',
         qzSetup: !q, qzPlay: !!q && q.phase === 'play', qzResult: !!q && q.phase === 'result',
-        qzDiffChips: Object.keys(this.QZ_DIFF).map(k => Object.assign({ v: k, n: this.QZ_DIFF[k][0] + '（' + this.QZ_DIFF[k][2] + '×）' }, chip(s.qzDiff === k))),
+        qzDiffChips: Object.keys(this.QZ_DIFF).map(k => Object.assign({ v: k, n: this.QZ_DIFF[k][0] }, chip(s.qzDiff === k))),
         qzShowDiff: kind !== 'jacket' || jm === 'crop',
         qzJModeChips: Object.keys(JMODE).map(k => Object.assign({ v: k, n: JMODE[k][0] + (JMODE[k][1] > 1 ? '（' + JMODE[k][1] + '×）' : '') }, chip(jm === k))),
         qzAnsChips: [['pick', '選項'], ['type', '打字作答']].map(t => Object.assign({ v: t[0], n: t[1] }, chip((s.qzAns || 'pick') === t[0]))),
@@ -40,12 +40,11 @@ export function pgQuizMembers() {
         qzTimeChips: [[0, '不限時'], [30, '30 秒'], [60, '60 秒'], [120, '120 秒']].map(t => Object.assign({ v: t[0], n: t[1] }, chip((s.qzTime || 0) === t[0]))),
         qzPoolText: busy ? '題庫載入中…' : ('題庫 ' + this.n(pool.length) + (kind === 'who' ? ' 張卡面' : ' 首歌')),
         qzBestText: best ? '最佳成績 ' + this.n(best) : '',
-        qzRule: kind === 'who' ? '每題出示一小塊卡面（★3／★4 有一半機率是特訓後），從角色裡選；三次猜錯或超時算失敗。'
-          : kind === 'music' ? '每題從歌曲中間隨機一段開始播，先聽 ' + CLIPS[MUSIC_START[s.qzDiff] != null ? MUSIC_START[s.qzDiff] : 1] + ' 秒；猜不出來可以加長到 1、3、5、8 秒（最後一段會公布演唱版本），也可以看文字提示。三次猜錯或超時算失敗。'
-          : isNotes ? '每題只給 MASTER 譜面的總音符數，從選項裡挑出是哪一首；三次猜錯或超時算失敗。'
-          : '每題出示一小塊曲繪，從選項裡挑出正確歌名；三次猜錯或超時算失敗。',
-        qzTimeNote: (s.qzTime || 0) > 0 ? '' : '目前選「不限時」：不計時間係數，速度不影響分數。',
-        qzHintRule: kind === 'who' ? '' : '每用一次提示（含加長片段）扣 ' + HINT_COST + ' 分；答對最少拿 ' + MIN_PTS + ' 分。打字作答可以用歌名、譯名、暱稱或羅馬拼音，打錯幾個字也認得；純數字先當歌名（例如「39」），要指定編號請打「#編號」。',
+        qzDiffNote: this.qzDiffNote(kind),
+        qzRule: (kind === 'who' ? '看一小塊卡面（★3、★4 有一半機率是特訓後）選出角色。' : kind === 'music' ? '聽一段歌選出曲名，可以加長片段或看文字提示。'
+          : isNotes ? '看 MASTER 總音符數選出是哪一首。' : '看一小塊曲繪選出歌名。') + ((s.qzTime || 0) > 0 ? '每題可猜 3 次，越快分數越高。' : '每題可猜 3 次；不限時，速度不影響分數。'),
+        qzHintRule: kind === 'who' ? '' : '每用一次提示（含加長片段）扣 ' + HINT_COST + ' 分；答對最少拿 ' + MIN_PTS + ' 分。',
+        qzTypeRule: kind === 'who' ? '' : '打字作答可以用歌名、譯名、暱稱或羅馬拼音，打錯幾個字也認得；純數字先當歌名（例如「39」），要指定編號請打「#編號」。',
         qzCredit: kind === 'who' ? '' : '玩法參考 SYSbuga',
         qzStartText: '開始（' + this.QZ_ROUNDS + ' 題）',
       };
@@ -89,7 +88,7 @@ export function pgQuizMembers() {
       out.qzHintBtn = '文字提示 ' + hn + '/3（−' + HINT_COST + '）';
       // 這一題跳過：要過了回合時間的 1/4（不限時是 10 秒）才能按，免得一看不會就跳
       const thr = this.qzSkipAfter(), el = q.t0 ? (Date.now() - q.t0) / 1000 : 0;
-      out.qzShowSkip = !q.fb && !q.loading && !q.loadErr;
+      const sk = !q.fb && !q.loading && !q.loadErr; out.qzSkipTop = sk && kind !== 'who'; out.qzSkipEnd = sk && kind === 'who';
       out.qzSkipOff = !q.t0 || el < thr;
       out.qzSkipText = out.qzSkipOff && q.t0 ? '跳過這題（' + Math.ceil(thr - el) + ' 秒後）' : '跳過這題';
       out.qzTyped = kind !== 'who' && q.ans === 'type' && !q.fb;
@@ -100,12 +99,17 @@ export function pgQuizMembers() {
       out.qzFbImg = q.img || r.thumb || '';
       out.qzFbBg = q.fb ? (q.fb.ok ? 'color-mix(in oklab,#3ec49a 18%,var(--card))' : 'color-mix(in oklab,#e0576a 14%,var(--card))') : 'var(--card)';
       const wrong = new Set(q.wrong || []);
+      /* 答完：全部停用，正解綠框打勾、最後選錯的紅框打叉，其餘變淡 */
+      const look = id => {
+        const fb = q.fb, hit = fb && (id === r.answer || (fb.ok && id === fb.id)), miss = fb && !hit && id === fb.id, off = !!fb || wrong.has(id);
+        return { off, dis: hit || miss || !off ? '1' : '.3', mark: hit ? '✓' : miss ? '✕' : '', mc: hit ? 'var(--ok)' : 'var(--bad)', sh: hit ? 'inset 0 0 0 2px var(--ok)' : miss ? 'inset 0 0 0 2px var(--bad)' : 'var(--sh-xs)' };
+      };
       if (kind === 'who') {
         const units = (s.qzUnits || []).length ? s.qzUnits : this.UNIT_OF;
-        out.qzWhoUnits = units.map(u => ({ key: u, name: this.UNITS[u].n, color: this.UNITS[u].c,
-          chars: (s.rateChars || []).filter(x => this.UNIT_OF[x[2]] === u).map(x => ({ id: x[0], n: this.charShort(x[0]) || x[1], c: this.CHARA_COLOR[x[0]] || '#888', dis: wrong.has(x[0]) ? '.3' : '1', off: wrong.has(x[0]) })) }));
+        out.qzWhoUnits = units.map(u => ({ key: u, name: this.UNITS[u].n, ic: 'img/unit/' + u + '.webp', color: this.UNITS[u].c,
+          chars: (s.rateChars || []).filter(x => this.UNIT_OF[x[2]] === u).map(x => Object.assign({ id: x[0], n: this.charShort(x[0]) || x[1], img: this.charaSd(x[0]), c: this.CHARA_COLOR[x[0]] || '#888' }, look(x[0]))) }));
       } else {
-        out.qzOptions = q.ans === 'type' ? [] : (r.options || []).map(o => ({ id: o.id, n: o.n, dis: wrong.has(o.id) ? '.3' : '1', off: wrong.has(o.id) }));
+        out.qzOptions = q.ans === 'type' ? [] : (r.options || []).map(o => Object.assign({ id: o.id, n: o.n }, look(o.id)));
       }
       if (q.phase === 'result') {
         const okN = q.results.filter(x => x.ok).length;
@@ -113,6 +117,30 @@ export function pgQuizMembers() {
         out.qzResRows = q.results.map(x => ({ round: x.round, name: x.name, title: x.title, thumb: x.thumb, guess: x.guess, pts: x.pts ? '+' + this.n(x.pts) : '0', sec: x.sec ? x.sec + ' 秒' : '', fg: x.ok ? '#3ec49a' : '#e0576a', mark: x.ok ? '○' : '✕' }));
       }
       return out;
+    },
+    /* 選到的難度差在哪（一行）：猜圖＝露出範圍、聽歌＝一開始聽幾秒，後面都是分數倍率 */
+    qzDiffNote(kind) {
+      const k = this.state.qzDiff, D = this.QZ_DIFF[k] || this.QZ_DIFF.normal, fm = (t, ...a) => t.replace(/\{(\d)\}/g, (_, i) => a[+i]);
+      if (kind === 'music') return fm('先聽 {0} 秒、最多 {1} 秒，分數 ×{2}', CLIPS[this.qzStage0()], CLIPS[this.qzMaxStage()], D[2]);
+      return fm(k === 'extreme' ? '露出短邊 {0}%，隨機變色或翻轉，分數 ×{1}' : '露出短邊 {0}%，分數 ×{1}', Math.round(D[1] * 100), D[2]);
+    },
+    /* 題號列（#qzTop）捲到頁首下方，題目圖、結果與選項才會一起在畫面內。不帶動畫，不吃作答時間 */
+    qzSee(id) {
+      requestAnimationFrame(() => { try {
+        const top = document.getElementById(id), fb = document.getElementById('qzFb'); if (!top) return;
+        const hh = this._topH(), y = top.getBoundingClientRect().top;
+        const dk = document.querySelector('.dock'), bot = dk && dk.getClientRects().length ? dk.getBoundingClientRect().top : innerHeight;
+        if (y < hh || y > bot - 120 || (fb && fb.getBoundingClientRect().bottom > bot)) window.scrollTo(0, Math.max(0, window.pageYOffset + y - hh - 10));
+      } catch (e) {} });
+    },
+    /* 鍵盤操作：剛按的鈕被停用或移除時，焦點移到下一個要按的（下一題 → 第一個可選的選項 → 再玩一局）。改 state 之前呼叫 */
+    qzKeep() {
+      const box = document.getElementById('qzBox'), a = document.activeElement; if (!box || !a || !box.contains(a)) return;
+      requestAnimationFrame(() => { try {
+        const b = document.activeElement; if (b && b !== document.body && !b.disabled) return;
+        const el = box.querySelector('#qzFb button') || (a.id === 'qzType' || !this.state.mobile ? box.querySelector('#qzType') : null) || box.querySelector('button[data-id]:not([disabled])') || box.querySelector('#qzRes + div button');
+        if (el) el.focus({ preventScroll: true });
+      } catch (e) {} });
     },
     /* 文字提示三段 */
     qzHints(r) {
@@ -151,7 +179,7 @@ export function pgQuizMembers() {
       });
       this.qzQuit(false);
       this.setState({ qz: { kind, jmode: kind === 'jacket' ? jm : '', ans, phase: 'play', i: 0, rounds, strikes: 0, wrong: [], combo: 0, score: 0, results: [], fb: null, t0: 0, left: s.qzTime || 0, img: '', crop: null, distort: 'none', loading: true,
-        hint: 0, stage: kind === 'music' ? this.qzStage0() : 0, note: '' } }, () => this.qzLoadRound());
+        hint: 0, stage: kind === 'music' ? this.qzStage0() : 0, note: '' } }, () => { this.qzSee('qzTop'); this.qzLoadRound(); });
     },
     qzStage0() { const v = MUSIC_START[this.state.qzDiff]; return v != null ? v : 1; },
     qzPool(kind) {
@@ -292,6 +320,7 @@ export function pgQuizMembers() {
         : q.jmode === 'notes' ? !!song && !!song.nt && song.nt.master === r.notes
         : (SS ? SS.same(id, r.answer) : id === r.answer || (id === 388 && r.answer === 131) || (id === 131 && r.answer === 388)));
       const guessName = id == null ? (how === 'skip' ? '（跳過）' : '（超時）') : (q.kind === 'who' ? this.charName(id) : (song ? song.title : (((r.options || []).find(o => o.id === id) || {}).n || '')));
+      this.qzKeep();
       if (!ok && id != null && q.strikes < 2) {   // 還有機會：記一次錯，把那個選項灰掉
         this.setState({ qz: Object.assign({}, q, { strikes: q.strikes + 1, wrong: (q.wrong || []).concat([id]), note: guessText ? '「' + guessText + '」→ 判定為「' + guessName + '」，不對' : '' }) });
         return;
@@ -302,11 +331,10 @@ export function pgQuizMembers() {
       const raw = 1000 * mult * tf * (1 - 0.3 * q.strikes) - HINT_COST * (q.used || 0);
       const pts = ok ? Math.max(q.kind === 'who' ? 0 : MIN_PTS, Math.round(raw)) : 0;
       const results = q.results.concat([{ round: q.i + 1, name: r.name, title: r.title, thumb: r.thumb, guess: guessName, ok, pts, sec: Math.round(sec * 10) / 10 }]);
-      this.setState({ qz: Object.assign({}, q, { fb: { ok, pts, guess: guessName }, score: q.score + pts, combo: ok ? q.combo + 1 : 0, results, note: '' }) });
+      this.setState({ qz: Object.assign({}, q, { fb: { ok, pts, guess: guessName, id }, score: q.score + pts, combo: ok ? q.combo + 1 : 0, results, note: '' }) });
       // 聽歌猜曲：答完把最長那段放一次，聽聽看是哪一段
       if (q.kind === 'music') { const cur = this.state.qz; this.setState({ qz: Object.assign({}, cur, { stage: CLIPS.length - 1 }) }, () => this.qzPlayClip(true)); }
-      // 回饋卡捲進畫面（手機上會落在圖片下方、被 dock 擋住）；手機自動跳題的時間拉長，才看得到正解
-      requestAnimationFrame(() => { try { const el = document.getElementById('qzFb'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} });
+      this.qzSee('qzTop');   // 完整卡面與回饋卡一起出現在頁首下方
       clearTimeout(this._qzN);
       // 聽歌猜曲不自動跳題：下一題要靠使用者按，瀏覽器才肯直接播音
       if (q.kind !== 'music') this._qzN = setTimeout(() => this.qzNext(), this.state.mobile ? 5000 : 2600);
@@ -332,15 +360,16 @@ export function pgQuizMembers() {
     qzNext() {
       clearTimeout(this._qzN); clearTimeout(this._qzS); this.qzStopAudio();
       const q = this.state.qz; if (!q || q.phase !== 'play') return;
+      this.qzKeep();
       const i = q.i + 1;
       if (i >= q.rounds.length) {
         const best = Math.max(q.score, +((this.state.qzBest || {})[q.kind] || 0));
         const qzBest = Object.assign({}, this.state.qzBest, { [q.kind]: best });
         try { localStorage.setItem('sekai-quiz-best-' + q.kind, String(best)); } catch (e) {}
-        this.setState({ qz: Object.assign({}, q, { phase: 'result', fb: null }), qzBest });
+        this.setState({ qz: Object.assign({}, q, { phase: 'result', fb: null }), qzBest }, () => this.qzSee('qzRes'));
         return;
       }
-      this.setState({ qz: Object.assign({}, q, { i, strikes: 0, wrong: [], fb: null, img: '', crop: null, loading: true, t0: 0, hint: 0, used: 0, note: '', note2: '', playing: false, stage: q.kind === 'music' ? this.qzStage0() : 0 }) }, () => this.qzLoadRound());
+      this.setState({ qz: Object.assign({}, q, { i, strikes: 0, wrong: [], fb: null, img: '', crop: null, loading: true, t0: 0, hint: 0, used: 0, note: '', note2: '', playing: false, stage: q.kind === 'music' ? this.qzStage0() : 0 }) }, () => { this.qzSee('qzTop'); this.qzLoadRound(); });
     },
     pgQuizVals(s, _L) {
       return {

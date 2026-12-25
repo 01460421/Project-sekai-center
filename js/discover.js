@@ -105,6 +105,13 @@ const ROLES = [
 ];
 const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return null; };
 
+/* 這一頁的主要資料還沒到（有錯誤就不等，照常顯示） */
+function nextWait(app, s) {
+  if (s.page === 'songs') return !(s.songs || []).length;
+  if (s.page === 'event') return !!s.liveLoad && !s.live;
+  const k = (app.DB_KEY || {})[s.page];
+  return !!k && !s[k] && !s.dbErr;
+}
 export function discMembers() {
   return {
     NEXT_STEPS: NEXT,
@@ -147,8 +154,8 @@ export function discMembers() {
       const spotId = s.page === 'home' ? Object.keys(NEW).find(id => this.isNew(id) && !off[id]) : null;
       const rolesOn = s.page === 'home' && !ls('sekai-roles-done');   // 按「好了」之前一直留著，可以多選
       return {
-        // 歌曲清單還在載入時先不放「接下來你可能需要」：列表晚到會把它往下推（CLS 0.3）
-        nextSteps, hasNext: nextSteps.length > 0 && !this.HUBS[s.page] && !(s.page === 'songs' && !(s.songs || []).length),
+        // 主要資料還在載入時先不放「接下來你可能需要」：內容晚到會把它往下推（CLS 0.3），也可能誤點。模板還沒到時由 .hold-v 撐住一個畫面
+        nextSteps, hasNext: nextSteps.length > 0 && !this.HUBS[s.page] && !nextWait(this, s),
         navPins: pins.map(id => ({ id, href: this._navHref ? this._navHref(id) : '#', name: this.famLabel(id) && this.famOf(id) === id ? this.famLabel(id) : this.PAGES[id][0] })), hasPins: pins.length > 0,
         spotOn: !!spotId && !rolesOn, spot: spotId ? { id: spotId, name: this.discName(spotId), say: NEW_SAY[spotId] || '' } : { id: '', name: '', say: '' },
         rolesOn, roleBtns: ROLES.map(([v, n, d]) => ({ v, n, d, on: roles.includes(v) ? 'true' : 'false' })),
