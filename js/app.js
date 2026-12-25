@@ -531,7 +531,7 @@ class Component extends DCLogic {
      所以那一頁只有「載入中…」。開始換頁（go）就先載；滑鼠移到、手指碰到側欄／分頁籤／卡片的入口（data-p）時也先載。
      PM：模組 → [網址（stamp-assets 會換戳記）, 匯出的函式名, [模板（templates/<名>.html）…], [用到它的頁…]]。 */
   PM = {
-    db: ['./js/pg-db.min.js?v=57410515df', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
+    db: ['./js/pg-db.min.js?v=46c6976bb0', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
     bot: ['./js/pg-bot.min.js?v=ab76de0b8b', 'pgBotMembers', ['bot'], ['bot']],
     wlsup: ['./js/pg-wlsup.min.js?v=d8e2cdda61', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
     analysis: ['./js/pg-analysis.min.js?v=5328f58533', 'pgAnalysisMembers', ['analysis'], ['analysis']],
@@ -544,7 +544,7 @@ class Component extends DCLogic {
     teampower: ['./js/pg-teampower.min.js?v=dc3171845f', 'pgTeampowerMembers', ['teampower'], ['teampower']],
     sharezone: ['./js/pg-sharezone.min.js?v=12cd7fc3f4', 'pgSharezoneMembers', ['sharezone'], ['sharezone']],   // 分享專區：圖表清單與下載；計算與畫法在 js/sharecharts.js
     wallpaper: ['./js/pg-wallpaper.min.js?v=caf9352f2e', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
-    songs: ['./js/pg-songs.min.js?v=67acc16c87', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
+    songs: ['./js/pg-songs.min.js?v=2da781750f', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
     twpend: ['./js/pg-twpend.min.js?v=7062b16a44', 'pgTwpendMembers', ['twpend'], ['twpend']],
     story: ['./js/pg-story.min.js?v=3354efb33e', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
     story2: ['./js/pg-story2.min.js?v=675e0312a7', 'pgStory2Members', [], ['story']],   // 劇情閱讀器：全站台詞搜尋、閱讀設定、書籤與閱讀進度、劇中時序、歌名連結
@@ -1337,6 +1337,11 @@ class Component extends DCLogic {
     if (this._teleQ.length) this._teleT = setTimeout(() => { this._teleT = null; this._teleFlush(); }, 1000);
   }
   /* 亮色底配深字、暗色底配白字：白字壓在遊戲的亮黃、亮綠上對比只有 2 左右，深色模式尤其看不清 */
+  /* 首頁小標籤（今日摘要、遊戲公告）的配色：同一種資訊同一色，底與字用色票 --tag-*（深色模式會跟著換） */
+  tagTone(n) {
+    const c = { 公告: 'blue', 活動: 'magenta', 跑榜: 'magenta', 招募: 'violet', 卡池: 'violet', 生日: 'violet', 樂曲: 'cyan', 新曲: 'cyan', 企劃: 'orange', 登入: 'orange', 更新: 'green', 豆森: 'green', 應援: 'green', 問題: 'red' }[n] || 'neutral';
+    return { tagBg: 'var(--tag-' + c + '-bg)', tagFg: 'var(--tag-' + c + '-fg)' };
+  }
   fgOn(c) {
     const str = String(c || '').trim(); let r, g, b;
     const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(str);
@@ -2412,7 +2417,7 @@ class Component extends DCLogic {
     if (ev.id != null && ev.name) ticker.push('Now on stage　第 ' + ev.id + ' 期「' + ev.name + '」');   // 名稱放在「」裡：英日文的句型才對得上
     rows.forEach(r => { if (r.t && r.ic !== '活動' && ticker.indexOf(r.t) < 0) ticker.push(r.t); });
     ticker.push('SEKAI 資源中心　project-sekai-center.com');
-    return { twxHome: twx, twxOn: twx.length > 0, digestRows: rows, digestEmpty: !rows.length, digestDate: (d.getMonth() + 1) + '/' + d.getDate() + '（' + W[d.getDay()] + '）', stageTicker: ticker };
+    return { twxHome: twx, twxOn: twx.length > 0, digestRows: rows.map(r => Object.assign(r, this.tagTone(r.ic))), digestEmpty: !rows.length, digestDate: (d.getMonth() + 1) + '/' + d.getDate() + '（' + W[d.getDay()] + '）', stageTicker: ticker };
   }
   /* ===== .ics 匯出：活動與卡池丟進手機／桌面行事曆 ===== */
   icsText(items) {
@@ -7082,7 +7087,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=3eba6dd42d').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=32d73e4bcd').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=ee86cc382e').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=32d73e4bcd').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -7726,7 +7731,7 @@ class Component extends DCLogic {
   /* 頁首的「伺服器・語言」切換器，以及日服模式下只有台服資料的頁面頂端提示 */
   srvVals(s) {
     const jp = this.SRV === 'jp', L = this.LANGS.find(x => x[0] === (s.lang || 'zh-TW')) || this.LANGS[0];
-    const seg = on => on ? { on: 'true', bg: 'var(--cta)', fg: '#fff', sh: '0 4px 14px -6px color-mix(in oklab,var(--accent) 70%,transparent)' } : { on: 'false', bg: 'transparent', fg: 'var(--text-2)', sh: 'none' };
+    const seg = on => on ? { on: 'true', bg: 'var(--sel-tint)', fg: 'var(--ink)', sh: 'inset 0 0 0 1px var(--sel-line)' } : { on: 'false', bg: 'transparent', fg: 'var(--text-2)', sh: 'none' };
     const jpPages = this.SRV_JP.filter(p => this.PAGES[p] && p !== 'jpnow').map(p => ({ id: p, n: this.PAGES[p][0] }));
     return {
       srvJp: jp, srvTw: !jp, srvTag: jp ? '日服' : '台服', srvTagC: jp ? '#e5484d' : 'var(--accent)', langTag: L[2],
@@ -9605,7 +9610,7 @@ class Component extends DCLogic {
     const chip = (on, c) => on   // on 給 aria-pressed：選中狀態不只靠底色
       ? { on: true, bg: c || 'var(--cta)', fg: '#fff', bd: 'transparent', sh: 'var(--sh-sm)' }
       : { on: false, bg: 'var(--card)', fg: 'var(--text)', bd: 'var(--border)', sh: 'none' };
-    const seg = on => on ? { bg: 'var(--card)', fg: 'var(--ink)', sh: 'var(--sh-sm)' } : { bg: 'transparent', fg: 'var(--text-3)', sh: 'none' };
+    const seg = on => on ? { bg: 'var(--sel-tint)', fg: 'var(--ink)', sh: 'inset 0 0 0 1px var(--sel-line)' } : { bg: 'transparent', fg: 'var(--text-3)', sh: 'none' };
 
     /* 導覽 */
     this._navSpecIds = null;
@@ -9756,9 +9761,9 @@ class Component extends DCLogic {
       .sort((x, y) => ((evId && String(y.g.eid) === evId ? 1 : 0) - (evId && String(x.g.eid) === evId ? 1 : 0)) || (y.a - x.a))
       .slice(0, 3)
       .map(({ g }) => this.gpCard(g, evId));
-    const NTAG = { information: ['公告', '#7fb4f7'], event: ['活動', '#ff9db4'], gacha: ['招募', '#c39df2'], music: ['樂曲', '#5ec9f2'], campaign: ['企劃', '#ffb86b'], update: ['更新', '#3ee0a8'], bug: ['問題', '#e0576a'] };
+    const NTAG = { information: '公告', event: '活動', gacha: '招募', music: '樂曲', campaign: '企劃', update: '更新', bug: '問題' };
     const homeNews = (s.news || []).filter(x => x.s <= now && !(x.e && x.e < now)).slice(0, s.mobile ? 3 : 6)
-      .map(x => ({ id: x.id, title: x.title, tag: (NTAG[x.tag] || [x.tag])[0], tagBg: (NTAG[x.tag] || ['', '#888'])[1], tagFg: this.fgOn((NTAG[x.tag] || ['', '#888'])[1]), date: this.md(new Date(x.s)), url: x.url || '#' }));   // 日期跟全站一樣寫 12/4
+      .map(x => ({ id: x.id, title: x.title, tag: NTAG[x.tag] || x.tag, ...this.tagTone(NTAG[x.tag]), date: this.md(new Date(x.s)), url: x.url || '#' }));   // 日期跟全站一樣寫 12/4
 
     /* 計算結果 */
     const epR = this.epResult(), pl = this.plan(), goal = +s.goal || 0, cur = +s.cur || 0;
@@ -10103,17 +10108,17 @@ class Component extends DCLogic {
       })()
     } : null;
 
-    const unitChips = [{ v: 'all', n: '全部', dot: 'var(--rainbow)' }].concat(Object.keys(this.UNITS).map(k => ({ v: k, n: this.UNITS[k].n, dot: this.UNITS[k].c })))
+    const unitChips = [{ v: 'all', n: '全部', dot: 'var(--accent)' }].concat(Object.keys(this.UNITS).map(k => ({ v: k, n: this.UNITS[k].n, dot: this.UNITS[k].c })))
       .map(u => {
         const on = s.gu === u.v, c = u.v === 'all' ? null : this.UNITS[u.v].c;
         const st = chip(on, c);
-        return Object.assign({}, u, st, { on, dot: on ? 'rgba(255,255,255,.85)' : u.dot, fg: on ? (u.v !== 'all' && this.UNITS[u.v] ? this.UNITS[u.v].t : '#fff') : 'var(--text)' });
+        return Object.assign({}, u, st, { on, fg: on ? (u.v !== 'all' && this.UNITS[u.v] ? this.UNITS[u.v].t : '#fff') : 'var(--text)' });
       });
-    const songUnitChips = [{ v: 'all', n: '全部', dot: 'var(--rainbow)' }].concat(Object.keys(this.UNITS).map(k => ({ v: k, n: this.UNITS[k].n, dot: this.UNITS[k].c })))
+    const songUnitChips = [{ v: 'all', n: '全部', dot: 'var(--accent)' }].concat(Object.keys(this.UNITS).map(k => ({ v: k, n: this.UNITS[k].n, dot: this.UNITS[k].c })))
       .map(u => {
         const on = s.su === u.v, c = u.v === 'all' ? null : this.UNITS[u.v].c;
         const st = chip(on, c);
-        return Object.assign({}, u, st, { on, full: u.v !== 'all' && this.UNITS[u.v] ? (this.UNITS[u.v].full || this.UNITS[u.v].n) : '', dot: on ? 'rgba(255,255,255,.85)' : u.dot, fg: on ? (u.v !== 'all' && this.UNITS[u.v] ? this.UNITS[u.v].t : '#fff') : 'var(--text)' });   // on 給 aria-pressed
+        return Object.assign({}, u, st, { on, full: u.v !== 'all' && this.UNITS[u.v] ? (this.UNITS[u.v].full || this.UNITS[u.v].n) : '', fg: on ? (u.v !== 'all' && this.UNITS[u.v] ? this.UNITS[u.v].t : '#fff') : 'var(--text)' });   // on 給 aria-pressed
       });
     // 「僅」跟「限定」意思重疊，改成「僅日服」
     const songSvChips = [{ v: 'all', n: '台＋日服' }, { v: 'tw', n: '僅台服' }, { v: 'jp', n: '僅日服' }]
@@ -10171,9 +10176,9 @@ class Component extends DCLogic {
         const now = new Date(Date.now() + 8 * 36e5);   // 表是台服月份：用 UTC+8 判斷「這個月」，以前用裝置時區，月初月底在其他時區會標錯列
         const cur = now.getUTCFullYear() + '/' + String(now.getUTCMonth() + 1).padStart(2, '0');
         const rows = (s.dolls || []).filter(d => d.tw);
-        const TYPE = { 'CFES': ['color-mix(in oklab,#c39df2 22%,transparent)', '#7a4fb5'],
+        const TYPE = { 'CFES': ['var(--tag-violet-bg)', 'var(--tag-violet-fg)'],
                        '普限': ['var(--card-2)', 'var(--text-2)'],
-                       '初始衣裝': ['color-mix(in oklab,#4ad1e8 20%,transparent)', '#0e7f92'] };
+                       '初始衣裝': ['var(--tag-cyan-bg)', 'var(--tag-cyan-fg)'] };
         return {
           dollShow: !s.mobile || s.dollOpen,
           dollToggle: !s.mobile ? '' : s.dollOpen ? '收合 ▴' : '展開 ▾',
@@ -11205,7 +11210,7 @@ class Component extends DCLogic {
       olvOn: String(!!s.olv), olvNote: s.olv ? '官方等級：日服 v7.2.0 起 MASTER／APPEND 等級可帶「+」（29 < 29+ < 30），並調整部分譜面的等級；台服尚未套用。等級範圍與搜尋都能打「29+」。「定數」是社群 AP 難易度表的小數（例 29.4），跟官方等級不同。' : '',
       lvIm: s.olv ? 'text' : 'numeric',
       maSortMark: s.ssort === 'master' ? '↓' : s.ssort === 'masterAsc' ? '↑' : '', apSortMark: s.ssort === 'append' ? '↓' : s.ssort === 'appendAsc' ? '↑' : '',
-      maSortOn: String(/^master/.test(s.ssort)), apSortOn: String(/^append/.test(s.ssort)), songGrid: s.songView === 'grid', songList: s.songView !== 'grid', gridBtnBg: s.songView === 'grid' ? 'var(--cta)' : 'var(--card)', gridBtnFg: s.songView === 'grid' ? '#fff' : 'var(--text-2)', listBtnBg: s.songView !== 'grid' ? 'var(--cta)' : 'var(--card)', listBtnFg: s.songView !== 'grid' ? '#fff' : 'var(--text-2)',
+      maSortOn: String(/^master/.test(s.ssort)), apSortOn: String(/^append/.test(s.ssort)), songGrid: s.songView === 'grid', songList: s.songView !== 'grid', gridBtnBg: s.songView === 'grid' ? 'var(--sel-tint)' : 'transparent', gridBtnFg: s.songView === 'grid' ? 'var(--ink)' : 'var(--text-2)', gridBtnSh: s.songView === 'grid' ? 'inset 0 0 0 1px var(--sel-line)' : 'none', listBtnBg: s.songView !== 'grid' ? 'var(--sel-tint)' : 'transparent', listBtnFg: s.songView !== 'grid' ? 'var(--ink)' : 'var(--text-2)', listBtnSh: s.songView !== 'grid' ? 'inset 0 0 0 1px var(--sel-line)' : 'none',
       // 括號裡跟著篩選走（以前用全曲庫，選了 MMJ 還寫台服 660 首）
       songBuilt: this.builtTxt(s.songsBuilt),
       songCount: s.songs.length ? ['共 ' + this.n(sAll.length) + ' 首（台服 ' + sAll.filter(x => !x.jp).length + '＋日服限定 ' + sAll.filter(x => x.jp).length + '）', sAll.length > sPer ? '第 ' + sp + ' / ' + sPages + ' 頁' : ''].filter(Boolean).join(' · ') : '',

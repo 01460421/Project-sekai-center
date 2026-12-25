@@ -134,7 +134,7 @@ function homeVals(app, o, s, now) {
   const rows = [];
   if (mineB) rows.push({ ic: '生日', t: app.fmt('推角{0}的生日池', osShort), s: bdayText(app, mineB, now), p: 'gacha', patchJson: JSON.stringify({ gachaGid: mineB.g.id }) });
   if (anyB && (!mineB || anyB.g.id !== mineB.g.id) && anyB.r[0] - now <= 14 * DAY) rows.push({ ic: '生日', t: app.fmt('{0}的生日池', anyB.ch.join('、')), s: bdayText(app, anyB, now), p: 'gacha', patchJson: JSON.stringify({ gachaGid: anyB.g.id }) });
-  if (rows.length) { o.digestRows = o.digestRows.concat(rows); o.digestEmpty = false; }
+  if (rows.length) { o.digestRows = o.digestRows.concat(rows.map(r => (app.tagTone ? Object.assign(r, app.tagTone(r.ic)) : r))); o.digestEmpty = false; }
 }
 
 /* 卡池詳情：PU 持有對照＋結束前提醒 */
