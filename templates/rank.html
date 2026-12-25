@@ -163,7 +163,7 @@
       </sc-for>
       <sc-if value="{{ rankBusy }}">
         <div class="empty loading hold">
-          <span style="display:inline-block;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--border-2);border-top-color:var(--accent);animation:spin .8s linear infinite;vertical-align:-4px;margin-right:8px"></span>{{ rankStatus }}
+          {{ rankStatus }}
         </div>
       </sc-if>
     </div>
@@ -262,7 +262,7 @@
       </sc-if>
       <sc-if value="{{ pastBusy }}">
         <div class="empty loading">
-          <span style="display:inline-block;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--border-2);border-top-color:var(--accent);animation:spin .8s linear infinite;vertical-align:-4px;margin-right:8px"></span>載入 {{ pastTitle }} …
+          載入 {{ pastTitle }} …
         </div>
       </sc-if>
       <div style="display:grid;grid-template-columns:{{ twoCol }};gap:14px;align-items:start">
@@ -305,7 +305,7 @@
       </div>
       <sc-if value="{{ trendBusy }}">
         <div class="empty loading">
-          <span style="display:inline-block;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--border-2);border-top-color:var(--accent);animation:spin .8s linear infinite;vertical-align:-4px;margin-right:8px"></span>載入榜線…{{ trendProg }}
+          載入榜線…{{ trendProg }}
         </div>
       </sc-if>
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow-x:auto">

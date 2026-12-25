@@ -8,13 +8,14 @@
   GACHASIM = {rates, behaviors, sets, gachas, cards}
     rates      機率表：[[稀有度, 機率%]…]（稀有度 1–4，9=生日）。同一稀有度有好幾列（夢幻選秀的 categorized_wish、
                WL 支援池的 rate_choice_first／second）就加總成一列：模擬器不模擬自選，該稀有度裡照權重抽
-    behaviors  抽法：[抽數, 消耗種類, 消耗數量, gachaBehaviorType]（台服 master 的 gachaBehaviors 欄位，null＝免費）
+    behaviors  抽法：[抽數, 消耗種類, 消耗數量, gachaBehaviorType, 次數上限]（台服 master 的 gachaBehaviors 欄位，消耗 null＝免費；上限 0＝不限）
     sets       卡片 id 集合（共用）：字串是遞增 id 的連續段，逗號分隔，每段「間距」或「間距+長度」——
                起點＝上一段終點（一開始是 0）加間距、終點＝起點加長度。例如 "3,2+4" 是 {3, 5,6,7,8,9}。
                陣列 [基底, 加入段, 移除段] 表示以前面第「基底」個集合為底、加上與拿掉這兩串 id（格式同上）；
                相鄰幾期的池幾乎一樣，差分通常只有幾張新卡
     gachas     每列 [id, 池名(日文原文), 開始, 結束, 素材名('' = ab_gacha_<id>), 機率表索引,
-                     [[集合索引, 預設權重, [[權重, 卡 id…]…]?]…], [PU 卡 id…], [抽法索引…]]
+                     [[集合索引, 預設權重, [[權重, 卡 id…]…]?]…], [PU 卡 id…], [抽法索引…], 天井貼紙數]
+               天井貼紙數＝這池的招募貼紙換一張卡要幾張（gachaCeilExchangeSummaries；0＝沒有天井）
                時間是 epoch 秒；第七欄每個稀有度一組，例外權重通常只有 PU（例如 4000000 對其他 ★4 的 23923）
     cards      卡池裡有、但 data/cards-index-jp.js 還沒收（或標成素材未上架）的卡，欄位同 cards-index 的 CARDS：
                [id, 角色, 稀有度, 屬性, 取得類別, 支援團, 卡池可得, 卡名, 素材名]；cards-index-jp 是有新卡時手動重建，
@@ -103,6 +104,16 @@ def main():
 
     cards = {c['id']: c for c in load('cards')}
     supply = {s['id']: s.get('cardSupplyType') or 'normal' for s in load('cardSupplies')}
+    # 天井：每種招募貼紙（gachaCeilItemId）換一張卡要幾張＝該交換所裡最貴的那一格（一般池 300、生日池 100）
+    ceil = {}
+    for x in load('gachaCeilExchangeSummaries'):
+        for e in x.get('gachaCeilExchanges') or []:
+            c = e.get('gachaCeilExchangeCost') or {}
+            if isinstance(c, list):   # 台服 master 是 [數量, 種類, 貼紙 id]，日服是物件
+                c = {'quantity': c[0], 'gachaCeilItemId': c[2]}
+            k = c.get('gachaCeilItemId')
+            if k:
+                ceil[k] = max(ceil.get(k, 0), c.get('quantity') or 0)
     gachas = []
     for g in load('gachas'):
         if not g.get('gachaDetails') or not g.get('gachaCardRarityRates'):
@@ -171,11 +182,11 @@ def main():
             groups.append(grp)
         pk = [p['cardId'] for p in sorted(g.get('gachaPickups') or [], key=lambda p: p.get('id') or 0) if p.get('cardId') in cards]
         used.update(pk)
-        beh = [intern(beh_tab, beh_idx, [b['spinCount'], b.get('costResourceType'), b.get('costResourceQuantity'), b.get('gachaBehaviorType') or ''])
+        beh = [intern(beh_tab, beh_idx, [b['spinCount'], b.get('costResourceType'), b.get('costResourceQuantity'), b.get('gachaBehaviorType') or '', b.get('executeLimit') or 0])
                for b in g.get('gachaBehaviors') or [] if b.get('spinCount')]
         abn = g.get('assetbundleName') or ''
         rows.append([g['id'], g.get('name') or '', g['startAt'] // 1000, g['endAt'] // 1000, '' if abn == f'ab_gacha_{g["id"]}' else abn,
-                     intern(rate_tab, rate_idx, [[k, num(v)] for k, v in rates.items()]), groups, pk, beh])
+                     intern(rate_tab, rate_idx, [[k, num(v)] for k, v in rates.items()]), groups, pk, beh, ceil.get(g.get('gachaCeilItemId'), 0)])
 
     known = indexed_cards()
     extra = []
@@ -189,9 +200,9 @@ def main():
     js = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':'))
     lines = lambda items: ',\n'.join(js(x) for x in items)
     text = (f'/* 由 tools/build-gachasim-jp.py 產生,勿手改。日服抽卡模擬的卡池（{since_dt:%Y/%m/%d} 之後結束的池＋進行中與已排好的池，日本時間）。\n'
-            '   rates 機率表 [[稀有度, %]…]；behaviors 抽法 [抽數, 消耗種類, 數量, gachaBehaviorType]；\n'
+            '   rates 機率表 [[稀有度, %]…]；behaviors 抽法 [抽數, 消耗種類, 數量, gachaBehaviorType, 次數上限]；\n'
             '   sets 卡片 id 集合：「間距」或「間距+長度」的連續段，或 [基底集合, 加入段, 移除段]；\n'
-            '   gachas [id, 池名, 開始秒, 結束秒, 素材名(空=ab_gacha_id), 機率表, [[集合, 預設權重, [[權重, 卡 id…]…]]…], [PU…], [抽法…]]；\n'
+            '   gachas [id, 池名, 開始秒, 結束秒, 素材名(空=ab_gacha_id), 機率表, [[集合, 預設權重, [[權重, 卡 id…]…]]…], [PU…], [抽法…], 天井貼紙數(0=沒有)]；\n'
             '   cards 卡片索引（cards-index-jp.js）還沒有的卡，欄位同 CARDS。詳見 tools/build-gachasim-jp.py。 */\n'
             'export const GACHASIM={\n'
             f'"rates":{js(rate_tab)},\n'

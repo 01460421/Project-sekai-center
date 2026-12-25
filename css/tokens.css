@@ -58,7 +58,7 @@
 --text-data-12:500 12px/16px var(--font-mono);--text-data-14:500 14px/20px var(--font-mono);--text-num-24:600 24px/28px var(--font-mono);--text-num-40:600 40px/44px var(--font-mono);
 color-scheme:light}
 :root.theme-dark,:root.dark,:root[data-theme="dark"]{
---bg:var(--navy-950);--surface:var(--navy-925);--surface-2:var(--navy-900);--surface-sunken:var(--navy-975);
+--bg:var(--navy-950);--surface:#131c31;--surface-2:#1c263b;--surface-sunken:var(--navy-975);
 --surface-inverse:var(--navy-75);--text-inverse:var(--navy-900);--text-strong:var(--navy-25);--text:var(--navy-200);
 --text-muted:var(--navy-300);--text-subtle:var(--navy-400);--line:var(--navy-800);--line-grid:var(--navy-850);
 --line-strong:var(--navy-500);--accent:var(--brand-cyan-bright);--accent-text:var(--cyan-400);--accent-fill:var(--brand-cyan-bright);
@@ -67,16 +67,16 @@ color-scheme:light}
 --danger-tint:var(--red-950);--unit-ln:#7788ff;--unit-ln-text:#85a2f0;--unit-mmj:#a5e05e;
 --unit-mmj-text:#88b05d;--unit-vbs:#ff8577;--unit-vbs-text:#e98b72;--unit-wxs:#ffcc55;
 --unit-wxs-text:#c89e41;--unit-n25:#c58aeb;--unit-n25-text:#c391dd;--unit-vs:#55dddd;
---unit-vs-text:#1db4cf;--unit-mix:#ff85ad;--unit-mix-text:#e888a0;--tag-cyan-bg:var(--cyan-950);
---tag-cyan-fg:var(--cyan-400);--tag-blue-bg:var(--blue-950);--tag-blue-fg:var(--blue-400);--tag-violet-bg:var(--violet-950);
---tag-violet-fg:var(--violet-400);--tag-magenta-bg:var(--magenta-950);--tag-magenta-fg:var(--magenta-400);--tag-red-bg:var(--red-950);
---tag-red-fg:var(--red-400);--tag-orange-bg:var(--orange-950);--tag-orange-fg:var(--orange-400);--tag-amber-bg:var(--amber-950);
---tag-amber-fg:var(--amber-400);--tag-green-bg:var(--green-950);--tag-green-fg:var(--green-400);--tag-neutral-bg:var(--navy-850);
+--unit-vs-text:#1db4cf;--unit-mix:#ff85ad;--unit-mix-text:#e888a0;--tag-cyan-bg:var(--cyan-900);
+--tag-cyan-fg:var(--cyan-400);--tag-blue-bg:var(--blue-900);--tag-blue-fg:var(--blue-400);--tag-violet-bg:var(--violet-900);
+--tag-violet-fg:var(--violet-400);--tag-magenta-bg:var(--magenta-900);--tag-magenta-fg:var(--magenta-400);--tag-red-bg:var(--red-900);
+--tag-red-fg:var(--red-400);--tag-orange-bg:var(--orange-900);--tag-orange-fg:var(--orange-400);--tag-amber-bg:var(--amber-900);
+--tag-amber-fg:var(--amber-400);--tag-green-bg:var(--green-900);--tag-green-fg:var(--green-400);--tag-neutral-bg:var(--navy-800);
 --tag-neutral-fg:var(--navy-300);--sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 2px 6px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.5);--sh-3:0 8px 20px rgba(0,0,0,.5), 0 28px 70px rgba(0,0,0,.6);
 
 color-scheme:dark}
 @media (prefers-color-scheme:dark){:root:where([data-auto-theme]):not(.theme-light):where(:not([data-theme="light"])){
---bg:var(--navy-950);--surface:var(--navy-925);--surface-2:var(--navy-900);--surface-sunken:var(--navy-975);
+--bg:var(--navy-950);--surface:#131c31;--surface-2:#1c263b;--surface-sunken:var(--navy-975);
 --surface-inverse:var(--navy-75);--text-inverse:var(--navy-900);--text-strong:var(--navy-25);--text:var(--navy-200);
 --text-muted:var(--navy-300);--text-subtle:var(--navy-400);--line:var(--navy-800);--line-grid:var(--navy-850);
 --line-strong:var(--navy-500);--accent:var(--brand-cyan-bright);--accent-text:var(--cyan-400);--accent-fill:var(--brand-cyan-bright);
@@ -85,11 +85,11 @@ color-scheme:dark}
 --danger-tint:var(--red-950);--unit-ln:#7788ff;--unit-ln-text:#85a2f0;--unit-mmj:#a5e05e;
 --unit-mmj-text:#88b05d;--unit-vbs:#ff8577;--unit-vbs-text:#e98b72;--unit-wxs:#ffcc55;
 --unit-wxs-text:#c89e41;--unit-n25:#c58aeb;--unit-n25-text:#c391dd;--unit-vs:#55dddd;
---unit-vs-text:#1db4cf;--unit-mix:#ff85ad;--unit-mix-text:#e888a0;--tag-cyan-bg:var(--cyan-950);
---tag-cyan-fg:var(--cyan-400);--tag-blue-bg:var(--blue-950);--tag-blue-fg:var(--blue-400);--tag-violet-bg:var(--violet-950);
---tag-violet-fg:var(--violet-400);--tag-magenta-bg:var(--magenta-950);--tag-magenta-fg:var(--magenta-400);--tag-red-bg:var(--red-950);
---tag-red-fg:var(--red-400);--tag-orange-bg:var(--orange-950);--tag-orange-fg:var(--orange-400);--tag-amber-bg:var(--amber-950);
---tag-amber-fg:var(--amber-400);--tag-green-bg:var(--green-950);--tag-green-fg:var(--green-400);--tag-neutral-bg:var(--navy-850);
+--unit-vs-text:#1db4cf;--unit-mix:#ff85ad;--unit-mix-text:#e888a0;--tag-cyan-bg:var(--cyan-900);
+--tag-cyan-fg:var(--cyan-400);--tag-blue-bg:var(--blue-900);--tag-blue-fg:var(--blue-400);--tag-violet-bg:var(--violet-900);
+--tag-violet-fg:var(--violet-400);--tag-magenta-bg:var(--magenta-900);--tag-magenta-fg:var(--magenta-400);--tag-red-bg:var(--red-900);
+--tag-red-fg:var(--red-400);--tag-orange-bg:var(--orange-900);--tag-orange-fg:var(--orange-400);--tag-amber-bg:var(--amber-900);
+--tag-amber-fg:var(--amber-400);--tag-green-bg:var(--green-900);--tag-green-fg:var(--green-400);--tag-neutral-bg:var(--navy-800);
 --tag-neutral-fg:var(--navy-300);--sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 2px 6px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.5);--sh-3:0 8px 20px rgba(0,0,0,.5), 0 28px 70px rgba(0,0,0,.6);
 
 color-scheme:dark}}
@@ -112,7 +112,9 @@ color-scheme:dark}}
 --rerun-text:var(--tag-red-fg);--normal-text:var(--tag-green-fg);--paid-text:var(--tag-orange-fg);--birthday-text:var(--tag-violet-fg);--wl-text:var(--tag-blue-fg);
 --other-text:var(--tag-neutral-fg);--limited-bg:var(--tag-magenta-bg);--rerun-bg:var(--tag-red-bg);--normal-bg:var(--tag-green-bg);--birthday-bg:var(--tag-violet-bg);
 --other-bg:var(--tag-neutral-bg);--font-num:var(--font-mono);--accent-solid:var(--accent-fill);--cta:var(--accent-fill);--grad-cta:var(--accent-fill);
---ink-grad:var(--surface-inverse);--grad-ink:var(--surface-inverse);--rainbow:var(--accent);}
+--ink-grad:var(--surface-inverse);--grad-ink:var(--surface-inverse);--rainbow:var(--accent);
+--sel-tint:var(--card-2);--sel-line:var(--accent-deep);}   /* 選中狀態：淡底＋主色框、文字用 --ink；實心 --cta 只給動作按鈕 */
+@supports (color:color-mix(in srgb,red,blue)){:root{--sel-tint:color-mix(in srgb,var(--accent) 14%,var(--card))}}
 :root.theme-dark,:root.dark,:root[data-theme="dark"]{--cta:#0b7f8a;--grad-cta:#0b7f8a;--accent-solid:var(--accent);--ink-grad:#1b2440;--grad-ink:#1b2440;}
 @media (prefers-color-scheme:dark){:root:where([data-auto-theme]):not(.theme-light):where(:not([data-theme="light"])){--cta:#0b7f8a;--grad-cta:#0b7f8a;--accent-solid:var(--accent);--ink-grad:#1b2440;--grad-ink:#1b2440;}}
 /* 團體主題色、配色風格與顯示版本會換 --accent：實心按鈕跟著換（同色相壓暗到白字 4.5:1 以上；深色主題的 accent-fill 用原色配深字） */

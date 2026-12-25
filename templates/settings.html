@@ -48,9 +48,9 @@
       <div class="set-k">歌曲音源版本<small>虛擬歌手版＝初音未來等虛擬歌手演唱；SEKAI 版＝遊戲角色一起演唱；Another Vocal＝換其他角色唱的版本</small></div>
       <div class="set-v">
         <div style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2)">
-          <button type="button" onClick="{{ onVocalPref }}" data-v="virtual" aria-pressed="{{ vpVOn }}" style="padding:6px 14px;border:none;border-radius:var(--r-pill);background:{{ vpVBg }};color:{{ vpVFg }};font-size:12px;font-weight:800;cursor:pointer">虛擬歌手版</button>
-          <button type="button" onClick="{{ onVocalPref }}" data-v="sekai" aria-pressed="{{ vpSOn }}" style="padding:6px 14px;border:none;border-radius:var(--r-pill);background:{{ vpSBg }};color:{{ vpSFg }};font-size:12px;font-weight:800;cursor:pointer">SEKAI 版</button>
-          <button type="button" onClick="{{ onVocalPref }}" data-v="anvo" aria-pressed="{{ vpAOn }}" style="padding:6px 14px;border:none;border-radius:var(--r-pill);background:{{ vpABg }};color:{{ vpAFg }};font-size:12px;font-weight:800;cursor:pointer">Another Vocal</button>
+          <button type="button" onClick="{{ onVocalPref }}" data-v="virtual" aria-pressed="{{ vpVOn }}" style="padding:5px 13px;border:1px solid transparent;border-radius:var(--r-pill);background:{{ vpVBg }};color:{{ vpVFg }};font-size:12px;font-weight:800;cursor:pointer">虛擬歌手版</button>
+          <button type="button" onClick="{{ onVocalPref }}" data-v="sekai" aria-pressed="{{ vpSOn }}" style="padding:5px 13px;border:1px solid transparent;border-radius:var(--r-pill);background:{{ vpSBg }};color:{{ vpSFg }};font-size:12px;font-weight:800;cursor:pointer">SEKAI 版</button>
+          <button type="button" onClick="{{ onVocalPref }}" data-v="anvo" aria-pressed="{{ vpAOn }}" style="padding:5px 13px;border:1px solid transparent;border-radius:var(--r-pill);background:{{ vpABg }};color:{{ vpAFg }};font-size:12px;font-weight:800;cursor:pointer">Another Vocal</button>
         </div>
       </div>
     </div>
@@ -99,10 +99,10 @@
       <div class="set-k">配色風格<small>只在原版生效</small><small class="lit-n">文青版不套用；選了會記住，切回原版就生效</small></div>
       <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
         <sc-for list="{{ toneChips }}" as="c" hint-placeholder-count="6">
-          <button type="button" class="lit-off" onClick="{{ onTone }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" aria-disabled="{{ skinIsLit }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer"><span style="width:12px;height:12px;border-radius:50%;background:{{ c.c }}"></span>{{ c.n }}</button>
+          <button type="button" class="lit-off" onClick="{{ onTone }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" aria-disabled="{{ skinIsLit }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid {{ c.bd }};border-radius:var(--r-md);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer"><span style="width:12px;height:12px;border-radius:50%;background:{{ c.c }}"></span>{{ c.n }}</button>
         </sc-for>
         <sc-for list="{{ vmChips }}" as="c" hint-placeholder-count="2">
-          <button type="button" class="lit-off" onClick="{{ onVisualMode }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" aria-disabled="{{ skinIsLit }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer"><span style="width:12px;height:12px;border-radius:50%;background:{{ c.c }}"></span>{{ c.n }}</button>
+          <button type="button" class="lit-off" onClick="{{ onVisualMode }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" aria-disabled="{{ skinIsLit }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid {{ c.bd }};border-radius:var(--r-md);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer"><span style="width:12px;height:12px;border-radius:50%;background:{{ c.c }}"></span>{{ c.n }}</button>
         </sc-for>
       </div>
     </div>
@@ -110,7 +110,7 @@
       <div class="set-k">團體主題色<small>強調色換成那一團的顏色</small><small class="lit-n">文青版不套用；選了會記住，切回原版就生效</small></div>
       <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
         <sc-for list="{{ unitChips }}" as="c" hint-placeholder-count="7">
-          <button type="button" class="lit-off st-on" onClick="{{ onUnitTheme }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" aria-disabled="{{ skinIsLit }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer"><span style="width:10px;height:10px;border-radius:50%;background:{{ c.c }}"></span><sc-if value="{{ c.nic }}"><img src="{{ c.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ c.n }}</button>
+          <button type="button" class="lit-off st-on" onClick="{{ onUnitTheme }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" aria-disabled="{{ skinIsLit }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid {{ c.bd }};border-radius:var(--r-md);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer"><span style="width:10px;height:10px;border-radius:50%;background:{{ c.c }}"></span><sc-if value="{{ c.nic }}"><img src="{{ c.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ c.n }}</button>
         </sc-for>
       </div>
     </div>
