@@ -41,7 +41,7 @@
 .car-pop select[data-k="carPickRole"]{min-width:0}
 .car-pop select[data-k="carPickRole"]+button{flex:none}
 #carPg .car-empty{white-space:nowrap;padding-left:4px;padding-right:4px}
-#carPg .car-now{display:inline-block;padding:0 7px;border-radius:var(--r-pill);background:var(--accent);color:#fff;font-size:11px;font-weight:800;line-height:1.6}
+#carPg .car-now{display:inline-block;padding:0 7px;border-radius:var(--r-pill);background:var(--cta);color:#fff;font-size:11px;font-weight:800;line-height:1.6}
 #carPg .car-flash{animation:carFlash 1.6s ease 2}
 @keyframes carFlash{50%{box-shadow:inset 0 0 0 2px var(--accent)} }
 #carPg .car-jump,#carPg .car-selx{display:none}
@@ -321,14 +321,14 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                     <sc-if value="{{ r.locked }}"><span class="car-lock">已鎖</span></sc-if>
                     <sc-if value="{{ r.manual }}"><span title="管理員手動排過：自動排位只會補空位，不會重排這一班" style="display:inline-block;padding:0 7px;border-radius:var(--r-pill);background:var(--card-2);color:var(--text-3);font-size:11px;font-weight:800">手動</span></sc-if>
                     <!-- 手機：跑者寫在時段那一行（P1 欄在手機上收起來）；車隊模式的管理員可以點 -->
-                    <sc-if value="{{ r.rEdit }}"><button type="button" class="car-m-only car-bn car-rbtn" onClick="{{ onCarRunner }}" data-d="{{ r.d }}" data-h="{{ r.hour }}" data-pos="" title="{{ r.rTitle }}" style="color:{{ r.rFg2 }}">跑者 {{ r.runner }}</button></sc-if>
-                    <sc-if value="{{ r.rRo }}"><span class="car-m-only car-bn" style="color:{{ r.rFg2 }}">跑者 {{ r.runner }}</span></sc-if>
+                    <sc-if value="{{ r.rEdit }}"><button type="button" class="car-m-only car-bn car-rbtn" onClick="{{ onCarRunner }}" data-d="{{ r.d }}" data-h="{{ r.hour }}" data-pos="" title="{{ r.rTitle }}" style="color:{{ r.rFg2 }}">跑者 <span translate="no">{{ r.runner }}</span></button></sc-if>
+                    <sc-if value="{{ r.rRo }}"><span class="car-m-only car-bn" style="color:{{ r.rFg2 }}">跑者 <span translate="no">{{ r.runner }}</span></span></sc-if>
                     <sc-if value="{{ r.rCustom }}"><span class="car-m-only"><span class="car-rp">指定</span></span></sc-if>
                   </div>
                   <div class="car-cell car-c-p1" data-d="{{ r.d }}" data-h="{{ r.hour }}" data-pos="" onClick="{{ onCarP1Cell }}" style="cursor:{{ r.rCur }}">
                     <div class="car-nm">
-                      <sc-if value="{{ r.rEdit }}"><button type="button" class="car-name" onClick="{{ onCarRunner }}" data-d="{{ r.d }}" data-h="{{ r.hour }}" data-pos="" title="{{ r.rTitle }}" style="color:{{ r.rFg }}">{{ r.runner }}</button></sc-if>
-                      <sc-if value="{{ r.rRo }}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:{{ r.rFg }}">{{ r.runner }}</span></sc-if>
+                      <sc-if value="{{ r.rEdit }}"><button type="button" class="car-name" onClick="{{ onCarRunner }}" data-d="{{ r.d }}" data-h="{{ r.hour }}" data-pos="" title="{{ r.rTitle }}" style="color:{{ r.rFg }}"><span translate="no">{{ r.runner }}</span></button></sc-if>
+                      <sc-if value="{{ r.rRo }}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:{{ r.rFg }}"><span translate="no">{{ r.runner }}</span></span></sc-if>
                       <sc-if value="{{ r.rCustom }}"><span class="car-rp">指定</span></sc-if>
                     </div>
                     <div class="car-bn">{{ r.rSub }}</div>
@@ -339,7 +339,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                         <div class="car-nm">
                           <span class="car-p car-m-only">{{ c.P }}</span>
                           <sc-if value="{{ c.s6 }}"><span class="car-s6">S6</span></sc-if>
-                          <button type="button" class="car-name" aria-label="{{ c.aria }}" onClick="{{ onCarSeat }}" data-h="{{ c.h }}" data-pos="{{ c.pos }}" data-d="{{ c.d }}">{{ c.name }}</button>
+                          <button type="button" class="car-name" aria-label="{{ c.aria }}" onClick="{{ onCarSeat }}" data-h="{{ c.h }}" data-pos="{{ c.pos }}" data-d="{{ c.d }}"><span translate="no">{{ c.name }}</span></button>
                           <sc-for list="{{ c.tags }}" as="t">
                             <button type="button" class="car-tag" onClick="{{ onCarTag }}" data-h="{{ t.h }}" data-pos="{{ t.pos }}" data-d="{{ t.d }}" data-i="{{ t.i }}" title="{{ t.title }}" style="background:{{ t.bg }};color:{{ t.fg }}">{{ t.label }}</button>
                           </sc-for>
@@ -384,7 +384,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                     <sc-if value="{{ carAPoolErr }}"><div style="font-size:12px;color:var(--text-2);line-height:1.7">名冊讀不到：{{ carAPoolErr }} <button type="button" class="car-mini" onClick="{{ onCarAMemRetry }}">重試</button></div></sc-if>
                     <sc-if value="{{ carAPoolEmpty }}"><div class="u-fc19">{{ carAPoolEmptyTxt }}</div></sc-if>
                     <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:136px;overflow-y:auto;padding:2px">
-                      <sc-for list="{{ carAPool }}" as="m"><span class="car-wl" draggable="true" role="button" tabindex="0" aria-pressed="{{ m.sel }}" data-nm="{{ m.nm }}" onDragStart="{{ onCarDragStart }}" onDragEnd="{{ onCarDragEnd }}" onClick="{{ onCarAPoolPick }}" onKeyDown="{{ onCarAPoolKey }}" style="gap:6px;align-items:center;cursor:pointer;background:{{ m.bg }};border-color:{{ m.bd }};max-width:100%"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ m.nm }}</span><span class="car-bn" style="flex:none">{{ m.bn }}</span></span></sc-for>
+                      <sc-for list="{{ carAPool }}" as="m"><span class="car-wl" draggable="true" role="button" tabindex="0" aria-pressed="{{ m.sel }}" data-nm="{{ m.nm }}" onDragStart="{{ onCarDragStart }}" onDragEnd="{{ onCarDragEnd }}" onClick="{{ onCarAPoolPick }}" onKeyDown="{{ onCarAPoolKey }}" style="gap:6px;align-items:center;cursor:pointer;background:{{ m.bg }};border-color:{{ m.bd }};max-width:100%"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span translate="no">{{ m.nm }}</span></span><span class="car-bn" style="flex:none">{{ m.bn }}</span></span></sc-for>
                     </div>
                     <div style="font-size:11px;color:var(--text-3);line-height:1.7;margin-top:8px">{{ carAPoolHelp }}</div>
                   </div>
@@ -411,8 +411,8 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                       <div class="car-cell car-p1c" data-p1="1" data-h="{{ r.hour }}" data-d="{{ r.d }}" data-pos="" data-nm="{{ r.runner }}" data-c="{{ r.rC }}" onClick="{{ onCarAP1Cell }}" onDragOver="{{ onCarRDragOver }}" onDragLeave="{{ onCarDragLeave }}" onDrop="{{ onCarRDrop }}" style="cursor:{{ r.rCur }}">
                         <div class="car-nm">
                           <span class="car-p">P1</span>
-                          <sc-if value="{{ r.rEdit }}"><button type="button" class="car-name" onClick="{{ onCarARunner }}" data-h="{{ r.hour }}" data-d="{{ r.d }}" data-pos="" data-nm="{{ r.runner }}" data-c="{{ r.rC }}" title="{{ r.rTitle }}" style="color:{{ r.rFg }}">{{ r.runner }}</button></sc-if>
-                          <sc-if value="{{ r.rRo }}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:{{ r.rFg }}">{{ r.runner }}</span></sc-if>
+                          <sc-if value="{{ r.rEdit }}"><button type="button" class="car-name" onClick="{{ onCarARunner }}" data-h="{{ r.hour }}" data-d="{{ r.d }}" data-pos="" data-nm="{{ r.runner }}" data-c="{{ r.rC }}" title="{{ r.rTitle }}" style="color:{{ r.rFg }}"><span translate="no">{{ r.runner }}</span></button></sc-if>
+                          <sc-if value="{{ r.rRo }}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:{{ r.rFg }}"><span translate="no">{{ r.runner }}</span></span></sc-if>
                           <sc-if value="{{ r.rCustom }}"><span class="car-rp">指定</span></sc-if>
                           <span class="car-bn" style="margin-left:auto">{{ r.rBonus }}</span>
                         </div>
@@ -423,7 +423,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                             <div class="car-nm">
                               <span class="car-p">{{ c.P }}</span>
                               <sc-if value="{{ c.s6 }}"><span class="car-s6">S6</span></sc-if>
-                              <button type="button" class="car-name" aria-label="{{ c.aria }}" onClick="{{ onCarASeat }}" data-h="{{ c.h }}" data-pos="{{ c.pos }}" data-d="{{ c.d }}" data-nm="{{ c.nm }}">{{ c.name }}</button>
+                              <button type="button" class="car-name" aria-label="{{ c.aria }}" onClick="{{ onCarASeat }}" data-h="{{ c.h }}" data-pos="{{ c.pos }}" data-d="{{ c.d }}" data-nm="{{ c.nm }}"><span translate="no">{{ c.name }}</span></button>
                               <span class="car-bn" style="margin-left:auto">{{ c.bonus }}</span>
                             </div>
                             <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center">
@@ -442,7 +442,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                       </sc-for>
                       <sc-if value="{{ r.hasWl }}">
                         <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center"><span class="car-bn">候補</span>
-                          <sc-for list="{{ r.wl }}" as="w"><span class="car-wl" draggable="{{ w.drag }}" data-nm="{{ w.nm }}" data-d="{{ w.d }}" onDragStart="{{ onCarDragStart }}" onDragEnd="{{ onCarDragEnd }}">{{ w.nm }}</span></sc-for>
+                          <sc-for list="{{ r.wl }}" as="w"><span class="car-wl" draggable="{{ w.drag }}" data-nm="{{ w.nm }}" data-d="{{ w.d }}" onDragStart="{{ onCarDragStart }}" onDragEnd="{{ onCarDragEnd }}"><span translate="no">{{ w.nm }}</span></span></sc-for>
                         </div>
                       </sc-if>
                       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:auto">
@@ -646,7 +646,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                   </div>
                   <sc-for list="{{ carMbRows }}" as="m">
                     <div style="display:grid;grid-template-columns:{{ carMbCols }};gap:12px;align-items:center;padding:10px 18px;border-top:1px solid var(--border)">
-                      <div class="car-nm" style="flex-wrap:nowrap"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ m.name }}</span><sc-if value="{{ m.hasId }}"><span class="car-tag" style="flex:none;cursor:default;background:var(--card-2);color:var(--text-2)">{{ m.id }}</span></sc-if><sc-if value="{{ m.hasMt }}"><span class="car-tag" style="flex:none;cursor:default;background:color-mix(in oklab,var(--accent) 12%,var(--card-2));color:var(--text-2)">{{ m.mt }}</span></sc-if></div>
+                      <div class="car-nm" style="flex-wrap:nowrap"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span translate="no">{{ m.name }}</span></span><sc-if value="{{ m.hasId }}"><span class="car-tag" style="flex:none;cursor:default;background:var(--card-2);color:var(--text-2)">{{ m.id }}</span></sc-if><sc-if value="{{ m.hasMt }}"><span class="car-tag" style="flex:none;cursor:default;background:color-mix(in oklab,var(--accent) 12%,var(--card-2));color:var(--text-2)">{{ m.mt }}</span></sc-if></div>
                       <div class="car-bn" style="font-size:13px;color:var(--ink);text-align:right">{{ m.bonus }}</div>
                       <div class="car-bn" style="font-size:13px;text-align:right;color:{{ m.s6Fg }}">{{ m.s6 }}</div>
                       <sc-if value="{{ carMbAdmin }}"><div class="car-bn" style="font-size:13px;text-align:right">{{ m.power }}</div></sc-if>
@@ -659,7 +659,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                   <sc-for list="{{ carMbRows }}" as="m">
                     <div style="display:flex;align-items:center;gap:10px;padding:11px 16px;border-top:1px solid var(--border)">
                       <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
-                        <div class="car-nm" style="flex-wrap:nowrap"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ m.name }}</span><sc-if value="{{ m.hasId }}"><span class="car-tag" style="flex:none;cursor:default;background:var(--card-2);color:var(--text-2)">{{ m.id }}</span></sc-if></div>
+                        <div class="car-nm" style="flex-wrap:nowrap"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span translate="no">{{ m.name }}</span></span><sc-if value="{{ m.hasId }}"><span class="car-tag" style="flex:none;cursor:default;background:var(--card-2);color:var(--text-2)">{{ m.id }}</span></sc-if></div>
                         <div class="car-bn" style="font-size:12px">{{ m.line }}</div>
                         <sc-if value="{{ m.hasAl }}"><div class="car-note" style="font-size:12px;color:var(--text-3);word-break:break-word">{{ m.alTxt }}</div></sc-if>
                       </div>
@@ -756,7 +756,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                       <sc-for list="{{ d.rows }}" as="r">
                         <div style="display:grid;grid-template-columns:{{ d.cols }};gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--border)">
                           <span class="car-p" style="font-size:12px">{{ r.pos }}</span>
-                          <span class="car-nm" style="font-size:14px;flex-wrap:nowrap"><sc-if value="{{ r.s6 }}"><span class="car-s6" style="flex:none">S6</span></sc-if><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:{{ r.nameFg }}">{{ r.name }}</span></span>
+                          <span class="car-nm" style="font-size:14px;flex-wrap:nowrap"><sc-if value="{{ r.s6 }}"><span class="car-s6" style="flex:none">S6</span></sc-if><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:{{ r.nameFg }}"><span translate="no">{{ r.name }}</span></span></span>
                           <sc-if value="{{ r.vShow }}"><span style="justify-self:end;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:800;background:{{ r.vBg }};color:{{ r.vFg }}">{{ r.vTxt }}</span></sc-if>
                           <sc-if value="{{ r.cShow }}"><span style="grid-column:-2;justify-self:end;white-space:nowrap;padding:2px 9px;border-radius:var(--r-pill);font-size:12px;font-weight:800;background:{{ r.cBg }};color:{{ r.cFg }}">{{ r.cTxt }}</span></sc-if>
                         </div>
@@ -772,7 +772,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                       <div style="padding:9px 0;border-top:1px solid var(--border)">
                         <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:7px;min-width:0"><b style="font-size:14px;color:var(--ink);min-width:0;word-break:break-word">{{ v.ch }}</b><span class="car-bn" style="flex:none">{{ v.cnt }}</span></div>
                         <div style="display:flex;flex-wrap:wrap;gap:6px">
-                          <sc-for list="{{ v.mem }}" as="p"><span title="{{ p.title }}" style="display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:3px 10px;border-radius:var(--r-pill);background:{{ p.bg }};color:{{ p.fg }};font-size:13px;font-weight:700"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ p.n }}</span><sc-for list="{{ p.fl }}" as="f"><span style="flex:none;font-size:11px;font-weight:800;color:var(--text-3)">{{ f }}</span></sc-for></span></sc-for>
+                          <sc-for list="{{ v.mem }}" as="p"><span title="{{ p.title }}" style="display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:3px 10px;border-radius:var(--r-pill);background:{{ p.bg }};color:{{ p.fg }};font-size:13px;font-weight:700"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span translate="no">{{ p.n }}</span></span><sc-for list="{{ p.fl }}" as="f"><span style="flex:none;font-size:11px;font-weight:800;color:var(--text-3)">{{ f }}</span></sc-for></span></sc-for>
                         </div>
                       </div>
                     </sc-for>
@@ -783,7 +783,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                       <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px"><span style="font-size:14px;font-weight:800;color:var(--ink)">網頁在線</span><span class="u-fc5">10 分鐘內開過車隊頁的人</span></div>
                       <sc-for list="{{ carMbWeb }}" as="w">
                         <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border);min-width:0">
-                          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:700;color:var(--ink)">{{ w.n }}</span>
+                          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:700;color:var(--ink)"><span translate="no">{{ w.n }}</span></span>
                           <sc-if value="{{ w.adm }}"><span class="car-tag" style="flex:none;cursor:default;background:color-mix(in oklab,var(--accent) 14%,var(--card));color:var(--accent-deep)">管理</span></sc-if>
                           <sc-if value="{{ w.hasPage }}"><span style="flex:none;font-size:12px;color:var(--text-3)">{{ w.page }}</span></sc-if>
                           <div class="u-f1"></div>
@@ -798,7 +798,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                         <sc-for list="{{ carMbPres }}" as="p">
                           <div style="display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--border)">
                             <span style="flex:none;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--text-2);min-width:62px"><span style="width:8px;height:8px;border-radius:50%;background:{{ p.dot }}"></span>{{ p.lb }}<span class="car-bn">{{ p.n }}</span></span>
-                            <span style="flex:1;min-width:0;font-size:13px;color:var(--text);line-height:1.6;word-break:break-word">{{ p.names }}</span>
+                            <span style="flex:1;min-width:0;font-size:13px;color:var(--text);line-height:1.6;word-break:break-word"><span translate="no">{{ p.names }}</span></span>
                           </div>
                         </sc-for>
                       </div>
@@ -879,7 +879,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                     <div style="display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 18px;border-top:1px solid var(--border)">
                       <span class="car-bn" style="text-align:center">{{ x.i }}</span>
                       <div style="min-width:0">
-                        <div style="font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.name }}</div>
+                        <div style="font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span translate="no">{{ x.name }}</span></div>
                         <div style="height:4px;border-radius:var(--r-pill);background:var(--card-2);margin-top:5px;overflow:hidden"><div style="height:100%;width:{{ x.w }};border-radius:var(--r-pill);background:var(--accent)"></div></div>
                       </div>
                       <span style="font-size:13px;font-weight:800;color:var(--accent-deep);font-family:var(--font-num);white-space:nowrap">{{ x.n }}</span>
@@ -939,11 +939,11 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                         <sc-if value="{{ r.manual }}"><span style="display:inline-block;padding:0 7px;border-radius:var(--r-pill);background:var(--card-2);color:var(--text-3);font-size:11px;font-weight:800">手動</span></sc-if>
                         <span class="car-m-only car-bn">{{ r.rM }}</span>
                       </div>
-                      <div class="car-cell car-c-p1"><div class="car-nm"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.runner }}</span></div><div class="car-bn">{{ r.rSub }}</div></div>
+                      <div class="car-cell car-c-p1"><div class="car-nm"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span translate="no">{{ r.runner }}</span></span></div><div class="car-bn">{{ r.rSub }}</div></div>
                       <sc-for list="{{ r.cells }}" as="x">
                         <div class="car-cell car-seat">
                           <sc-if value="{{ x.has }}">
-                            <div class="car-nm"><span class="car-p car-m-only">{{ x.P }}</span><sc-if value="{{ x.s6 }}"><span class="car-s6">S6</span></sc-if><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ x.name }}</span></div>
+                            <div class="car-nm"><span class="car-p car-m-only">{{ x.P }}</span><sc-if value="{{ x.s6 }}"><span class="car-s6">S6</span></sc-if><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span translate="no">{{ x.name }}</span></span></div>
                             <div class="car-bn">{{ x.bonus }}</div>
                           </sc-if>
                           <sc-if value="{{ x.empty }}"><span style="font-size:13px;color:var(--text-3)"><span class="car-m-only">{{ x.P }} </span>—</span></sc-if>
@@ -996,7 +996,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                   <sc-for list="{{ carSeiPlayers }}" as="p">
                     <div class="car-card" data-sei-card="{{ p.pid }}" style="padding:15px 18px 16px;min-width:0;border-color:{{ p.bd }}">
                       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                        <div style="font-size:16px;font-weight:800;color:var(--ink);min-width:0;overflow-wrap:anywhere">{{ p.name }}</div>
+                        <div style="font-size:16px;font-weight:800;color:var(--ink);min-width:0;overflow-wrap:anywhere"><span translate="no">{{ p.name }}</span></div>
                         <sc-if value="{{ p.hasRank }}"><span style="display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:var(--r-pill);font-size:12px;font-weight:800;background:color-mix(in oklab,var(--accent) 14%,var(--card));color:var(--accent-deep)">{{ p.rankTxt }}</span></sc-if>
                         <sc-if value="{{ p.stopped }}"><span style="display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:var(--r-pill);font-size:12px;font-weight:800;background:color-mix(in oklab,#ee6644 15%,var(--card));color:color-mix(in oklab,#ee6644 55%,var(--car-fg))">{{ p.stopTxt }}</span></sc-if>
                         <sc-if value="{{ p.off }}"><span style="display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:var(--r-pill);font-size:12px;font-weight:800;background:var(--card-2);color:var(--text-3)">停用</span></sc-if>
@@ -1021,7 +1021,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                             <sc-for list="{{ p.nb }}" as="n">
                               <div style="display:grid;grid-template-columns:40px minmax(0,1fr) 62px 56px 62px;gap:6px;padding:7px 12px;border-top:1px solid var(--border);background:{{ n.bg }};font-size:13px;align-items:center">
                                 <span style="font-family:var(--font-num);font-weight:800;color:var(--ink)">{{ n.rank }}</span>
-                                <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:{{ n.fw }}">{{ n.name }}<sc-if value="{{ n.me }}"><span style="margin-left:6px;font-size:11px;font-weight:800;color:var(--accent-deep)">監控中</span></sc-if></span>
+                                <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:{{ n.fw }}"><span translate="no">{{ n.name }}</span><sc-if value="{{ n.me }}"><span style="margin-left:6px;font-size:11px;font-weight:800;color:var(--accent-deep)">監控中</span></sc-if></span>
                                 <span style="text-align:right;font-family:var(--font-num);color:var(--text-2);white-space:nowrap">{{ n.score }}</span>
                                 <span style="text-align:right;font-family:var(--font-num);color:var(--text-2);white-space:nowrap">{{ n.s1h }}</span>
                                 <span style="text-align:right;font-family:var(--font-num);font-weight:800;color:{{ n.dfg }};white-space:nowrap">{{ n.diff }}</span>
@@ -1292,7 +1292,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                         <sc-for list="{{ carSdNb }}" as="n">
                           <div style="display:grid;grid-template-columns:40px minmax(0,1fr) 62px 56px 62px;gap:6px;padding:7px 12px;border-top:1px solid var(--border);background:{{ n.bg }};font-size:13px;align-items:center">
                             <span style="font-family:var(--font-num);font-weight:800;color:var(--ink)">{{ n.rank }}</span>
-                            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:{{ n.fw }}">{{ n.name }}<sc-if value="{{ n.me }}"><span style="margin-left:6px;font-size:11px;font-weight:800;color:var(--accent-deep)">監控中</span></sc-if></span>
+                            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:{{ n.fw }}"><span translate="no">{{ n.name }}</span><sc-if value="{{ n.me }}"><span style="margin-left:6px;font-size:11px;font-weight:800;color:var(--accent-deep)">監控中</span></sc-if></span>
                             <span style="text-align:right;font-family:var(--font-num);color:var(--text-2);white-space:nowrap">{{ n.score }}</span>
                             <span style="text-align:right;font-family:var(--font-num);color:var(--text-2);white-space:nowrap">{{ n.s1h }}</span>
                             <span style="text-align:right;font-family:var(--font-num);font-weight:800;color:{{ n.dfg }};white-space:nowrap">{{ n.diff }}</span>
@@ -1476,7 +1476,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                 <div style="margin-top:12px;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden">
                   <sc-for list="{{ carBrPeers }}" as="p">
                     <div style="display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid {{ p.bt }};background:{{ p.bg }}">
-                      <span style="font-size:14px;font-weight:800;color:var(--ink);min-width:0;overflow-wrap:anywhere">{{ p.name }}</span>
+                      <span style="font-size:14px;font-weight:800;color:var(--ink);min-width:0;overflow-wrap:anywhere"><span translate="no">{{ p.name }}</span></span>
                       <sc-if value="{{ p.anchor }}"><span class="car-tag" style="cursor:default;background:color-mix(in oklab,var(--accent) 16%,var(--card));color:var(--accent-deep)">跑者方</span></sc-if>
                       <sc-if value="{{ p.me }}"><span class="car-tag" style="cursor:default;background:color-mix(in oklab,#2f9e57 14%,var(--card));color:color-mix(in oklab,#2f9e57 55%,var(--car-fg))">本隊</span></sc-if>
                       <span class="u-f1"></span>
@@ -1553,11 +1553,11 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                 </div>
                 <sc-if value="{{ carBrPxMulti }}">
                 <div class="chips-scroll" role="group" aria-label="報哪台車" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
-                  <sc-for list="{{ carBrPxCars }}" as="o"><button type="button" onClick="{{ onCarBrPxCar }}" data-v="{{ o.v }}" style="padding:5px 12px;border:1px solid {{ o.bd }};border-radius:var(--r-pill);background:{{ o.bg }};color:{{ o.fg }};font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit">{{ o.n }}</button></sc-for>
+                  <sc-for list="{{ carBrPxCars }}" as="o"><button type="button" onClick="{{ onCarBrPxCar }}" data-v="{{ o.v }}" aria-pressed="{{ o.on }}" style="padding:5px 12px;border:1px solid {{ o.bd }};border-radius:var(--r-pill);background:{{ o.bg }};color:{{ o.fg }};font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit">{{ o.n }}</button></sc-for>
                 </div>
                 </sc-if>
                 <div class="chips-scroll" role="group" aria-label="日期" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
-                  <sc-for list="{{ carBrPxDates }}" as="o"><button type="button" onClick="{{ onCarBrPxDate }}" data-v="{{ o.v }}" style="padding:5px 12px;border:1px solid {{ o.bd }};border-radius:var(--r-pill);background:{{ o.bg }};color:{{ o.fg }};font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit">{{ o.n }}</button></sc-for>
+                  <sc-for list="{{ carBrPxDates }}" as="o"><button type="button" onClick="{{ onCarBrPxDate }}" data-v="{{ o.v }}" aria-pressed="{{ o.on }}" style="padding:5px 12px;border:1px solid {{ o.bd }};border-radius:var(--r-pill);background:{{ o.bg }};color:{{ o.fg }};font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit">{{ o.n }}</button></sc-for>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
                   <input class="car-in" type="text" maxlength="20" autocomplete="off" aria-label="時段" placeholder="時段 20-24" value="{{ carBrPxHours }}" onInput="{{ onCarBrField }}" onKeyDown="{{ onCarBrKey }}" data-k="pxHours" data-act="px" style="flex:1 1 110px;max-width:170px">
@@ -1578,7 +1578,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
               <sc-for list="{{ carBrChRows }}" as="r">
                 <div style="margin-top:12px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card-2);min-width:0">
                   <div style="display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;margin-bottom:8px">
-                    <span style="font-size:14px;font-weight:800;color:var(--ink);min-width:0;overflow-wrap:anywhere">{{ r.name }}</span>
+                    <span style="font-size:14px;font-weight:800;color:var(--ink);min-width:0;overflow-wrap:anywhere"><span translate="no">{{ r.name }}</span></span>
                     <sc-if value="{{ r.anchor }}"><span class="car-tag" style="cursor:default;background:color-mix(in oklab,var(--accent) 16%,var(--card));color:var(--accent-deep)">跑者方</span></sc-if>
                     <sc-if value="{{ r.me }}"><span class="car-tag" style="cursor:default;background:color-mix(in oklab,#2f9e57 14%,var(--card));color:color-mix(in oklab,#2f9e57 55%,var(--car-fg))">本隊</span></sc-if>
                     <span class="u-f1"></span>

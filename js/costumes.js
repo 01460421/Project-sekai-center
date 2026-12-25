@@ -47,7 +47,7 @@ export function cosMembers() {
           .concat(r[7].length > 1 && r[7].length <= 6 ? r[7].filter(c => c !== (r[7].includes(this.state.cosChar) ? this.state.cosChar : r[7][0])).map(c => ({ n: (this.charShort(c) || '#' + c) + ' 試穿', p: 'cos3d', patch: { c3Char: c, c3Pend: r[0] } })) : [])
           .concat(r[9].slice(0, 6).map(id => ({ n: (cardOf[id] || [])[7] ? '卡片：' + cardOf[id][7] : '卡片 #' + id, p: 'cards', patch: { dbPick: { kind: 'card', id } } }))),
         title: r[1], titleTag: this.cosTag(d, r), sub: '服裝 #' + r[0] + ' · ' + (r[4] === 2 ? '其他取得（活動、兌換等，資料未細分）' : SRC[r[4]] + '取得'), img: this.cosImg((p0[0] || [])[1]), imgRatio: '1/1', wide: list.length > 8,
-        chips: [{ n: r[2] ? '稀有' : '一般', bg: r[2] ? '#8a55c8' : 'var(--text-3)' }, { n: ['女性用', '男性用', '男女皆可'][this.cosSex(r)], bg: 'var(--accent-solid)' }].concat(this.cosFuture(r) ? [{ n: '台服未上線', bg: '#c94a5c' }] : [])
+        chips: [{ n: r[2] ? '稀有' : '一般', bg: r[2] ? '#8a55c8' : 'var(--text-3)' }, { n: ['女性用', '男性用', '男女皆可'][this.cosSex(r)], bg: 'var(--cta)' }].concat(this.cosFuture(r) ? [{ n: '台服未上線', bg: '#c94a5c' }] : [])
           .concat(['body', 'head', 'hair'].filter(k => r[8][k]).map(k => ({ n: PART[k] + ' ' + r[8][k].length + ' 色', bg: 'var(--text-3)' }))),
         rows: [{ l: '設計者', v: r[5] || '未標示' }, { l: '上線日', v: !r[6] ? '初期就有或未標示' : this.cosFuture(r) ? '尚未上線（預定 ' + this.cosPub(r) + '）' : this.cosPub(r) }, { l: '可穿角色', v: chars || '—' }]
           .concat(r[9].length ? [{ l: '相關卡片', v: r[9].map(id => (cardOf[id] || [])[7] || '#' + id).join('、') }] : [])

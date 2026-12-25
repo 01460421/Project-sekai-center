@@ -67,7 +67,7 @@
     </sc-if>
     <sc-if value="{{ !egAll }}">
     <div class="mk-row" style="margin-bottom:10px;align-items:center">
-      <sc-for list="{{ eiChips }}" as="c" hint-placeholder-count="3"><button type="button" class="mk-chip" onClick="{{ onEiChip }}" data-v="{{ c.v }}" disabled="{{ c.dis }}" style="min-height:36px;background:{{ c.bg }};color:{{ c.fg }};border-color:{{ c.bd }}">{{ c.n }}</button></sc-for>
+      <sc-for list="{{ eiChips }}" as="c" hint-placeholder-count="3"><button type="button" class="mk-chip" onClick="{{ onEiChip }}" data-v="{{ c.v }}" disabled="{{ c.dis }}" aria-pressed="{{ c.on }}" style="min-height:36px;background:{{ c.bg }};color:{{ c.fg }};border-color:{{ c.bd }}">{{ c.n }}</button></sc-for>
     </div>
     <div class="se-hero ei-hero" style="position:relative;overflow:hidden;border-radius:var(--r-lg);padding:20px 22px 18px;background:var(--ink-grad);color:#fff;box-shadow:var(--sh-md);margin-bottom:14px">
       <span class="se-flow" style="position:absolute;top:0;left:0;right:0;height:4px;background:var(--rainbow)"></span>

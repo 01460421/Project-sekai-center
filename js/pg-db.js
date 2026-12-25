@@ -104,9 +104,10 @@ export function pgDbMembers() {
       const hit = (...f) => !q || this.zk(f.join(' ')).includes(q);
       const chip = (on, c) => ({ on: !!on, bg: on ? (c || 'var(--cta)') : 'var(--card-2)', fg: on ? (c === 'var(--accent-deep)' ? 'var(--on-accent)' : '#fff') : 'var(--text-2)',   // accent-deep 在深色模式是亮青色：白字只有 2.2:1，改用 on-accent（深色模式是深藍）
       bd: on ? (c || 'var(--cta)') : 'var(--border)' });   // on 給 aria-pressed，選中狀態不只靠底色
-      const bk = this.DB_KEY[p], busy = s.dbLoad === bk || (!s[bk] && !s.dbErr && !!(this._dbP || {})[bk]);   // dbLoad 只記最後開始載的那一份（劇情頁會同時載卡片資料），自己的還在抓也算
+      const bk = this.DB_KEY[p], noIdx = p === 'cards' && !(s.rateCards || []).length, err = s.dbErr || (noIdx ? s.rateErr : ''),   // 卡片圖鑑另外要卡片索引（loadCards，錯誤記在 rateErr）：沒載到時是錯誤，不是「沒有符合的項目」
+        busy = s.dbLoad === bk || (!s[bk] && !s.dbErr && !!(this._dbP || {})[bk]) || (noIdx && !err);   // dbLoad 只記最後開始載的那一份（劇情頁會同時載卡片資料），自己的還在抓也算
       const PH = { cards: '搜尋卡名、角色、技能名…', story: '搜尋劇情標題、活動、角色…', chars: '搜尋角色或團名…', fixtures: '搜尋家具名、標籤…', costumes: '搜尋服裝名、設計者、卡名…', exchanges: '搜尋兌換所或獎勵…', mstalk: '搜尋角色、家具名、條件…', materials: '搜尋素材名、說明…', comics: '搜尋漫畫標題（只比對標題文字）…', ost: '搜尋曲名…', lives: '搜尋名稱、曲名、角色…', news: '搜尋公告標題…' };
-      const out = { dbShowSearch: true, dbq: s.dbq, dbPlaceholder: PH[p] || '搜尋…', dbBusy: busy, dbHasErr: !!s.dbErr, dbErrMsg: s.dbErr, dbMore: false, dbMoreLabel: '', dbEmpty: false, dbCount: busy ? '載入中…' : '' };
+      const out = { dbShowSearch: true, dbq: s.dbq, dbPlaceholder: PH[p] || '搜尋…', dbBusy: busy, dbHasErr: !!err && !busy, dbErrMsg: err, dbMore: false, dbMoreLabel: '', dbEmpty: false, dbCount: busy ? '載入中…' : '' };
       let view = null;
       const page = (all, per, own) => {
         // own：劇情各頁籤用自己的每頁筆數（30／40／60），「再顯示」照樣每次多 48；其他頁維持 dbN（預設 48）
@@ -114,10 +115,10 @@ export function pgDbMembers() {
         // 計數全站同一種寫法：「共 1,272 張・顯示 1–48」（單位照內容；以前各頁項／張／筆／個混用，斜線全半形不一）
         const N = this.n(all.length), k = this.n(Math.min(48, all.length - n)), cur = this.n(n);
         const tot = p === 'cards' ? '共 ' + N + ' 張' : p === 'costumes' ? '共 ' + N + ' 件' : '共 ' + N + ' 項';
-        out.dbCount = all.length ? [tot, n < all.length ? '顯示 1–' + cur : ''].filter(Boolean).join(' · ') : (busy ? '載入中…' : s.dbErr ? '' : tot);   // 載入失敗時不寫數量；0 筆的說明在下方空白狀態
+        out.dbCount = all.length ? [tot, n < all.length ? '顯示 1–' + cur : ''].filter(Boolean).join(' · ') : (busy ? '載入中…' : err ? '' : tot);   // 載入失敗時不寫數量；0 筆的說明在下方空白狀態
         // 按鈕跟頂端計數用同一組數字：寫「再顯示幾張（目前 n / 總數）」，不再寫成已經顯示了下一批的數字
         out.dbMore = n < all.length; out.dbMoreLabel = p === 'cards' ? '再顯示 ' + k + ' 張（目前 ' + cur + ' / ' + N + '）' : p === 'costumes' ? '再顯示 ' + k + ' 件（目前 ' + cur + ' / ' + N + '）' : '再顯示 ' + k + ' 項（目前 ' + cur + ' / ' + N + '）';
-        out.dbEmpty = !busy && !s.dbErr && all.length === 0;
+        out.dbEmpty = !busy && !err && all.length === 0;
         return all.slice(0, n);
       };
       const pick = kind => (s.dbPick && s.dbPick.kind === kind) ? s.dbPick.id : null;
@@ -845,7 +846,7 @@ export function pgDbMembers() {
         // 劇本載入失敗的「重試」：stLoad 用 this.state.rd !== rd 判斷是不是還在看這一話，所以要先換一個新的 rd 物件（err 清成空字串，跟 stOpen 一開始一樣）再抓
         onRdRetry: () => { const rd = this.state.rd; if (!rd || !rd.err) return; const n = Object.assign({}, rd, { err: '' }); this.setState({ rd: n }, () => this.stLoad(n)); },
         onRdVoice: e => this.stVoice(+e.currentTarget.dataset.i),
-        onDbReload: () => { const p = this.state.page, k = this.DB_KEY[p]; if (!k) return; this.setState({ dbErr: '', [k]: null }, () => this.go(p)); },
+        onDbReload: () => this.errAgain(),
         onOstPlay: e => this.ostToggle(+e.currentTarget.dataset.id),
         onOstAll: e => this.ostToggle(0, e.currentTarget.dataset.v === 'shuffle'),
         onOstStop: () => this.ostStop(),

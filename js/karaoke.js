@@ -892,7 +892,7 @@ export function mountKaraoke(root, ctx) {
   let ktv = null, ktvP = null, ktvOn = false, ktvMapped = false;
   const KTV_MIC = { audio: { echoCancellation: !IOS, noiseSuppression: false, autoGainControl: false } };   // iPhone／iPad 不開回音消除：會切到通話語音處理，音樂變小聲、卡頓（見 js/ktvscore.js）
   // 評分模組在滑鼠移上去／手指按下時就先開始載，點下去的那一刻不用再等下載
-  const ktvLoad = () => ktvP || (ktvP = import(new URL('/js/ktvscore.js?v=cc7b02d3c0', location.origin).href));
+  const ktvLoad = () => ktvP || (ktvP = import(new URL('/js/ktvscore.js?v=51b74f687c', location.origin).href));
   const ktvBtn = () => {
     const b = $('.kr-ktvb'), yt = P === Y;
     b.classList.toggle('on', ktvOn); b.setAttribute('aria-pressed', ktvOn ? 'true' : 'false');

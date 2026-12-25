@@ -21,7 +21,7 @@ const CSS = `.b30p .bp-hk{font-size:12px;line-height:1.7;color:var(--text-light,
 .b30p .bp-t small{display:block;font-size:11px;font-weight:600;color:var(--text-light,var(--text-3));overflow:hidden;text-overflow:ellipsis}
 .b30p .bp-g{font-family:var(--font-num,ui-monospace,monospace);font-size:12px;font-weight:800;color:#1f9d6b;white-space:nowrap;text-align:right}
 .b30p .bp-b{min-height:34px;padding:4px 11px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card,transparent);color:var(--text-2,inherit);font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
-.b30p .bp-b[aria-pressed="true"]{background:var(--accent,#5ec9f2);border-color:var(--accent,#5ec9f2);color:#fff}
+.b30p .bp-b[aria-pressed="true"]{background:var(--cta,#0b7f8a);border-color:var(--cta,#0b7f8a);color:#fff}
 .b30p .bp-list{border:1px solid var(--border);border-radius:12px;padding:2px 10px;margin:6px 0 4px}
 .b30p .bp-note{font-size:11.5px;color:var(--text-light,var(--text-3));line-height:1.65;margin:6px 0}
 .b30p h5{font-size:13px;margin:14px 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}

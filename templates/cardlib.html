@@ -55,5 +55,5 @@
       <sc-if value="{{ clMore }}"><button type="button" class="sm-btn" style="width:100%;margin-top:12px;min-height:40px" onClick="{{ onClMore }}">再顯示 48 張</button></sc-if>
     </sc-if>
     <sc-if value="{{ clLoading }}"><div class="empty loading">卡片資料載入中…</div></sc-if>
-    <sc-if value="{{ clErr }}"><div class="empty">{{ clErr }}</div></sc-if>
+    <sc-if value="{{ clErr }}"><button type="button" onClick="{{ onErrAgain }}" style="width:100%;min-height:44px;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ clErr }}</button></sc-if>
   </div>

@@ -126,6 +126,7 @@
       <sc-if value="{{ songEmpty }}">
         <div class="sgs-empty"><div>找不到歌曲</div><button type="button" class="set-btn set-btn-p" onClick="{{ onSongClearAll }}" style="min-height:44px">清除搜尋與篩選</button></div>
       </sc-if>
+      <sc-if value="{{ songHasErr }}"><div class="empty in-list">{{ songErrT }} <button type="button" class="set-btn" onClick="{{ onErrAgain }}">重試</button></div></sc-if>
       <sc-if value="{{ songBusy }}">
         <div class="empty loading">
           {{ songStatus }}
@@ -159,6 +160,7 @@
       <sc-if value="{{ songEmpty }}">
         <div class="sgs-empty" style="grid-column:1/-1"><div>找不到歌曲</div><button type="button" class="set-btn set-btn-p" onClick="{{ onSongClearAll }}" style="min-height:44px">清除搜尋與篩選</button></div>
       </sc-if>
+      <sc-if value="{{ songHasErr }}"><div class="empty">{{ songErrT }} <button type="button" class="set-btn" onClick="{{ onErrAgain }}">重試</button></div></sc-if>
       <sc-if value="{{ songBusy }}">
         <div class="empty loading" style="grid-column:1/-1">
           {{ songStatus }}

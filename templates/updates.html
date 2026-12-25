@@ -15,8 +15,8 @@
 .up-areas{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
 .up-a{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 13px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none}
 .up-a .n{font-family:var(--font-num);font-size:11px;color:var(--text-3)}
-.up-a[aria-pressed="true"]{background:var(--cta);border-color:transparent;color:#fff}
-.up-a[aria-pressed="true"] .n{color:rgba(255,255,255,.82)}
+.up-a[aria-pressed="true"]{background:var(--sel-tint);border-color:var(--sel-line);color:var(--ink)}
+.up-a[aria-pressed="true"] .n{color:var(--text-2)}
 /* 篩選籤：手機單列橫滑（.chips-scroll，右緣有「+N」提示），跟功能介紹同一種 */
 @media (max-width:640px){.up-fl>.lbl{display:none}.up-areas{flex:1}}
 .up-sum{font-size:12px;color:var(--text-3);padding:0 4px}

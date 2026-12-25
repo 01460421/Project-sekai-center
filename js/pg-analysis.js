@@ -143,7 +143,7 @@ export function pgAnalysisMembers() {
           const list = this.ranksOf(s.live);
           const q = (s.anaQ || '').trim().toLowerCase();
           const opts = list.filter(r => !q || (r.name || '').toLowerCase().includes(q) || String(r.rank) === q || this.sameUid(r.uid, q))
-            .slice(0, 40).map(r => ({ uid: r.uid, n: '#' + r.rank + '　' + r.name,
+            .slice(0, 40).map(r => ({ on: this.sameUid(r.uid, uid), uid: r.uid, n: '#' + r.rank + '　' + r.name,
               bg: this.sameUid(r.uid, uid) ? 'color-mix(in oklab,var(--accent) 15%,transparent)' : 'var(--card)',
               fg: this.sameUid(r.uid, uid) ? 'var(--accent-deep)' : 'var(--text)' }));
           const jpWait = this.SRV === 'jp' && uid && !((this._jpU || {})[String(uid)] || {}).at;

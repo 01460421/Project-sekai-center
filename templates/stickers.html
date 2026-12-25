@@ -125,7 +125,7 @@
         </div>
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
           <sc-for list="{{ stkFontChips }}" as="c" hint-placeholder-count="3">
-            <button type="button" onClick="{{ onStkFont }}" data-v="{{ c.v }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+            <button type="button" onClick="{{ onStkFont }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
           </sc-for>
         </div>
         <!-- 輸出尺寸：LINE、Discord 上架規格（js/stkexp.js，選了才載）；原尺寸＝畫面上的大小 -->

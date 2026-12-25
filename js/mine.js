@@ -1,6 +1,6 @@
 /* ---------- 收藏延伸：持卡、卡池、角色串起來（js/gx.js 開站後載這支，主程式沒有預算） ----------
    做法同 js/colframe.js：包住 app.renderVals，在原本算好的值上加欄位與處理函式，不動主程式的狀態結構。
-   持卡一律讀 localStorage['sekai-cards-own']（app.ownSet()，收集率、卡片圖鑑、存石規劃同一份）。
+   持卡一律讀 localStorage[app.CARD_KEY]（台服 sekai-cards-own、日服 sekai-cards-own-jp；app.ownSet()，收集率、卡片圖鑑、存石規劃同一份）。
    · 卡池詳情：這池的 PU 你有幾張、缺哪幾張；首頁卡池卡片標「你有 1/3 張」
    · 卡池結束前提醒：登入後一鍵建立「卡池結束」訂閱（後端 worker/src/watch.js 的 schedule／gacha_end，參數 gid 或 ch），
      推播與 Email 照「我的帳號」的通知設定送；有推角時可以只訂推角的池
@@ -338,12 +338,12 @@ function rateVals(app, o, s) {
       let ids = null, lv = null;
       if (j && Array.isArray(j.cards)) { ids = j.cards; lv = j.lv; }
       else if (Array.isArray(j)) ids = j;
-      else if (j && j.data && typeof j.data['sekai-cards-own'] === 'string') { ids = [...app.ownFromCode(j.data['sekai-cards-own'])]; app.ownFromCode(get(app.CARD_KEY) || ''); }   // 全站備份檔也認得
+      else if (j && j.data && typeof j.data[app.CARD_KEY] === 'string') { ids = [...app.ownFromCode(j.data[app.CARD_KEY])]; app.ownFromCode(get(app.CARD_KEY) || ''); }   // 全站備份檔也認得
       ids = (ids || []).map(Number).filter(x => Number.isInteger(x) && x > 0 && x < 1e5);
       if (!ids.length) { app._toast('檔案裡沒有持卡資料'); return; }
       const cur = own(app).size;
       if (cur && !window.confirm(app.fmt('用檔案裡的 {0} 張取代目前的 {1} 張？（取代前的紀錄可以在收集率頁還原）', ids.length, cur))) return;
-      put('sekai-cards-own-prev', get(app.CARD_KEY) || '');
+      put(app.CARD_KEY + '-prev', get(app.CARD_KEY) || '');
       app._own = new Set(ids); app.ownSave();
       // 檔案是外來的：只收「卡片編號 → 陣列」（lvAll 的格式）。以前整包 Object.assign，裡面有 __proto__ 或亂七八糟的鍵也照寫進等級表再存回 localStorage
       if (lv && typeof lv === 'object' && !Array.isArray(lv) && app.lvAll) { const L = app.lvAll(); Object.keys(lv).forEach(k => { if (/^\d{1,5}$/.test(k) && Array.isArray(lv[k])) L[k] = lv[k]; }); app.lvSave(); }

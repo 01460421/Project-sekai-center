@@ -270,7 +270,7 @@ export function wpMembers() {
       const ev = D.events.find(e => e[0] === wp.ev) || D.events[0];
       const cfg = this.wpCfg(wp), team = wp.team.filter(id => D.cards[String(id)]);
       const R = wpPower(D, team, cfg), ids = wpRelevant(D, team, cfg);
-      const chip = on => on ? { bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
+      const chip = on => on ? { on: true, bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { on: false, bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
       const AT = a => this.SM_ATTR[a] || [a, 'var(--text-3)'];
       const lvOpts = mx => [{ v: '0', n: '沒有／未升' }].concat(Array.from({ length: mx }, (_, i) => ({ v: String(i + 1), n: 'Lv' + (i + 1) })));
       // 這裡的日期都標「日服」：固定用日本時間（UTC+9），不跟裝置時區跑（以前用裝置時區，離日本夠遠的時區會差一天，例如 UTC+13 把 20:00 開跑顯示成隔天；WL3 專區是同一套）

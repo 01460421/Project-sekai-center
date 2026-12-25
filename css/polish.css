@@ -299,6 +299,9 @@ iframe[data-ok]+.ifr-sk{display:none}
   :root .subtabs[data-tb]>*{align-self:stretch!important;justify-content:center;text-align:center;padding-left:10px!important;padding-right:10px!important;font-size:12.5px;letter-spacing:0;white-space:nowrap!important;width:auto!important;margin:0!important;grid-column-start:auto!important}
   :root .subtabs[data-tb]>*::after{content:none!important}
   :root .subtabs[data-tb][data-tb] .ix{display:none!important}
+  /* 英日文的分頁籤比中文長：格寬至少跟文字一樣，放不下就橫滑（中文照舊均分） */
+  :root:not([lang^="zh"]) .subtabs[data-tb][data-tb]{grid-auto-columns:minmax(max-content,1fr);overflow-x:auto!important;scrollbar-width:none}
+  :root:not([lang^="zh"]) .subtabs[data-tb]::-webkit-scrollbar{display:none}
 }
 
 /* 排名頁：手機欄寬（活動 P 與 1h 均速之間至少 12px）；副標可以換到第二行，不再截掉「幾分鐘前」 */
@@ -670,7 +673,7 @@ html.nb-home .hm-rank{display:none}
 .st-futsw[aria-pressed="true"] .st-sw{background:var(--cta)}
 .st-futsw[aria-pressed="true"] .st-sw::after{transform:translateX(12px)}
 .rd-fs{min-width:34px;min-height:36px;padding:0 8px;border:0;background:var(--card-2);color:var(--text-2);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
-.rd-fs[aria-pressed="true"]{background:var(--cta);color:#fff}
+.rd-fs[aria-pressed="true"]{background:var(--sel-tint);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-line)}
 .rd-ln{flex:none;display:grid;place-items:center;width:28px;height:36px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--text-3);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
 .rd-ln:hover,.rd-ln:focus-visible{background:var(--card-2);color:var(--accent-deep)}
 
@@ -1187,3 +1190,8 @@ img.rar-bd{display:inline-block!important;width:1.35em!important;height:1.35em!i
 .hn-card img{width:100%;height:auto;aspect-ratio:1/1;border-radius:var(--r-md);object-fit:cover;background:var(--card-2);margin-bottom:4px}
 .hn-card b{font-size:12px;font-weight:800;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hn-card small{font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 鍵盤焦點與「捲到看得見就好」的捲動：讓開底部導覽列與播放列（--ov-bottom 由 js/overlay.js 量，沒有底部列時是 0），焦點不會停在導覽列後面。
+   只設下緣：上緣各區塊已有自己的 scroll-margin-top，兩個會相加 */
+html{scroll-padding-bottom:calc(var(--ov-bottom,0px) + 14px)}
+/* 有自訂清除鈕的搜尋框：藏掉瀏覽器內建的 ✕（沒有自訂鈕的照舊用內建的） */
+:is(.up-q,.wn-q) input::-webkit-search-cancel-button{display:none;-webkit-appearance:none}

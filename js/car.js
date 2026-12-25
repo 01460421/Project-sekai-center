@@ -1082,7 +1082,7 @@ export function carMembers() {
         const pw = +m.power > 0 ? (+m.power / 10000).toFixed(1) + ' 萬' : '—';
         const uid = m.uid != null ? String(m.uid) : '';
         const mt = this.carMbMultiTxt(m);
-        return { uid, canEdit: admin && !!uid, name: String(m.name || '') || '（未命名）', id, hasId: !!id, mt, hasMt: !!mt,
+        return { uid, canEdit: admin && !!uid, name: String(m.name || '') || this.tl('（未命名）'), id, hasId: !!id, mt, hasMt: !!mt,
           bonus: fmt(m.bonus), s6: fmt(m.s6_bonus), s6Fg: +m.s6_bonus > 0 ? 'var(--car-s6)' : 'var(--text-3)', power: pw,
           al: al.length ? al.join('、') : '—', hasAl: al.length > 0, alTxt: '別名：' + al.join('、'),
           line: '倍率 ' + fmt(m.bonus) + ' · S6 ' + fmt(m.s6_bonus) + (mt ? ' · ' + mt : '') + (admin ? ' · 綜合 ' + pw : '') };
@@ -1141,7 +1141,7 @@ export function carMembers() {
       const rows = planned && Array.isArray(dd.onduty) ? dd.onduty.map(x => {
         x = x && typeof x === 'object' ? x : {};
         const has = !!x.name, v = has ? (x.voice ? OK : WARN) : NEU, k = has ? (x.checked ? OK : BAD) : NEU;
-        return { pos: String(x.pos || ''), has, name: has ? String(x.name) : '空', nameFg: has ? 'var(--ink)' : 'var(--text-3)', s6: has && x.role === 's6', runner: has && x.role === 'runner',
+        return { pos: String(x.pos || ''), has, name: has ? String(x.name) : this.tl('空'), nameFg: has ? 'var(--ink)' : 'var(--text-3)', s6: has && x.role === 's6', runner: has && x.role === 'runner',
           vShow: isDc && has, vTxt: has ? (x.voice ? '#' + String(x.voice) : '未進語音') : '', vBg: v.bg, vFg: v.fg,
           cShow: has, cTxt: has ? (x.checked ? '已簽到' : '未簽到') : '', cBg: k.bg, cFg: k.fg };
       }) : [];
@@ -2575,7 +2575,7 @@ export function carMembers() {
         return { g, k, label, val, ph, pick, raw: !pick, opts, dirty: val.trim() !== cur };
       });
       const dirty = fields.some(f => f.dirty);
-      return { g, name: String(p.name || '（未命名）'), anchor: !!p.anchor, me: !!p.me, fields,
+      return { g, name: String(p.name || this.tl('（未命名）')), anchor: !!p.anchor, me: !!p.me, fields,
         sbg: dirty ? 'var(--cta)' : 'var(--card)', sfg: dirty ? '#fff' : 'var(--text-2)', sbd: dirty ? 'transparent' : 'var(--border)' };
     }) : [];
     const setUi = (patch) => this.carBrUi(patch);
@@ -2596,7 +2596,7 @@ export function carMembers() {
       carBrMemberNote: !!d && !on && !adm,
       carBrMemberOnNote: on && !adm,
       carBrJoinVal: String(ui.join || ''),
-      carBrPeers: peers.map((p, i) => ({ name: String(p.name || '（未命名）'), anchor: !!p.anchor, me: !!p.me,
+      carBrPeers: peers.map((p, i) => ({ name: String(p.name || this.tl('（未命名）')), anchor: !!p.anchor, me: !!p.me,
         side: (p.anchor ? '跑者方' : '推手方') + ' · ' + (p.kind === 'qq' ? 'QQ 群' : 'Discord'),
         bt: i ? 'var(--border)' : 'transparent', bg: p.me ? 'color-mix(in oklab,var(--accent) 7%,var(--card))' : 'transparent' })),
       carBrIsAnchor: on && !!d.is_anchor,
@@ -4006,7 +4006,7 @@ export function carMembers() {
   carPageVals(s, out) {
     const lk = this._carLinkOn, me = lk ? { qq: [1] } : s.me, api = this.GAMES_API;   // QQ 個人連結：當成已用 QQ 身分登入
     const segOn = on => on ? { bg: 'var(--card)', fg: 'var(--ink)', sh: 'var(--sh-xs)' } : { bg: 'transparent', fg: 'var(--text-2)', sh: 'none' };
-    const pill = on => on ? { bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
+    const pill = on => on ? { on: true, bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { on: false, bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
     const q = s.lgQQ;
     const qLeft = q ? Math.max(0, Math.ceil((q.exp - (q.now || Date.now())) / 1000)) : 0;
     out.carCodeOk = true;   // 模板以此判斷車隊程式已載入（app.js 的 lgVals 在沒載入時改給 carCodeWait／carCodeErr）
@@ -4053,7 +4053,7 @@ export function carMembers() {
         });
         return {
           pos, P: pos.toUpperCase(), h: r.hour, d: day.date, has, empty: !has,
-          name: String(se.name || ''), nm: String(se.name || ''), s6: se.role === 's6', runner: se.role === 'runner', bonus: hold ? '佔位' : fmt(se.bonus),
+          name: hold ? this.tl(String(se.name)) : String(se.name || ''), nm: String(se.name || ''), s6: se.role === 's6', runner: se.role === 'runner', bonus: hold ? '佔位' : fmt(se.bonus),
           tags: tags.slice(0, 3), hasMore: tags.length > 3, tagMore: '+' + Math.max(0, tags.length - 3),
           canTag: admin && has && !!se.fp,
           drag: admin && has && !xd ? 'true' : 'false',
@@ -4085,7 +4085,7 @@ export function carMembers() {
       // 報了但還沒上位也不在候補＝等管理員確認（車隊沒開自動確認時，網頁報班都是這個狀態）
       const myTxt = my ? (my.seat ? '我在 ' + my.seat.toUpperCase() : my.waitlist ? '我在候補' : '我已報班 · 待確認') : '';
       return {
-        hour: r.hour, d: day.date, slot: this.carSlot(r.hour), runner: rp ? String(rp.name) : String((st && st.p1) || '跑者'), ctype: String(r.car_type || ''),
+        hour: r.hour, d: day.date, slot: this.carSlot(r.hour), runner: rp ? String(rp.name) : String((st && st.p1) || this.tl('跑者')), ctype: String(r.car_type || ''),
         rCustom, rC: rCustom ? '1' : '', rBonus, rSub: [String(r.car_type || ''), rBonus].filter(Boolean).join(' · '),
         rFg: rCustom ? 'var(--accent-deep)' : 'var(--ink)', rFg2: rCustom ? 'var(--accent-deep)' : 'var(--text-3)',
         rEdit: runEdit, rRo: !runEdit, rCur: runEdit ? 'pointer' : 'default', rTitle: '點一下指定這個時段的跑者',
@@ -4204,7 +4204,7 @@ export function carMembers() {
         carPick: s.carPick || '', carPickRole: s.carPickRole || '',
         carMemOpts: mem.slice(0, 300).map(m => ({ v: m.name, n: m.name + (m.bonus ? ' · ' + fmt(m.bonus) : '') + (m.s6 ? ' · S6 ' + fmt(m.s6) : '') })),
         carPlaceBtn: s.carActBusy ? '處理中…' : (p.kind === 'empty' ? '排入' : '換人'),
-        carTagChips: palChips.map(x => Object.assign({}, x, { bd: s.carTagSel === x.id ? 'var(--ink)' : 'transparent' })),
+        carTagChips: palChips.map(x => Object.assign({}, x, { on: s.carTagSel === x.id, bd: s.carTagSel === x.id ? 'var(--ink)' : 'transparent' })),
         carTagScopeChips: [['shift', '只這一班'], ['member', '這個人長期']].map(([v, n]) => Object.assign({ v, n }, pill((s.carTagScope || 'shift') === v))),
         carTagIsMember: s.carTagScope === 'member',
         carTagDetail: s.carTagDetail || '', carTagUntil: s.carTagUntil || '', carTagMin: today,
@@ -4219,7 +4219,7 @@ export function carMembers() {
       carTmForm: !!s.carTmForm, carTmIsEdit: !!s.carTmId,
       carTmLabel: s.carTmLabel || '', carTmColor: this.CAR_HEX.test(String(s.carTmColor || '')) ? s.carTmColor : '#8b90b5',
       carTmDetail: s.carTmDetail || '', carTmVis: s.carTmVis === 'admin' ? 'admin' : 'all',
-      carTmColors: ((s.carTags && s.carTags.colors) || []).map(c => ({ v: c, bd: String(s.carTmColor).toLowerCase() === String(c).toLowerCase() ? 'var(--ink)' : 'transparent' })),
+      carTmColors: ((s.carTags && s.carTags.colors) || []).map(c => ({ v: c, on: String(s.carTmColor).toLowerCase() === String(c).toLowerCase(), bd: String(s.carTmColor).toLowerCase() === String(c).toLowerCase() ? 'var(--ink)' : 'transparent' })),
       carTmPrevBg: this.carTagStyle(s.carTmColor).bg, carTmPrevFg: this.carTagStyle(s.carTmColor).fg,
       carTmPrev: String(s.carTmLabel || '').trim() || '預覽',
       carTmSaveBtn: s.carActBusy ? '處理中…' : (s.carTmId ? '儲存變更' : '新增標籤'),

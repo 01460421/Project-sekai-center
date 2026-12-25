@@ -1,9 +1,5 @@
 <!-- isCos3d 這一頁的模板（3D 試衣間）。殼層 app.html 在 isCos3d 成立時才抓這個檔（js/app.js 的 loadTpl）。
      值來自 js/cos3d.js 的 c3Vals；畫布由 c3Ref 交給 three.js（js/cos3d.js 的 createViewer）。 -->
-  <style>
-/* 英日文的分頁籤比中文長：手機上格寬至少跟文字一樣，放不下就橫滑（中文照舊均分） */
-@media (max-width:640px){:root:not([lang^="zh"]) .subtabs[data-tb][data-tb]{grid-auto-columns:minmax(max-content,1fr);overflow-x:auto!important;scrollbar-width:none}}
-  </style>
   <div style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1)">
     <div class="c3-wrap">
       <div class="c3-stage-col">

@@ -3,7 +3,7 @@
   <div class="u-a3">
     <div class="seg-tabs" style="display:{{ anaTabDisp }};grid-template-columns:{{ anaTabCols }};gap:3px;padding:4px;border:1px solid var(--border);border-radius:{{ anaTabRad }};background:var(--card-2);margin-bottom:13px">
       <sc-for list="{{ anaTabs }}" as="t" hint-placeholder-count="4">
-        <button type="button" onClick="{{ onAnaTab }}" data-v="{{ t.v }}" style="padding:9px 10px;border:none;border-radius:{{ anaTabBtnRad }};background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:{{ t.sh }};transition:background .3s,color .2s;white-space:nowrap">{{ t.n }}</button>
+        <button type="button" onClick="{{ onAnaTab }}" data-v="{{ t.v }}" aria-pressed="{{ t.on }}" style="padding:9px 10px;border:none;border-radius:{{ anaTabBtnRad }};background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:{{ t.sh }};transition:background .3s,color .2s;white-space:nowrap">{{ t.n }}</button>
       </sc-for>
     </div>
 
@@ -189,7 +189,7 @@
         <input type="search" enterkeyhint="search" placeholder="搜尋名稱或名次…" value="{{ anaQ }}" onInput="{{ onField }}" data-k="anaQ" style="width:100%;padding:10px 15px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text);font-size:13px;outline:none;margin-bottom:10px" style-focus="border-color:var(--accent)">
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,186px),1fr));gap:7px;max-height:290px;overflow-y:auto">
           <sc-for list="{{ anaPickRows }}" as="p" hint-placeholder-count="12">
-            <button translate="no" type="button" onClick="{{ onAnaPick }}" data-uid="{{ p.uid }}" style="text-align:left;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:{{ p.bg }};color:{{ p.fg }};font-size:12px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ p.n }}</button>
+            <button translate="no" type="button" onClick="{{ onAnaPick }}" data-uid="{{ p.uid }}" aria-pressed="{{ p.on }}" style="text-align:left;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:{{ p.bg }};color:{{ p.fg }};font-size:12px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ p.n }}</button>
           </sc-for>
         </div>
         <div style="font-size:12px;color:var(--text-3);margin-top:9px">{{ anaPlayerMsg }}</div>
@@ -263,7 +263,7 @@
           <div style="font-size:12px;color:var(--text-3);font-weight:700;margin-bottom:6px">掃描範圍</div>
           <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
             <sc-for list="{{ hisSpanChips }}" as="c" hint-placeholder-count="3">
-              <button type="button" onClick="{{ onHisSpan }}" data-v="{{ c.v }}" style="padding:8px 6px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }};white-space:nowrap">{{ c.n }}</button>
+              <button type="button" onClick="{{ onHisSpan }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:8px 6px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }};white-space:nowrap">{{ c.n }}</button>
             </sc-for>
           </div>
           <input type="text" inputmode="numeric" enterkeyhint="search" aria-label="只查某一期（期數）" placeholder="或只查某一期，例：160" value="{{ hisOnly }}" onInput="{{ onField }}" data-k="hisOnly" style="width:100%;margin-top:6px;padding:9px 15px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text);font-size:13px;outline:none;box-sizing:border-box" style-focus="border-color:var(--accent)">

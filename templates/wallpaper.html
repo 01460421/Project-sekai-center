@@ -24,7 +24,7 @@
 .bz-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .bz-seg{display:flex;flex-wrap:wrap;gap:6px}
 .bz-seg>button,.bz-tg{min-width:44px;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-.bz-seg>button[aria-pressed="true"],.bz-tg[aria-pressed="true"]{background:var(--cta);border-color:var(--cta);color:#fff}
+.bz-seg>button[aria-pressed="true"],.bz-tg[aria-pressed="true"]{background:var(--sel-tint);border-color:var(--sel-line);color:var(--ink)}
 .bz-lb{font-size:12px;font-weight:800;color:var(--text-3);margin:12px 0 6px}
 .bz-lb:first-child{margin-top:0}
 .bz-ds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:10px}
@@ -37,7 +37,7 @@
 .bz-sz>button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:52px;padding:7px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font:inherit;cursor:pointer;text-align:left}
 .bz-sz>button b{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
 .bz-sz>button span{font-size:12px;color:var(--text-3)}
-.bz-sz>button[aria-pressed="true"]{background:var(--cta);border-color:var(--cta);color:#fff}
+.bz-sz>button[aria-pressed="true"]{background:var(--sel-tint);border-color:var(--sel-line);color:var(--ink)}
 .bz-sz>button[aria-pressed="true"] span{color:#fff}
 .bz-rng{display:flex;align-items:center;gap:10px;min-height:44px}
 .bz-rng span{flex:none;width:72px;font-size:12px;font-weight:700;color:var(--text-2)}
@@ -73,7 +73,7 @@
 .bz-cpick input{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer}
 .bz-rng[data-off="true"] input{opacity:.4}
 .bz-rng em{flex:none;width:52px;font-style:normal;font-size:12px;font-weight:700;color:var(--text-3);text-align:right;font-variant-numeric:tabular-nums}
-.bz-rng em[data-d="true"]{color:var(--cta)}
+.bz-rng em[data-d="true"]{color:var(--accent-deep)}
 .bz-rng small{flex:none;font-size:12px;color:var(--text-3)}
 .bz-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px;margin-top:6px}
 .bz-slot{display:flex;align-items:center;gap:10px;min-width:0;padding:8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2)}
@@ -106,7 +106,7 @@
   .bz-fl::-webkit-scrollbar{display:none}
   .bz-fl>button{flex:none;white-space:nowrap}
 }
-:root .bz .bz-tools .set-btn.set-btn[aria-pressed="true"]{background:var(--cta);border-color:var(--cta);color:#fff}
+:root .bz .bz-tools .set-btn.set-btn[aria-pressed="true"]{background:var(--sel-tint);border-color:var(--sel-line);color:var(--ink)}
   </style>
   <div class="u-a3 bz">
     <sc-if value="{{ bzLoading }}"><div class="empty loading hold">卡片資料與繪圖工具載入中…</div></sc-if>
