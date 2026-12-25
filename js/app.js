@@ -248,12 +248,12 @@ class Component extends DCLogic {
   SKIN_TC = { literary: ['#eceef2', '#0c0f1b'], stage: ['#eceef1', '#0a0b0d'], notebook: ['#f4f1e8', '#1c2622'], idol: ['#fbf5fa', '#140f24'],
     street: ['#e8e5de', '#0e0e10'], park: ['#f3e8d0', '#1a1320'], void: ['#f1f1f3', '#111114'], track: ['#e9edef', '#14181b'] };
   SKIN_NOTE = {
-    notebook: '筆記本版的螢光筆跟著「團體主題色」走，沒選就是 Leo/need 的藍；配色風格與合鳴只在原版生效。',
-    idol: '偶像版的應援棒跟著「團體主題色」走，沒選就是 MMJ 的綠；配色風格與合鳴只在原版生效。',
-    street: '街頭版的噴漆跟著「團體主題色」走，沒選就是 VBS 的紅；配色風格與合鳴只在原版生效。',
-    park: '樂園版的燈泡跟著「團體主題色」走，沒選就是ワンダショ的黃；配色風格與合鳴只在原版生效。',
-    void: '留白版唯一的顏色跟著「團體主題色」走，沒選就是ニーゴ的紫；配色風格與合鳴只在原版生效。',
-    track: '音軌版的音符方塊跟著「團體主題色」走，沒選就是虛擬歌手的青綠；配色風格與合鳴只在原版生效。'
+    notebook: '筆記本版的螢光筆跟著「團體主題色」走，沒選就是 Leo/need 的藍。',
+    idol: '偶像版的應援棒跟著「團體主題色」走，沒選就是 MMJ 的綠。',
+    street: '街頭版的噴漆跟著「團體主題色」走，沒選就是 VBS 的紅。',
+    park: '樂園版的燈泡跟著「團體主題色」走，沒選就是 WxS 的黃。',
+    void: '留白版唯一的顏色跟著「團體主題色」走，沒選就是 25時 的紫。',
+    track: '音軌版的音符方塊跟著「團體主題色」走，沒選就是虛擬歌手的青綠。'
   };
 
   UNITS = {
@@ -766,7 +766,7 @@ class Component extends DCLogic {
     evList: [], pastEv: '', pastQuery: '', pastTop: null, pastBrd: null, pastLoad: false, pastErr: '',
     recapEv: '', recapTier: 1000, recapHist: null, recapIds: [], recapLoad: false, recapErr: '', accData: null, accTau: '0.5',
     trend: null, trendLoad: false, trendErr: '', trendN: 12, trendProg: '',
-    pid: '', pidInput: '', pdata: null, pErr: '',
+    pid: '', pidInput: '', pdata: null, pErr: '', pNote: '',
     hkCfg: null, hkTok: null, hkBusy: false, hkMsg: '', hkLast: null, hkUid: '',
     ctab: 'ep', preset: '',
     moyuSort: 'ep', moyuScope: 'all', moyuLimit: 40, moyuQ: '', moyuFMode: 'none', moyuFN: 10,
@@ -2506,12 +2506,12 @@ class Component extends DCLogic {
     { v: '', n: '原版', d: '髮絲線分層、等寬數字，簡潔的資料介面' },
     { v: 'literary', n: '文青版', d: '深藍 × 香檳金、襯線標題與直角細框' },
     { v: 'stage', n: '舞台版', d: '黑白舞台、LED 點陣與譜面軌道，燈色跟著應援色' },
-    { v: 'notebook', n: '筆記本版', d: '教室のセカイ：橫線筆記本與藍色原子筆，深色是黑板與粉筆' },
-    { v: 'idol', n: '偶像版', d: 'ステージのセカイ：雷射膜小卡、粉彩與星星閃粉' },
-    { v: 'street', n: '街頭版', d: 'ストリートのセカイ：孔版海報、網點、貼紙與噴漆' },
-    { v: 'park', n: '樂園版', d: 'ワンダーランドのセカイ：馬戲團海報、條紋帳篷與跑馬燈泡' },
-    { v: 'void', n: '留白版', d: '誰もいないセカイ：近乎全白的虛空、髮絲線與極細大字' },
-    { v: 'track', n: '音軌版', d: '虛擬歌手：VOCALOID 編輯器的鋼琴捲簾與音符方塊' }
+    { v: 'notebook', n: '筆記本版', d: 'Leo/need：橫線筆記本與藍色原子筆，深色是黑板與粉筆' },
+    { v: 'idol', n: '偶像版', d: 'MORE MORE JUMP！：雷射膜小卡、粉彩與星星閃粉' },
+    { v: 'street', n: '街頭版', d: 'Vivid BAD SQUAD：孔版海報、網點、貼紙與噴漆' },
+    { v: 'park', n: '樂園版', d: 'Wonderlands×Showtime：馬戲團海報、條紋帳篷與跑馬燈泡' },
+    { v: 'void', n: '留白版', d: '25時、Nightcord見。：近乎全白、髮絲線與極細大字' },
+    { v: 'track', n: '音軌版', d: 'VIRTUAL SINGER：VOCALOID 編輯器的鋼琴捲簾與音符方塊' }
   ];
   skinNow() { const c = document.documentElement.classList; return this.SKIN_KEYS.find(k => c.contains('skin-' + k)) || ''; }
   skinFixed() { return !!this.skinNow(); }
@@ -2539,7 +2539,7 @@ class Component extends DCLogic {
   _skinCss() {
     if (!/(?:^|\s)(?:skin-|style-ensemble)/.test(document.documentElement.className)) return;
     let l = document.getElementById('sc-skins');
-    if (!l) { l = document.createElement('link'); l.id = 'sc-skins'; l.rel = 'stylesheet'; l.href = './css/skins.css?v=e287a65a2a'; }
+    if (!l) { l = document.createElement('link'); l.id = 'sc-skins'; l.rel = 'stylesheet'; l.href = './css/skins.css?v=bcba47e86a'; }
     if (l.parentNode !== document.body || l.nextElementSibling) document.body.appendChild(l);
   }
   // 分頁 icon、主畫面 icon 與 PWA manifest 跟著版本（開站時由 app.html 頁首的小腳本先換一次）；各版的檔名都是 icon-<版本>…
@@ -2765,6 +2765,7 @@ class Component extends DCLogic {
     for (const i of order) {
       try {
         const r = await this.fetchT(tries[i], { headers: { Accept: 'application/json' } }, 8000);
+        if (r.status === 404 && /^\/user\//.test(path)) { err = Object.assign(new Error('HTTP 404'), { status: 404 }); break; }   // 查無此 ID：不必再試別的來源
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const text = await r.text();
         // 19 位大整數 userId > Number.MAX_SAFE_INTEGER，直接 JSON.parse 會失精 → 名次比對比不中；先把「字串key: 16位以上整數」轉字串
@@ -2778,6 +2779,7 @@ class Component extends DCLogic {
       } catch (e) { err = e; }
     }
     if (stale) return stale;
+    if (err && err.status === 404) throw err;
     this.teleErr('api ' + path + '：' + ((err && err.message) || 'fetch failed'), 'dat');   // 三個來源都失敗才算一次資料載入失敗
     throw err || new Error('fetch failed');
   }
@@ -4847,7 +4849,9 @@ class Component extends DCLogic {
   layoutMove(scope, id, dir, allIds) {
     const cur = this.layoutApply(allIds, scope);
     const i = cur.indexOf(id); if (i < 0) return;
-    const j = dir === 'up' ? i - 1 : i + 1; if (j < 0 || j >= cur.length) return;
+    const d = dir === 'up' ? -1 : 1, G = scope === 'nav' && this._navGrp || {}, gr = x => (G[x] || {}).group;
+    let j = i + d; while (cur[j] && gr(cur[j]) !== gr(id)) j += d;   // 側欄照分組排：只跟同一組的上／下一個換
+    if (j < 0 || j >= cur.length) return;
     cur.splice(i, 1); cur.splice(j, 0, id);
     const next = Object.assign({}, this.state.layout || {}); next[scope] = Object.assign({}, this.layoutOf(scope), { order: cur });
     this.layoutSave(next);
@@ -4964,9 +4968,13 @@ class Component extends DCLogic {
   bindPid() {   // 首頁、自訂面板的綁定鈕與 Enter 都走這裡
     const id = String(this.state.pidInput || '').trim();
     if (!/^\d+$/.test(id)) { this.setState({ pErr: '玩家 ID 應為純數字' }); return; }
-    this.setState({ pid: id, pErr: '', pidInput: '', pdata: null });
+    // 位數範圍跟 Worker 驗證帳號同一條（worker/src/review.js：15 到 20 位）
+    if (id.length < 15) { this.setState({ pErr: 'ID 位數不足' }); return; }
+    if (id.length > 20) { this.setState({ pErr: 'ID 位數過多' }); return; }
+    this.setState({ pid: id, pErr: '', pidInput: '', pdata: null, pNote: '查詢中…' });
     try { localStorage.setItem(this.PID_KEY, id); } catch (er) {}
-    this.loadPlayer(id);
+    this._pidBind = id;
+    this.loadPlayer(id, true);
   }
 
   /* 本機 → 雲端。只送站上自己的鍵，不要把整個 localStorage 倒上去。 */
@@ -5868,7 +5876,7 @@ class Component extends DCLogic {
       let d = null; try { d = await r.json(); } catch (e) {}
       if (d && typeof d !== 'object') d = null;
       if (String(this.state.pid) !== String(id)) return;
-      if (r.status === 404 && d && d.error === 'not_tracked') { this.setState(s => ({ pdata: Object.assign({}, s.pdata || {}, { name: (s.pdata && s.pdata.name) || ('玩家 ' + id), jpNotTracked: true, myRank: null }), pErr: '' })); return; }
+      if (r.status === 404 && d && d.error === 'not_tracked') { this.setState(s => ({ pdata: Object.assign({}, s.pdata || {}, { name: (s.pdata && s.pdata.name) || ('玩家 ' + id), jpNotTracked: true, myRank: null }), pErr: '', pNote: '本期排名查不到這個 ID' })); return; }
       if (!r.ok || !d) throw new Error('HTTP ' + r.status);
       const cur = (d.current && d.current.rankData) || {}, ud = (d.current && d.current.userData) || d.profile || {};
       const nx = (d.next && d.next.rankData) || null;
@@ -5876,7 +5884,7 @@ class Component extends DCLogic {
       const win = h => games.filter(g => g[0] >= now - h * 3600);
       const sum = a => a.reduce((x, g) => x + g[1], 0);
       const h1 = win(1);
-      this.setState(s => ({ pErr: '', pdata: Object.assign({}, s.pdata || {}, {
+      this.setState(s => ({ pErr: '', pNote: '', pdata: Object.assign({}, s.pdata || {}, {
         name: ud.name || (s.pdata && s.pdata.name) || ('玩家 ' + id), jpNotTracked: false, jpWord: ud.profileWord || '', jpCard: ud.cardId || null,
         myRank: cur.rank || null, myScore: cur.score != null ? +cur.score : null, mySpeed: sum(h1),
         myRounds1h: h1.length, myRounds3h: win(3).length, myRounds24h: win(24).length, myAvg1h: h1.length ? sum(h1) / h1.length : null,
@@ -5884,7 +5892,7 @@ class Component extends DCLogic {
         myGap: nx && nx.score != null && cur.score != null ? +nx.score - +cur.score : null, myNextRank: nx ? nx.rank : null, myAt: Date.now(),
       }) }), () => this.contribPush());
     } catch (e) {
-      this.setState(s => ({ pdata: Object.assign({}, s.pdata || {}, { name: (s.pdata && s.pdata.name) || ('玩家 ' + id) }) }));
+      if (String(this.state.pid) === String(id)) this._pidOffline(id);
     } finally { if (this._pjBusy === k) this._pjBusy = ''; }
   }
   matchMyRank(top) {
@@ -5900,10 +5908,17 @@ class Component extends DCLogic {
       myLastPlayed: me.lastPlayed || null
     }) }), () => this.contribPush());
   }
-  async loadPlayer(id) {
+  /* 查不到資料（連線失敗）：ID 照存，講清楚是「目前無法查詢」 */
+  _pidOffline(id) {
+    if (this._pidBind === String(id)) { this._pidBind = ''; this._toast('目前無法查詢，已先儲存'); }   // 首頁、活動頁沒有那一行提示，用浮出訊息講
+    this.setState(s => ({ pNote: '目前無法查詢，已先儲存', pdata: Object.assign({}, s.pdata || {}, { name: (s.pdata && s.pdata.name) || ('玩家 ' + id) }) }));
+  }
+  /* bind＝剛按下綁定：資料來源回 404（查無此 ID）就不綁，把輸入還給使用者改；開站時載入的舊 ID 只提示、不解除 */
+  async loadPlayer(id, bind) {
     if (this.SRV === 'jp') return this.loadPlayerJp(id);
     try {
       const d = await this.apiFetch('/user/' + id + '/profile');
+      if (String(this.state.pid) !== String(id)) return;
       const u = d.user || d.userProfile || d.profile || d || {};
       const gd = d.userGamedata || d.user_gamedata || u.gamedata || u;
       const tp = d.totalPower || {};
@@ -5920,11 +5935,15 @@ class Component extends DCLogic {
           rank: gd.rank || u.rank || null, power,
           basePower: tp.basicCardTotalPower || null, charRankBonus: tp.characterRankBonus || null,
           chHigh, deckName, seenCards, musicClear, charRanks
-        }), pErr: ''
+        }), pErr: '', pNote: ''
       }));
       if (this.state.live) this.matchMyRank(this.state.live);
     } catch (e) {
-      this.setState(s => ({ pdata: Object.assign({}, s.pdata || {}, { name: '玩家 ' + id }) }));
+      if (String(this.state.pid) !== String(id)) return;   // 查詢途中解除或換綁了
+      if (!e || e.status !== 404) { this._pidOffline(id); return; }
+      if (!bind) { this.setState(s => ({ pNote: '查無此 ID', pdata: Object.assign({}, s.pdata || {}, { name: '玩家 ' + id }) })); return; }
+      this.setState({ pid: '', pdata: null, pNote: '', pidInput: String(id), pErr: '查無此 ID' });
+      try { localStorage.removeItem(this.PID_KEY); } catch (er) {}
     }
   }
 
@@ -8267,6 +8286,12 @@ class Component extends DCLogic {
     if (!this.state.stk.text) patch.text = base.kind === 'stamp' ? '' : '';
     this.setState({ stk: Object.assign({}, this.state.stk, patch), stkCl: { size: (this.state.stkCl || {}).size || 16 } });
   }
+  _stkGoEdit() {
+    const a = document.getElementById('stk-list'), b = document.getElementById('stk-edit'); if (!a || !b) return;
+    if (b.getBoundingClientRect().top < a.getBoundingClientRect().bottom) return;   // 左右兩欄：預覽就在旁邊
+    this._stkTop = window.pageYOffset;
+    setTimeout(() => b.scrollIntoView({ behavior: this._smooth(), block: 'start' }), 30);
+  }
   stkDraw() {
     const cv = this._stkCanvas, st = this.state.stk, im = this._stkW || this._stkImg; if (!cv || !st) return;   // _stkW：去過字／用筆刷改過的底圖
     const iw = im ? (im.naturalWidth || im.width || 296) : 296, ih = im ? (im.naturalHeight || im.height || 256) : 256;
@@ -8369,8 +8394,8 @@ class Component extends DCLogic {
   }
   stkVals(s) {
     if (s.page !== 'stickers') return {};
-    const st = s.stk || {};
-    const chip = (on, c) => ({ bg: on ? (c || 'var(--cta)') : 'var(--card-2)', fg: on ? '#fff' : 'var(--text-2)', bd: on ? (c || 'var(--cta)') : 'var(--border)' });
+    const st = s.stk || {}, adv = s.stkAdv == null ? !s.mobile : !!s.stkAdv;   // 「更多調整」：手機預設收合
+    const chip = (on, c) => ({ bg: on ? (c || 'var(--cta)') : 'var(--card-2)', fg: on ? (c ? this.fgOn(c) : '#fff') : 'var(--text-2)', bd: on ? (c || 'var(--cta)') : 'var(--border)' });
     const q = this.normSong(s.stkq || '');
     let all = (s.stamps || []);
     if (s.stkChar) all = all.filter(x => x.cid === s.stkChar);
@@ -8387,7 +8412,7 @@ class Component extends DCLogic {
     clearTimeout(this._stkD); this._stkD = setTimeout(() => this.stkDraw(), 30);
     return {
       stkTabs: [{ v: 'stamp', n: '官方貼圖' }, { v: 'upload', n: '上傳圖片' }].map(t => Object.assign(t, chip(s.stkTab === t.v), { sel: s.stkTab === t.v ? 'true' : 'false' })),
-      stkErr: !s.colLoad && !!s.colErr && !(s.stamps || []).length, stkNoBase: !st.base, stkOut: s.stkOut || '', stkBtnOp: st.base ? '1' : '.45',
+      stkErr: !s.colLoad && !!s.colErr && !(s.stamps || []).length, stkNoBase: !st.base, stkOut: s.stkOut || '', stkAdvOn: adv, stkAdvOff: !adv, stkAdvExp: String(adv), stkBtnOp: st.base ? '1' : '.45',
       stkIsStamp: s.stkTab === 'stamp', stkIsUpload: s.stkTab === 'upload',
       stkCharChips: (s.rateChars || []).map(x => Object.assign({ v: x[0], n: this.charShort(x[0]) || x[1], on: s.stkChar === x[0] }, chip(s.stkChar === x[0], this.CHARA_COLOR[x[0]]))),
       stkq: s.stkq,
@@ -10867,8 +10892,8 @@ class Component extends DCLogic {
       teleBtn: (() => { try { if (localStorage.getItem('sekai-tele') === '0') return '已關閉（點一下開啟）'; } catch (e) {} return (navigator.doNotTrack === '1' || navigator.globalPrivacyControl) ? '瀏覽器已要求不要追蹤，不會送' : '開啟中（點一下關閉）'; })(),
       themeTitle: (() => { const T = { light: '淺色', dark: '深色', auto: '跟隨系統' }, cur = T[s.theme] ? s.theme : 'auto'; return '主題：目前' + T[cur] + '，按一下切到' + T[{ light: 'dark', dark: 'auto', auto: 'light' }[cur]]; })(),
       themeIsLight: s.theme === 'light', themeIsDark: s.theme === 'dark', themeIsAuto: s.theme === 'auto',
-      // 「不指定」用彩虹色點，不然像空的
-      unitChips: [{ v: '', n: '不指定', c: 'linear-gradient(135deg,#4455dd,#88cc44,#ee1166,#ff9900,#884499,#33ccbb)' }].concat(this.UNIT_OF.map(u => ({ v: u, n: this.UNITS[u].n, c: this.UNITS[u].c }))).map(x => Object.assign({}, x, (s.unit || '') === x.v ? { on: 'true', bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { on: 'false', bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' })),
+      // 「不指定」用彩虹色點，不然像空的。名字不能叫 unitChips：卡池頁的篩選鈕同名又排在後面，會整份蓋掉（以前選了哪一團都不會亮）
+      unitThemeChips: [{ v: '', n: '不指定', c: 'linear-gradient(135deg,#4455dd,#88cc44,#ee1166,#ff9900,#884499,#33ccbb)' }].concat(this.UNIT_OF.map(u => ({ v: u, n: this.UNITS[u].n, c: this.UNITS[u].c }))).map(x => Object.assign({}, x, (this.UNITS[s.unit] ? s.unit : '') === x.v ? { on: 'true', bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { on: 'false', bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' })),
       toneChips: this.SKINS.map(x => ({ v: x.v, n: x.n, c: x.c,
         on: s.tone === x.v ? 'true' : 'false', bd: s.tone === x.v ? 'transparent' : 'var(--border)', bg: s.tone === x.v ? 'var(--cta)' : 'var(--card)', fg: s.tone === x.v ? '#fff' : 'var(--text-2)', ring: 'none' })),
       skinIsLit: s.skin === 'literary', skinIsStage: s.skin === 'stage',
@@ -10877,13 +10902,12 @@ class Component extends DCLogic {
       ...(() => {
         const all = this.SKIN_VERS.map(x => {
           const on = (s.skin || '') === x.v, u = this.UNITS[this.SKIN_SEKAI[x.v]];
-          return { v: x.v, n: x.n, d: x.d, key: x.v || 'classic', on: on ? 'true' : 'false', mark: on ? '✓ 使用中' : '', dot: u ? u.c : 'transparent',
+          return { v: x.v, n: x.n, d: x.d, key: x.v || 'classic', on: on ? 'true' : 'false', mark: on ? '✓ 使用中' : '', dot: u ? u.c : 'transparent', badge: u ? './img/unit/' + this.SKIN_SEKAI[x.v] + '.webp' : '', uf: u ? u.full : '',
             bd: on ? 'var(--cta)' : 'var(--border)', ring: on ? '0 0 0 1px var(--cta)' : 'none' };
         });
         return { skinChips: all, skinChipsBase: all.filter(x => !this.SKIN_SEKAI[x.v]), skinChipsSekai: all.filter(x => this.SKIN_SEKAI[x.v]) };
       })(),
-      vmChips: [{ v: '', n: '經典', c: 'var(--text-3)' }].concat(this.VMODES).map(x => ({ v: x.v, n: x.n, c: x.c,
-        on: (s.vmode || '') === x.v ? 'true' : 'false', bd: (s.vmode || '') === x.v ? 'transparent' : 'var(--border)', bg: (s.vmode || '') === x.v ? 'var(--cta)' : 'var(--card)', fg: (s.vmode || '') === x.v ? '#fff' : 'var(--text-2)', ring: 'none' })),
+      ensOn: s.vmode ? 'true' : 'false', ensBtn: s.vmode ? '已開啟' : '已關閉', skinIsBase: !s.skin, skinNotBase: !!s.skin, skinUnitOk: s.skin !== 'literary',   // 配色風格、合鳴漸層只有原版吃；文青版連團體主題色也不吃
       pageTitle: P[0], pageSub: P[1], betaOn: !!this.BETA[s.page] && (s.betaOpen || []).includes(s.page), betaFolded: !!this.BETA[s.page] && !(s.betaOpen || []).includes(s.page), betaNote: this.BETA[s.page] || '',
       stageHeadOn: s.page !== 'home',
       pvTotalOn: !!(s.pvTotal && s.pvTotal.since), pvTotalTxt: s.pvTotal ? Number(s.pvTotal.views || 0).toLocaleString('en-US') : '', pvSinceTxt: s.pvTotal && s.pvTotal.since ? String(s.pvTotal.since).replace(/-/g, '.') : '', pvOnlineOn: !!(s.pvTotal && s.pvTotal.online > 0), ...(() => {   // 頁尾累積流量：worker 已經在兩個流量來源裡挑了數字比較大的那個（traffic）；兩個都還沒設定時用網站自己記的瀏覽數
@@ -10999,7 +11023,8 @@ class Component extends DCLogic {
         const nameOf = {}; this.HOME_BLOCKS.forEach(([id, n]) => { nameOf[id] = n; });
         const navAll = []; navSpec.filter(g => !/^常用/.test(g[0])).forEach(([label, items]) => items.forEach(([id, name]) => navAll.push({ id, name, group: label })));
         const navOrd = this.layoutApply(navAll.map(x => x.id), 'nav'), navHid = this.layoutOf('nav').hidden;
-        const navById = {}; navAll.forEach(x => { navById[x.id] = x; });
+        const navById = {}; navAll.forEach(x => { navById[x.id] = x; }); this._navGrp = navById;
+        const foldSum = (n, h) => n + ' 項' + (h ? '，隱藏 ' + h + ' 項' : '');
         const row = (id, name, group, hidden, fixed) => ({ id, name, group: group || '', fg: hidden ? 'var(--text-3)' : 'var(--text)',
           btn: fixed ? '固定' : (hidden ? '已隱藏' : '顯示中'), on: hidden ? 'false' : 'true', swLabel: '顯示「' + name + '」', fix: fixed ? 'true' : 'false' });   // 顯示切換是開關（role=switch），不是狀態字
         const STAT_NAMES = [['rank', '本期名次'], ['score', '活動 P · 累計'], ['last', '活動 P · 上局'], ['speed', '時速 · 近 1 小時'], ['r1h', '周回 · 近 1 小時'], ['r24h', '周回 · 近 24 小時'], ['avg', '場均 · 近 1 小時'], ['power', '總綜合力']];
@@ -11033,8 +11058,10 @@ class Component extends DCLogic {
           layoutHomeRows: ord.map((id, i) => Object.assign(row(id, nameOf[id], '', !homeShow[id], false), { first: i === 0, last: i === ord.length - 1, on: homeShow[id] ? 'true' : 'false',
             swLabel: '顯示「' + nameOf[id] + '」', note: id === 'studio' ? '手機預設隱藏（較耗流量）' : '' })),
           // 帳號入口在側欄會依登入狀態寫成「登入」，排序清單用家族固定名稱才找得到；首末列的 ↑／↓ 停用
-          layoutNavRows: navOrd.map(id => navById[id]).filter(Boolean)
-            .map((x, i, arr) => Object.assign(row(x.id, x.id === 'account' ? (this.famLabel('account') || x.name) : x.name, x.group, navHid.indexOf(x.id) >= 0, x.id === 'home' || x.id === 'account'), { first: i === 0, last: i === arr.length - 1 })),
+          layoutHomeSum: foldSum(ids.length, ids.filter(id => !homeShow[id]).length), layoutNavSum: foldSum(navAll.length, navAll.filter(x => navHid.indexOf(x.id) >= 0).length),
+          layoutHomeOpen: !!s.setFoldHome, layoutNavOpen: !!s.setFoldNav, layoutHomeExp: String(!!s.setFoldHome), layoutNavExp: String(!!s.setFoldNav),
+          layoutNavGroups: navAll.map(x => x.group).filter((g, i, a) => a.indexOf(g) === i).map(g => ({ g, rows: navOrd.map(id => navById[id]).filter(x => x && x.group === g)
+            .map((x, i, arr) => Object.assign(row(x.id, x.id === 'account' ? (this.famLabel('account') || x.name) : x.name, x.group, navHid.indexOf(x.id) >= 0, x.id === 'home' || x.id === 'account'), { first: i === 0, last: i === arr.length - 1 })) })),
         };
       })(),
       threeCol: s.mobile ? '1fr' : 'repeat(3,1fr)',
@@ -11078,7 +11105,7 @@ class Component extends DCLogic {
       hasLiveLogo: !!(ev.id != null && s.evArt[ev.id]),
       liveArtHold: !(ev.id != null && s.evArt[ev.id]) && (!!s.liveLoad || (ev.id != null && !Object.keys(s.evArt || {}).length && !!this._evArtLoading)),
       planHint: s.pid ? this.planHintText() : '',
-      hasPlayer: !!s.pid, noPlayer: !s.pid, pidInput: s.pidInput, playerErr: s.pErr,
+      hasPlayer: !!s.pid, noPlayer: !s.pid, pidInput: s.pidInput, playerErr: s.pErr, playerNote: s.pNote || '', playerNm: pd.name && !/^玩家 \d+$/.test(pd.name) ? pd.name : '',
       playerId: s.pid, playerName: pd.name || ('玩家 ' + s.pid), playerInitial: (pd.name || 'P').slice(0, 1), playerChipLabel: '我的排名：' + (pd.name || ('玩家 ' + s.pid)),
       playerRankLabel: pd.rank ? 'Rank ' + pd.rank : '資料同步中',
       playerStats: [
@@ -12059,6 +12086,7 @@ class Component extends DCLogic {
       onQaDelPost: async e => { const id = this.state.qaOpen, pid = e.currentTarget.dataset.pid; if (!id || !pid || !confirm('刪除這則回覆？')) return; const d = await this.qaSend('/api/qa/' + encodeURIComponent(id) + '/post/' + encodeURIComponent(pid)); if (d && d.ok && this.state.qaOpen === id) this.openQa(id); },
       onLayoutMove: e => { const d = e.currentTarget.dataset; this.layoutMove(d.scope, d.id, d.dir, d.scope === 'home' ? this.HOME_BLOCKS.map(b => b[0]) : (this._navSpecIds || [])); },
       onLayoutToggle: e => { const d = e.currentTarget.dataset; if (d.scope === 'nav' && (d.id === 'home' || d.id === 'account')) return; this.layoutToggle(d.scope, d.id); },
+      onSetFold: e => { const k = 'setFold' + e.currentTarget.dataset.k; this.setState(st => ({ [k]: !st[k] })); },
       onLayoutReset: () => { const prev = this.state.layout || {}; this.layoutSave({}); this._toastUndo('版面已恢復預設', () => this.layoutSave(prev), 8000); },   // 不先問：直接做、給「復原」
       onSongCalc: e => { const id = +e.currentTarget.dataset.id; this.setState({ songId: null, ctab: 'ep', songKey: id, epq: '' }); this.go('calc'); },
       onPidKey: e => { if (e.key === 'Enter') { e.preventDefault(); this.bindPid(); } },
@@ -12376,13 +12404,16 @@ class Component extends DCLogic {
       /* 貼圖製作器 */
       stkRef: el => { if (el) { this._stkCanvas = el; this.stkDraw(); if (this._stkHook) this._stkHook(); } },
       onStkCl: e => { const a = e.currentTarget.dataset.a, v = e.target.value; import(new URL('/js/stkclean.min.js?v=846bfd233f', location.origin).href).then(m => m.run(this, a, v)).catch(() => this._toast('去字工具載入失敗，請重新整理')); },
+      onStkAdv: () => this.setState(st => ({ stkAdv: !(st.stkAdv == null ? !st.mobile : st.stkAdv) })),
+      /* 上下排（手機）時：選好底圖捲到編輯卡；「換一張」回到清單原本的位置 */
+      onStkBack: () => { const el = document.getElementById('stk-list'); if (this._stkTop != null) window.scrollTo({ top: this._stkTop, behavior: this._smooth() }); else if (el) el.scrollIntoView({ behavior: this._smooth(), block: 'start' }); },
       onStkTab: e => this.setState({ stkTab: e.currentTarget.dataset.v }),
       onStkChar: e => { const v = +e.currentTarget.dataset.v; this.setState({ stkChar: v === this.state.stkChar ? 0 : v, stkN: 48 }); },
       onStkQ: e => this.setState({ stkq: e.target.value, stkN: 48 }),
       onStkMore: () => this.setState(st => ({ stkN: (st.stkN || 48) + 48 })),
       onStkPick: e => { const abn = e.currentTarget.dataset.abn, x = (this.state.stamps || []).find(y => y.abn === abn); if (!x) return;
-        this.stkSetBase({ kind: 'stamp', url: this.ASSET + '/stamp/' + abn + '/' + abn + '.webp', name: x.name }, this.CHARA_COLOR[x.cid] || ''); },
-      onStkUpload: e => { const f = e.target.files && e.target.files[0]; if (!f) return; this.stkSetBase({ kind: 'upload', url: URL.createObjectURL(f), name: f.name }); e.target.value = ''; },
+        this.stkSetBase({ kind: 'stamp', url: this.ASSET + '/stamp/' + abn + '/' + abn + '.webp', name: x.name }, this.CHARA_COLOR[x.cid] || ''); this._stkGoEdit(); },
+      onStkUpload: e => { const f = e.target.files && e.target.files[0]; if (!f) return; this.stkSetBase({ kind: 'upload', url: URL.createObjectURL(f), name: f.name }); e.target.value = ''; this._stkGoEdit(); },
       onStkField: e => { const d = e.currentTarget.dataset, v = d.num ? +e.target.value : e.target.value; this.setState({ stk: Object.assign({}, this.state.stk, { [d.k]: v }, d.k === 'x' || d.k === 'y' ? { auto: false } : null) }); },   // 動過位置就不再自動避開
       onStkFont: e => this.setState({ stk: Object.assign({}, this.state.stk, { font: e.currentTarget.dataset.v }) }),
       onStkBg: () => this.setState({ stk: Object.assign({}, this.state.stk, { bg: this.state.stk.bg === 'white' ? 'transparent' : 'white' }) }),
@@ -12465,7 +12496,7 @@ class Component extends DCLogic {
       onCalTone: e => { const v = e.currentTarget.dataset.v; const o = Object.assign({}, this.state.calOff || {}); if (o[v]) delete o[v]; else o[v] = 1; this.setState({ calOff: o }); try { localStorage.setItem('sekai-cal-off', JSON.stringify(o)); } catch (e2) {} },
       onQaTpl: () => { const t = this.QA_TPL[this.state.qaKind]; if (!t) return; if (this.state.qaBody && !window.confirm('內容會被範本取代，確定？')) return; this.setState({ qaBody: t }); },
       onSkin: e => { const d = e.currentTarget.dataset.v, v = this.SKIN_KEYS.includes(d) ? d : ''; if (v === (this.state.skin || '')) return; this._reveal(e, () => { this.setState({ skin: v }); this.applySkin(v); }); },
-      onVisualMode: e => { const v = e.currentTarget.dataset.v; const next = this.state.vmode === v ? '' : v; this.setState({ vmode: next }); this.applyVisualMode(next); },
+      onVisualMode: () => { const next = this.state.vmode ? '' : 'ensemble'; this.setState({ vmode: next }); this.applyVisualMode(next); },
       onTut: e => {
         const k = e.currentTarget.dataset.i, was = e.currentTarget.getAttribute('aria-expanded') === 'true';
         this.setState(st => {
@@ -12506,7 +12537,7 @@ class Component extends DCLogic {
       onRefresh: () => { this.refreshLive(true); },
       onBind: () => this.bindPid(),
       onUnbind: () => {
-        this.setState({ pid: '', pdata: null });
+        this.setState({ pid: '', pdata: null, pNote: '', pErr: '' });
         try { localStorage.removeItem(this.PID_KEY); } catch (er) {}
       }
     });

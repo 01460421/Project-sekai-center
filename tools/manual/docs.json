@@ -4,6 +4,9 @@
     {
       "id": "site",
       "tab": "網站使用手冊",
+      "short": "網站",
+      "updated": "2026 年 11 月",
+      "links": [["安裝到主畫面", "1.4"], ["綁定玩家 ID", "3.3"], ["看榜線", "4.2"], ["抽卡與儲值", "6.3"], ["推播通知", "13.2"], ["報班", "15"]],
       "title": "Project SEKAI 資源中心：<br>網站使用手冊",
       "en": "User Manual of the Project SEKAI Resource Center Website",
       "author": "菜根機器人開發團隊",
@@ -16,6 +19,9 @@
     {
       "id": "sched",
       "tab": "排班系統說明",
+      "short": "排班",
+      "updated": "版本 b2026-11-09l ・ 2026 年 11 月",
+      "links": [["登記倍率", "2.2"], ["第一次報班", "2.3"], ["候補與遞補", "4.4"], ["鎖定", "4.6"], ["簽到", "6.2"], ["指令速查表", "A"]],
       "title": "菜根機器人排班系統說明",
       "en": "Shift Scheduling with the Caigen Discord Bot",
       "author": "菜根機器人開發團隊",
@@ -28,6 +34,9 @@
     {
       "id": "voice",
       "tab": "語音功能說明",
+      "short": "語音",
+      "updated": "版本 b2026-11-09l ・ 2026 年 11 月",
+      "links": [["快速開始", "2"], ["互動模式", "3"], ["可查詢的數據", "5.1"], ["問法範例", "5.2"], ["音樂播放", "8"], ["疑難排解", "10"]],
       "title": "菜根機器人語音互動系統：<br>使用說明與設計概要",
       "en": "A User Guide to the Voice Interaction System of the Caigen Discord Bot",
       "author": "菜根機器人開發團隊",
@@ -40,6 +49,7 @@
     {
       "id": "roster",
       "tab": "排班的藝術（論文）",
+      "short": "論文",
       "title": "排班的藝術：<br>協力衝榜車隊的人力排程",
       "en": "The Art of the Roster: Formal Models, Allocation Mechanisms and Simulation of Shift Scheduling in Co-operative Leaderboard Convoys",
       "author": "Project SEKAI 資源中心 研究組",

@@ -23,7 +23,7 @@
         :root.style-ensemble {
             --ens-halo-op:.14;
             --rainbow:linear-gradient(90deg,var(--ln-color),var(--mmj-color),var(--vbs-color),var(--wxs-color),var(--n25-color),var(--vs-color),var(--ln-color));
-            --grad-cta:linear-gradient(90deg,var(--ln-color),var(--mmj-color),var(--vbs-color),var(--wxs-color),var(--n25-color),var(--vs-color),var(--ln-color));
+            --grad-cta:#4455dd;
             --ens-halo:conic-gradient(from 180deg,var(--ln-color),var(--mmj-color),var(--vbs-color),var(--wxs-color),var(--n25-color),var(--vs-color),var(--ln-color));
         }
         :root.dark.style-ensemble { --ens-halo-op:.22; }
