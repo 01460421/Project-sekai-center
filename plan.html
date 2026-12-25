@@ -383,7 +383,7 @@ function shopBuild(D) {
   $('#onceShop').innerHTML = '<option value="">從商品挑…</option>' + (game.length ? '<optgroup label="遊戲內">' + game.map(x => opt(x, one.indexOf(x), 'o')).join('') + '</optgroup>' : '') + (web.length ? '<optgroup label="官網商店">' + web.map(x => opt(x, one.indexOf(x), 'o')).join('') + '</optgroup>' : '');
   SHOP = { rec, one };
   const bt = D && D.builtAt ? new Date(typeof D.builtAt === 'number' ? D.builtAt : Date.parse(D.builtAt)) : null;
-  $('#shopN').textContent = '商品資料：台服遊戲內商店＋官網商店' + (bt && !isNaN(bt) ? '，' + fd(+bt) + ' 更新' : '') + '。價格寫「見商店」的是遊戲內才顯示售價的商品；官網商店另送的加贈不計。';
+  $('#shopN').textContent = '商品資料：台服遊戲內商店＋官網商店' + (bt && !isNaN(bt) ? '，' + fd(+bt) + ' 更新' : '') + '。價格寫「見商店」的是遊戲內才顯示售價的商品。';
 }
 function shopFail() { ['#incShop', '#onceShop'].forEach(s => { $(s).innerHTML = '<option value="">商品資料載入失敗，請手動填</option>'; }); }
 $('#incShop').onchange = e => {

@@ -5376,9 +5376,36 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 s.onerror = () => { this._loading = false; s.remove(); const el = document.getElementById('shopBody'); if (el) el.innerHTML = '<div class="note">儲值商品資料載入失敗,請重新整理再試。<button class="calc-btn" style="margin-left:8px;" onclick="ShopAnalyzer.render();ShopAnalyzer.ensure()">重試</button></div>'; };
                 document.head.appendChild(s);
             },
+            // 排程最近一次檢查的時間：先讀 repo 最新版，讀不到才用部署內建的；都沒有就不顯示、也不提示過期
+            async loadCheck() {
+                const get = async u => {
+                    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 10000);
+                    try { const r = await fetch(u, { cache: 'no-store', signal: ctrl.signal }); return r.ok ? +((await r.json())[this.JP ? 'jp' : 'tw']) || 0 : 0; } catch (e) { return 0; } finally { clearTimeout(timer); }
+                };
+                const name = 'billing-check.json', v = await get(this.DATA_RAW.replace('billing.js', name) + '?t=' + Math.floor(Date.now() / 300000)) || await get('data/' + name);
+                if (!v) return;
+                this._chk = v;
+                // 只換這兩格：整區重畫會清掉操作訊息與智慧推薦已填的欄位
+                const t = document.getElementById('saChk'), st = document.getElementById('saStale');
+                if (t) t.textContent = this.chkTxt();
+                if (st) st.innerHTML = this.staleHtml();
+            },
+            _hm(ms) { const d = new Date(ms); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; },
+            // builtAt 只在內容有變時才改；排程每日檢查一次，時間另存 data/billing-check.json
+            _chkAt() { return this._chk ? Math.max(this._chk, this.D().builtAt || 0) : 0; },
+            chkTxt() {
+                const bt = this.D().builtAt, chk = this._chkAt();
+                return `內容最後變動 ${bt ? this._hm(bt) : '—'}${chk ? ` · 最近檢查 ${this._hm(chk)}` : ''} · 每日更新`;
+            },
+            // 超過 2 天沒檢查（排程失敗）才提示
+            staleHtml() {
+                const chk = this._chkAt(), age = chk ? Date.now() - chk : 0;
+                return age > 2 * 864e5 ? `<div class="sa-stale" role="status">資料已 ${Math.floor(age / 864e5)} 天沒檢查，價格與限時商品可能有變。</div>` : '';
+            },
             // 從 repo raw 撈最新 billing.js(30 分鐘 IDB 快取;手動更新則直接打)。
             // CI 快照工作流每 30~90 分鐘重建一次,活動/限時商品不用等每日部署。
             async refresh(manual) {
+                this.loadCheck();   // 手動與定時更新都重讀檢查時間；內容沒變提早 return 時也要更新
                 try {
                     const key = 'u2:billing-live' + this.LS;
                     let txt = manual ? null : await IDBCache._get(key, 1800000).catch(() => null);
@@ -5397,7 +5424,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const d = JSON.parse(m[1]);
                     if (!d || !Array.isArray(d.items) || d.items.length < 500) return;   // 防截斷壞資料
                     const cur = this.D();
-                    if (cur && (cur.builtAt || 0) >= (d.builtAt || 0)) { if (manual) this._note('資料已是最新'); return; }
+                    if (cur && (cur.builtAt || 0) >= (d.builtAt || 0)) { if (manual) this._note('沒有更新的版本'); return; }
                     window.BILLING_DATA = d;
                     this._mats = null; this._mi = null;   // 素材選單與道具單價表快取跟著換(逐項的 _mb 隨舊物件一起丟掉)
                     this.render();
@@ -5505,14 +5532,16 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             limTxt(r) {
                 const L = r.lim;
                 if (L.t === 'unlimited' || L.v == null || L.v < 0) return '不限購';
+                if (L.t === 'user_rank') return '達 ' + L.v + ' 級，限購 1 次';   // v 是玩家等級，不是次數
+                // 任務通行證的 v 是門檻（台服 wordings：LIVE P 達到 6900 點後即可購買）；「LIVE P ×100」這類商品 master 沒說明方向，只寫數字
+                if (L.t === 'live_point') return (/^live_mission_pass/.test(r.t) ? '當月 LIVE P 達 ' : '每月 LIVE P 限制 ') + fmtNum(L.v);
                 const n = L.v + ' 次';
-                if (L.r === 'day') return '每日 ' + n;
+                if (L.r === 'day') return L.rv > 1 ? '每 ' + L.rv + ' 天 ' + n : '每日 ' + n;   // rv＝重置天數
                 if (L.r === 'weekly') return '每週 ' + n;
                 if (L.r === 'monthly') return '每月 ' + n;
-                if (L.t === 'user_rank') return '新手限定 ' + n;
                 return '限購 ' + n;
             },
-            onceOnly(r) { const L = r.lim; return L.t === 'count' && L.v > 0 && (!L.r || L.r === 'none'); },
+            onceOnly(r) { const L = r.lim; return (L.t === 'count' || L.t === 'user_rank') && L.v > 0 && (!L.r || L.r === 'none'); },
             catOf(r) { return r.t === 'jewel' ? 'jewel' : r.t === 'value_set' ? 'set' : r.t === 'costume_3d' ? 'costume' : 'pass'; },
             CAT_NAME: { jewel: '水晶包', set: '優惠組合', pass: '通行證', costume: '裝扮' },
             _fd(ms) { const d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate(); },
@@ -5549,12 +5578,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const el = document.getElementById('shopBody');
                 if (!el) return;
                 if (!this.D()) { el.innerHTML = '<div class="note">載入商品資料…</div>'; return; }
-                const bt = this.D().builtAt;
-                const bd = bt ? new Date(bt) : null;
-                // 資料超過 24 小時沒更新（排程失敗、伺服器沒重建）就明講，不然「約每小時更新」會讓人以為價格是最新的
-                const age = bd ? Date.now() - bd.getTime() : 0;
-                const stale = age > 864e5 ? `<div class="sa-stale" role="status">資料已 ${Math.floor(age / 864e5)} 天沒更新，價格與限時商品可能有變；可以按「↻ 立即更新」再抓一次。</div>` : '';
-                const bar = `<div class="sa-databar">資料時間：${bd ? `${bd.getMonth() + 1}/${bd.getDate()} ${String(bd.getHours()).padStart(2, '0')}:${String(bd.getMinutes()).padStart(2, '0')}` : '—'}${this.JP ? '（日服資料每日自動更新）' : '（限時／活動商品約每小時更新）'}<button type="button" class="sa-fill" onclick="ShopAnalyzer.refresh(true)">↻ 立即更新</button><span id="saDataMsg"></span></div>${stale}<div id="saCart"></div>`;
+                const bar = `<div class="sa-databar"><span id="saChk">${this.chkTxt()}</span><button type="button" class="sa-fill" onclick="ShopAnalyzer.refresh(true)">↻ 立即更新</button><span id="saDataMsg"></span></div><div id="saStale">${this.staleHtml()}</div><div id="saCart"></div>`;
                 if (this.view === 'ov') { el.innerHTML = bar + '<div id="shopChips"></div><div id="shopList"></div>'; this.renderChips(); this.renderList(); }
                 else {
                     const box = document.createElement('div');
@@ -5875,8 +5899,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const L = r.lim;
                     let max = Infinity;
                     if (!(L.t === 'unlimited' || L.v == null || L.v < 0)) {
-                        max = L.v;
-                        if (this.horizon30) { if (L.r === 'day') max *= 30; else if (L.r === 'weekly') max *= 4; }
+                        max = L.t === 'user_rank' || L.t === 'live_point' ? 1 : L.v;   // 這兩種的 v 是等級／LIVE P，不是次數
+                        if (this.horizon30) { if (L.r === 'day') max *= Math.max(1, Math.floor(30 / (L.rv || 1))); else if (L.r === 'weekly') max *= 4; }
                     }
                     // 通行證/月卡類(含官網兌換券)最多算 1 份:每日領取與資格不會疊加
                     if (this.catOf(r) === 'pass') max = Math.min(max, 1);

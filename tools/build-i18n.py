@@ -198,6 +198,7 @@ def strings():
         if k[0] <= 4:
             add(tpl)
     tut = (ROOT / 'data' / 'tutorial-data.js').read_text(encoding='utf-8')
+    tut = re.sub(r'export const TUT_MOVED[^\n]*', '', tut)   # 舊鍵值對照，不顯示在畫面上
     for m in re.finditer(r'"((?:[^"\\]|\\.)*)"', tut):
         for seg in re.split(r'<[^>]+>', json.loads('"' + m.group(1) + '"')):
             add(seg)

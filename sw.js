@@ -17,7 +17,7 @@
    v3：音檔先查離線下載（OFFLINE，js/offline.js）再查 AUDIO；v2 快取搬進 v3。 */
 const VER = 'v3';
 /* 殼層雜湊（tools/stamp-assets.py 寫入）：程式一換 sw.js 就變 → 裝新 SW → 頁面提示有新版本（js/swup.js） */
-const BUILD = '94576ff952';
+const BUILD = '22abd7be94';
 self.SEKAI_BUILD = BUILD;
 const STATIC_MAX = 160;   // 保險絲：同時最多留這麼多個資產
 const PAGES = 'pages-' + VER, STATIC = 'static-' + VER;
@@ -47,7 +47,7 @@ const OFFLINE = 'sekai-audio-offline-v1';
 let off = new Set(), offOk = false;
 const offInit = caches.open(OFFLINE).then(c => c.keys()).then(ks => { if (!offOk) for (const k of ks) off.add(k.url.slice(AKEY.length)); }).catch(() => {}).then(() => { offOk = true; });
 self.addEventListener('message', e => { const d = e.data || {}; if (Array.isArray(d.sekaiPf)) pf = new Set(d.sekaiPf); if (Array.isArray(d.sekaiOff)) { off = new Set(d.sekaiOff); offOk = true; } });
-const NO_CACHE_RE = /^\/data\/(billing|billing-jp|b30-consts|borders-db|borders-db-jp)\.js$|^\/data\/border-(model|accuracy)\.json$|^\/data\/history\//;
+const NO_CACHE_RE = /^\/data\/(billing|billing-jp|b30-consts|borders-db|borders-db-jp)\.js$|^\/data\/border-(model|accuracy)\.json$|^\/data\/billing-check\.json$|^\/data\/history\//;
 /* 離線圖鑑（js/offdex.js「下載整個圖鑑」）：頁面請 SW 進「錄製」（sekaiDexRec），期間開的圖鑑頁抓到的本站資產與
    台服／日服 master（raw.githubusercontent.com）都另存一份到 DEX；DEX 不跟 STATIC 一起修剪，斷網時這些請求從 DEX 拿。
    已經在 DEX 裡的 master 每次連網抓到新版就順手更新。圖片（外站 CDN）不存：太大，而且跨網域的不透明回應會被瀏覽器灌水算空間 */
