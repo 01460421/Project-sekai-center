@@ -335,8 +335,8 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 }
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
-<script src="./js/sb-fallback.js?v=0000000000"></script>
-<link rel="stylesheet" href="./css/polish.css?v=0000000000">
+<script src="./js/sb-fallback.js?v=4f13342548"></script>
+<link rel="stylesheet" href="./css/polish.css?v=8fc32a213a">
 </head>
 <body>
 <canvas id="sky" tabindex="0" aria-label="歌曲星圖：每一顆星是一首歌，用搜尋框或星表鍵盤操作"></canvas>
@@ -434,11 +434,11 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 <div class="opening" id="opening" hidden><div><small>Songscape · Celestial Atlas</small><b>SEKAI 星圖</b><i></i><span id="openSub">七百三十二首歌，每一首是一顆星</span></div></div>
 <div class="ogtitle"><small>Songscape · Celestial Atlas</small><b>SEKAI 星圖</b><i></i><span>七百多首歌，每一首是一顆星</span></div>
 
-<script src="./data/b30-consts.js?v=0000000000"></script>
+<script src="./data/b30-consts.js?v=c267207393"></script>
 <script type="module">
-import { EP_SONGS } from './data/ep-songs.js?v=0000000000';
-import { SONG_BPM } from './data/song-bpm.js?v=0000000000';
-import { SONG_META } from './data/song-meta.js?v=0000000000';
+import { EP_SONGS } from './data/ep-songs.js?v=dcd3b6debe';
+import { SONG_BPM } from './data/song-bpm.js?v=06004878e2';
+import { SONG_META } from './data/song-meta.js?v=6de57b64b7';
 
 /* ========== 常數與工具 ========== */
 const $ = s => document.querySelector(s);
@@ -849,7 +849,7 @@ cv.addEventListener('wheel', e => { e.preventDefault(); const f = Math.exp(-(e.d
 cv.addEventListener('dblclick', e => { e.preventDefault(); });
 $('#resetBtn').addEventListener('click', resetView);
 /* 框選（js/starsel.js，第一次按才載）：拉一個框，把框到的星（目前看得見的）加入播放清單或練習清單 */
-$('#selBtn').addEventListener('click', () => import('./js/starsel.js?v=0000000000').then(m => m.toggle({ stars, toScreen, rect, diff: () => S.diff, toast, btn: $('#selBtn') })).catch(() => toast('框選功能載入失敗，請重新整理再試')));
+$('#selBtn').addEventListener('click', () => import('./js/starsel.js?v=89eac578b4').then(m => m.toggle({ stars, toScreen, rect, diff: () => S.diff, toast, btn: $('#selBtn') })).catch(() => toast('框選功能載入失敗，請重新整理再試')));
 
 /* ========== 提示 ========== */
 const tip = $('#tip');
@@ -1070,7 +1070,7 @@ function setOl(on, quiet) {
   if (!on) { S.ol = false; chip.setAttribute('aria-pressed', 'false'); try { localStorage.setItem('sekai-olv', '0'); } catch (e) {} layout(); if (S.sel) renderPanel(S.sel); syncUrl(); return; }
   if (chip.getAttribute('aria-busy') === 'true') return;   // 還在載時再按：以前會多掛一次 then，載到後重排兩次、提示跳兩次
   chip.setAttribute('aria-busy', 'true');
-  olP = olP || import(new URL('./js/offlv.js?v=0000000000', location.href).href).then(m => m.load().then(() => m));
+  olP = olP || import(new URL('./js/offlv.js?v=b3373d08e9', location.href).href).then(m => m.load().then(() => m));
   olP.then(m => {
     OL = m; S.ol = true; chip.removeAttribute('aria-busy'); chip.setAttribute('aria-pressed', 'true');
     try { localStorage.setItem('sekai-olv', '1'); } catch (e) {}

@@ -504,7 +504,7 @@ export async function applyLang(next, dict) {
   const my = ++applySeq;
   if (dict) setDict(next, dict);
   memo.clear();
-  if (next === 'zh-CN') await loadOpenCC('./vendor/opencc-t2cn.js?v=0000000000');
+  if (next === 'zh-CN') await loadOpenCC('./vendor/opencc-t2cn.js?v=1801065fcd');
   // 等 OpenCC 的這段時間又換了別的語言：只認最後一次，不然較慢回來的簡體會把畫面蓋回去（語言顯示與實際內容對不上）
   if (my !== applySeq) return lang;
   lang = next;
