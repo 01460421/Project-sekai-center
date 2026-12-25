@@ -1124,7 +1124,7 @@ class Component extends DCLogic {
       const d = e && e.data;
       if (d && d.sekaiGoto) { const g = d.sekaiGoto; if (e.origin === location.origin && (this._isPage(g) || g === 'hubCom' || (typeof g === 'string' && (g === 'x_intro' || g === 'x_standby' || g === 'x_survey' || Object.prototype.hasOwnProperty.call(this.EXTERNAL || {}, g))))) this.go(g); return; }   // 小窗內連結 → 切到 app 內頁（不開新分頁）；只收認得的頁名與 x_ 專場（以前 x_ 開頭的任何名字、甚至陣列都放行）
       if (d && typeof d.sekaiScrollTo === 'number') {   // 內嵌引擎要外層捲到它的某一段（分享連結套用後捲到跑榜工作室）
-        ['deckProFrame', 'shopFrame', 'b30Frame'].forEach(id => {
+        ['deckProFrame', 'shopFrame', 'b30Frame', 'planFrame'].forEach(id => {
           const f = document.getElementById(id);
           if (f && f.contentWindow === e.source) {
             if (d.sekaiScrollTo === 0 && f.getBoundingClientRect().top >= 0) return;
@@ -1132,6 +1132,9 @@ class Component extends DCLogic {
           }
         });
         return;
+      }
+      if (d && typeof d.sekaiToast === 'string') {   // 存石規劃內嵌時的提示：框跟內容一樣高，在框裡顯示會落在頁底
+        const f = document.getElementById('planFrame'); if (f && f.contentWindow === e.source) this._toast(d.sekaiToast.slice(0, 80), 2200); return;
       }
       if (!d || typeof d.sekaiCalcHeight !== 'number') return;
       // gachaSimFrame 也要跟著內容長高，否則十連的第二排會被固定高度切掉
@@ -3779,7 +3782,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=3c3ffed4d4';
+      el.src = './js/core.js?v=4062b73ee5';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -4037,7 +4040,7 @@ class Component extends DCLogic {
   async loadAi() {
     if (!this._aiReady) {
       this.loadSyslog(); this.loadAliases(); this.loadChangelog();   // 助手的「找功能／更新記錄」會搜尋 SYSLOG、ALIASES 與 CHANGELOG
-      this._aiReady = import('./js/ai.min.js?v=15f0889895').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
+      this._aiReady = import('./js/ai.min.js?v=04d5c8cfeb').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
         .catch(e => { this._aiReady = null; this._toast('AI 模組載入失敗，請重新整理'); throw e; });
     }
     return this._aiReady;
@@ -4046,7 +4049,7 @@ class Component extends DCLogic {
   loadCar() {
     if (this._carMod === true) return Promise.resolve(true);
     if (this._carMod) return this._carMod;
-    this._carMod = import('./js/car.min.js?v=3718163b6f').then(m => { Object.assign(this, m.carMembers.call(this)); this._carMod = true; this.setState({ carMod: true, carModErr: '' }); return true; })
+    this._carMod = import('./js/car.min.js?v=958df7593b').then(m => { Object.assign(this, m.carMembers.call(this)); this._carMod = true; this.setState({ carMod: true, carModErr: '' }); return true; })
       .catch(() => { this._carMod = null; this.setState({ carModErr: '車隊程式載入失敗，請檢查網路後按「重試」。' }); return false; });
     return this._carMod;
   }
@@ -5324,7 +5327,7 @@ class Component extends DCLogic {
   /* 「我的帳號」的 Email 通知設定在 js/mailset.js（進頁才載，同 admhealth.js）；載好就抓 /api/mail */
   /* 設定跨裝置自動同步、公開個人頁、年度回顧（js/social.js）：登入核准或進「我的帳號」時才載 */
   loadSocial() {
-    return this._socMod || (this._socMod = import('./js/social.min.js?v=78ab7b4afe').then(m => { Object.assign(this, m.socialMembers()); this.setState({ socV: Date.now() }); return this; })
+    return this._socMod || (this._socMod = import('./js/social.min.js?v=e9983b7a41').then(m => { Object.assign(this, m.socialMembers()); this.setState({ socV: Date.now() }); return this; })
       .catch(e => { this._socMod = null; throw e; }));
   }
   loadMailSet(force) {
@@ -7087,7 +7090,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=c6f82a1271').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=32d73e4bcd').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=0f2d18e2fe').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=32d73e4bcd').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -11630,12 +11633,19 @@ class Component extends DCLogic {
       onCarGNameCancel: () => this.setState({ carGNameOpen: false, carGNameErr: '' }),
       onCarGuildPick: e => { const v = String(e.currentTarget.dataset.v || ''); if (!v || v === String(this.state.g)) { this.setState({ carGuildOpen: false }); return; } this.setState({ g: v, carAs: '', carGuildOpen: false, carStates: {}, carStErr: {}, carSec: {}, carDate: '', carPop: null, carTags: null, carMembers: null, carTagMgr: false }); setTimeout(() => { this.carLoadStates(); this.carLoadSec(this.state.carTab); }, 0); },   // carAs（站長代管）只對當初那個伺服器有效，換車隊就清掉，免得後端回 bad_as
       onCarTab: e => { const v = String(e.currentTarget.dataset.v || 'sched'); this.setState({ carTab: v, carPop: null, carTagMgr: false, carGuildOpen: false, carAMsg: '' }); setTimeout(() => this.carLoadSec(v), 0); },
-      onCarNo: e => { const no = +e.currentTarget.dataset.v; if (!no) return; this.setState({ car: no, carPop: null, carTagMgr: false, carAMsg: '' }); if (!(this.state.carStates || {})[no]) this.carLoadStates(no); this.carLoadTags(no); setTimeout(() => this.carLoadSec(this.state.carTab), 0); },
+      onCarNo: e => { const no = +e.currentTarget.dataset.v; if (!no) return; if (e.currentTarget.closest('.car-alts')) this._carAltFocus(); this.setState({ car: no, carPop: null, carTagMgr: false, carAMsg: '' }); if (!(this.state.carStates || {})[no]) this.carLoadStates(no); this.carLoadTags(no); setTimeout(() => this.carLoadSec(this.state.carTab), 0); },
       onCarView: e => this.setState({ carView: e.currentTarget.dataset.v === 'board' ? 'board' : 'table', carPop: null }),
       // 選今天就不記日期（網址才不會每個都帶 carDate）；_carDateSel＝這次進頁自己點過日期，跨日清單（昨天的日期）才不會被 carDayOf 當成過期連結
       onCarDate: e => { const v = e.currentTarget.dataset.v || '', st = this.carAState && this.carAState(); this._carDateSel = 1; this.setState({ carDate: st && v === st.today ? '' : v, carPop: null, carAMsg: '' }); },
       // 回到現在：切回今天，把「現在」那一列捲進畫面
       onCarNow: () => { this.setState({ carDate: '', carPop: null }); this._carGoRow('', '', '.car-now'); },
+      onCarMoreTgl: () => this.setState(st => ({ carMoreOpen: !st.carMoreOpen, carGuildOpen: false })),
+      // 登入卡「先看看班表長怎樣」：捲到本頁的範例班表並展開（卡片由 js/race.js 進頁後才畫，還沒好就等一下）
+      onCarSample: () => { let n = 0; const go = () => { const c = document.querySelector('[data-rc="sample"]');
+        if (!c) { if (n++ < 25) setTimeout(go, 200); return; }
+        const b = c.querySelector('[data-a="show"]'); if (b && b.getAttribute('aria-expanded') === 'false') b.click();
+        const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--head-h')) || 58;
+        window.scrollTo({ top: c.getBoundingClientRect().top + window.scrollY - hh - 12, behavior: 'smooth' }); }; go(); },
       onCarNoteTgl: () => this.setState(st => ({ carNoteOpen: !st.carNoteOpen })),
       // 手機捷徑列：跳到下面的卡片（排班工具先切到對應的工具），游標放進第一個欄位
       onCarJump: e => { const v = e.currentTarget.dataset.v, tool = v === 'run' || v === 'proxy'; if (tool) this.setState({ carATool: v });
