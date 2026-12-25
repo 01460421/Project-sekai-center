@@ -5,6 +5,19 @@
 /* 這個檔案是從 app.js 抽出來延後載入的：AI 助手只有登入且核准的使用者用得到，
    一般訪客不該下載這 500 KB。app.js 的 loadAi() 動態 import 後把這些成員掛到實例上：
    Object.assign(app, aiMembers.call(app)) —— 用 call 是為了讓箭頭函式裡的 this 指到 app。 */
+/* 商城商品的限購文字（三個商店工具共用，規則同 js/core.js 的 ShopAnalyzer.limTxt） */
+function shopLimTxt(r, word) {
+  const L = r.lim || {};
+  if (L.t === 'unlimited' || L.v == null || L.v < 0) return '不限購';
+  if (L.t === 'user_rank') return '達 ' + L.v + ' 級，限購 1 次';   // v 是玩家等級
+  // 任務通行證的 v 是門檻（台服 wordings 有寫）；「LIVE P ×100」這類商品 master 沒說明方向，只寫數字
+  if (L.t === 'live_point') return /^live_mission_pass/.test(r.t) ? '需當月 LIVE P 達 ' + L.v + '（每月重置）' : '每月 LIVE P 限制 ' + L.v;
+  const c = L.v + ' 次';
+  if (L.r === 'day') return L.rv > 1 ? '每 ' + L.rv + ' 天 ' + c : '每日 ' + c;   // rv＝重置天數
+  if (L.r === 'weekly') return '每週 ' + c;
+  if (L.r === 'monthly') return '每月 ' + c;
+  return (word || '限購 ') + c;
+}
 export function aiMembers() {
   return {
   AI_TOOLS: [
@@ -2288,16 +2301,7 @@ export function aiMembers() {
         });
         base = base || 3.9;
         const CAT = r => (r.t === 'jewel' ? 'jewel' : r.t === 'value_set' ? 'set' : r.t === 'costume_3d' ? 'costume' : 'pass');
-        const limTxt = r => {
-          const L = r.lim || {};
-          if (L.t === 'unlimited' || L.v == null || L.v < 0) return '不限購';
-          const c = L.v + ' 次';
-          if (L.r === 'day') return '每日 ' + c;
-          if (L.r === 'weekly') return '每週 ' + c;
-          if (L.r === 'monthly') return '每月 ' + c;
-          if (L.t === 'user_rank') return '新手限定 ' + c;
-          return '總共限購 ' + c;
-        };
+        const limTxt = r => shopLimTxt(r, '總共限購 ');
         const cat = String(a.category || 'all');
         const src = String(a.source || 'all');
         const avail = String(a.availability || 'on_sale');
@@ -2983,16 +2987,7 @@ export function aiMembers() {
         // 計價貨幣只認「真的能拿去抽卡的石」:心願碎片這類道具不能抽卡,
         // 算進目標會讓方案宣稱湊到 300 抽卻抽不了,所以道具只列為附帶收穫。
         const pullJ = r => r.paid + r.free + passJ(r) + (incTicket ? r.pulls * PULL : 0);
-        const limTxt = r => {
-          const L = r.lim;
-          if (L.t === 'unlimited' || L.v == null || L.v < 0) return '不限購';
-          const n = L.v + ' 次';
-          if (L.r === 'day') return '每日 ' + n;
-          if (L.r === 'weekly') return '每週 ' + n;
-          if (L.r === 'monthly') return '每月 ' + n;
-          if (L.t === 'user_rank') return '新手限定 ' + n;
-          return '限購 ' + n;
-        };
+        const limTxt = r => shopLimTxt(r);
         // 基準線:App 常駐不限購水晶包的最佳石/元(官網包另計,才顯得出官網多送多少)
         let base = 0;
         D.items.forEach(r => { if (!r.src && r.t === 'jewel' && r.lim.t === 'unlimited' && r.pk && onSale(r)) base = Math.max(base, (r.paid + r.free) / r.price); });
@@ -3010,8 +3005,8 @@ export function aiMembers() {
           const L = r.lim;
           let max = Infinity;
           if (!(L.t === 'unlimited' || L.v == null || L.v < 0)) {
-            max = L.v;
-            if (horizon30) { if (L.r === 'day') max *= 30; else if (L.r === 'weekly') max *= 4; }
+            max = L.t === 'user_rank' || L.t === 'live_point' ? 1 : L.v;   // 這兩種的 v 是等級／LIVE P，不是次數
+            if (horizon30) { if (L.r === 'day') max *= Math.max(1, Math.floor(30 / (L.rv || 1))); else if (L.r === 'weekly') max *= 4; }
           }
           // 通行證/月卡最多算 1 份:每日領取與資格不會疊加
           if (catOf(r) === 'pass') max = Math.min(max, 1);
@@ -5721,17 +5716,7 @@ export function aiMembers() {
         const catOf = r => r.t === 'jewel' ? 'jewel' : r.t === 'value_set' ? 'set' : r.t === 'costume_3d' ? 'costume' : 'pass';
         // 販售截止是台服時間（UTC+8）：以前用裝置時區的 getter，人在海外時 ends 會差一天（get_shop_items 已是這個寫法）
         const fd = ms => { const d = new Date(ms + 8 * 3600000); return d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
-        const limTxt = r => {
-          const L = r.lim || {};
-          if (L.t === 'live_point') return '需當月 LIVE P 達 ' + this.n(L.v) + '（每月重置）';
-          if (L.t === 'unlimited' || L.v == null || L.v < 0) return '不限購';
-          const c = L.v + ' 次';
-          if (L.r === 'day') return '每日 ' + c;
-          if (L.r === 'weekly') return '每週 ' + c;
-          if (L.r === 'monthly') return '每月 ' + c;
-          if (L.t === 'user_rank') return '新手限定 ' + c;
-          return '總共限購 ' + c;
-        };
+        const limTxt = r => shopLimTxt(r, '總共限購 ');
 
         const incT = a.include_ticket_value !== false;
         const incM = a.include_material_value !== false;
@@ -7048,7 +7033,7 @@ export function aiMembers() {
             /* 名單原樣照列,不排序也不去重 —— 順序是提供者給的加入順序,重排等於改了原意 */
             editors: {
               group: '世界計畫開瓶器編輯群',
-              role: '教學大全 115 則問答的撰寫者;search_tutorial 查到的內容就是出自他們',
+              role: '教學大全問答的撰寫者;search_tutorial 查到的內容就是出自他們',
               order_note: '順序僅為加入順序,無先後之分',
               count: this.CREDIT_EDITORS.length,
               names: this.CREDIT_EDITORS,

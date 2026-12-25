@@ -5,8 +5,8 @@
     <div id="tutQh" style="font-size:12px;color:var(--text-3);margin:0 6px 12px">例：變強、水晶、火、S6、烤森</div>
     <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;min-height:33px">
       <sc-for list="{{ tutCats }}" as="c" hint-placeholder-count="7">
-        <button type="button" onClick="{{ onSet }}" data-k="tcat" data-v="{{ c.v }}" style="display:inline-flex;align-items:center;gap:7px;padding:7px 15px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.95)">
-          <span style="width:8px;height:8px;border-radius:50%;background:{{ c.dot }}"></span>{{ c.n }}<span style="font-family:var(--font-num);font-size:11px;opacity:.7">{{ c.count }}</span>
+        <button type="button" onClick="{{ onSet }}" data-k="tcat" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="display:inline-flex;align-items:center;gap:7px;padding:7px 15px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.95)">
+          <span style="width:8px;height:8px;border-radius:50%;background:{{ c.dot }}"></span>{{ c.n }}<span style="font-family:var(--font-num);font-size:11px;opacity:{{ c.nop }}">{{ c.count }}</span>
         </button>
       </sc-for>
     </div>
@@ -30,8 +30,11 @@
         <button type="button" onClick="{{ onTutMore }}" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">再顯示 {{ tutMoreN }} 則</button>
       </sc-if>
       <sc-if value="{{ tutEmpty }}">
-        <div class="empty"><b>找不到符合的教學條目</b>換個關鍵字，或清空搜尋看全部教學。</div>
+        <div class="empty"><b>{{ tutEmptyT }}</b>{{ tutEmptyS }}</div>
+      </sc-if>
+      <sc-if value="{{ tutAllN }}">
+        <button type="button" onClick="{{ onSet }}" data-k="tcat" data-v="all" style="width:100%;padding:11px;min-height:44px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">{{ tutAllT }}</button>
       </sc-if>
     </div>
-    <div style="margin-top:14px;font-size:12px;color:var(--text-3);line-height:1.8">由台啤開瓶器編輯團隊整理，共 123 則問答，教學圖片直接內嵌顯示。完整原始文檔（含最新增補）：<a href="{{ tutDoc }}" target="_blank" rel="noopener" style="text-decoration:underline">教學文檔 ↗︎</a></div>
+    <div style="margin-top:14px;font-size:12px;color:var(--text-3);line-height:1.8">由台啤開瓶器編輯團隊整理。完整原始文檔：<a href="{{ tutDoc }}" target="_blank" rel="noopener" style="text-decoration:underline">教學文檔 ↗︎</a></div>
   </div>

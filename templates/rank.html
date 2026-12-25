@@ -149,7 +149,7 @@
               <sc-if value="{{ r.active }}"><i role="img" aria-label="15 分鐘內有成績" title="15 分鐘內有成績" style="position:absolute;right:0;bottom:1px;width:9px;height:9px;border-radius:50%;background:#34c77b;box-shadow:0 0 0 2px var(--card)"></i></sc-if>
             </span>
             <span style="min-width:0;flex:1">
-              <span style="display:block;font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
+              <span translate="no" style="display:block;font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
               <sc-if value="{{ r.hasSub }}"><span class="cv-sub">{{ r.subLine }}</span></sc-if>
             </span>
           </span>
@@ -249,7 +249,7 @@
             <sc-for list="{{ pastWlTop }}" as="r" hint-placeholder-count="10">
               <div style="display:grid;grid-template-columns:52px minmax(0,1fr) 110px;gap:8px;padding:8px 13px;border-bottom:1px solid var(--border);font-size:12px;align-items:center">
                 <span style="font-weight:800;color:var(--accent-deep);font-family:var(--font-num)">{{ r.rank }}</span>
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)">{{ r.name }}</span>
+                <span translate="no" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)">{{ r.name }}</span>
                 <span style="text-align:right;font-family:var(--font-num);font-weight:700">{{ r.score }}</span>
               </div>
             </sc-for>
@@ -271,7 +271,7 @@
           <sc-for list="{{ pastTopRows }}" as="r" hint-placeholder-count="10">
             <div style="display:grid;grid-template-columns:58px minmax(0,1fr) 120px;gap:10px;padding:9px 16px;border-top:1px solid var(--border);align-items:center">
               <span style="font-family:var(--font-num);font-size:13px;font-weight:800;color:{{ r.rankColor }}">{{ r.rank }}</span>
-              <span style="font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
+              <span translate="no" style="font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
               <span style="text-align:right;font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--ink)">{{ r.score }}</span>
             </div>
           </sc-for>
@@ -281,7 +281,7 @@
           <sc-for list="{{ pastBrdRows }}" as="r" hint-placeholder-count="10">
             <div style="display:grid;grid-template-columns:84px minmax(0,1fr) 120px;gap:10px;padding:9px 16px;border-top:1px solid var(--border);align-items:center">
               <span style="font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--accent-deep)">{{ r.rank }}</span>
-              <span style="font-size:12px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
+              <span translate="no" style="font-size:12px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
               <span style="text-align:right;font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--ink)">{{ r.score }}</span>
             </div>
           </sc-for>
@@ -348,7 +348,7 @@
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
           <sc-for list="{{ gsxUserList }}" as="u" hint-placeholder-count="3">
             <button type="button" onClick="{{ onGsxPick }}" data-uid="{{ u.uid }}" data-on="{{ u.on }}" style="padding:7px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;cursor:pointer;text-align:left" style-hover="border-color:var(--accent)">
-              <span style="font-weight:800">{{ u.name }}</span> <span style="color:var(--text-3);font-family:var(--font-num);font-size:11px">{{ u.uid }}</span>
+              <span translate="no" style="font-weight:800">{{ u.name }}</span> <span style="color:var(--text-3);font-family:var(--font-num);font-size:11px">{{ u.uid }}</span>
             </button>
           </sc-for>
         </div>
@@ -357,7 +357,7 @@
       <sc-if value="{{ gsxHasRows }}">
         <div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border)">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-            <span class="u-ffc14">{{ gsxPickTitle }}</span>
+            <span translate="no" class="u-ffc14">{{ gsxPickTitle }}</span>
             <button type="button" onClick="{{ onGsxCsv }}" style="padding:7px 14px;border:1.5px solid var(--accent);border-radius:var(--r-md);background:transparent;color:var(--accent-deep);font-size:13px;font-weight:800;cursor:pointer">下載 CSV（Excel 可開）</button>
           </div>
           <div style="font-size:12px;color:var(--text-3);margin-top:4px;line-height:1.6">{{ gsxSummary }}</div>

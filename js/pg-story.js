@@ -2,7 +2,7 @@
    js/pg-db.js 的 dbVals 管目錄與閱讀器本體；這支補：
    · 區域對話：角色組合篩選、每列第一句台詞預覽（看到哪幾列才抓那幾列的劇本）、解鎖來源（stories-index 的 ST_TALK_COND）
    · 活動時間線（由舊到新、依團體篩選）與角色生日一覽（依月份，連到角色、生日卡、生日卡劇情、生日池）
-   · 「隱藏台服未上線劇情（防劇透）」開關、閱讀器字級（小／中／大）—— 兩個都記在這台裝置
+   · 「隱藏未上線」開關（活動、卡片、區域對話、時間線共用）、閱讀器字級（小／中／大）—— 兩個都記在這台裝置
    · AI 翻譯：台服還沒有、只能顯示日文原文的劇情，一鍵翻成繁中（Worker 的 /story/tr，同一話全站只翻一次）；
      翻過一次就記在這台裝置，下一話是日文時自動翻；可切回日文原文
    · 分享網址：?stEvent=188&stEp=3（第幾話）、&stL=23（第幾句）重新整理或貼給朋友都回到同一話、同一句
@@ -25,7 +25,8 @@ export function pgStoryMembers() {
       Object.keys(this.Q_CHAR || {}).forEach(k => { if (this.Q_CHAR[k] === id) keys.push(k); });
       return (C[id] = keys.filter(Boolean).join(' '));
     },
-    stxHideFut() { return this.state.stHideFut != null ? !!this.state.stHideFut : lsGet(LS_FUT, '0') === '1'; },   // 第一次來預設開（防劇透）
+    stxHideFut() { return this.state.stHideFut != null ? !!this.state.stHideFut : lsGet(LS_FUT, '1') === '1'; },   // 第一次來預設開（防劇透）
+    stxNew(s) { return s.stLO ? s.stLO === 'new' : s.stLM !== 'story'; },   // 時間線的方向：預設由新到舊；劇中時序預設由前往後
     stxFs() { const v = this.state.rdFs || lsGet(LS_FS, 'm'); return FS.find(f => f[0] === v) || FS[1]; },
 
     /* ---------- AI 翻譯（state.stTr = { k: 這一話的劇本路徑, busy, err, map: {原文: 譯文}, names, on }） ---------- */
@@ -93,17 +94,21 @@ export function pgStoryMembers() {
       const chars = (s.rateChars || []).filter(c => c[0] <= 26);
       out.stTkChips = chars.map(c => Object.assign({ v: c[0], n: this.charShort(c[0]) || c[1] }, chip(tkS.has(c[0]), this.CHARA_COLOR[c[0]])));
       out.stTkOn = tk.length > 0; out.stTkLabel = tk.length ? '角色組合：' + tk.map(i => this.charShort(i) || ('#' + i)).join('＋') : '';
+      const hf = this.SRV !== 'jp' && this.stxHideFut(), FUT = '未上線・日文原文';
       const cond = d.cond || {}, pv = this._stxPv || (this._stxPv = new Map());
-      const key = [d.talks.length, s.stArea, s.stTk, q, (this._c2d || []).length].join('|');
+      const key = [d.talks.length, s.stArea, s.stTk, q, (this._c2d || []).length, hf, !!s.evInfo].join('|');
+      // 一筆對話 → 列表與閱讀器用的那一列；分享連結（stxRestore）也用它，不受篩選影響
+      const mkRow = this._stxTalkRow = t => ({ id: t[0], chars: t[2].map(c => { const col = this.CHARA_COLOR[tcid(c)] || '#8b93ac'; return { n: tName(c), c: col, fg: this.fgOn(col) }; }), area: areaName(t[1]), cond: cond[t[5]] || '', fut: this.stFutTalk(t) ? FUT : '',
+        kind: 'talk', sid: t[3] || t[4], sid2: t[4], abn: String(Math.floor(t[0] / 100)), title: t[2].map(c => tName(c)).join(' · '), sub: areaName(t[1]) + ' · #' + t[0], label: '#' + t[0] });
       let all = this._stxTalkK === key && this._stxTalkD === d ? this._stxTalkA : null;
       if (!all) {
-        all = d.talks.filter(t => (!s.stArea || selIds.includes(t[1])) && (!tk.length || tk.every(id => t[2].some(c => tcid(c) === id)))
-          && (!q || hit(t[2].map(c => tName(c) + ' ' + (tcid(c) ? this.stxCk(tcid(c)) : '')).join(' '), areaName(t[1]), cond[t[5]] || '', pv.get(t[3] || t[4]) || '')))
-          .sort((a, b) => b[0] - a[0])
-          .map(t => ({ id: t[0], chars: t[2].map(c => { const col = this.CHARA_COLOR[tcid(c)] || '#8b93ac'; return { n: tName(c), c: col, fg: this.fgOn(col) }; }), area: areaName(t[1]), cond: cond[t[5]] || '',
-            kind: 'talk', sid: t[3] || t[4], sid2: t[4], abn: String(Math.floor(t[0] / 100)), title: t[2].map(c => tName(c)).join(' · '), sub: areaName(t[1]) + ' · #' + t[0], label: '#' + t[0] }));
+        const all0 = d.talks.filter(t => (!s.stArea || selIds.includes(t[1])) && (!tk.length || tk.every(id => t[2].some(c => tcid(c) === id)))
+          && (!q || hit(t[2].map(c => tName(c) + ' ' + (tcid(c) ? this.stxCk(tcid(c)) : '')).join(' '), areaName(t[1]), cond[t[5]] || '', pv.get(t[3] || t[4]) || '')));
+        this._stxTalkN = all0.filter(t => this.stFutTalk(t)).length;
+        all = all0.filter(t => !(hf && this.stFutTalk(t))).sort((a, b) => b[0] - a[0]).map(mkRow);
         this._stxTalkK = key; this._stxTalkD = d; this._stxTalkA = all;
       }
+      out.stFutN = this._stxTalkN || 0;
       const shown = page(all, 40, true);
       out.stTalkRows = shown.map(r => Object.assign({}, r, { pv: pv.has(r.sid) ? pv.get(r.sid) : '…', hasCond: !!r.cond }));
       this._stNav = all; out.stEpAll = all;
@@ -138,8 +143,8 @@ export function pgStoryMembers() {
     /* ---------- 時間線、生日、開關、分享網址 ---------- */
     stxVals(s, d, out, page, chip) {
       const tw = this.SRV !== 'jp', hf = tw && this.stxHideFut(), fs = this.stxFs();
-      out.stFutShow = tw && !s.rd && (s.stTab === 'card' || s.stTab === 'line');
-      out.stFutOn = hf; out.stFutLbl = '隱藏台服未上線劇情（防劇透）';
+      out.stFutShow = tw && !s.rd && (s.stTab === 'card' || s.stTab === 'line' || s.stTab === 'talk' || (s.stTab === 'event' && !s.stEvent));
+      out.stFutOn = hf;
       out.rdFsBtns = FS.map(f => ({ v: f[0], n: f[1], on: fs[0] === f[0], aria: '字級：' + f[1] }));
       out.rdFsPx = fs[2] + 'px';
       out.rdFutMsg = '台服未上線・日文原文：這一段台服還沒開放，標題與簡介是台服預先放出的中文，內文是日服原文。';
@@ -153,17 +158,21 @@ export function pgStoryMembers() {
       if (!d) return;
       const evS = {}, evU = {}, evT = {}; ((s.evInfo && s.evInfo.ev) || []).forEach(r => { evS[r[0]] = r[5]; evU[r[0]] = r[3] || 'mix'; evT[r[0]] = r[2]; });
       if (!s.rd && s.stTab === 'line') {
-        const lu = s.stLU || '', newF = s.stLO === 'new', now = Date.now(), readSet = this.stReadSet();
+        const lu = s.stLU || '', newF = this.stxNew(s), now = Date.now(), readSet = this.stReadSet();
         out.stLineChips = [Object.assign({ v: '', n: '全部' }, chip(!lu))].concat(LINE_UNITS.map(([k, n, c]) => Object.assign({ v: k, n: n || this.UNITS[k].n }, chip(lu === k, c || this.UNITS[k].c))));
-        let all = d.events.filter(e => (!lu || (evU[e[0]] || 'mix') === lu) && !(hf && (evS[e[0]] > now || (this._stJpEv && this._stJpEv.has(e[0])))));
+        let all = d.events.filter(e => !lu || (evU[e[0]] || 'mix') === lu);
+        out.stFutN = all.filter(e => this.stFutEv(e[0])).length;
+        const wait = tw && !s.evInfo && !s.evInfoErr;   // 活動資料還沒到：不先列出未開放的
+        all = wait ? [] : hf ? all.filter(e => !this.stFutEv(e[0])) : all;
         all = all.slice().sort((a, b) => ((evS[a[0]] || a[0] * 1e12) - (evS[b[0]] || b[0] * 1e12)) * (newF ? -1 : 1));
-        out.stLineOrder = newF ? '改成由舊到新' : '改成由新到舊'; out.stLineNote = newF ? '活動劇情依台服開始日排序：由新到舊' : '活動劇情依台服開始日排序：由舊到新（第 1 期在最上面）';
+        out.stLineOrder = newF ? '改成由舊到新' : '改成由新到舊';
         out.stLineRows = page(all, 60, true).map(e => {
           const u = evU[e[0]] || 'mix', U = this.UNITS[u], rn = e[4].filter(ep => readSet.has(ep[2])).length;
           return { id: e[0], name: this.zh(e[1]) || ('活動 #' + e[0]), no: '第 ' + e[0] + ' 期', date: evS[e[0]] ? (evS[e[0]] > now ? '台服預計 ' : '') + this.dbDate(evS[e[0]]) : '',
             unit: U ? U.n : '混合活動', uc: U ? U.c : '#7a86a8', ufg: this.fgOn(U ? U.c : '#7a86a8'), type: EV_TYPE[evT[e[0]]] || '',
-            n: e[4].length + ' 話' + (rn ? ' · 已讀 ' + rn : ''), fut: tw && this._stJpEv && this._stJpEv.has(e[0]) ? '日服先行・日文原文' : tw && evS[e[0]] > now ? '未上線・日文原文' : '' };
+            n: e[4].length + ' 話' + (rn ? ' · 已讀 ' + rn : ''), fut: this.stFutEv(e[0]) ? '未上線・日文原文' : '' };
         });
+        if (wait) { out.dbEmpty = false; out.dbCount = '載入中…'; }
       }
       if (!s.rd && s.stTab === 'bday') {
         if (!s.charProfiles) { if (!this._stxBdL) { this._stxBdL = 1; setTimeout(() => this.loadCharProfiles(), 0); } out.dbCount = '載入中…'; out.stBdMonths = []; }
@@ -182,6 +191,7 @@ export function pgStoryMembers() {
         }
         out.dbMore = false;
       }
+      out.stFutLbl = out.stFutN ? this.fmt('隱藏未上線（{0}）', this.n(out.stFutN)) : '隱藏未上線';
       this.stxRestore(s, d, evS);
     },
     /* 網址帶 stEp（重新整理、別人分享的連結）：資料到齊就把那一話打開 */
@@ -193,7 +203,8 @@ export function pgStoryMembers() {
       let row = null, wait = false;
       if (s.stTab === 'event') {
         const e = d.events.find(x => x[0] === s.stEvent), x = e && e[4].find(y => String(y[0]) === ep || y[2] === ep);
-        if (x) row = { kind: 'event', sid: x[2], abn: e[2], title: x[1], sub: e[1] + ' 第 ' + x[0] + ' 話', fut: tw && (evS[e[0]] > Date.now() || !!(this._stJpEv && this._stJpEv.has(e[0]))) };
+        if (x) row = { kind: 'event', sid: x[2], abn: e[2], title: x[1], sub: e[1] + ' 第 ' + x[0] + ' 話', fut: this.stFutEv(e[0]) };
+        if (tw && !s.evInfo && !s.evInfoErr) wait = true;   // 等活動日期，才知道要不要標「未上線」
       } else if (s.stTab === 'card') {
         const cid = Object.keys(d.cards).find(k => d.cards[k].some(p => p[1] === ep)), r = cid && (s.rateCards || []).find(c => c[0] === +cid);
         if (cid && !r) wait = !(s.rateCards || []).length;
@@ -202,10 +213,12 @@ export function pgStoryMembers() {
         const cid = Object.keys(d.self).find(k => d.self[k] === ep), nm = cid && (((s.rateChars || []).find(c => c[0] === +cid) || [])[1] || this.charShort(+cid));
         if (cid && !nm) wait = true;
         if (nm) row = { kind: 'self', sid: ep, abn: '', title: nm + ' 的個人劇情', sub: '個人劇情' };
-      } else {
-        row = (this._stNav || []).find(r => String(r.sid) === ep) || null;
-        if (!row && s.stTab === 'talk') wait = !this._c2d && !this._stC2dF;
-      }
+      } else if (s.stTab === 'talk') {
+        // 直接從全部對話找：「隱藏未上線」開著時，列表（_stNav）裡沒有未上線的對話
+        const t = d.talks.find(x => String(x[3] || x[4]) === ep || String(x[4]) === ep);
+        if (t && this._stxTalkRow) row = this._stxTalkRow(t);
+        wait = (!this._c2d && !this._stC2dF) || (tw && !s.evInfo && !s.evInfoErr);   // 等角色對照與活動日期，名字和「未上線」才對
+      } else row = (this._stNav || []).find(r => String(r.sid) === ep) || null;
       if (wait) return;
       this._stxRk = key;
       if (!row) { setTimeout(() => this.setState({ stEp: '', stL: -1 }), 0); return; }   // 舊連結、資料改版：回目錄就好
@@ -223,7 +236,7 @@ export function pgStoryMembers() {
         onStxTk: e => { const id = +e.currentTarget.dataset.v, cur = String(this.state.stTk || '').split(',').map(Number).filter(Boolean), i = cur.indexOf(id);
           if (i >= 0) cur.splice(i, 1); else cur.push(id); this.setState({ stTk: cur.sort((a, b) => a - b).join(','), dbN: 48 }); },
         onStxTkClear: () => this.setState({ stTk: '', dbN: 48 }),
-        onStxLO: () => this.setState(st => ({ stLO: st.stLO === 'new' ? '' : 'new', dbN: 48 })),
+        onStxLO: () => this.setState(st => ({ stLO: this.stxNew(st) ? 'old' : 'new', dbN: 48 })),
         onStxCopy: () => this.stxCopy(null),
         onStxTr: () => { const t = this.stxTrOf(this.state, this.state.rd); if (!t || !t.map) return this.stxTr();
           lsSet(LS_TR, t.on ? '0' : '1'); this.setState({ stTr: Object.assign({}, t, { on: !t.on }) }); },

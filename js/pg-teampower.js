@@ -46,6 +46,7 @@ export function pgTeampowerMembers() {
     },
     tpSet(patch, ui) {
       const tp = Object.assign({}, this.state.tp, patch, { fresh: false });
+      tp.sample = false;
       this.setState(Object.assign({ tp }, ui || {}), () => this.tpSave());
     },
     tpSlot(i, patch) { const slots = this.state.tp.slots.slice(); slots[i] = Object.assign(SLOT(), slots[i] || {}, patch); this.tpSet({ slots }); },
@@ -104,8 +105,9 @@ export function pgTeampowerMembers() {
       /* 有錯誤時不自動重抓：以前失敗 → setState(tpErr) → 重畫 → 這裡又 tpLoad → 再失敗…，斷線時是停不下來的迴圈。
          重試交給「重試」按鈕（onTpRetry）或切換伺服器（onTpSrv 會清掉 tpErr）。 */
       if (!D) { if (!s.tpErr) this.tpLoad(srv); return out; }
+      if (this._tpLh !== !!s.langHint) { this._tpLh = !!s.langHint; if (this._tpHero) setTimeout(() => { if (this._tpHero) out.tpHeroRef(this._tpHero); }, 100); }   // 語言提示出現或關掉：固定列的位置跟著變
       const F = this._tpF, P = D.P;
-      if (t.fresh && !t.slots.some(Boolean)) { t.slots = this.tpSample(D); t.fresh = false; }
+      if (t.fresh && !t.slots.some(Boolean)) { t.slots = this.tpSample(D); t.fresh = false; t.sample = true; }
       const members = t.slots.map(x => { if (!x || !x.id) return null; const c = this.tpCard(D, x.id); return c ? { c, lv: +x.lv || 0, trained: c.auto || !!x.tr, ep: !!x.ep, canvas: !!x.cv, mr: +x.mr || 0, sl: +x.sl || 4 } : null; });
       const chars = [...new Set(members.filter(Boolean).map(m => m.c.ch))];
       const cfg = this.tpCfg(D, t, chars);
@@ -115,30 +117,39 @@ export function pgTeampowerMembers() {
       const best = live.reduce((b, i) => (SV[i].v > SV[b].v ? i : b), live[0] || 0);
       const pct = v => (Math.round(v * 100) / 100) + '%';
       const nm = ch => this.charShort(ch) || ((D.chars.find(c => c[0] === ch) || [])[1]) || '#' + ch;
-      out.tpTotal = this.n(R.total);
-      out.tpMult = '×' + M.mult.toFixed(2);
-      out.tpEff = pct(M.eff);
+      const chOf = members.map(m => (m ? m.c.ch : 0)), dupCh = new Set(chOf.filter((c, i) => c && chOf.indexOf(c) !== i)), bad = dupCh.size > 0;   // 同一位角色放兩張：遊戲裡排不出來，不給總分
+      out.tpBad = bad; out.tpSampleOn = !!t.sample;
+      out.tpTotal = bad ? '—' : this.n(R.total);
+      out.tpMult = bad ? '—' : '×' + M.mult.toFixed(2);
+      out.tpEff = bad ? '—' : pct(M.eff);
+      /* 數字一變就在固定列顯示差額 2.5 秒 */
+      const sum = bad ? null : R.total;
+      if (this._tpSum != null && sum != null && sum !== this._tpSum) {
+        this._tpDf = sum - this._tpSum; clearTimeout(this._tpDfT);
+        this._tpDfT = setTimeout(() => { this._tpDf = 0; if (this.state.page === 'teampower') this.setState({}); }, 2500);
+      }
+      this._tpSum = sum;
+      const df = bad ? 0 : this._tpDf || 0;
+      out.tpDiffOn = !!df; out.tpDiff = (df > 0 ? '+' : '−') + this.n(Math.abs(df)); out.tpDiffC = df > 0 ? 'var(--ok)' : 'var(--bad)';
       out.tpNone = !live.length;
-      out.tpEffLine = members[0] ? fm('實效值 ＝ 隊長 {0} ＋ 其他 {1} 張合計 {2} × 0.2', pct(M.lead), live.length - 1, pct(M.rest)) : '第 1 格是隊長，還沒放卡：倍率只算隊員的 × 0.2';
-      out.tpBestLead = live.length > 1 && best !== 0 && SV[best].v > (SV[0] ? SV[0].v : 0) ? fm('把第 {0} 格（{1}，{2}）換成隊長，倍率是 ×{3}。', best + 1, nm(members[best].c.ch), pct(SV[best].v), F.tpMult(SV, best).mult.toFixed(2)) : '';
+      out.tpEffLine = bad ? '' : members[0] ? fm('實效值 ＝ 隊長 {0} ＋ 其他 {1} 張合計 {2} × 0.2', pct(M.lead), live.length - 1, pct(M.rest)) : '第 1 格是隊長，還沒放卡：倍率只算隊員的 × 0.2';
+      out.tpBestLead = !bad && live.length > 1 && best !== 0 && SV[best].v > (SV[0] ? SV[0].v : 0) ? fm('把第 {0} 格（{1}，{2}）換成隊長，倍率是 ×{3}。', best + 1, nm(members[best].c.ch), pct(SV[best].v), F.tpMult(SV, best).mult.toFixed(2)) : '';
       out.tpHasBestLead = !!out.tpBestLead;
+      const bonus = R.sum.rankB + R.sum.areaB + R.sum.gateB + R.sum.dollB;
+      out.tpPartSum = fm('基礎 {0}、加成 +{1}', this.n(R.sum.base), this.n(bonus));
       out.tpStats = [
-        { k: '基礎', v: this.n(R.sum.base), sub: '卡面三維＋特訓＋前後篇＋專精＋畫布' },
-        { k: '角色等級', v: '+' + this.n(R.sum.rankB), sub: '每級 0.1%，Lv50 起 5%' },
-        { k: '區域道具', v: '+' + this.n(R.sum.areaB), sub: R.T.sameUnit ? '全隊同團：團體道具翻倍' : '混團：團體道具不翻倍' },
-        { k: 'MySekai 大門', v: '+' + this.n(R.sum.gateB), sub: '看卡的團體；VS 卡吃最高的那扇' },
-        { k: '玩偶', v: '+' + this.n(R.sum.dollB), sub: '只加那位角色' },
+        { k: '基礎', v: this.n(R.sum.base) }, { k: '角色等級', v: '+' + this.n(R.sum.rankB) }, { k: '區域道具', v: '+' + this.n(R.sum.areaB) },
+        { k: 'MySekai 大門', v: '+' + this.n(R.sum.gateB) }, { k: '玩偶', v: '+' + this.n(R.sum.dollB) },
       ];
       out.tpTeamNote = live.length ? (R.T.sameUnit ? fm('全隊同團（{0}）', UNIT_N[R.T.common]) : '混團') + ' · ' + (R.T.sameAttr ? '全隊同色：屬性道具翻倍' : '不同色：屬性道具不翻倍') : '';
-      const dup = members.filter(Boolean).map(m => m.c.ch).filter((c, i, a) => a.indexOf(c) !== i);
-      out.tpDup = dup.length ? fm('同一位角色不能放兩張：{0}', [...new Set(dup)].map(nm).join('、')) : ''; out.tpHasDup = !!out.tpDup;
+      out.tpDup = bad ? fm('同一位角色不能放兩張：{0}', [...dupCh].map(nm).join('、')) : '';
       const miss = t.slots.map((x, i) => (x && x.id && !members[i] ? i + 1 : 0)).filter(Boolean);
       const missNo = miss.join('、');
       out.tpMiss = !miss.length ? '' : fm(srv === 'tw' ? '第 {0} 格的卡台服還沒有，切到「日服進度」才算得到。' : '第 {0} 格的卡在這份資料裡找不到。', missNo); out.tpHasMiss = !!out.tpMiss;
 
       /* 五格 */
       out.tpSlots = t.slots.map((x, i) => {
-        const m = members[i], p = R.per[i], sv = SV[i], base = { i: String(i), no: String(i + 1), lead: i === 0, notLead: i > 0, open: s.tpPick === i };
+        const m = members[i], p = R.per[i], sv = SV[i], base = { i: String(i), no: String(i + 1), lead: i === 0, notLead: i > 0, open: s.tpPick === i, dup: dupCh.has(chOf[i]) };
         if (!m) return Object.assign(base, { empty: true, has: false, label: !(x && x.id) ? '還沒放卡' : srv === 'tw' ? '台服的資料裡沒有這張卡' : '日服的資料裡沒有這張卡' });
         const c = m.c, canTr = F.tpCanTrain(P, c.rar) && !c.auto, top = F.tpMaxLv(P, c.rar, p.trained);
         const sk = D.SK[F.tpSkillId(c, p.trained)];
@@ -155,7 +166,6 @@ export function pgTeampowerMembers() {
           lv: String(x.lv && +x.lv < top ? +x.lv : 0), lvOpts: [{ v: '0', n: fm('滿級 Lv{0}', top) }].concat(Array.from({ length: top - 1 }, (_, k) => ({ v: String(top - 1 - k), n: 'Lv' + (top - 1 - k) }))),
           adj: [p.trained ? '特訓' : '', fm('專精 {0}', +x.mr || 0), fm('技能 Lv{0}', sl), x.lv && +x.lv < top ? 'Lv' + x.lv : fm('滿級 Lv{0}', top)].filter(Boolean).join(' · '),
           power: this.n(p.total), skill: sv ? pct(sv.v) : '—', skBits: skBits.join(' · '), hasSkBits: skBits.length > 0,
-          parts: fm('基礎 {0} · 角色等級 +{1} · 區域道具 +{2} · 大門 +{3} · 玩偶 +{4}', this.n(p.base), this.n(p.rankB), this.n(p.areaB), this.n(p.gateB), this.n(p.dollB)),
           skName: (p.trained && c.sk2 ? (D.X[c.id] || [])[11] : (D.X[c.id] || [])[9]) || '', skText: sk ? this.skillText(sk, sl, nm(c.ch)) : '' });
       });
 
@@ -172,7 +182,10 @@ export function pgTeampowerMembers() {
         out.tpPickNo = String(s.tpPick + 1); out.tpQ = s.tpQ || '';
         const cntN = this.n(list.length), showN = this.n(N);
         out.tpPickCnt = list.length > N ? fm('符合 {0} 張，先列 {1} 張', cntN, showN) : fm('符合 {0} 張', cntN);
-        out.tpPickList = list.slice(0, N).map(r => ({ id: String(r[0]), img: this.cardImg(r[8], r[2]), name: r[7] || '#' + r[0], sub: nm(r[1]) + ' · ' + (RAR[r[2]] || ''), on: r[0] === cur, atIc: this.attrIc(D.A[r[3]] || '') }));
+        out.tpPickList = list.slice(0, N).map(r => {
+          const at = chOf.findIndex((c, i) => c === r[1] && i !== s.tpPick);   // 這位角色已經在別格：不給選
+          return { id: String(r[0]), img: this.cardImg(r[8], r[2]), name: r[7] || '#' + r[0], sub: at >= 0 ? fm('已在第 {0} 格', at + 1) : nm(r[1]) + ' · ' + (RAR[r[2]] || ''), off: at >= 0, on: r[0] === cur, atIc: this.attrIc(D.A[r[3]] || '') };
+        });
         out.tpPickMore = list.length > N; out.tpPickEmpty = !list.length;
         const chip = (k, v, n, extra) => Object.assign({ k, v, n, on: (s[k] || '') === v }, extra || {});
         out.tpRarChips = [chip('tpFr', '', '全部')].concat([4, 9, 3, 2, 1].map(r => chip('tpFr', String(r), RAR[r])));
@@ -190,11 +203,23 @@ export function pgTeampowerMembers() {
         return { id: String(it[0]), name: it[1], where: it[2] + ' · ' + tgt(it), img: it[10] ? this.ASSET + '/thumbnail/areaitem/' + it[10] + '.webp' : '', atIc: it[3] === 'attr' ? this.attrIc(it[4]) : '', lv: String(lv), opts: lvOpts(it[5].length), pct: lv && gain ? '+' + (Math.round(gain * 100) / 100) + '%' : '—' };
       }) })).filter(g => g.rows.length);
       out.tpHasArea = out.tpAreaGroups.length > 0;
-      const amax = Math.max(0, ...P.area.map(it => it[5].length)), gmax = Math.max(0, ...P.gates.map(g => g[3].length));
-      out.tpAreaAll = [{ v: '', n: '全部區域道具設成…' }].concat(lvOpts(amax).map(o => ({ v: o.v, n: '全部 ' + o.n })));
-      out.tpGateAll = [{ v: '', n: '全部大門設成…' }].concat(lvOpts(gmax).map(o => ({ v: o.v, n: '全部 ' + o.n })));
-      out.tpDollAll = [{ v: '', n: '隊上角色的玩偶全部設成…' }].concat(DOLL_OPTS.filter((o, i) => i % 5 === 0).map(o => ({ v: o.v, n: '全部 ' + o.n })));
-      out.tpRankAll = [{ v: '', n: '隊上角色等級全部設成…' }].concat([1, 25, 50, 75, 100, 125, 150, 175, 200].filter(v => v <= (P.rankMax || 200)).map(v => ({ v: String(v), n: fm('全部 Lv{0}', v) })));
+      /* 四個一鍵設定：顯示目前值；各項不同時寫「各自設定」，都沒改過寫「預設」 */
+      const relA = P.area.filter(it => rel.has(it[0]));
+      const aUse = relA.length ? relA : P.area;   // 還沒放卡：看全部道具
+      const amax = Math.max(0, ...aUse.map(it => it[5].length)), gmax = Math.max(0, ...P.gates.map(g => g[3].length));
+      const same = a => (a.length && a.every(v => v === a[0]) ? String(a[0]) : '');
+      const aLv = aUse.map(it => cfg.area[it[0]]), aTop = Math.max(0, ...aLv), aSame = aUse.every((it, i) => aLv[i] === Math.min(aTop, it[5].length));
+      const aDef = aUse.every((it, i) => aLv[i] === this.tpDefArea(D, it));
+      const mk = (cur, opts, lb) => {
+        const o = cur === '' ? [{ v: '', n: lb || '各自設定' }].concat(opts) : opts.some(x => x.v === cur) ? opts : opts.concat([{ v: cur, n: 'Lv' + cur }]).sort((a, b) => a.v - b.v);
+        return { v: cur, opts: o };
+      };
+      const noCh = chars.length ? '' : '先放卡';   // 玩偶與角色等級跟著角色存，沒放卡時停用
+      const qA = mk(aSame ? String(aTop) : '', lvOpts(amax), aDef ? fm('預設（Lv{0}～{1}）', Math.min(...aLv), aTop) : '');
+      const qG = mk(same(P.gates.map(g => cfg.gate[g[1]])), lvOpts(gmax));
+      const qD = mk(same(chars.map(ch => cfg.doll[ch])), DOLL_OPTS.filter((o, i) => i % 5 === 0 || o.v === same(chars.map(ch => cfg.doll[ch]))), noCh);
+      const qR = mk(same(chars.map(ch => cfg.rank[ch])), [1, 25, 50, 75, 100, 125, 150, 175, 200].filter(v => v <= (P.rankMax || 200)).map(v => ({ v: String(v), n: 'Lv' + v })), noCh);
+      out.tpAreaCur = qA.v; out.tpAreaAll = qA.opts; out.tpGateCur = qG.v; out.tpGateAll = qG.opts; out.tpDollCur = qD.v; out.tpDollAll = qD.opts; out.tpRankCur = qR.v; out.tpRankAll = qR.opts;
       const used = new Set(members.filter(Boolean).map(m => (m.c.ch <= 20 ? F.tpBand(m.c.ch) : '')));
       const hasVs = members.some(m => m && m.c.ch > 20);
       out.tpGates = P.gates.map(g => ({ u: g[1], n: UNIT_N[g[1]] || g[2], lv: String(cfg.gate[g[1]]), use: used.has(g[1]) ? '隊上有這團的卡' : hasVs ? 'VS 卡吃最高的那扇' : '這隊用不到',
@@ -210,7 +235,7 @@ export function pgTeampowerMembers() {
       out.tpRows = live.map(i => { const p = R.per[i], m = members[i]; return { ch: nm(m.c.ch) + (i === 0 ? '（隊長）' : ''), base: this.n(p.base), rank: '+' + this.n(p.rankB), rankP: pct(p.rankPct),
         area: '+' + this.n(p.areaB), areaP: pct(p.areaPct), my: '+' + this.n(p.myB), myP: pct(Math.round((p.gatePct + p.dollPct) * 100) / 100), total: this.n(p.total), sk: pct(SV[i].v) }; });
       out.tpHasRows = out.tpRows.length > 0;
-      out.tpSum = { base: this.n(R.sum.base), rank: '+' + this.n(R.sum.rankB), area: '+' + this.n(R.sum.areaB), my: '+' + this.n(R.sum.myB), total: this.n(R.total), sk: out.tpEff };
+      out.tpSum = { base: this.n(R.sum.base), rank: '+' + this.n(R.sum.rankB), area: '+' + this.n(R.sum.areaB), my: '+' + this.n(R.sum.myB), total: out.tpTotal, sk: out.tpEff };
       const fd = ms => { const d = new Date(ms); return d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0'); };
       const srvN = srv === 'jp' ? '日服' : '台服';
       out.tpSrc = fm('{0} master · 整理於 {1} · 卡片 {2} 張', srvN, fd(P.built), this.n(D.rows.length));
@@ -224,14 +249,24 @@ export function pgTeampowerMembers() {
       const D = () => (this._tpD || {})[t().srv];
       return (this._tpHs = {
         onTpRetry: () => { this.setState({ tpErr: '' }); this.tpLoad(t().srv); },
-        onTpSrv: e => { const v = d(e).v === 'jp' ? 'jp' : 'tw'; if (v !== t().srv) this.setState({ tp: Object.assign({}, t(), { srv: v }), tpMsg: '', tpErr: '' }); },
+        onTpSrv: e => { const v = d(e).v === 'jp' ? 'jp' : 'tw'; if (v !== t().srv) this.setState({ tp: Object.assign({}, t(), { srv: v }, t().sample ? { slots: [null, null, null, null, null], fresh: true } : {}), tpMsg: '', tpErr: '' }); },   // 還是範例隊伍：換成那個伺服器的範例
+        onTpClear: () => { this.tpSet({ slots: [null, null, null, null, null] }, { tpPick: -1 }); },
+        /* 總分捲出畫面後，頁首下方出現一條固定列（.tp-stk） */
+        tpHeroRef: el => {
+          this._tpHero = el;
+          if (this._tpIo) { this._tpIo.disconnect(); this._tpIo = null; }
+          if (!el || typeof IntersectionObserver === 'undefined') return;
+          const hh = this._topH();
+          this._tpIo = new IntersectionObserver(es => { const x = es[es.length - 1], k = document.getElementById('tpStk'); if (k) k.classList.toggle('on', !x.isIntersecting && x.boundingClientRect.top < hh); }, { rootMargin: '-' + Math.round(hh) + 'px 0px 0px 0px' });
+          this._tpIo.observe(el);
+        },
         onTpOpen: e => { const i = +d(e).i; this.setState({ tpPick: this.state.tpPick === i ? -1 : i, tpN: 48 }); setTimeout(() => { try { const el = document.getElementById('tpPicker'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); const q = document.getElementById('tpQ'); if (q && !this.state.mobile) q.focus({ preventScroll: true }); } catch (er) {} }, 60); },
         onTpClose: () => this.setState({ tpPick: -1 }),
         onTpQ: e => this.setState({ tpQ: val(e), tpN: 48 }),
         onTpF: e => { const x = d(e); this.setState({ [x.k]: this.state[x.k] === x.v ? '' : x.v, tpN: 48 }); },
         onTpMore: () => this.setState({ tpN: (this.state.tpN || 48) + 48 }),
         onTpPickCard: e => {
-          const i = this.state.tpPick, id = +d(e).id; if (!(i >= 0) || !id) return;
+          const i = this.state.tpPick, id = +d(e).id; if (!(i >= 0) || !id || e.currentTarget.disabled) return;
           const old = t().slots[i] || SLOT();
           this.tpSlot(i, { id, lv: 0, tr: old.tr, ep: old.ep, cv: old.cv, mr: old.mr, sl: old.sl });
           this.setState({ tpPick: -1 });

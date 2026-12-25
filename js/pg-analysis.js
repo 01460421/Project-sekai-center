@@ -9,6 +9,11 @@ export function pgAnalysisMembers() {
       if (!a) return '模型以留一法回測（數字見「預測準確度」頁）；' + tail;
       return '模型以 ' + a.n + ' 期留一法回測：進度 50% 時主榜中位誤差 ' + a.med + (a.lin ? '（線性外推 ' + a.lin + '）' : '') + (a.rank ? '、前百逐名 ' + a.rank : '') + '；' + tail;
     },
+    /* 預測區間：單位相同只寫一次、百萬以上四捨五入到萬（「934.8萬～1,395.4萬」→「935～1,395萬」），窄欄才不會折行 */
+    anaRng(lo, hi) {
+      const f = v => { const m = Math.round(v / 1e4); return this.state.lang === 'en' || v < 1e6 || v >= 1e8 ? this.short(v) : m >= 1e4 ? this.short(1e8) : this._comma(m) + (this.state.lang === 'ja' ? '万' : '萬'); }, a = f(lo), b = f(hi), u = /[^\d.,]+$/;
+      return ((a.match(u) || [''])[0] === (b.match(u) || [''])[0] ? a.replace(u, '') : a) + '～' + b;
+    },
     /* 榜線時間軸折線圖：回傳 SVG path 與座標軸標記 */
     histChart(evId, rank) {
       const list = this.snapList(evId).map(s => {
@@ -17,6 +22,17 @@ export function pgAnalysisMembers() {
       }).filter(Boolean);
       if (list.length < 2) return null;
       return this.mkChart(list, { key: 'border' });
+    },
+    /* 生涯紀錄：查完捲到結果（手機的統計卡以前剛好被底部導覽列蓋住，看起來像沒反應） */
+    hisRun(uid) {
+      this.setState({ hisPk: false });
+      // 從玩家查詢頁按進來時，模板可能比結果晚到：等不到就每 200 毫秒再找一次，最多 2 秒
+      const to = n => {
+        if (!this.state.hisRows || this.state.hisErr || this.state.page !== 'analysis' || this.state.anaTab !== 'history') return;
+        const el = document.getElementById('ana-his');
+        if (el) el.scrollIntoView({ behavior: this._smooth(), block: 'start' }); else if (n) setTimeout(() => to(n - 1), 200);
+      };
+      this.loadHistory(uid, this.state.hisSpan).then(() => setTimeout(() => to(10), 60));
     },
     pgAnalysisVals(s, _L) {
       const { chip, seg } = _L;
@@ -35,7 +51,7 @@ export function pgAnalysisMembers() {
         hisCols: s.mobile ? '52px minmax(0,1fr) 60px 72px' : '64px minmax(0,1fr) 74px 108px 78px',
         hisMinW: s.mobile ? '0' : '520px',
         // 沒綁定時「與我差距／我需時」兩欄整欄都是「—」：直接不輸出，表上方改放綁定入口
-        anaCols: s.pid ? (s.mobile ? '68px minmax(0,1fr) 84px 76px' : '86px minmax(0,1fr) 100px 92px 106px 96px 78px') : (s.mobile ? '68px minmax(0,1fr) 92px' : '86px minmax(0,1fr) 100px 92px 120px'),
+        anaCols: s.pid ? (s.mobile ? '58px minmax(0,1fr) 98px 72px' : '86px minmax(0,1fr) 100px 92px 140px 96px 78px') : (s.mobile ? '60px 84px minmax(0,1fr)' : '86px minmax(0,1fr) minmax(0,1fr) 110px 190px'),
         anaHasPid: !!s.pid,
         anaNoPid: !s.pid,
         anaWidePid: !!s.pid && !s.mobile,
@@ -102,10 +118,12 @@ export function pgAnalysisMembers() {
               srcBg: r.method === 'model' ? 'color-mix(in oklab,var(--cta) 18%,transparent)' : r.measured ? 'color-mix(in oklab,var(--accent) 16%,transparent)' : 'var(--card-2)',
               srcFg: r.method === 'model' ? 'var(--cta)' : r.measured ? 'var(--accent-deep)' : 'var(--text-3)',
               proj: this.short(r.proj),
-              rng: r.lo != null ? (this.short(r.lo) + '～' + this.short(r.hi)) : '',
+              rng: r.lo != null ? this.anaRng(r.lo, r.hi) : '',
               // 歷史同型態中位數,純對照。預測明顯落在歷史區間外時把顏色點出來,
               // 提醒使用者這期偏冷/偏熱(或是預測本身有問題),但不去動預測值。
-              ref: r.refMed == null ? '' : ('歷屆 ' + this.short(r.refMed)),
+              ref: r.refMed == null ? '' : ('歷屆 ' + this.short(r.refMed)), rk: r.isRankLine ? '' : String(r.rank),
+              // 手機：歷屆收在預測那格，點了才在列的下方展開
+              refBtn: !!s.mobile && r.refMed != null, refOut: !(s.mobile && r.refMed != null), refOpen: !!s.mobile && r.refMed != null && s.anaRef === r.rank, refX: String(s.anaRef === r.rank),
               refFg: r.refPos === 'low' ? 'var(--bad)' : r.refPos === 'high' ? 'var(--ok)' : 'var(--text-3)',
               // 中位數單看很容易被當成「應該會落在這」,但同型態之間離散度其實很大
               // (WL 的 T100 歷史值域從 3,649 萬到 1.11 億),所以把區間一起帶在提示裡
@@ -135,8 +153,9 @@ export function pgAnalysisMembers() {
             score: st.score != null ? this.short(st.score) : '—',
             avg: st.average != null ? this.n(Math.round(st.average)) : '—',
             speed: sp != null ? this.short(sp, '/h') : '—' });
+          const idle = A.mom === 0;   // 近 1 小時沒打：跟活躍分析一樣算「休息中」，不算降速
           const momTxt = A.mom == null ? '—' : A.mom >= 1.15 ? '加速中' : A.mom <= 0.85 ? '降速中' : '穩定';
-          const momFg = A.mom == null ? 'var(--text-3)' : A.mom >= 1.15 ? 'var(--ok)' : A.mom <= 0.85 ? 'var(--bad)' : 'var(--text-2)';
+          const momFg = A.mom == null ? 'var(--text-3)' : A.mom >= 1.15 ? 'var(--ok)' : idle ? 'var(--text-2)' : A.mom <= 0.85 ? 'var(--bad)' : 'var(--text-2)';
           return {
             anaPlayerOk: true, anaPlayerMsg: '',
             anaPickRows: opts,
@@ -154,7 +173,7 @@ export function pgAnalysisMembers() {
                 anaPSeriesMeta: S.n + ' 筆 · 最佳 #' + S.best + ' · 最低 #' + S.worst,
                 anaPRankDelta: (() => { const d = S.rank.delta; return d < 0 ? ('↑ 進步 ' + (-d) + ' 名') : d > 0 ? ('↓ 退步 ' + d + ' 名') : '名次持平'; })(),
                 anaPRankFg: S.rank.delta < 0 ? 'var(--ok)' : S.rank.delta > 0 ? 'var(--bad)' : 'var(--text-2)',
-                anaPHasScore: !!S.score,
+                anaPHasScore: this.SRV === 'jp' && !!S.score,   // 台服的活動 P 走勢在疊圖卡，不重複畫
                 anaPScoreGain: S.score ? S.score.gain : '—',
                 ...g(S.rank, 'anaPRk'), ...g(S.score, 'anaPSc')
               };
@@ -163,7 +182,7 @@ export function pgAnalysisMembers() {
             anaPLast: A.me.lastScore != null ? this.n(A.me.lastScore) : '—',
             anaSpeedRows: [row('近 1 小時', A.h1, A.s1), row('近 3 小時', A.h3, A.s3), row('近 24 小時', A.h24, A.s24)],
             anaInsights: [
-              { l: '動能（1h ÷ 24h）', v: A.mom == null ? '—' : (A.mom.toFixed(2) + '×　' + momTxt), fg: momFg },
+              { l: '動能（1h ÷ 24h）', v: A.mom == null ? '—' : idle ? '休息中' : (A.mom.toFixed(2) + '×　' + momTxt), fg: momFg },
               { l: '預估休息', v: A.restH == null ? '—' : (hm(A.restH) + ' / 天'), fg: 'var(--text)' },
               { l: '預測終分', v: A.proj == null ? '—' : this.short(A.proj), fg: 'var(--ink)' },
               { l: '預測名次', v: A.projRank == null ? '—' : ('#' + A.projRank + (A.projRank < A.me.rank ? '　↑' + (A.me.rank - A.projRank) : A.projRank > A.me.rank ? '　↓' + (A.projRank - A.me.rank) : '　持平')),
@@ -187,7 +206,7 @@ export function pgAnalysisMembers() {
           const J = V.jp;
           const line = x => ({ rank: '#' + x.r.rank, name: x.r.name,
             s1: this.short(x.s1, '/h'), s24: this.short(x.s24, '/h'),
-            ratio: (x.s1 / x.s24).toFixed(2) + '×', seen: ago(x.r) });
+            ratio: (x.s1 / x.s24).toFixed(2) + '×', pct: (J ? '均速的 {0}%' : '日均的 {0}%').replace('{0}', Math.max(1, Math.round(x.s1 / x.s24 * 100))), seen: ago(x.r) });
           return {
             anaActiveOk: true,
             anaActRows: J ? [   // 日服追蹤器只給近 1 小時的分數成長：在線與場數看不到，改用時速
@@ -202,7 +221,7 @@ export function pgAnalysisMembers() {
               { l: '前百近 1 小時總周回', v: this.n(V.rounds1h) + ' 場', sub: '整體熱度' }
             ],
             anaSurgeSub: J ? '近 1 小時比自己的本期平均時速快 1.2 倍以上' : '近 1 小時打了 10 回以上、且比自己的日均快 1.2 倍',
-            anaCoolSub: J ? '近 1 小時掉到本期平均時速的一半以下' : '近 1 小時掉到日均的一半以下',
+            anaCoolSub: J ? '近 1 小時還在跑，時速是本期平均的一半以下' : '近 1 小時還在跑，時速是日均的一半以下',
             anaFastSub: J ? '依近 1 小時時速排序（日服追蹤器沒有場數與最後上線時間，點進玩家分析看單人逐場紀錄）' : '依近 1 小時時速排序',
             anaSurge: V.surging.slice(0, 8).map(line),
             anaCool: V.cooling.slice(0, 8).map(line),
@@ -223,14 +242,15 @@ export function pgAnalysisMembers() {
                                    : ('最近 ' + s.hisSpan + ' 期已結算活動')))
             + (jpH ? '（日服追蹤器從第 ' + this.JP_TRACK_FROM + ' 期開始記錄，更早的期數查不到）' : '');
           if (!rows) return { hisOk: false, hisPickRows: opts, hisRowList: [], hisStats: [],
-            hisSpanChips: spanChips, hisSpanNote: spanNote, hisOnly: s.hisOnly,
-            hisMsg: s.hisLoad ? (s.hisProg || '查詢中…') : (s.hisErr || '輸入玩家 ID 或從前百挑一位，會逐期掃描過去的前百名單。'),
+            hisSpanChips: spanChips, hisSpanNote: spanNote, hisOnly: s.hisOnly, hisPickOn: true, hisPickBtn: false, hisErrTxt: s.hisErr || '',
+            hisMsg: s.hisLoad ? (s.hisProg || '查詢中…') : s.hisErr ? '' : ('輸入玩家 ID 或從前百挑一位，會逐期掃描過去的前百名單。'),
             hisBusy: s.hisLoad, hisInput: s.hisInput, hisErrOn: !!s.hisErr, hisEmpty: false };
           const best = rows.length ? Math.min(...rows.map(r => r.rank)) : null;
           const avg = rows.length ? Math.round(rows.reduce((a, r) => a + r.rank, 0) / rows.length) : null;
           const bestS = rows.length ? Math.max(...rows.map(r => r.score)) : null;
           return {
-            hisOk: true, hisPickRows: opts, hisBusy: false, hisInput: s.hisInput, hisErrOn: false,
+            hisOk: true, hisPickRows: opts, hisBusy: false, hisInput: s.hisInput, hisErrOn: !!s.hisErr, hisErrTxt: s.hisErr || '',
+            hisPickOn: !!s.hisPk, hisPickBtn: !s.hisPk,   // 有結果時挑選清單先收起來
             hisSpanChips: spanChips, hisSpanNote: spanNote, hisOnly: s.hisOnly,
             hisEmpty: !rows.length,
             hisMsg: rows.length ? ('掃描最近 ' + s.hisScanned + ' 期，入榜 ' + rows.length + ' 次')
@@ -256,16 +276,18 @@ export function pgAnalysisMembers() {
         })(),
         onAnaTab: e => this.setState({ anaTab: e.currentTarget.dataset.v }),
         onAnaTier: e => this.setState({ anaTier: +e.currentTarget.dataset.v }),
+        onAnaRef: e => { const v = +e.currentTarget.dataset.v; this.setState({ anaRef: this.state.anaRef === v ? 0 : v }); },
         onAnaMoreB: () => this.setState({ anaMoreB: true }),
         // 詳情卡在挑選清單上方：選完自動捲上去，不然點了像沒反應
-        onAnaPick: e => this.setState({ anaUid: e.currentTarget.dataset.uid, anaQ: '' }, () => setTimeout(() => { const el = document.getElementById('ana-detail'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30)),
-        onAnaMe: () => { if (!this.state.pid) { this._toast('請先到設定綁定玩家 ID'); return; } this.setState({ anaUid: this.state.pid }, () => setTimeout(() => { const el = document.getElementById('ana-detail'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30)); },
+        onAnaPick: e => this.setState({ anaUid: e.currentTarget.dataset.uid, anaQ: '' }, () => setTimeout(() => { const el = document.getElementById('ana-detail'); if (el) el.scrollIntoView({ behavior: this._smooth(), block: 'start' }); }, 30)),
+        onAnaMe: () => { if (!this.state.pid) { this._toast('請先到設定綁定玩家 ID'); return; } this.setState({ anaUid: this.state.pid }, () => setTimeout(() => { const el = document.getElementById('ana-detail'); if (el) el.scrollIntoView({ behavior: this._smooth(), block: 'start' }); }, 30)); },
         onHisPick: e => {
           const uid = e.currentTarget.dataset.uid;
           this.setState({ hisInput: uid });
-          this.loadHistory(uid, this.state.hisSpan);
+          this.hisRun(uid);
         },
-        onHisGo: () => this.loadHistory(this.state.hisInput, this.state.hisSpan),
+        onHisPk: () => this.setState({ hisPk: true }),
+        onHisGo: () => this.hisRun(this.state.hisInput),
         onHisSpan: e => {
           const v = e.currentTarget.dataset.v;
           this.setState({ hisSpan: v === 'all' ? 'all' : +v, hisOnly: '' });
@@ -274,7 +296,7 @@ export function pgAnalysisMembers() {
           const id = this.state.pid || '';
           if (!id) { this.setState({ hisErr: '請先在首頁綁定你的玩家 ID' }); return; }
           this.setState({ hisInput: id });
-          this.loadHistory(id, this.state.hisSpan);
+          this.hisRun(id);
         },
       };
     },

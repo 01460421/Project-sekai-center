@@ -144,12 +144,24 @@ function hsUpd(el) {
   const R = el.getBoundingClientRect().right, n = el.scrollWidth > el.clientWidth + 2 ? [...el.children].filter(c => c.getBoundingClientRect().right > R - 2).length : 0;
   setA(el, 'data-more', n ? '+' + n : null);
 }
+// [data-hs]：選中的捲進可視範圍，右邊扣掉「+N ›」的寬度
+function hsCur(el) {
+  const c = el.querySelector('[aria-selected="true"]'); if (!c || !phone()) return;
+  const R = el.getBoundingClientRect(), r = c.getBoundingClientRect();
+  el.scrollLeft += Math.min(r.left - R.left - 8, Math.max(0, r.right - R.right + 68));
+}
 function hs(el) {
   if (el._hs) return; el._hs = 1;
   let q = 0; const u = () => { if (!q) q = requestAnimationFrame(() => { q = 0; if (el.isConnected) hsUpd(el); }); };
   el.addEventListener('scroll', u, { passive: true });
   try { new ResizeObserver(u).observe(el); } catch (e) {}
   new MutationObserver(u).observe(el, { childList: true });
+  if (el.hasAttribute('data-hs')) {
+    const cur = () => requestAnimationFrame(() => { hsCur(el); u(); });
+    new MutationObserver(cur).observe(el, { childList: true, characterData: true, subtree: true, attributeFilter: ['aria-selected'] });
+    try { document.fonts.ready.then(cur); } catch (e) {}
+    cur();
+  }
   el.addEventListener('click', e => { if (e.target === el && el.hasAttribute('data-more') && e.clientX > el.getBoundingClientRect().right - 48) el.scrollBy({ left: el.clientWidth * .7, behavior: 'smooth' }); });
   for (let p = el.parentElement; p; p = p.parentElement) { const c = getComputedStyle(p).backgroundColor; if (c && !/rgba\(.*,\s*0\)|transparent/.test(c)) { el.style.setProperty('--hs-bg', c); break; } }
   u();

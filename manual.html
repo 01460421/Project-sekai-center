@@ -33,7 +33,7 @@
 :root.dark{color-scheme:dark;--bg:#0f1117;--paper:#171b26;--panel:#1d2230;--ink:#e7eaf2;--ink-2:#b4bbd0;--ink-3:#959db5;--line:rgba(170,190,255,.12);--line-2:rgba(170,190,255,.3);
   --acc:#b79cf0;--acc-2:#d2c0f7;--acc-soft:rgba(183,156,240,.14);--wine:#ff9aa7;--mark:#6b5a12;--code:#232838;--shadow:0 22px 60px -26px rgba(0,0,0,.7)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html{scroll-padding-top:calc(var(--bar) + 18px)}
+html{scroll-padding-top:calc(var(--bar) + var(--find,0px) + 18px)}
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
 button,input{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
@@ -58,6 +58,7 @@ a{color:var(--acc-2)}
 .ib{flex:none;width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-2)}
 .ib:hover{background:var(--acc-soft);color:var(--acc-2)}
 .ib svg{width:20px;height:20px}
+.ib:disabled{opacity:.35;cursor:default}
 #tocBtn{display:none}
 .prog{position:fixed;top:var(--bar);left:0;height:2px;background:var(--acc);width:0;z-index:31;transition:width .1s linear}
 
@@ -74,6 +75,10 @@ a{color:var(--acc-2)}
 .hits{margin:4px 10px 12px;font-size:12.5px;color:var(--ink-3)}
 .hits button{color:var(--acc-2);text-decoration:underline;padding:0 2px}
 
+/* 手機與平板的搜尋結果列（目次收在抽屜裡，結果要另外放） */
+.find{display:none}
+.tg,.ts{display:none}
+
 /* 紙張 */
 .paper{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);padding:56px 64px 64px;max-width:860px;
   font-family:var(--serif);font-size:16.5px;line-height:1.95;text-align:justify;color:var(--ink)}
@@ -84,6 +89,14 @@ a{color:var(--acc-2)}
 .title-block .author{font-size:15.5px}
 .title-block .affil{font-size:13px;color:var(--ink-3)}
 .title-block .dl{margin-top:12px;font-family:var(--sans);font-size:14px}
+.title-block.web{text-align:left;margin-bottom:14px}
+.title-block.web .upd{font-family:var(--sans);font-size:13.5px;color:var(--ink-3)}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-family:var(--sans);font-size:14px;line-height:1.4;text-align:center}
+.quick a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 8px;border:1px solid var(--line-2);border-radius:10px;background:var(--panel);text-decoration:none;font-weight:500}
+.quick a:hover{background:var(--acc-soft)}
+.ab{margin:10px 0 0;font-size:15px;line-height:1.85}
+.ab summary{cursor:pointer;font-family:var(--sans);font-size:14px;color:var(--ink-2);padding:8px 0}
+.ab+.body h2:first-child{margin-top:20px}
 .abstract{border-top:1.2px solid var(--ink);border-bottom:1.2px solid var(--ink);padding:12px 4px;margin:0 0 10px;font-size:15px;line-height:1.85}
 .abstract .lbl,.kw b{font-family:var(--sans);letter-spacing:.3em}
 .kw{font-size:14.5px;margin-bottom:26px}
@@ -140,28 +153,52 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
 /* 手機 */
 @media (max-width:980px){
   .wrap{grid-template-columns:minmax(0,1fr);padding:14px 10px 60px}
-  .side{position:fixed;inset:var(--bar) 0 0 auto;width:min(86vw,340px);max-height:none;background:var(--paper);border-left:1px solid var(--line);
+  .side{position:fixed;top:var(--bar);right:0;bottom:0;left:auto;align-self:stretch;width:min(86vw,340px);max-height:none;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--paper);border-left:1px solid var(--line);
     padding:16px 12px 40px;z-index:40;transform:translateX(105%);transition:transform .25s;box-shadow:var(--shadow)}
   .side.open{transform:none}
   #tocBtn{display:inline-flex}
+  .ib{width:40px;height:40px}
+  .tab{min-height:40px}
+  .side .hits{display:none}
+  .toc-list li a{padding:10px 12px;font-size:15px}
+  .toc-list li.l2{display:flex;align-items:center}
+  .toc-list li.l2 a{flex:1;min-width:0}
+  .toc-list li.l3{display:none}
+  .toc-list li.l3.ex{display:block}
+  .toc-list li.l3 a{padding-left:26px;font-size:14.5px}
+  .tg{display:inline-flex;flex:none;align-items:center;justify-content:center;width:44px;height:44px;color:var(--ink-3)}
+  .tg::after{content:"";width:8px;height:8px;margin-top:-4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .tg[aria-expanded="true"]::after{margin-top:4px;transform:rotate(225deg)}
+  .side .pdf{padding:10px 0}
+  :root.finding{--find:49px}
+  :root.finding .find{position:fixed;top:var(--bar);left:0;right:0;z-index:29;height:49px;display:flex;align-items:center;gap:0;padding:0 4px 0 10px;background:var(--paper);border-bottom:1px solid var(--line)}
+  .find .hits{flex:1;min-width:0;margin:0;overflow-x:auto;white-space:nowrap;scrollbar-width:none;font-size:13.5px}
+  .find .hits::-webkit-scrollbar{display:none}
+  .find .hits.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+  .find .hits button{min-height:40px;padding:0 5px}
   .paper{padding:30px 18px 40px;font-size:16px;line-height:1.9;border-radius:4px}
   .title-block h1{font-size:23px}
   .search input{width:150px}
 }
 @media (max-width:640px){
-  .bar{gap:4px;padding:0 8px}
+  :root{--bar:100px}
+  .bar{flex-wrap:wrap;gap:0 4px;padding:0 8px;align-content:flex-start}
+  .bar>*{margin-top:8px}
   .home span.t{display:none}
-  .tabs{margin-left:2px}
-  .tab{padding:6px 9px;font-size:13px}
+  .tabs{order:9;flex:1 0 100%;margin:2px 0 0;overflow:visible}
+  .tab{flex:1 1 0;min-width:0;padding:6px 4px;text-align:center}
+  .tl{display:none}.ts{display:inline}
   .search{display:none}
-  .search.open{display:flex;position:absolute;left:8px;right:124px;top:10px}
-  .search.open input{width:100%}
+  .search.open{display:flex;position:absolute;left:8px;right:136px;top:2px}
+  .search.open input{width:100%;height:40px;font-size:16px}
+  .quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .paper{padding-top:22px}
   #findBtn{display:inline-flex}
   .body thead th{white-space:normal}
 }
 @media (min-width:641px){#findBtn{display:none}}
 @media print{
-  .bar,.side,.prog,.toast,.anc,.dl{display:none!important}
+  .bar,.side,.find,.quick,.prog,.toast,.anc,.dl{display:none!important}
   body{background:#fff}.wrap{display:block;padding:0}
   .paper{box-shadow:none;border:0;padding:0;max-width:none;font-size:11pt}
   a.xpage::after{content:""}
@@ -171,23 +208,27 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
 <body>
 <header class="bar">
   <a class="home" href="app.html" aria-label="回到資源中心"><img src="./icons/icon.svg" alt=""><span class="t">說明書</span></a>
-  <nav class="tabs" role="tablist" aria-label="選擇說明書"><button type="button" role="tab" class="tab" id="tab-site" data-doc="site" aria-controls="doc-site">網站使用手冊</button><button type="button" role="tab" class="tab" id="tab-sched" data-doc="sched" aria-controls="doc-sched">排班系統說明</button><button type="button" role="tab" class="tab" id="tab-voice" data-doc="voice" aria-controls="doc-voice">語音功能說明</button><button type="button" role="tab" class="tab" id="tab-roster" data-doc="roster" aria-controls="doc-roster">排班的藝術（論文）</button></nav>
+  <nav class="tabs" role="tablist" aria-label="選擇說明書"><button type="button" role="tab" class="tab" id="tab-site" data-doc="site" aria-controls="doc-site" aria-label="網站使用手冊"><span class="tl">網站使用手冊</span><span class="ts">網站</span></button><button type="button" role="tab" class="tab" id="tab-sched" data-doc="sched" aria-controls="doc-sched" aria-label="排班系統說明"><span class="tl">排班系統說明</span><span class="ts">排班</span></button><button type="button" role="tab" class="tab" id="tab-voice" data-doc="voice" aria-controls="doc-voice" aria-label="語音功能說明"><span class="tl">語音功能說明</span><span class="ts">語音</span></button><button type="button" role="tab" class="tab" id="tab-roster" data-doc="roster" aria-controls="doc-roster" aria-label="排班的藝術（論文）"><span class="tl">排班的藝術（論文）</span><span class="ts">論文</span></button></nav>
   <div class="sp"></div>
   <div class="search" id="search"><label class="sr" for="q">搜尋本份說明書</label><input id="q" type="search" placeholder="搜尋（Enter 下一個）" autocomplete="off"><span class="cnt" id="cnt"></span></div>
   <button class="ib" id="findBtn" type="button" aria-label="搜尋"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
   <button class="ib" id="themeBtn" type="button" aria-label="切換深色／淺色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   <button class="ib" id="tocBtn" type="button" aria-label="目次" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
 </header>
+<div class="find" id="find" role="group" aria-label="搜尋結果"><div class="hits" id="hits2"></div>
+  <button class="ib" id="prevBtn" type="button" aria-label="上一個"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 15 6-6 6 6"/></svg></button>
+  <button class="ib" id="nextBtn" type="button" aria-label="下一個"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button class="ib" id="closeBtn" type="button" aria-label="關閉搜尋"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <div class="prog" id="prog"></div>
 <div class="wrap">
   <aside class="side" id="side" aria-label="目次">
     <h2>目次</h2>
     <div class="hits" id="hits" hidden></div>
-    <div class="toc-doc" data-doc="site" hidden><ol class="toc-list"><li class="l2"><a href="#site-s1">1　緒論</a></li><li class="l3"><a href="#site-s1-1">1.1　網站定位</a></li><li class="l3"><a href="#site-s1-2">1.2　適用對象</a></li><li class="l3"><a href="#site-s1-3">1.3　開啟方式</a></li><li class="l3"><a href="#site-s1-4">1.4　安裝為應用程式</a></li><li class="l3"><a href="#site-s1-5">1.5　伺服器與語言</a></li><li class="l2"><a href="#site-s2">2　介面與導覽</a></li><li class="l3"><a href="#site-s2-1">2.1　版面配置</a></li><li class="l3"><a href="#site-s2-2">2.2　側欄與分頁籤</a></li><li class="l3"><a href="#site-s2-3">2.3　搜尋與指令面板</a></li><li class="l3"><a href="#site-s2-4">2.4　鍵盤快捷鍵</a></li><li class="l3"><a href="#site-s2-5">2.5　外觀：主題與顯示版本</a></li><li class="l3"><a href="#site-s2-6">2.6　設定頁</a></li><li class="l3"><a href="#site-s2-7">2.7　收藏、分享與線上客服</a></li><li class="l2"><a href="#site-s3">3　首頁</a></li><li class="l3"><a href="#site-s3-1">3.1　首頁區塊</a></li><li class="l3"><a href="#site-s3-2">3.2　「現在該做什麼」</a></li><li class="l3"><a href="#site-s3-3">3.3　綁定 Player ID</a></li><li class="l2"><a href="#site-s4">4　活動與排名</a></li><li class="l3"><a href="#site-s4-1">4.1　活動總覽與活動資料</a></li><li class="l3"><a href="#site-s4-2">4.2　排名與榜線</a></li><li class="l3"><a href="#site-s4-3">4.3　終線預測與預測準確度</a></li><li class="l3"><a href="#site-s4-4">4.4　活動回顧與排程預測</a></li><li class="l3"><a href="#site-s4-5">4.5　玩家回報的榜線</a></li><li class="l3"><a href="#site-s4-6">4.6　WL3 專區</a></li><li class="l3"><a href="#site-s4-7">4.7　日服現況</a></li><li class="l2"><a href="#site-s5">5　圖鑑與資料</a></li><li class="l3"><a href="#site-s5-1">5.1　活動日曆與卡池列表</a></li><li class="l3"><a href="#site-s5-2">5.2　卡片</a></li><li class="l3"><a href="#site-s5-3">5.3　角色、收集室與劇情</a></li><li class="l3"><a href="#site-s5-4">5.4　歌曲與音樂播放器</a></li><li class="l3"><a href="#site-s5-5">5.5　豆森 MySekai</a></li><li class="l2"><a href="#site-s6">6　計算工具</a></li><li class="l3"><a href="#site-s6-1">6.1　計算中心</a></li><li class="l3"><a href="#site-s6-2">6.2　進階計算與理論技能倍率表</a></li><li class="l3"><a href="#site-s6-3">6.3　抽卡與儲值</a></li><li class="l3"><a href="#site-s6-4">6.4　B30 產生器</a></li><li class="l2"><a href="#site-s7">7　Haruki 專區</a></li><li class="l3"><a href="#site-s7-1">7.1　準備工作</a></li><li class="l3"><a href="#site-s7-2">7.2　分頁</a></li><li class="l2"><a href="#site-s8">8　帳號分析</a></li><li class="l2"><a href="#site-s9">9　存石規劃</a></li><li class="l2"><a href="#site-s10">10　豆森工作室</a></li><li class="l2"><a href="#site-s11">11　特別專案</a></li><li class="l3"><a href="#site-s11-1">11.1　SEKAI 星圖</a></li><li class="l3"><a href="#site-s11-2">11.2　衝榜劇場</a></li><li class="l3"><a href="#site-s11-3">11.3　SEKAI 聲紋</a></li><li class="l3"><a href="#site-s11-4">11.4　迴響之境</a></li><li class="l2"><a href="#site-s12">12　AI 功能</a></li><li class="l2"><a href="#site-s13">13　帳號、通知與資料</a></li><li class="l3"><a href="#site-s13-1">13.1　登入與核准</a></li><li class="l3"><a href="#site-s13-2">13.2　偵測訂閱與推播</a></li><li class="l3"><a href="#site-s13-3">13.3　資料保存、備份與匯出</a></li><li class="l2"><a href="#site-s14">14　教學與社群</a></li><li class="l3"><a href="#site-s14-1">14.1　教學大全</a></li><li class="l3"><a href="#site-s14-2">14.2　提問所與其他頁面</a></li><li class="l3"><a href="#site-s14-3">14.3　小遊戲與製作工具</a></li><li class="l2"><a href="#site-s15">15　私車排班</a></li><li class="l2"><a href="#site-s16">16　常見問題</a></li><li class="l2"><a href="#site-sA">附錄 A　伺服器娛樂機器人</a></li></ol></div><div class="toc-doc" data-doc="sched" hidden><ol class="toc-list"><li class="l2"><a href="#sched-s1">1　緒論</a></li><li class="l3"><a href="#sched-s1-1">1.1　系統是什麼</a></li><li class="l3"><a href="#sched-s1-2">1.2　名詞</a></li><li class="l3"><a href="#sched-s1-3">1.3　權限等級</a></li><li class="l2"><a href="#sched-s2">2　成員快速開始</a></li><li class="l3"><a href="#sched-s2-1">2.1　三個前提</a></li><li class="l3"><a href="#sched-s2-2">2.2　登記倍率</a></li><li class="l3"><a href="#sched-s2-3">2.3　第一次報班</a></li><li class="l2"><a href="#sched-s3">3　報班與取消</a></li><li class="l3"><a href="#sched-s3-1">3.1　文字快捷</a></li><li class="l3"><a href="#sched-s3-2">3.2　斜線指令</a></li><li class="l3"><a href="#sched-s3-3">3.3　網站與語音</a></li><li class="l3"><a href="#sched-s3-4">3.4　跨午夜的寫法</a></li><li class="l2"><a href="#sched-s4">4　班表的狀態與規則</a></li><li class="l3"><a href="#sched-s4-1">4.1　一個時段的組成</a></li><li class="l3"><a href="#sched-s4-2">4.2　待確認與自動確認</a></li><li class="l3"><a href="#sched-s4-3">4.3　排位規則</a></li><li class="l3"><a href="#sched-s4-4">4.4　候補與遞補</a></li><li class="l3"><a href="#sched-s4-5">4.5　報班截止與報班限制</a></li><li class="l3"><a href="#sched-s4-6">4.6　鎖定</a></li><li class="l3"><a href="#sched-s4-7">4.7　跨日顯示範圍</a></li><li class="l2"><a href="#sched-s5">5　跑者與管理員</a></li><li class="l3"><a href="#sched-s5-1">5.1　建車檢查表</a></li><li class="l3"><a href="#sched-s5-2">5.2　開班與取消開班</a></li><li class="l3"><a href="#sched-s5-3">5.3　確認排班</a></li><li class="l3"><a href="#sched-s5-4">5.4　手動調整</a></li><li class="l3"><a href="#sched-s5-5">5.5　鎖班與時間鎖班</a></li><li class="l3"><a href="#sched-s5-6">5.6　車隊模式與跑者</a></li><li class="l3"><a href="#sched-s5-7">5.7　多台車</a></li><li class="l2"><a href="#sched-s6">6　簽到、提醒與通知</a></li><li class="l3"><a href="#sched-s6-1">6.1　整點前排班提醒</a></li><li class="l3"><a href="#sched-s6-2">6.2　簽到面板與鴿班</a></li><li class="l3"><a href="#sched-s6-3">6.3　其他通知</a></li><li class="l2"><a href="#sched-s7">7　班表圖片與 Google 試算表</a></li><li class="l3"><a href="#sched-s7-1">7.1　查看班表</a></li><li class="l3"><a href="#sched-s7-2">7.2　看板與外觀</a></li><li class="l3"><a href="#sched-s7-3">7.3　Google 試算表同步</a></li><li class="l2"><a href="#sched-s8">8　網站車隊頁</a></li><li class="l3"><a href="#sched-s8-1">8.1　登入與身分</a></li><li class="l3"><a href="#sched-s8-2">8.2　班表分頁（成員）</a></li><li class="l3"><a href="#sched-s8-3">8.3　管理員工具</a></li><li class="l3"><a href="#sched-s8-4">8.4　其他分頁</a></li><li class="l2"><a href="#sched-s9">9　設定一覽</a></li><li class="l2"><a href="#sched-s10">10　常見問題與疑難排解</a></li><li class="l2"><a href="#sched-sA">附錄 A　指令速查表</a></li><li class="l2"><a href="#sched-sB">附錄 B　指令與網站頁面對照</a></li></ol></div><div class="toc-doc" data-doc="voice" hidden><ol class="toc-list"><li class="l2"><a href="#voice-s1">1　緒論</a></li><li class="l2"><a href="#voice-s2">2　快速開始</a></li><li class="l2"><a href="#voice-s3">3　互動模式</a></li><li class="l2"><a href="#voice-s4">4　系統流程</a></li><li class="l2"><a href="#voice-s5">5　跑榜助理</a></li><li class="l3"><a href="#voice-s5-1">5.1　可查詢的數據</a></li><li class="l3"><a href="#voice-s5-2">5.2　問法範例</a></li><li class="l3"><a href="#voice-s5-3">5.3　前置設定</a></li><li class="l2"><a href="#voice-s6">6　語音指令</a></li><li class="l2"><a href="#voice-s7">7　語音自動校正</a></li><li class="l3"><a href="#voice-s7-1">7.1　三層校正</a></li><li class="l3"><a href="#voice-s7-2">7.2　自訂與自動學習</a></li><li class="l2"><a href="#voice-s8">8　音樂播放</a></li><li class="l2"><a href="#voice-s9">9　使用建議</a></li><li class="l2"><a href="#voice-s10">10　管理與疑難排解</a></li></ol></div><div class="toc-doc" data-doc="roster" hidden><ol class="toc-list"><li class="l2"><a href="#roster-s1">1　緒論</a></li><li class="l3"><a href="#roster-s1-1">1.1　問題的起點</a></li><li class="l3"><a href="#roster-s1-2">1.2　研究問題</a></li><li class="l3"><a href="#roster-s1-3">1.3　研究對象與方法</a></li><li class="l3"><a href="#roster-s1-4">1.4　主要貢獻</a></li><li class="l3"><a href="#roster-s1-5">1.5　本文結構</a></li><li class="l2"><a href="#roster-s2">2　文獻回顧</a></li><li class="l3"><a href="#roster-s2-1">2.1　人員排班與輪值</a></li><li class="l3"><a href="#roster-s2-2">2.2　不可分割資源的分配與優先序機制</a></li><li class="l3"><a href="#roster-s2-3">2.3　公平的代價</a></li><li class="l3"><a href="#roster-s2-4">2.4　集體行動與同儕生產</a></li><li class="l3"><a href="#roster-s2-5">2.5　遊戲中的玩家勞動</a></li><li class="l3"><a href="#roster-s2-6">2.6　演算法與人的判斷</a></li><li class="l2"><a href="#roster-s3">3　情境：車隊排班的實務</a></li><li class="l3"><a href="#roster-s3-1">3.1　協力房間的座位結構</a></li><li class="l3"><a href="#roster-s3-2">3.2　一格班次的生命週期</a></li><li class="l3"><a href="#roster-s3-3">3.3　可調整的排位規則</a></li><li class="l3"><a href="#roster-s3-4">3.4　多帳號（多開）</a></li><li class="l3"><a href="#roster-s3-5">3.5　車隊佔位與外援</a></li><li class="l2"><a href="#roster-s4">4　形式模型</a></li><li class="l3"><a href="#roster-s4-1">4.1　基本記號</a></li><li class="l3"><a href="#roster-s4-2">4.2　分配與可行性</a></li><li class="l3"><a href="#roster-s4-3">4.3　目標</a></li><li class="l3"><a href="#roster-s4-4">4.4　優先序</a></li><li class="l3"><a href="#roster-s4-5">4.5　跨時段的問題</a></li><li class="l2"><a href="#roster-s5">5　排位機制與其性質</a></li><li class="l3"><a href="#roster-s5-1">5.1　演算法</a></li><li class="l3"><a href="#roster-s5-2">5.2　一致性與單調性</a></li><li class="l3"><a href="#roster-s5-3">5.3　倍率級距的效率代價</a></li><li class="l3"><a href="#roster-s5-4">5.4　形式分析揭露的邊界情況</a></li><li class="l3"><a href="#roster-s5-5">5.5　「不同人優先」的效率代價</a></li><li class="l3"><a href="#roster-s5-6">5.6　誘因</a></li><li class="l2"><a href="#roster-s6">6　模擬評估</a></li><li class="l3"><a href="#roster-s6-1">6.1　實驗設計</a></li><li class="l3"><a href="#roster-s6-2">6.2　競爭程度與效率</a></li><li class="l3"><a href="#roster-s6-3">6.3　參與廣度</a></li><li class="l3"><a href="#roster-s6-4">6.4　公平的代價</a></li><li class="l3"><a href="#roster-s6-5">6.5　上車機會的分配</a></li><li class="l3"><a href="#roster-s6-6">6.6　級距的影響</a></li><li class="l3"><a href="#roster-s6-7">6.7　模擬的限制</a></li><li class="l2"><a href="#roster-s7">7　時間維度：班次的價值與跨時段最佳化</a></li><li class="l3"><a href="#roster-s7-1">7.1　每一小時都一樣嗎</a></li><li class="l3"><a href="#roster-s7-2">7.2　稀缺與價值的錯位</a></li><li class="l3"><a href="#roster-s7-3">7.3　跨時段的排班問題</a></li><li class="l3"><a href="#roster-s7-4">7.4　小結</a></li><li class="l2"><a href="#roster-s8">8　討論：排班作為社會契約</a></li><li class="l3"><a href="#roster-s8-1">8.1　效率與公平的雙重目標</a></li><li class="l3"><a href="#roster-s8-2">8.2　誠實申報與聲譽</a></li><li class="l3"><a href="#roster-s8-3">8.3　人在迴路中</a></li><li class="l3"><a href="#roster-s8-4">8.4　互惠、義務與健康</a></li><li class="l3"><a href="#roster-s8-5">8.5　研究限制</a></li><li class="l2"><a href="#roster-s9">9　結論</a></li><li class="l3"><a href="#roster-s9-1">9.1　主要發現</a></li><li class="l3"><a href="#roster-s9-2">9.2　對實務的建議</a></li><li class="l3"><a href="#roster-s9-3">9.3　未來研究</a></li><li class="l3"><a href="#roster-s9-4">9.4　結語</a></li><li class="l2"><a href="#roster-sA">附錄 A　模擬設定與重現</a></li><li class="l2"><a href="#roster-sB">附錄 B　一致版兩階段政策</a></li></ol></div>
+    <div class="toc-doc" data-doc="site" hidden><ol class="toc-list"><li class="l2"><a href="#site-s1">1　緒論</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 1　緒論 的小節"></button></li><li class="l3"><a href="#site-s1-1">1.1　網站定位</a></li><li class="l3"><a href="#site-s1-2">1.2　適用對象</a></li><li class="l3"><a href="#site-s1-3">1.3　開啟方式</a></li><li class="l3"><a href="#site-s1-4">1.4　安裝為應用程式</a></li><li class="l3"><a href="#site-s1-5">1.5　伺服器與語言</a></li><li class="l2"><a href="#site-s2">2　介面與導覽</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 2　介面與導覽 的小節"></button></li><li class="l3"><a href="#site-s2-1">2.1　版面配置</a></li><li class="l3"><a href="#site-s2-2">2.2　側欄與分頁籤</a></li><li class="l3"><a href="#site-s2-3">2.3　搜尋與指令面板</a></li><li class="l3"><a href="#site-s2-4">2.4　鍵盤快捷鍵</a></li><li class="l3"><a href="#site-s2-5">2.5　外觀：主題與顯示版本</a></li><li class="l3"><a href="#site-s2-6">2.6　設定頁</a></li><li class="l3"><a href="#site-s2-7">2.7　收藏、分享與線上客服</a></li><li class="l2"><a href="#site-s3">3　首頁</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 3　首頁 的小節"></button></li><li class="l3"><a href="#site-s3-1">3.1　首頁區塊</a></li><li class="l3"><a href="#site-s3-2">3.2　「現在該做什麼」</a></li><li class="l3"><a href="#site-s3-3">3.3　綁定 Player ID</a></li><li class="l2"><a href="#site-s4">4　活動與排名</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 4　活動與排名 的小節"></button></li><li class="l3"><a href="#site-s4-1">4.1　活動總覽與活動資料</a></li><li class="l3"><a href="#site-s4-2">4.2　排名與榜線</a></li><li class="l3"><a href="#site-s4-3">4.3　終線預測與預測準確度</a></li><li class="l3"><a href="#site-s4-4">4.4　活動回顧與排程預測</a></li><li class="l3"><a href="#site-s4-5">4.5　玩家回報的榜線</a></li><li class="l3"><a href="#site-s4-6">4.6　WL3 專區</a></li><li class="l3"><a href="#site-s4-7">4.7　日服現況</a></li><li class="l2"><a href="#site-s5">5　圖鑑與資料</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 5　圖鑑與資料 的小節"></button></li><li class="l3"><a href="#site-s5-1">5.1　活動日曆與卡池列表</a></li><li class="l3"><a href="#site-s5-2">5.2　卡片</a></li><li class="l3"><a href="#site-s5-3">5.3　角色、收集室與劇情</a></li><li class="l3"><a href="#site-s5-4">5.4　歌曲與音樂播放器</a></li><li class="l3"><a href="#site-s5-5">5.5　豆森 MySekai</a></li><li class="l2"><a href="#site-s6">6　計算工具</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 6　計算工具 的小節"></button></li><li class="l3"><a href="#site-s6-1">6.1　計算中心</a></li><li class="l3"><a href="#site-s6-2">6.2　進階計算與理論技能倍率表</a></li><li class="l3"><a href="#site-s6-3">6.3　抽卡與儲值</a></li><li class="l3"><a href="#site-s6-4">6.4　B30 產生器</a></li><li class="l2"><a href="#site-s7">7　Haruki 專區</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 7　Haruki 專區 的小節"></button></li><li class="l3"><a href="#site-s7-1">7.1　準備工作</a></li><li class="l3"><a href="#site-s7-2">7.2　分頁</a></li><li class="l2"><a href="#site-s8">8　帳號分析</a></li><li class="l2"><a href="#site-s9">9　存石規劃</a></li><li class="l2"><a href="#site-s10">10　豆森工作室</a></li><li class="l2"><a href="#site-s11">11　特別專案</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 11　特別專案 的小節"></button></li><li class="l3"><a href="#site-s11-1">11.1　SEKAI 星圖</a></li><li class="l3"><a href="#site-s11-2">11.2　衝榜劇場</a></li><li class="l3"><a href="#site-s11-3">11.3　SEKAI 聲紋</a></li><li class="l3"><a href="#site-s11-4">11.4　迴響之境</a></li><li class="l2"><a href="#site-s12">12　AI 功能</a></li><li class="l2"><a href="#site-s13">13　帳號、通知與資料</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 13　帳號、通知與資料 的小節"></button></li><li class="l3"><a href="#site-s13-1">13.1　登入與核准</a></li><li class="l3"><a href="#site-s13-2">13.2　偵測訂閱與推播</a></li><li class="l3"><a href="#site-s13-3">13.3　資料保存、備份與匯出</a></li><li class="l2"><a href="#site-s14">14　教學與社群</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 14　教學與社群 的小節"></button></li><li class="l3"><a href="#site-s14-1">14.1　教學大全</a></li><li class="l3"><a href="#site-s14-2">14.2　提問所與其他頁面</a></li><li class="l3"><a href="#site-s14-3">14.3　小遊戲與製作工具</a></li><li class="l2"><a href="#site-s15">15　私車排班</a></li><li class="l2"><a href="#site-s16">16　常見問題</a></li><li class="l2"><a href="#site-sA">附錄 A　伺服器娛樂機器人</a></li></ol></div><div class="toc-doc" data-doc="sched" hidden><ol class="toc-list"><li class="l2"><a href="#sched-s1">1　緒論</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 1　緒論 的小節"></button></li><li class="l3"><a href="#sched-s1-1">1.1　系統是什麼</a></li><li class="l3"><a href="#sched-s1-2">1.2　名詞</a></li><li class="l3"><a href="#sched-s1-3">1.3　權限等級</a></li><li class="l2"><a href="#sched-s2">2　成員快速開始</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 2　成員快速開始 的小節"></button></li><li class="l3"><a href="#sched-s2-1">2.1　三個前提</a></li><li class="l3"><a href="#sched-s2-2">2.2　登記倍率</a></li><li class="l3"><a href="#sched-s2-3">2.3　第一次報班</a></li><li class="l2"><a href="#sched-s3">3　報班與取消</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 3　報班與取消 的小節"></button></li><li class="l3"><a href="#sched-s3-1">3.1　文字快捷</a></li><li class="l3"><a href="#sched-s3-2">3.2　斜線指令</a></li><li class="l3"><a href="#sched-s3-3">3.3　網站與語音</a></li><li class="l3"><a href="#sched-s3-4">3.4　跨午夜的寫法</a></li><li class="l2"><a href="#sched-s4">4　班表的狀態與規則</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 4　班表的狀態與規則 的小節"></button></li><li class="l3"><a href="#sched-s4-1">4.1　一個時段的組成</a></li><li class="l3"><a href="#sched-s4-2">4.2　待確認與自動確認</a></li><li class="l3"><a href="#sched-s4-3">4.3　排位規則</a></li><li class="l3"><a href="#sched-s4-4">4.4　候補與遞補</a></li><li class="l3"><a href="#sched-s4-5">4.5　報班截止與報班限制</a></li><li class="l3"><a href="#sched-s4-6">4.6　鎖定</a></li><li class="l3"><a href="#sched-s4-7">4.7　跨日顯示範圍</a></li><li class="l2"><a href="#sched-s5">5　跑者與管理員</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 5　跑者與管理員 的小節"></button></li><li class="l3"><a href="#sched-s5-1">5.1　建車檢查表</a></li><li class="l3"><a href="#sched-s5-2">5.2　開班與取消開班</a></li><li class="l3"><a href="#sched-s5-3">5.3　確認排班</a></li><li class="l3"><a href="#sched-s5-4">5.4　手動調整</a></li><li class="l3"><a href="#sched-s5-5">5.5　鎖班與時間鎖班</a></li><li class="l3"><a href="#sched-s5-6">5.6　車隊模式與跑者</a></li><li class="l3"><a href="#sched-s5-7">5.7　多台車</a></li><li class="l2"><a href="#sched-s6">6　簽到、提醒與通知</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 6　簽到、提醒與通知 的小節"></button></li><li class="l3"><a href="#sched-s6-1">6.1　整點前排班提醒</a></li><li class="l3"><a href="#sched-s6-2">6.2　簽到面板與鴿班</a></li><li class="l3"><a href="#sched-s6-3">6.3　其他通知</a></li><li class="l2"><a href="#sched-s7">7　班表圖片與 Google 試算表</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 7　班表圖片與 Google 試算表 的小節"></button></li><li class="l3"><a href="#sched-s7-1">7.1　查看班表</a></li><li class="l3"><a href="#sched-s7-2">7.2　看板與外觀</a></li><li class="l3"><a href="#sched-s7-3">7.3　Google 試算表同步</a></li><li class="l2"><a href="#sched-s8">8　網站車隊頁</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 8　網站車隊頁 的小節"></button></li><li class="l3"><a href="#sched-s8-1">8.1　登入與身分</a></li><li class="l3"><a href="#sched-s8-2">8.2　班表分頁（成員）</a></li><li class="l3"><a href="#sched-s8-3">8.3　管理員工具</a></li><li class="l3"><a href="#sched-s8-4">8.4　其他分頁</a></li><li class="l2"><a href="#sched-s9">9　設定一覽</a></li><li class="l2"><a href="#sched-s10">10　常見問題與疑難排解</a></li><li class="l2"><a href="#sched-sA">附錄 A　指令速查表</a></li><li class="l2"><a href="#sched-sB">附錄 B　指令與網站頁面對照</a></li></ol></div><div class="toc-doc" data-doc="voice" hidden><ol class="toc-list"><li class="l2"><a href="#voice-s1">1　緒論</a></li><li class="l2"><a href="#voice-s2">2　快速開始</a></li><li class="l2"><a href="#voice-s3">3　互動模式</a></li><li class="l2"><a href="#voice-s4">4　系統流程</a></li><li class="l2"><a href="#voice-s5">5　跑榜助理</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 5　跑榜助理 的小節"></button></li><li class="l3"><a href="#voice-s5-1">5.1　可查詢的數據</a></li><li class="l3"><a href="#voice-s5-2">5.2　問法範例</a></li><li class="l3"><a href="#voice-s5-3">5.3　前置設定</a></li><li class="l2"><a href="#voice-s6">6　語音指令</a></li><li class="l2"><a href="#voice-s7">7　語音自動校正</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 7　語音自動校正 的小節"></button></li><li class="l3"><a href="#voice-s7-1">7.1　三層校正</a></li><li class="l3"><a href="#voice-s7-2">7.2　自訂與自動學習</a></li><li class="l2"><a href="#voice-s8">8　音樂播放</a></li><li class="l2"><a href="#voice-s9">9　使用建議</a></li><li class="l2"><a href="#voice-s10">10　管理與疑難排解</a></li></ol></div><div class="toc-doc" data-doc="roster" hidden><ol class="toc-list"><li class="l2"><a href="#roster-s1">1　緒論</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 1　緒論 的小節"></button></li><li class="l3"><a href="#roster-s1-1">1.1　問題的起點</a></li><li class="l3"><a href="#roster-s1-2">1.2　研究問題</a></li><li class="l3"><a href="#roster-s1-3">1.3　研究對象與方法</a></li><li class="l3"><a href="#roster-s1-4">1.4　主要貢獻</a></li><li class="l3"><a href="#roster-s1-5">1.5　本文結構</a></li><li class="l2"><a href="#roster-s2">2　文獻回顧</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 2　文獻回顧 的小節"></button></li><li class="l3"><a href="#roster-s2-1">2.1　人員排班與輪值</a></li><li class="l3"><a href="#roster-s2-2">2.2　不可分割資源的分配與優先序機制</a></li><li class="l3"><a href="#roster-s2-3">2.3　公平的代價</a></li><li class="l3"><a href="#roster-s2-4">2.4　集體行動與同儕生產</a></li><li class="l3"><a href="#roster-s2-5">2.5　遊戲中的玩家勞動</a></li><li class="l3"><a href="#roster-s2-6">2.6　演算法與人的判斷</a></li><li class="l2"><a href="#roster-s3">3　情境：車隊排班的實務</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 3　情境：車隊排班的實務 的小節"></button></li><li class="l3"><a href="#roster-s3-1">3.1　協力房間的座位結構</a></li><li class="l3"><a href="#roster-s3-2">3.2　一格班次的生命週期</a></li><li class="l3"><a href="#roster-s3-3">3.3　可調整的排位規則</a></li><li class="l3"><a href="#roster-s3-4">3.4　多帳號（多開）</a></li><li class="l3"><a href="#roster-s3-5">3.5　車隊佔位與外援</a></li><li class="l2"><a href="#roster-s4">4　形式模型</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 4　形式模型 的小節"></button></li><li class="l3"><a href="#roster-s4-1">4.1　基本記號</a></li><li class="l3"><a href="#roster-s4-2">4.2　分配與可行性</a></li><li class="l3"><a href="#roster-s4-3">4.3　目標</a></li><li class="l3"><a href="#roster-s4-4">4.4　優先序</a></li><li class="l3"><a href="#roster-s4-5">4.5　跨時段的問題</a></li><li class="l2"><a href="#roster-s5">5　排位機制與其性質</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 5　排位機制與其性質 的小節"></button></li><li class="l3"><a href="#roster-s5-1">5.1　演算法</a></li><li class="l3"><a href="#roster-s5-2">5.2　一致性與單調性</a></li><li class="l3"><a href="#roster-s5-3">5.3　倍率級距的效率代價</a></li><li class="l3"><a href="#roster-s5-4">5.4　形式分析揭露的邊界情況</a></li><li class="l3"><a href="#roster-s5-5">5.5　「不同人優先」的效率代價</a></li><li class="l3"><a href="#roster-s5-6">5.6　誘因</a></li><li class="l2"><a href="#roster-s6">6　模擬評估</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 6　模擬評估 的小節"></button></li><li class="l3"><a href="#roster-s6-1">6.1　實驗設計</a></li><li class="l3"><a href="#roster-s6-2">6.2　競爭程度與效率</a></li><li class="l3"><a href="#roster-s6-3">6.3　參與廣度</a></li><li class="l3"><a href="#roster-s6-4">6.4　公平的代價</a></li><li class="l3"><a href="#roster-s6-5">6.5　上車機會的分配</a></li><li class="l3"><a href="#roster-s6-6">6.6　級距的影響</a></li><li class="l3"><a href="#roster-s6-7">6.7　模擬的限制</a></li><li class="l2"><a href="#roster-s7">7　時間維度：班次的價值與跨時段最佳化</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 7　時間維度：班次的價值與跨時段最佳化 的小節"></button></li><li class="l3"><a href="#roster-s7-1">7.1　每一小時都一樣嗎</a></li><li class="l3"><a href="#roster-s7-2">7.2　稀缺與價值的錯位</a></li><li class="l3"><a href="#roster-s7-3">7.3　跨時段的排班問題</a></li><li class="l3"><a href="#roster-s7-4">7.4　小結</a></li><li class="l2"><a href="#roster-s8">8　討論：排班作為社會契約</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 8　討論：排班作為社會契約 的小節"></button></li><li class="l3"><a href="#roster-s8-1">8.1　效率與公平的雙重目標</a></li><li class="l3"><a href="#roster-s8-2">8.2　誠實申報與聲譽</a></li><li class="l3"><a href="#roster-s8-3">8.3　人在迴路中</a></li><li class="l3"><a href="#roster-s8-4">8.4　互惠、義務與健康</a></li><li class="l3"><a href="#roster-s8-5">8.5　研究限制</a></li><li class="l2"><a href="#roster-s9">9　結論</a><button type="button" class="tg" aria-expanded="false" aria-label="展開 9　結論 的小節"></button></li><li class="l3"><a href="#roster-s9-1">9.1　主要發現</a></li><li class="l3"><a href="#roster-s9-2">9.2　對實務的建議</a></li><li class="l3"><a href="#roster-s9-3">9.3　未來研究</a></li><li class="l3"><a href="#roster-s9-4">9.4　結語</a></li><li class="l2"><a href="#roster-sA">附錄 A　模擬設定與重現</a></li><li class="l2"><a href="#roster-sB">附錄 B　一致版兩階段政策</a></li></ol></div>
     <a class="pdf" id="pdfLink" href="#" download>下載這份的 PDF（A4）</a>
   </aside>
   <main id="main">
-    <article class="paper" id="doc-site" data-doc="site" role="tabpanel" aria-labelledby="tab-site" hidden><div class="title-block"><div class="kicker">技術說明文件・TECHNICAL NOTE</div><h1>Project SEKAI 資源中心：<br>網站使用手冊</h1><div class="en">User Manual of the Project SEKAI Resource Center Website</div><div class="author">菜根機器人開發團隊</div><div class="affil">世界計畫（台服）玩家資源網站 ・ 2026 年 11 月</div><p class="dl"><a href="manual/site.pdf" download="網站使用手冊.pdf">下載 PDF（A4 雙欄排版）</a></p></div><div class="abstract"><b class="lbl">摘要</b>　本文完整說明 Project SEKAI 資源中心網站的各項功能，供一般玩家查閱。內容依網站結構編排：先介紹介面、導覽與設定，再依序說明活動與排名、圖鑑與資料、計算工具、帳號分析、存石規劃、豆森工作室、特別專案、AI 功能，以及帳號、推播通知與資料匯出。私車排班另見〈菜根機器人排班系統說明〉；附錄概述同一專案的伺服器娛樂機器人。</div><div class="kw"><b>關鍵詞：</b>世界計畫；Project SEKAI；活動排名；卡池；計算工具；帳號分析；豆森工作室；使用手冊</div><div class="body"><h2 id="site-s1">1　緒論<a class="anc" href="#site-s1" aria-label="本節連結">#</a></h2>
+    <article class="paper" id="doc-site" data-doc="site" role="tabpanel" aria-labelledby="tab-site" hidden><div class="title-block web"><h1>Project SEKAI 資源中心：網站使用手冊</h1><p class="upd">2026 年 11 月　<a href="manual/site.pdf" download="網站使用手冊.pdf">下載 PDF</a></p></div><nav class="quick" aria-label="常用章節"><a href="#site-s1-4">安裝到主畫面</a><a href="#site-s3-3">綁定玩家 ID</a><a href="#site-s4-2">看榜線</a><a href="#site-s6-3">抽卡與儲值</a><a href="#site-s13-2">推播通知</a><a href="#site-s15">報班</a></nav><details class="ab"><summary>摘要</summary><p>本文完整說明 Project SEKAI 資源中心網站的各項功能，供一般玩家查閱。內容依網站結構編排：先介紹介面、導覽與設定，再依序說明活動與排名、圖鑑與資料、計算工具、帳號分析、存石規劃、豆森工作室、特別專案、AI 功能，以及帳號、推播通知與資料匯出。私車排班另見〈菜根機器人排班系統說明〉；附錄概述同一專案的伺服器娛樂機器人。</p></details><div class="body"><h2 id="site-s1">1　緒論<a class="anc" href="#site-s1" aria-label="本節連結">#</a></h2>
 
 <h3 id="site-s1-1">1.1　網站定位<a class="anc" href="#site-s1-1" aria-label="本節連結">#</a></h3>
 <p>「Project SEKAI 資源中心」（以下簡稱本站）是為手機遊戲《世界計畫 彩色舞台 feat. 初音未來》台灣伺服器玩家製作的非官方資訊整合網站。本站把活動、卡池、歌曲、圖鑑、榜線與各種計算工具集中在同一個介面中，讓玩家不必在多個網站與試算表之間切換。本站與遊戲營運方無任何關聯，所有數值以遊戲內顯示為準。</p>
@@ -557,7 +598,7 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
 <h2 id="site-s14">14　教學與社群<a class="anc" href="#site-s14" aria-label="本節連結">#</a></h2>
 
 <h3 id="site-s14-1">14.1　教學大全<a class="anc" href="#site-s14-1" aria-label="本節連結">#</a></h3>
-<p>「<a class="xpage" href="tutorial.html" target="_blank" rel="noopener">教學大全</a>」收錄由編輯團隊整理的 123 則問答，涵蓋養成、車隊、衝榜與音遊練習，分為基礎、進階、卡面技能、烤森綜合力、排位賽、音遊練習六類。可直接搜尋名詞或關鍵字（例如「S6」「控分」「烤森」），教學圖片內嵌顯示。教學大全同時有站內頁與獨立頁兩種版本，指令面板也搜尋得到教學條目。</p>
+<p>「<a class="xpage" href="tutorial.html" target="_blank" rel="noopener">教學大全</a>」收錄由編輯團隊整理的問答，涵蓋養成、車隊、衝榜與音遊練習，分為基礎、進階、卡面技能、烤森綜合力、排位賽、音遊練習六類。可直接搜尋名詞或關鍵字（例如「S6」「控分」「烤森」），教學圖片內嵌顯示。教學大全同時有站內頁與獨立頁兩種版本，指令面板也搜尋得到教學條目。</p>
 
 <h3 id="site-s14-2">14.2　提問所與其他頁面<a class="anc" href="#site-s14-2" aria-label="本節連結">#</a></h3>
 <p>「<a class="xpage" href="app.html?page=qa" target="_blank" rel="noopener">提問所</a>」是公開討論區，分為提問、討論、車隊招募、榜線回報四類。瀏覽不需登入；發文需登入並通過核准，可「套用範本」後「發表」。其他頁面包括：「資源連結」（官方、資訊站、社群、Wiki 與工具連結，並附資料備份與轉移）、「功能介紹」（全部功能一覽與系統<a class="xpage" href="app.html?page=updates" target="_blank" rel="noopener">更新紀錄</a>）、「製作與致謝」，以及「<a class="xpage" href="app.html?page=status" target="_blank" rel="noopener">系統狀態</a>」（資料管線、即時排名來源與各資料檔最近更新日期）。</p>
@@ -611,7 +652,7 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
 <p id="site-fn2"><sup><a href="#site-fnr2" aria-label="回到內文">2</a></sup>　台服的活動與卡池內容大致與日服相同，開放時間通常為日服同一天、同一當地時刻再加一年；實際延遲可能變動，故標示為預測。</p>
 <p id="site-fn3"><sup><a href="#site-fnr3" aria-label="回到內文">3</a></sup>　AI 功能會將提問內容送交外部 AI 服務處理。申請核准時填寫的「想說的一句話」也會送交 AI 服務做自動初審，請勿填寫真實姓名、電話等個人資料。</p>
 </div>
-</div></article><article class="paper" id="doc-sched" data-doc="sched" role="tabpanel" aria-labelledby="tab-sched" hidden><div class="title-block"><div class="kicker">技術說明文件・TECHNICAL NOTE</div><h1>菜根機器人排班系統說明</h1><div class="en">Shift Scheduling with the Caigen Discord Bot</div><div class="author">菜根機器人開發團隊</div><div class="affil">世界計畫車隊管理機器人 ・ 版本 b2026-11-09l ・ 2026 年 11 月</div><p class="dl"><a href="manual/sched.pdf" download="排班系統說明.pdf">下載 PDF（A4 雙欄排版）</a></p></div><div class="abstract"><b class="lbl">摘要</b>　本文說明菜根機器人的私車排班系統，供車隊成員與管理員查閱。成員部分涵蓋註冊與倍率登記、報班與取消（斜線指令、文字快捷、網站車隊頁與語音）、班表的待審、候補、滿班與鎖定規則，以及跨日時段的處理；管理員部分涵蓋開跑時段、自訂跑者、審核與自動排班、鎖班與時間鎖、多車與車隊模式、簽到與提醒、班表圖片與 Google 試算表同步。文末附設定一覽、常見問題與指令速查表。</div><div class="kw"><b>關鍵詞：</b>排班；報班；車隊；推手；跑者；鎖班；Discord；菜根機器人</div><div class="body"><h2 id="sched-s1">1　緒論<a class="anc" href="#sched-s1" aria-label="本節連結">#</a></h2>
+</div></article><article class="paper" id="doc-sched" data-doc="sched" role="tabpanel" aria-labelledby="tab-sched" hidden><div class="title-block web"><h1>菜根機器人排班系統說明</h1><p class="upd">版本 b2026-11-09l ・ 2026 年 11 月　<a href="manual/sched.pdf" download="排班系統說明.pdf">下載 PDF</a></p></div><nav class="quick" aria-label="常用章節"><a href="#sched-s2-2">登記倍率</a><a href="#sched-s2-3">第一次報班</a><a href="#sched-s4-4">候補與遞補</a><a href="#sched-s4-6">鎖定</a><a href="#sched-s6-2">簽到</a><a href="#sched-sA">指令速查表</a></nav><details class="ab"><summary>摘要</summary><p>本文說明菜根機器人的私車排班系統，供車隊成員與管理員查閱。成員部分涵蓋註冊與倍率登記、報班與取消（斜線指令、文字快捷、網站車隊頁與語音）、班表的待審、候補、滿班與鎖定規則，以及跨日時段的處理；管理員部分涵蓋開跑時段、自訂跑者、審核與自動排班、鎖班與時間鎖、多車與車隊模式、簽到與提醒、班表圖片與 Google 試算表同步。文末附設定一覽、常見問題與指令速查表。</p></details><div class="body"><h2 id="sched-s1">1　緒論<a class="anc" href="#sched-s1" aria-label="本節連結">#</a></h2>
 
 <h3 id="sched-s1-1">1.1　系統是什麼<a class="anc" href="#sched-s1-1" aria-label="本節連結">#</a></h3>
 <p>排班系統是菜根機器人的核心功能，用來管理《世界計畫》私車（車隊）每一個小時由誰上車。管理員或跑者先「開班」宣告某段時間要跑，推手再「報班」登記想上的時段，機器人依倍率與排班規則把人排進 P2～P5 四個座位，排不下的列入候補，開跑前自動提醒與簽到。</p>
@@ -1042,7 +1083,7 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
 <p id="sched-fn4"><sup><a href="#sched-fnr4" aria-label="回到內文">4</a></sup>　此介面需主機載入互動排班模組，未載入時指令會回「互動排班模組未載入」。</p>
 <p id="sched-fn5"><sup><a href="#sched-fnr5" aria-label="回到內文">5</a></sup>　排班規則、報班限制與報班鎖定的預設值以網站設定頁顯示為準；設定頁的「排班規則摘要」會以白話列出目前生效的規則。</p>
 <p id="sched-fn6"><sup><a href="#sched-fnr6" aria-label="回到內文">6</a></sup>　<code>%</code> 快捷會略過以 <code>%h</code>、<code>%s</code> 開頭的訊息。班表名以小寫 h 或 s 開頭時，請改用 <code>/成員 註冊 班表名:</code> 登記。</p></div>
-</div></article><article class="paper" id="doc-voice" data-doc="voice" role="tabpanel" aria-labelledby="tab-voice" hidden><div class="title-block"><div class="kicker">技術說明文件・TECHNICAL NOTE</div><h1>菜根機器人語音互動系統：<br>使用說明與設計概要</h1><div class="en">A User Guide to the Voice Interaction System of the Caigen Discord Bot</div><div class="author">菜根機器人開發團隊</div><div class="affil">世界計畫車隊管理機器人 ・ 版本 b2026-11-09l ・ 2026 年 11 月</div><p class="dl"><a href="manual/voice.pdf" download="語音功能說明.pdf">下載 PDF（A4 雙欄排版）</a></p></div><div class="abstract"><b class="lbl">摘要</b>　本文說明菜根機器人在 Discord 語音頻道中的互動功能。系統將成員的語音即時轉成文字，經過斷句、語音辨識與三層自動校正後，判斷為指令、跑榜查詢或閒聊，再以語音回覆。文中介紹三種互動模式、可查詢的跑榜數據（時速、周回、場均、樓上樓下分差與班表）、車隊術語的校正機制、音樂播放，以及提升辨識率的使用建議與疑難排解方式。</div><div class="kw"><b>關鍵詞：</b>語音辨識；Discord；車隊管理；跑榜助理；自動校正；世界計畫</div><div class="body"><h2 id="voice-s1">1　緒論<a class="anc" href="#voice-s1" aria-label="本節連結">#</a></h2>
+</div></article><article class="paper" id="doc-voice" data-doc="voice" role="tabpanel" aria-labelledby="tab-voice" hidden><div class="title-block web"><h1>菜根機器人語音互動系統：使用說明與設計概要</h1><p class="upd">版本 b2026-11-09l ・ 2026 年 11 月　<a href="manual/voice.pdf" download="語音功能說明.pdf">下載 PDF</a></p></div><nav class="quick" aria-label="常用章節"><a href="#voice-s2">快速開始</a><a href="#voice-s3">互動模式</a><a href="#voice-s5-1">可查詢的數據</a><a href="#voice-s5-2">問法範例</a><a href="#voice-s8">音樂播放</a><a href="#voice-s10">疑難排解</a></nav><details class="ab"><summary>摘要</summary><p>本文說明菜根機器人在 Discord 語音頻道中的互動功能。系統將成員的語音即時轉成文字，經過斷句、語音辨識與三層自動校正後，判斷為指令、跑榜查詢或閒聊，再以語音回覆。文中介紹三種互動模式、可查詢的跑榜數據（時速、周回、場均、樓上樓下分差與班表）、車隊術語的校正機制、音樂播放，以及提升辨識率的使用建議與疑難排解方式。</p></details><div class="body"><h2 id="voice-s1">1　緒論<a class="anc" href="#voice-s1" aria-label="本節連結">#</a></h2>
 <p>跑榜時雙手多半在操作遊戲，打字查排名或報班並不方便。本系統讓成員直接對機器人說話：問數字就查即時資料回答，講指令就協助執行，其餘則以對話方式回應。所有功能都在既有的語音頻道內完成，不需要另外安裝程式。</p>
 
 <h2 id="voice-s2">2　快速開始<a class="anc" href="#voice-s2" aria-label="本節連結">#</a></h2>
@@ -1612,7 +1653,7 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (function () {
-  var DOCS = [{"id": "site", "tab": "網站使用手冊", "pdf": "manual/site.pdf"}, {"id": "sched", "tab": "排班系統說明", "pdf": "manual/sched.pdf"}, {"id": "voice", "tab": "語音功能說明", "pdf": "manual/voice.pdf"}, {"id": "roster", "tab": "排班的藝術（論文）", "pdf": "manual/roster.pdf"}];
+  var DOCS = [{"id": "site", "tab": "網站使用手冊", "short": "網站", "pdf": "manual/site.pdf"}, {"id": "sched", "tab": "排班系統說明", "short": "排班", "pdf": "manual/sched.pdf"}, {"id": "voice", "tab": "語音功能說明", "short": "語音", "pdf": "manual/voice.pdf"}, {"id": "roster", "tab": "排班的藝術（論文）", "short": "論文", "pdf": "manual/roster.pdf"}];
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var cur = null, spy = null, marks = [], mi = -1, orig = {};
@@ -1623,10 +1664,12 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
   function show(id, keepScroll) {
     if (!DOCS.some(function (d) { return d.id === id; })) id = DOCS[0].id;
     if (cur === id) return;
+    if (cur && marks.length) { restore(cur); marks = []; mi = -1; }   // 換份前把前一份的搜尋標記還原
     cur = id;
     $$('article.paper').forEach(function (a) { a.hidden = a.dataset.doc !== id; });
     $$('.toc-doc').forEach(function (t) { t.hidden = t.dataset.doc !== id; });
     $$('.tab').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.doc === id ? 'true' : 'false'); b.tabIndex = b.dataset.doc === id ? 0 : -1; });
+    var tb = $('.tabs'), on = $('.tab[data-doc="' + id + '"]'); if (tb.scrollWidth > tb.clientWidth) tb.scrollLeft = on.offsetLeft - tb.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2;
     var d = DOCS.filter(function (x) { return x.id === id; })[0];
     var pl = $('#pdfLink'); pl.href = d.pdf; pl.setAttribute('download', d.tab + '.pdf');
     document.title = d.tab + ' — 說明書 | Project SEKAI 資源中心';
@@ -1644,6 +1687,17 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
     if (h.indexOf('-') > 0) { var el = document.getElementById(h); if (el) setTimeout(function () { el.scrollIntoView({ block: 'start' }); }, 30); }
   }
 
+  // 手機目次：小節收合（.l3.ex 才顯示）；only＝只展開這一章
+  function fold(li, on) {
+    var tg = $('.tg', li); if (!tg) return;
+    tg.setAttribute('aria-expanded', on ? 'true' : 'false');
+    for (var n = li.nextElementSibling; n && n.classList.contains('l3'); n = n.nextElementSibling) n.classList.toggle('ex', on);
+  }
+  function foldTo(a) {
+    var li = a && a.parentNode; while (li && li.classList.contains('l3')) li = li.previousElementSibling;
+    $$('.toc-doc[data-doc="' + cur + '"] li.l2').forEach(function (x) { fold(x, x === li); });
+  }
+
   // 目次跟著捲動亮
   function watch() {
     if (spy) spy.disconnect();
@@ -1652,8 +1706,8 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
     var heads = $$('h2[id],h3[id]', art), vis = {};
     spy = new IntersectionObserver(function (es) {
       es.forEach(function (e) { vis[e.target.id] = e.isIntersecting ? e.boundingClientRect.top : undefined; });
-      var best = null;
-      for (var i = 0; i < heads.length; i++) { if (heads[i].getBoundingClientRect().top < 140) best = heads[i].id; }
+      var best = null, lim = Math.max(140, (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 22);
+      for (var i = 0; i < heads.length; i++) { if (heads[i].getBoundingClientRect().top < lim) best = heads[i].id; }
       if (!best && heads[0]) best = heads[0].id;
       $$('.toc-list a.on').forEach(function (a) { a.classList.remove('on'); });
       if (best && links[best]) { links[best].classList.add('on'); var s = $('#side'); if (!s.classList.contains('open')) { var r = links[best].getBoundingClientRect(), sr = s.getBoundingClientRect(); if (r.top < sr.top || r.bottom > sr.bottom) links[best].scrollIntoView({ block: 'nearest' }); } }
@@ -1663,14 +1717,21 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
 
   // 搜尋：標出本份所有符合的字，Enter 下一個、Shift+Enter 上一個、Esc 清除；另外列出其他說明書各有幾筆
   function restore(id) { var a = $('#doc-' + id); a.innerHTML = orig[id]; }
-  function count(id, q) { var t = document.createElement('div'); t.innerHTML = orig[id]; return (t.textContent.toLowerCase().split(q.toLowerCase()).length - 1); }
+  function nodesOf(root) {
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return n.parentNode.closest('svg,script,style,.quick') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
+    var a = []; while (w.nextNode()) a.push(w.currentNode); return a;
+  }
+  function count(id, q) {   // 逐個文字節點數，跟切過去之後標出的筆數一致
+    var t = document.createElement('div'), ql = q.toLowerCase(); t.innerHTML = orig[id];
+    return nodesOf(t).reduce(function (n, x) { return n + x.nodeValue.toLowerCase().split(ql).length - 1; }, 0);
+  }
   function search(raw) {
     var q = raw.trim(); restore(cur); marks = []; mi = -1;
+    document.documentElement.classList.toggle('finding', !!q);
     var hits = $('#hits');
     if (!q) { $('#cnt').textContent = ''; hits.hidden = true; watch(); return; }
     var art = $('#doc-' + cur), ql = q.toLowerCase();
-    var walker = document.createTreeWalker(art, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return n.parentNode.closest('svg,script,style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
-    var nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+    var nodes = nodesOf(art);
     nodes.forEach(function (n) {
       var t = n.nodeValue, low = t.toLowerCase(), i = low.indexOf(ql); if (i < 0) return;
       var frag = document.createDocumentFragment(), last = 0;
@@ -1681,14 +1742,23 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
     var others = DOCS.filter(function (d) { return d.id !== cur; }).map(function (d) { return { d: d, n: count(d.id, q) }; }).filter(function (x) { return x.n; });
     hits.hidden = !others.length && !marks.length;
     hits.innerHTML = (marks.length ? '本份 ' + marks.length + ' 筆' : '本份沒有') + (others.length ? '；' + others.map(function (x) { return '<button type="button" data-doc="' + x.d.id + '">' + x.d.tab + ' ' + x.n + ' 筆</button>'; }).join('、') : '');
-    $$('button', hits).forEach(function (b) { b.onclick = function () { location.hash = b.dataset.doc; }; });
+    var h2 = $('#hits2');
+    h2.innerHTML = '本份 ' + marks.length + ' ' + others.map(function (x) { return '<button type="button" data-doc="' + x.d.id + '" aria-label="' + x.d.tab + ' ' + x.n + ' 筆">' + x.d.short + ' ' + x.n + '</button>'; }).join('');
+    h2.scrollLeft = 0; more();
+    $('#prevBtn').disabled = $('#nextBtn').disabled = !marks.length;
+    $$('button', hits).concat($$('button', h2)).forEach(function (b) { b.onclick = function () { location.hash = b.dataset.doc; }; });
     watch();
     if (marks.length) step(1);
   }
+  // 結果列放不下時右緣漸淡，捲到底就拿掉
+  function more() { var h = $('#hits2'); h.classList.toggle('more', h.scrollWidth - h.scrollLeft > h.clientWidth + 1); }
+  $('#hits2').addEventListener('scroll', more);
+  addEventListener('resize', more);
   function step(d) {
     if (!marks.length) return;
     if (mi >= 0) marks[mi].classList.remove('cur');
     mi = (mi + d + marks.length) % marks.length;
+    var dt = marks[mi].closest('details'); if (dt) dt.open = true;   // 摘要收著時先展開才捲得到
     marks[mi].classList.add('cur'); marks[mi].scrollIntoView({ block: 'center' });
     $('#cnt').textContent = (mi + 1) + '/' + marks.length;
   }
@@ -1696,8 +1766,12 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
   $('#q').addEventListener('input', function (e) { clearTimeout(qt); qt = setTimeout(function () { search(e.target.value); }, 180); });
   $('#q').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); }
-    if (e.key === 'Escape') { e.target.value = ''; search(''); $('#search').classList.remove('open'); e.target.blur(); }
+    if (e.key === 'Escape') closeFind();
   });
+  function closeFind() { var q = $('#q'); clearTimeout(qt); q.value = ''; search(''); $('#search').classList.remove('open'); q.blur(); }
+  $('#prevBtn').onclick = function () { step(-1); };
+  $('#nextBtn').onclick = function () { step(1); };
+  $('#closeBtn').onclick = closeFind;
   document.addEventListener('keydown', function (e) {
     if ((e.key === '/' || (e.key === 'f' && (e.ctrlKey || e.metaKey))) && document.activeElement !== $('#q')) { e.preventDefault(); $('#search').classList.add('open'); $('#q').focus(); $('#q').select(); }
   });
@@ -1710,7 +1784,12 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
     b.onkeydown = function (e) { var tabs = $$('.tab'), i = tabs.indexOf(b); if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { var n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); n.click(); } };
   });
   var side = $('#side');
-  $('#tocBtn').onclick = function () { var o = side.classList.toggle('open'); this.setAttribute('aria-expanded', o); };
+  $('#tocBtn').onclick = function () { var o = side.classList.toggle('open'); this.setAttribute('aria-expanded', o);
+    if (!o) return;
+    var a = $('.toc-doc[data-doc="' + cur + '"] a.on'); foldTo(a);   // 打開時只展開目前章，並捲到目前位置
+    if (a) side.scrollTop = Math.max(0, side.scrollTop + a.getBoundingClientRect().top - side.getBoundingClientRect().top - side.clientHeight / 3);
+  };
+  $$('.tg').forEach(function (b) { b.onclick = function () { fold(b.parentNode, b.getAttribute('aria-expanded') !== 'true'); }; });
   side.addEventListener('click', function (e) { if (e.target.closest('a[href^="#"]')) { side.classList.remove('open'); $('#tocBtn').setAttribute('aria-expanded', 'false'); } });
   document.addEventListener('click', function (e) { if (side.classList.contains('open') && !e.target.closest('#side,#tocBtn')) { side.classList.remove('open'); $('#tocBtn').setAttribute('aria-expanded', 'false'); } });
   $('#themeBtn').onclick = function () { var d = document.documentElement.classList.toggle('dark'); try { localStorage.setItem('sekai-manual-theme', d ? 'dark' : 'light'); } catch (e) {} };

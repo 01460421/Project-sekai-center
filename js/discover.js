@@ -32,7 +32,7 @@ const NEXT = {
   cards: [['cardlib', '每張卡的技能逐級數值'], ['art', '下載卡面原圖'], ['rate', '勾選你有的卡']],
   cardlib: [['skillmult', '理論技能倍率一覽'], ['deckpro', '用技能組出最強隊伍']],
   art: [['cards', '回到卡片圖鑑'], ['wallpaper', '把卡面做成電腦與手機桌布'], ['namecard', '把卡面拼成自訂名片']],
-  bonuscards: [['event', '當期活動總覽'], ['deckpro', '用加成卡組隊算活動 P']],
+  bonuscards: [['evinfo', '每期的時程與排名獎勵'], ['event', '當期活動總覽'], ['deckpro', '用加成卡組隊算活動 P']],
   skillmult: [['deckpro', '照倍率組出最佳隊伍'], ['cardlib', '看每張卡的技能敘述']],
   chars: [['cards', '角色的所有卡片'], ['story', '角色劇情'], ['costumes', '可穿的服裝']],   // 這裡還沒選角色，也不預設性別
   costumes: [['cards', '服裝對應的卡片'], ['chars', '角色圖鑑'], ['x_live2d', '看服裝的 Live2D 模型']],
@@ -105,6 +105,13 @@ const ROLES = [
 ];
 const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return null; };
 
+/* 這一頁的主要資料還沒到（有錯誤就不等，照常顯示） */
+function nextWait(app, s) {
+  if (s.page === 'songs') return !(s.songs || []).length;
+  if (s.page === 'event') return !!s.liveLoad && !s.live;
+  const k = (app.DB_KEY || {})[s.page];
+  return !!k && !s[k] && !s.dbErr;
+}
 export function discMembers() {
   return {
     NEXT_STEPS: NEXT,
@@ -147,8 +154,8 @@ export function discMembers() {
       const spotId = s.page === 'home' ? Object.keys(NEW).find(id => this.isNew(id) && !off[id]) : null;
       const rolesOn = s.page === 'home' && !ls('sekai-roles-done');   // 按「好了」之前一直留著，可以多選
       return {
-        // 歌曲清單還在載入時先不放「接下來你可能需要」：列表晚到會把它往下推（CLS 0.3）
-        nextSteps, hasNext: nextSteps.length > 0 && !this.HUBS[s.page] && !(s.page === 'songs' && !(s.songs || []).length),
+        // 主要資料還在載入時先不放「接下來你可能需要」：內容晚到會把它往下推（CLS 0.3），也可能誤點。模板還沒到時由 .hold-v 撐住一個畫面
+        nextSteps, hasNext: nextSteps.length > 0 && !this.HUBS[s.page] && !nextWait(this, s),
         navPins: pins.map(id => ({ id, href: this._navHref ? this._navHref(id) : '#', name: this.famLabel(id) && this.famOf(id) === id ? this.famLabel(id) : this.PAGES[id][0] })), hasPins: pins.length > 0,
         spotOn: !!spotId && !rolesOn, spot: spotId ? { id: spotId, name: this.discName(spotId), say: NEW_SAY[spotId] || '' } : { id: '', name: '', say: '' },
         rolesOn, roleBtns: ROLES.map(([v, n, d]) => ({ v, n, d, on: roles.includes(v) ? 'true' : 'false' })),

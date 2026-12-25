@@ -108,7 +108,7 @@ export function wzMembers() {
       const sp = Z.sup;
       out.wzRules = [
         { k: '總合力上限', v: ch1.cap ? this.n(ch1.cap) : '—', n: '每一期都一樣，超過的綜合力不計分。區域道具、MySekai 大門、玩偶要練到哪裡，用 WL3 計算器看。', p: 'wl3pow' },
-        { k: '章節：主隊', v: '+' + ch1.bMain + '%', n: '本章角色的卡 +' + ch1.cb + '%、本期活動卡 +' + ch1.ec + '%、★4 專精 5 +' + Z.rar4 + '%，五張再加五色 +' + Z.attr5 + '%。', p: 'wl3pow' },
+        { k: '章節：主隊', v: '+' + ch1.bMain + '%', n: '本期章節角色的卡 +' + ch1.cb + '%、本期活動卡 +' + ch1.ec + '%、★4 專精 5 +' + Z.rar4 + '%，五張再加五色 +' + Z.attr5 + '%。', p: 'wl3pow' },
         { k: '後排支援隊', v: '+' + ch1.bSup + '%', n: Z.supN + ' 張（WL2 是 20 張、WL1 12 張）；本章角色的 ★4 每張 ' + sp.spec + '%＋專精 ' + sp.mr + '＋技能 ' + sp.sl + '，前幾屆的 WL 限定卡再 +20（WL1、WL2 各一張）。當期活動卡不能放後排。', p: 'wlsup' },
         { k: '終章：主隊', v: '+' + fin.bMain + '%', n: 'WL3 限定卡每張 +' + fin.ec + '%（' + (fin.limMax == null ? '五張都算' : '最多計 ' + fin.limMax + ' 張') + '）、全角色 +' + fin.cb + '%、五色 +125%'
           + (shu.length ? '、混團 ' + shu.map(x => x[0]).join('／') + ' 團 +' + shu.map(x => x[1]).join('／') + '%（WL3 新增，VS 卡算 VIRTUAL SINGER）' : '')

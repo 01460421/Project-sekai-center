@@ -6,7 +6,7 @@
   /* --rainbow 全站有十幾處直接當細長強調條/進度條用，維持線性才不會糊掉；
      conic 光暈另外用 --ens-halo，只給 body::before 與 .se-hero::before 這種大面積用途。 */
   --rainbow:linear-gradient(90deg,var(--ln-color),var(--mmj-color),var(--vbs-color),var(--wxs-color),var(--n25-color),var(--vs-color),var(--ln-color));
-  --cta:linear-gradient(90deg,var(--ln-color),var(--mmj-color),var(--vbs-color),var(--wxs-color),var(--n25-color),var(--vs-color),var(--ln-color));
+  --cta:#4455dd;   /* 選中與主要按鈕是白字：單一底色（5.9:1），漸層只給 --rainbow 的條與光暈 */
   --ens-halo:conic-gradient(from 180deg,var(--ln-color),var(--mmj-color),var(--vbs-color),var(--wxs-color),var(--n25-color),var(--vs-color),var(--ln-color));
 }
 :root.style-ensemble.theme-dark{--ens-halo-op:.22}
@@ -26,8 +26,8 @@
 :root.style-ensemble .se-hero{animation:seVoiceLead .8s cubic-bezier(.34,1.45,.44,1) both}
 :root.style-ensemble .se-hero::before{content:'';position:absolute;inset:-70%;z-index:-1;pointer-events:none;
   background:var(--ens-halo);filter:blur(60px);opacity:.32;animation:ensembleRotate 61s linear infinite}
-:root.style-ensemble .se-title{background:var(--cta);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:seBaton 9s linear infinite}
-:root.style-ensemble .se-flow{background:var(--cta)!important;background-size:300% 100%!important;animation:seBaton 9s linear infinite}
+:root.style-ensemble .se-title{background:var(--rainbow);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:seBaton 9s linear infinite}
+:root.style-ensemble .se-flow{background:var(--rainbow)!important;background-size:300% 100%!important;animation:seBaton 9s linear infinite}
 @media (prefers-reduced-motion:reduce){
   :root.style-ensemble body::before,:root.style-ensemble .se-hero::before,
   :root.style-ensemble .se-title,:root.style-ensemble .se-flow,:root.style-ensemble .se-hero{animation:none}}

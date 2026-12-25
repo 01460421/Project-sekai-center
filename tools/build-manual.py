@@ -203,16 +203,27 @@ def linkify(body, did, ids, mode):
 
 
 def toc_html(toc):
+    # 手機：小節預設收合，章的右邊有展開鈕（reader.html 的 .tg；桌機不顯示、小節全展開）
     items = []
-    for lvl, title, hid in toc:
-        items.append(f'<li class="l{lvl}"><a href="#{hid}">{esc(title)}</a></li>')
+    for i, (lvl, title, hid) in enumerate(toc):
+        tg = f'<button type="button" class="tg" aria-expanded="false" aria-label="展開 {esc(title)} 的小節"></button>' if lvl == 2 and i + 1 < len(toc) and toc[i + 1][0] == 3 else ''
+        items.append(f'<li class="l{lvl}"><a href="#{hid}">{esc(title)}</a>{tg}</li>')
     return '<ol class="toc-list">' + ''.join(items) + '</ol>'
 
 
-def head_block(doc, mode):
+def head_block(doc, mode, toc=()):
     ab = doc.get('abstract') or ''
     pdf = '' if mode == 'print' else (
         f'<p class="dl"><a href="{doc["pdf"]}" download="{esc(doc["pdf_name"])}">{esc(doc.get("pdf_label") or "下載 PDF（A4 雙欄排版）")}</a></p>')
+    if mode != 'print' and doc.get('links'):   # 螢幕版說明書：標題、更新年月、PDF、章節捷徑、可展開的摘要；作者、英文標題、關鍵詞只在 PDF
+        ids = {sec_num(t): h for _, t, h in toc}
+        missing = [n for _, n in doc['links'] if n not in ids]
+        if missing:
+            raise SystemExit(f'docs.json 的 {doc["id"]} links 指到不存在的章節：{missing}')
+        go = ''.join(f'<a href="#{ids[n]}">{esc(t)}</a>' for t, n in doc['links'])
+        return (f'<div class="title-block web"><h1>{doc["title"].replace("：<br>", "：")}</h1><p class="upd">{esc(doc["updated"])}　<a href="{doc["pdf"]}" download="{esc(doc["pdf_name"])}">下載 PDF</a></p></div>'
+                f'<nav class="quick" aria-label="常用章節">{go}</nav>'
+                f'<details class="ab"><summary>摘要</summary><p>{ab}</p></details>')
     return (f'<div class="title-block"><div class="kicker">{esc(doc.get("kicker") or "技術說明文件・TECHNICAL NOTE")}</div>'
             f'<h1>{doc["title"]}</h1><div class="en">{doc["en"]}</div>'
             f'<div class="author">{doc["author"]}</div><div class="affil">{doc["affil"]}</div>{pdf}</div>'
@@ -229,11 +240,11 @@ def main():
         built[d['id']] = build_doc(d, body, 'web')
 
     tpl = (SRC / 'reader.html').read_text(encoding='utf-8')
-    tabs = ''.join(f'<button type="button" role="tab" class="tab" id="tab-{d["id"]}" data-doc="{d["id"]}" aria-controls="doc-{d["id"]}">{esc(d["tab"])}</button>' for d in docs)
+    tabs = ''.join(f'<button type="button" role="tab" class="tab" id="tab-{d["id"]}" data-doc="{d["id"]}" aria-controls="doc-{d["id"]}" aria-label="{esc(d["tab"])}"><span class="tl">{esc(d["tab"])}</span><span class="ts">{esc(d["short"])}</span></button>' for d in docs)
     tocs = ''.join(f'<div class="toc-doc" data-doc="{d["id"]}" hidden>{toc_html(built[d["id"]][1])}</div>' for d in docs)
     arts = ''.join(f'<article class="paper" id="doc-{d["id"]}" data-doc="{d["id"]}" role="tabpanel" aria-labelledby="tab-{d["id"]}" hidden>'
-                   f'{head_block(d, "web")}<div class="body">{built[d["id"]][0]}</div></article>' for d in docs)
-    meta = json.dumps([{'id': d['id'], 'tab': d['tab'], 'pdf': d['pdf']} for d in docs], ensure_ascii=False)
+                   f'{head_block(d, "web", built[d["id"]][1])}<div class="body">{built[d["id"]][0]}</div></article>' for d in docs)
+    meta = json.dumps([{'id': d['id'], 'tab': d['tab'], 'short': d['short'], 'pdf': d['pdf']} for d in docs], ensure_ascii=False)
     out = (tpl.replace('{{TABS}}', tabs).replace('{{TOCS}}', tocs).replace('{{ARTICLES}}', arts)
               .replace('{{META}}', meta))
     (ROOT / 'manual.html').write_text(out, encoding='utf-8')

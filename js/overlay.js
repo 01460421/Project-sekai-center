@@ -402,17 +402,13 @@ function pressBind() {
    第一步選了另一服：按「下一步」時才切（會重新載入），主程式記下 sekai-guide-at，載入後這裡從第 2 步接著開。 */
 const coarse = () => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } };
 function guideSteps() {
-  const m = !!(A.state && A.state.mobile), secs = A.NAV_SECTIONS || [];
-  const fams = secs.reduce((n, x) => n + x[1].length, 0);
+  const m = !!(A.state && A.state.mobile);
   return [
     { t: '歡迎來到 SEKAI 資源中心', b: '你玩哪一服？台服與日服的活動、卡池和榜線都不一樣；日服的進度大約領先台服一年（日服現在的活動，台服大概一年後才開）。之後可以在頁首的「台服／日服」切換。', k: '', pick: 'srv' },
     { t: '挑一個喜歡的顯示版本', b: '整個網站的外觀，之後可在設定更換。', k: '', pick: 'skin' },
     { t: '搜尋什麼都從這裡開始', k: coarse() ? '' : '⌘ K',
-      b: (coarse() ? '點首頁上方的搜尋列' : '點首頁上方的搜尋列，或按 ⌘K（Windows 用 Ctrl K）、鍵盤上的「/」')
-        + '：功能、歌曲、角色、活動期數都搜得到，也能直接問「怎麼變強」「該抽哪個」。'
-        + '全站分成 ' + secs.length + ' 個空間（' + secs.map(x => x[0]).join('、') + '）、共 ' + fams + ' 個入口，'
-        + (m ? '底部欄切換空間，「更多」裡是全部入口。' : '側欄照這幾個空間排列。')
-        + '搜尋列旁的齒輪「自訂首頁」可以調整首頁區塊；主題、語言、伺服器與備份都在「我的」裡的「帳號與設定」。' },
+      b: m ? '點右上角放大鏡，功能、歌曲、角色都能搜。底部欄切換分類，「更多」裡有全部功能。'
+        : (coarse() ? '點首頁上方的搜尋列' : '點首頁上方的搜尋列，或按 ⌘K（Windows 用 Ctrl K）') + '，功能、歌曲、角色都能搜。側欄切換分類，搜尋列旁的齒輪可以自訂首頁。' },
   ];
 }
 let lastIn = 0;   // 最後一次使用者操作（performance.now）：引導只在使用者停手時才出來

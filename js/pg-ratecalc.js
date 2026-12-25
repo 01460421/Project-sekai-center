@@ -49,7 +49,7 @@ export function pgRatecalcMembers() {
         const m = /B30_CONSTS\s*=\s*(\{[\s\S]*\})\s*;?\s*$/.exec(txt.trim()), o = m ? JSON.parse(m[1]) : null;
         if (!o || !Array.isArray(o.charts)) throw new Error('format');
         const nt = {};
-        (S.SONGS || []).forEach(x => { if (x && x.nt) nt[x.id] = x.nt; });
+        (S.SONGS || []).forEach(x => { if (x && x.nt) nt[x.id] = x.jpn ? Object.assign({ append: x.jpn }, x.nt) : x.nt; });   // jpn：台服還沒有 APPEND 的歌用日服音符數
         const rows = o.charts.filter(c => c && DN[c.d]).map(c => {
           const xs = c.d === 'expert' && c.x != null, v = xs ? c.x : c.c + PLUS[c.p || 0];
           return { k: c.d[0] + c.id, id: c.id, d: c.d, t: c.t || '', tc: c.tc || '', jkt: c.jkt || '', v,
@@ -63,7 +63,7 @@ export function pgRatecalcMembers() {
     },
     rcPick(k) {
       const r = this._rc && this._rc.by.get(k); if (!r) return;
-      this.rcSet({ k, q: '', c: String(+r.v.toFixed(2)), n: r.n ? String(r.n) : (this.state.rc.n || '') });
+      this.rcSet({ k, q: '', c: String(+r.v.toFixed(2)), n: r.n ? String(r.n) : '' });
     },
     rcView(s) {
       if (!s.rc) this.rcInit();

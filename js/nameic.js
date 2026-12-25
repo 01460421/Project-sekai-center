@@ -9,7 +9,7 @@
 const UN = {
   ln: ['Leo/need', 'LN', 'L/N', 'light_sound', 'レオニ'], mmj: ['MORE MORE JUMP!', 'MORE MORE JUMP！', 'MMJ', 'idol', 'モモジャン'],
   vbs: ['Vivid BAD SQUAD', 'VBS', 'street', 'ビビバス'], wxs: ['Wonderlands×Showtime', 'ワンダーランズ×ショウタイム', 'WxS', 'WS', 'theme_park', 'ワンダショ'],
-  n25: ['25時、Nightcord見。', '25時、ナイトコードで。', '25時', 'school_refusal', 'ニーゴ'], vs: ['VIRTUAL SINGER', 'VS', '虛擬歌手', 'バーチャル・シンガー', 'piapro']
+  n25: ['25時、Nightcord見。', '25點，Nightcord見。', '25時、ナイトコードで。', '25時', 'school_refusal', 'ニーゴ'], vs: ['VIRTUAL SINGER', 'VS', '虛擬歌手', 'バーチャル・シンガー', 'piapro']
 };
 // 榜線資料庫（good果汁表格與日服版）把 25時寫成「25」：只在團體欄／團體篩選認，免得別的清單裡的數字 25 也被換成團徽
 const UNIT_ONLY = { '25': 'n25' };

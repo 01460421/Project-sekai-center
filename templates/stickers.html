@@ -1,8 +1,26 @@
 <!-- isStickers 這一頁的模板。殼層 app.html 在 isStickers 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <style>
+  .stk-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  .stk-back{display:none}
+  #stk-list,#stk-edit{min-width:0;scroll-margin-top:calc(var(--head-h,58px) + 8px)}
+  .stk-cv{max-width:100%;max-height:400px;display:block}
+  /* 手機上下排：預覽貼在頂列下，調文字、字型時都看得到 */
+  @media (max-width:760px){
+    .stk-g{grid-template-columns:minmax(0,1fr)}
+    .stk-back{display:block;margin:0 0 10px}
+    .stk-pv>div{min-height:0!important;padding:6px!important}
+    .stk-cv{max-height:180px}
+  }
+  /* 手機橫放高度不夠，預覽不固定 */
+  @media (max-width:760px) and (min-height:500px){
+    .stk-pv{position:-webkit-sticky;position:sticky;top:var(--head-h,58px);z-index:6;margin:0 -14px;padding:6px 14px;background:var(--card)}
+    :root:has(.lang-hint) .stk-pv{top:calc(var(--head-h,58px) + var(--lh-h,48px))}
+  }
+  </style>
   <div class="u-a3">
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start">
-      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px">
+    <div class="stk-g">
+      <div id="stk-list" style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px">
         <div role="tablist" aria-label="底圖來源" style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);margin-bottom:10px">
           <sc-for list="{{ stkTabs }}" as="t" hint-placeholder-count="2">
             <button type="button" role="tab" aria-selected="{{ t.sel }}" onClick="{{ onStkTab }}" data-v="{{ t.v }}" style="min-height:36px;padding:7px 16px;border:none;border-radius:var(--r-pill);background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer">{{ t.n }}</button>
@@ -35,10 +53,11 @@
         </sc-if>
       </div>
 
-      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px">
-        <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:{{ stkPreviewBg }};display:grid;place-items:center;padding:10px;min-height:220px">
-          <canvas ref="{{ stkRef }}" width="296" height="256" style="max-width:100%;max-height:400px;display:block;touch-action:{{ stkCl.ta }};cursor:{{ stkCl.cur }}"></canvas>
-        </div>
+      <div id="stk-edit" style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px">
+        <sc-if value="{{ stkHasBase }}"><div class="stk-back"><button type="button" class="set-btn" onClick="{{ onStkBack }}">‹ 換一張</button></div></sc-if>
+        <div class="stk-pv"><div style="border:1px solid var(--border);border-radius:var(--r-lg);background:{{ stkPreviewBg }};display:grid;place-items:center;padding:10px;min-height:220px">
+          <canvas ref="{{ stkRef }}" width="296" height="256" class="stk-cv" style="touch-action:{{ stkCl.ta }};cursor:{{ stkCl.cur }}"></canvas>
+        </div></div>
         <!-- 去掉原本的字（js/stkclean.js 按了才載）：官方貼圖的字是畫死在圖上的，自動找出來挖掉／補掉；不準就用下面的筆刷 -->
         <sc-if value="{{ stkCl.on }}">
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px">
@@ -55,7 +74,7 @@
               </div>
               <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
                 <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">筆刷</span>
-                <input type="range" min="4" max="60" step="1" value="{{ stkCl.size }}" onInput="{{ onStkCl }}" data-a="size" aria-label="筆刷大小" style="flex:1;accent-color:var(--accent)">
+                <input type="range" min="4" max="60" step="1" value="{{ stkCl.size }}" onInput="{{ onStkCl }}" data-a="size" aria-label="筆刷大小" style="flex:1">
                 <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkCl.size }}px</span>
               </div>
               <div style="font-size:11px;color:var(--text-3);line-height:1.6;margin-top:6px">選「擦除」或「修補」後直接在上面的圖上塗：擦除會變透明，修補會用周圍的顏色補上。</div>
@@ -67,34 +86,37 @@
         <div style="display:grid;gap:8px;margin-top:10px">
           <div style="display:flex;align-items:center;gap:10px">
             <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">大小</span>
-            <input type="range" min="4" max="40" step="1" value="{{ stkSize }}" onInput="{{ onStkField }}" data-k="size" data-num="1" aria-label="大小" style="flex:1;accent-color:var(--accent)">
+            <input type="range" min="4" max="40" step="1" value="{{ stkSize }}" onInput="{{ onStkField }}" data-k="size" data-num="1" aria-label="大小" style="flex:1">
             <span title="字高是圖片寬度的百分比；後面是實際像素（太長放不下時會自動縮小）" style="width:72px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkSizeLbl }}</span>
           </div>
+          <button type="button" class="set-btn" onClick="{{ onStkAdv }}" aria-expanded="{{ stkAdvExp }}" style="justify-self:start"><sc-if value="{{ stkAdvOn }}">收合調整</sc-if><sc-if value="{{ stkAdvOff }}">更多調整</sc-if></button>
+          <sc-if value="{{ stkAdvOn }}">
           <div style="display:flex;align-items:center;gap:10px">
             <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">橫向</span>
-            <input type="range" min="0" max="100" step="1" value="{{ stkX }}" onInput="{{ onStkField }}" data-k="x" data-num="1" aria-label="橫向位置" style="flex:1;accent-color:var(--accent)">
+            <input type="range" min="0" max="100" step="1" value="{{ stkX }}" onInput="{{ onStkField }}" data-k="x" data-num="1" aria-label="橫向位置" style="flex:1">
             <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkXLbl }}</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
             <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">縱向</span>
-            <input type="range" min="0" max="100" step="1" value="{{ stkY }}" onInput="{{ onStkField }}" data-k="y" data-num="1" aria-label="縱向位置" style="flex:1;accent-color:var(--accent)">
+            <input type="range" min="0" max="100" step="1" value="{{ stkY }}" onInput="{{ onStkField }}" data-k="y" data-num="1" aria-label="縱向位置" style="flex:1">
             <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkYLbl }}</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
             <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">旋轉</span>
-            <input type="range" min="-45" max="45" step="1" value="{{ stkRot }}" onInput="{{ onStkField }}" data-k="rot" data-num="1" aria-label="旋轉" style="flex:1;accent-color:var(--accent)">
+            <input type="range" min="-45" max="45" step="1" value="{{ stkRot }}" onInput="{{ onStkField }}" data-k="rot" data-num="1" aria-label="旋轉" style="flex:1">
             <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkRot }}°</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
             <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">字距</span>
-            <input type="range" min="-10" max="40" step="1" value="{{ stkSp }}" onInput="{{ onStkField }}" data-k="sp" data-num="1" aria-label="字距" style="flex:1;accent-color:var(--accent)">
+            <input type="range" min="-10" max="40" step="1" value="{{ stkSp }}" onInput="{{ onStkField }}" data-k="sp" data-num="1" aria-label="字距" style="flex:1">
             <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkSpLbl }}</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
             <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">描邊</span>
-            <input type="range" min="0" max="20" step="1" value="{{ stkSw }}" onInput="{{ onStkField }}" data-k="sw" data-num="1" aria-label="描邊" style="flex:1;accent-color:var(--accent)">
+            <input type="range" min="0" max="20" step="1" value="{{ stkSw }}" onInput="{{ onStkField }}" data-k="sw" data-num="1" aria-label="描邊" style="flex:1">
             <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkSwLbl }}</span>
           </div>
+          </sc-if>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px">
           <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-3)">文字色 <input type="color" value="{{ stkColor }}" onInput="{{ onStkField }}" data-k="color" style="width:34px;height:26px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);padding:0;cursor:pointer"></label>
@@ -111,7 +133,8 @@
           <select value="{{ stkOut }}" onChange="{{ onField }}" data-k="stkOut" style="min-height:36px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:500;max-width:100%">
             <option value="">原尺寸</option><option value="line">LINE 貼圖（最大 370×320）</option><option value="linemain">LINE 主要圖片（240×240）</option><option value="linetab">LINE 聊天室標籤（96×74）</option><option value="lineemoji">LINE 表情貼（180×180）</option><option value="dcsticker">Discord 貼圖（320×320）</option><option value="dcemoji">Discord 表情符號（128×128）</option>
           </select></label>
-        <div style="font-size:11.5px;color:var(--text-3);line-height:1.6;margin-top:4px">選了規格會自動裁掉透明空白、等比縮進框內並留邊（LINE 長寬湊成偶數）；超過檔案大小上限會提醒。規格以 LINE Creators Market、Discord 的官方說明為準。依官方二次創作規範，遊戲裡的官方圖片（含官方貼圖）只能個人使用，不能上架販售或做成同人作品；LINE 規格是給你自己畫的貼圖用的。</div>
+        <div style="font-size:12px;color:var(--text-2);line-height:1.6;margin-top:6px">官方貼圖僅限個人使用，不能販售。</div>
+        <sc-if value="{{ stkOut }}"><div style="font-size:12px;color:var(--text-3);line-height:1.6">依官方規格裁掉透明邊並縮放，超過檔案上限會提醒。</div></sc-if>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
           <!-- 還沒選底圖時停用（以前按了才跳「先選一張底圖」） -->
           <button class="ui-btn-p" type="button" onClick="{{ onStkSave }}" disabled="{{ stkNoBase }}" style="padding:10px 22px;font-size:14px;opacity:{{ stkBtnOp }}">下載 PNG</button>
