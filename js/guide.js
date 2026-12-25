@@ -20,13 +20,14 @@ const CSS = `
 .gd-box{margin:0 0 14px;padding:14px 16px;border:1px solid var(--border);border-radius:var(--r-lg,16px);background:var(--card);box-shadow:var(--sh-xs)}
 .gd-box:empty{display:none}
 .gd-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:0 0 8px}
-.gd-h b{font-size:15px;font-weight:800;color:var(--ink,var(--text))}
+.gd-h b{display:inline-flex;align-items:center;gap:9px;font-size:16px;font-weight:800;color:var(--ink,var(--text))}
+.gd-h b::before{content:"";width:8px;height:20px;flex:none;border-radius:5px;background:var(--rainbow,var(--accent));background-size:400% 100%}
 .gd-h span{font-size:12px;color:var(--text-3)}
 .gd-ls{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
 .gd-r{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 10px;width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:var(--r-md,12px);background:var(--card-2);color:var(--text);font:inherit;text-align:left;cursor:pointer}
 .gd-r:hover{border-color:var(--border-2,var(--border))}
 .gd-r:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.gd-tag{grid-row:span 2;align-self:start;padding:3px 9px;border-radius:var(--r-pill);font-size:11px;font-weight:800;white-space:nowrap}
+.gd-tag{grid-row:span 2;align-self:start;padding:3px 9px;border-radius:var(--r-sm);font-size:11px;font-weight:800;white-space:nowrap}
 .gd-n{min-width:0;font-size:13.5px;font-weight:700;color:var(--ink,var(--text));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gd-d{font-size:11.5px;font-weight:700;color:var(--text-3);white-space:nowrap;font-variant-numeric:tabular-nums}
 .gd-s{grid-column:2/4;font-size:12px;line-height:1.55;color:var(--text-2)}
@@ -37,7 +38,7 @@ const CSS = `
 .gd-more dd{margin:0;line-height:1.6;color:var(--text-2)}
 .gd-note{margin-top:8px;font-size:11.5px;color:var(--text-3);line-height:1.6}
 .gd-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.gd-btn{display:inline-flex;align-items:center;min-height:36px;padding:0 13px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--ink,var(--text));font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.gd-btn{display:inline-flex;align-items:center;min-height:36px;padding:0 13px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--ink,var(--text));font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .gd-btn:hover{border-color:var(--border-2,var(--border))}
 /* 角色詳情 */
 .gd-ch{margin-top:14px}
@@ -64,7 +65,7 @@ const CSS = `
 .gd-last small{display:block;font-size:11.5px;font-weight:700;color:var(--text-3)}
 .gd-last b{display:block;font-size:14px;font-weight:800;color:var(--ink,var(--text));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gd-last em{display:block;font-style:normal;font-size:12px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gd-last .gd-btn{flex:none;background:var(--accent-solid,var(--accent));border-color:transparent;color:#fff}
+.gd-last .gd-btn{flex:none;background:var(--cta);border-color:transparent;color:#fff}
 .gd-x{flex:none;width:36px;height:36px;display:grid;place-items:center;border:none;border-radius:50%;background:none;color:var(--text-3);font:inherit;font-size:16px;cursor:pointer}
 .gd-x:hover{background:var(--card-2)}
 @media (max-width:480px){.gd-box{padding:12px 13px}.gd-cards{grid-template-columns:1fr}}

@@ -644,9 +644,9 @@ export function pgDbMembers() {
       // 點進一期活動（stEvent）、切換豆森檢視（mstView）是導覽不是篩選，不給「清除篩選」
       const fk = (this.URL_KEYS[p] || []).filter(k => k !== 'dbq' && k !== 'cdSort' && k !== 'stTab' && k !== 'stEvent' && k !== 'mstView' && k !== 'stEO' && k !== 'stLM');   // 排序（stEO）與時間線排列方式（stLM）不算篩選
       out.dbFiltered = fk.some(k => String(s[k] == null ? '' : s[k]) !== String((this._urlDefaults || {})[k] == null ? '' : this._urlDefaults[k]));
-      // 手機的「更多篩選」：收起來時把套用中的篩選數寫在按鈕上，才不會忘了還有條件
-      const xfN = p === 'cards' ? [s.cdAttr >= 0, !!s.cdRar, s.cdSup >= 0, !!s.cdFut, (s.cdSort || 'new') !== 'new'].filter(Boolean).length
-        : p === 'costumes' ? [s.cosSrc >= 0, s.cosRar >= 0, s.cosSex >= 0, !!s.cosFut, !!s.cosImgOk, (s.cosSort || 'new') !== 'new'].filter(Boolean).length
+      // 「更多篩選」（手機、電腦都預設收起）：收起來時把套用中的篩選數寫在按鈕上，才不會忘了還有條件
+      const xfN = p === 'cards' ? [s.cdAttr >= 0, !!s.cdRar, s.cdSup >= 0, !!s.cdFut, !!s.cdSk, !!s.cdYr, !!s.cdJp].filter(Boolean).length
+        : p === 'costumes' ? [s.cosSrc >= 0, s.cosRar >= 0, s.cosSex >= 0, !!s.cosFut, !!s.cosImgOk].filter(Boolean).length
         : p === 'mstalk' ? [!!s.mstStat, !!s.mstKind, !!s.mstOwnF].filter(Boolean).length : 0;
       out.dbXf = !!s.dbXf; out.dbXfCls = s.dbXf ? 'on' : ''; out.dbXfLabel = (s.dbXf ? '收合篩選' : '更多篩選') + (xfN ? '（已套用 ' + xfN + ' 項）' : '') + (s.dbXf ? ' ▴' : ' ▾');
       out.dbPickNav = !!(view && this._dbNav && s.dbPick && this._dbNav.kind === s.dbPick.kind && this._dbNav.ids.length > 1);
