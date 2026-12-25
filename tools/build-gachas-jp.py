@@ -11,7 +11,7 @@
            日服池名是日文認不出來，這裡直接給細分後的標籤（都在前端 TONES 裡）。
     note   自動備註：FES 池「BFES/221期伴生」、有償池「有償水晶 3000 限 1 次」、生日池「同期另有歷年生日復刻 3 池」
     ch     PU 角色，用台服表的簡稱（遙, 杏, 彰人…，順序照 gachaPickups；26 人都有寫「全員」）；有償／免費／新手／其他這類沒有主打角色的池留空
-    u      PU 裡虛擬歌手卡的副團（LN／MMJ／VBS／WS／25時，沒有副團寫「無副團」），多個用「, 」接
+    u      PU 裡虛擬歌手卡的副團（LN／MMJ／VBS／WS／25時，沒有副團寫「無副團」），多個用「, 」接；沒有虛擬歌手的箱活寫活動的團體
     eid    同期活動 id：卡池開始時正在跑（或兩天內要開始）、而且 PU 卡在那期活動加成卡（eventCards）裡；
            Memories 這種沒有活動卡的活動，認「活動名＋ガチャ」同名的池；
            WL 支援池與「[フィナーレチャプター]」池則是 14 天內要開始的那期 World Link。生日、復刻、有償池通常沒有。
@@ -205,6 +205,8 @@ def main():
         et = ''
         if e:
             et = 'World Link' if e['eventType'] == 'world_bloom' else '混活' if (e.get('unit') or 'none') == 'none' else '箱活'
+        if et == '箱活' and not u:   # 沒有虛擬歌手的箱活也要能用團體篩選
+            u.append(UNIT_LABEL.get(e.get('unit'), ''))
         rows.append({'s': ymd(g['startAt']), 'e': ymd(g['endAt']), 'id': str(g['id']), 'n': name, 't': t, 'note': note,
                      'ch': '全員' if len(ch) >= len(CH_SHORT) else ', '.join(ch), 'u': ', '.join(u), 'eid': str(e['id']) if e else '', 'et': et, 'ech': ech_of(e) if e else ''})
 
