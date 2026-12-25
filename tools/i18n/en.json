@@ -21811,5 +21811,10 @@
 "依站上資料即時繪製，淺色與深色，存成 PNG": "Drawn live from site data in light or dark, saved as PNG",
 "組隊、歌曲、活動、抽卡、課金、養成與教學，可切台服／日服。依站上資料即時繪製，淺色與深色，存成 PNG。": "Teams, songs, events, gacha, spending, growth and guides, for TW or JP. Drawn live from site data in light or dark, saved as PNG.",
 "26 位角色": "26 characters",
-"台服預計日程": "Expected TW schedule"
+"台服預計日程": "Expected TW schedule",
+"報班網頁：報完停在原位": "Sign-up page: stays in place after signing up",
+"報班後畫面不再跳到頁尾，結果顯示在提示條並可復原": "The page no longer jumps to the bottom; the result shows in a bar with undo",
+"底部列顯示已選時段，切換篩選不影響": "The bottom bar lists selected hours regardless of filters",
+"手機首屏可看到可報時段": "Available hours are visible on the first phone screen",
+"報班後畫面不再跳到頁尾，結果顯示在提示條並可復原。底部列顯示已選時段，切換篩選不影響。手機首屏可看到可報時段。": "The page no longer jumps to the bottom; the result shows in a bar with undo. The bottom bar lists selected hours regardless of filters. Available hours are visible on the first phone screen."
 }
