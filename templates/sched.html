@@ -4,15 +4,43 @@
     <sc-if value="{{ sdLoading }}"><div class="empty loading">排程預測資料載入中…</div></sc-if>
     <sc-if value="{{ sdHasErr }}"><button type="button" onClick="{{ onSdRetry }}" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ sdErr }}</button></sc-if>
     <sc-if value="{{ sdHas }}">
-    <div class="se-hero" style="position:relative;overflow:hidden;border-radius:var(--r-lg);padding:20px 22px 18px;background:var(--ink-grad);color:#fff;box-shadow:var(--sh-md);margin-bottom:14px">
-      <div style="font-size:11px;font-weight:800;letter-spacing:.08em;opacity:.75">排程預測</div>
-      <div style="font-size:14px;font-weight:700;line-height:1.7;margin-top:4px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:{{ sdRuleClamp }}">{{ sdRule }}</div>
-      <sc-if value="{{ sdRuleMore }}"><button type="button" onClick="{{ onSdHero }}" aria-expanded="{{ sdRuleOpen }}" style="margin-top:4px;min-height:32px;padding:4px 0;border:none;background:transparent;color:#fff;font-size:12px;font-weight:800;text-decoration:underline;cursor:pointer">{{ sdRuleMoreLabel }}</button></sc-if>
+    <style>
+/* 手機：說明卡收成一行、分頁單行橫捲、活動卡排兩欄；電腦版標籤排在日期後面 */
+:root:root:root .sd-hero{min-height:0}
+.sd-ev{display:flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)}
+.sd-ev .sd-no{width:62px;font-size:11px;color:var(--text-3);font-family:var(--font-num)}
+.sd-ev .sd-n{flex:1;min-width:160px;font-size:13px;font-weight:800;color:var(--ink)}
+.sd-ev .sd-tag{padding:2px 8px;border-radius:var(--r-pill);background:color-mix(in oklab,var(--text-3) 10%,transparent);font-size:11px;font-weight:800}
+.sd-ev .sd-go{font-size:16px;font-weight:800;color:var(--text-3)}
+.sd-ev .sd-br{display:none}
+.sd-in{flex-basis:100%;min-width:0;padding-left:72px}
+.sd-cards{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.sd-lead{margin:4px 0;padding:8px 12px;border-radius:var(--r-md);background:var(--card-2);font-size:12px;color:var(--text-2);line-height:1.7}
+@media (max-width:900px){
+:root:root:root .sd-hero:not(.full){padding:12px 16px!important;display:block}
+.sd-tabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sd-tabs::-webkit-scrollbar{display:none}
+.sd-tabs .mk-chip{flex:none}
+.sd-ev .sd-no{width:auto}
+.sd-ev .sd-n{min-width:0;flex:1 1 0%}
+.sd-ev .sd-tag,.sd-ev .sd-go{order:1}
+.sd-ev .sd-br{display:block;order:2;flex-basis:100%;height:0}
+.sd-ev .sd-m{order:3}
+.sd-ev .sd-in{order:4}
+.sd-in{padding-left:0}
+.sd-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+}
+    </style>
+    <div class="se-hero sd-hero {{ sdHeroC }}" style="position:relative;overflow:hidden;border-radius:var(--r-lg);padding:20px 22px 18px;background:var(--ink-grad);color:#fff;box-shadow:var(--sh-md);margin-bottom:12px">
+      <sc-if value="{{ sdRuleMore }}"><div style="display:flex;align-items:center;gap:10px"><span style="flex:1;min-width:0;font-size:13px;font-weight:700;line-height:1.5">{{ sdBrief }}</span><button type="button" onClick="{{ onSdHero }}" aria-expanded="{{ sdRuleOpen }}" style="flex:none;min-height:36px;padding:4px 0;border:none;background:transparent;color:#fff;font-size:12px;font-weight:800;text-decoration:underline;cursor:pointer">{{ sdRuleMoreLabel }}</button></div></sc-if>
+      <sc-if value="{{ sdFull }}">
+      <div style="font-size:14px;font-weight:700;line-height:1.7;margin-top:4px">{{ sdRule }}</div>
       <div class="g-fill" style="margin-top:12px">
         <sc-for list="{{ sdStats }}" as="x" hint-placeholder-count="4"><div style="padding:9px 11px;border-radius:var(--r-md);background:rgba(255,255,255,.12)"><div style="font-size:11px;opacity:.8">{{ x.n }}</div><div style="font-size:20px;font-weight:800;font-family:var(--font-num)">{{ x.p }}</div><div style="font-size:11px;opacity:.85">命中 {{ x.v }}</div></div></sc-for>
       </div>
       <div style="font-size:12px;opacity:.85;margin-top:10px">{{ sdHitNote }}</div>
       <div style="font-size:11px;opacity:.7;margin-top:4px">{{ sdBuilt }}</div>
+      </sc-if>
     </div>
     <!-- 內層分頁：頁很長（未來活動上萬 px），黏在頁首下方，切換不用捲回頂 -->
     <div class="mk-row sd-tabs" role="tablist" aria-label="排程預測分頁" style="margin-bottom:12px;position:sticky;top:var(--head-h,56px);z-index:5;padding:8px 0;background:var(--bg)"><sc-for list="{{ sdTabs }}" as="c" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{ c.on }}" class="mk-chip" style="min-height:36px;background:{{ c.bg }};color:{{ c.fg }};border-color:{{ c.bd }}" onClick="{{ onSdTab }}" data-v="{{ c.v }}">{{ c.n }}</button></sc-for></div>
@@ -20,45 +48,42 @@
       <div class="mk-card">
         <div class="mk-h" style="flex-wrap:wrap"><b>{{ sdEvH }}</b><i>{{ sdEvSub }}</i></div>
         <sc-for list="{{ sdEvents }}" as="e" hint-placeholder-count="12">
+          <sc-if value="{{ e.lead }}"><div class="sd-lead"><sc-for list="{{ sdJpLead }}" as="l" hint-placeholder-count="5"><div>{{ l.t }}</div></sc-for></div></sc-if>
           <sc-if value="{{ e.notJp }}">
-          <div class="cv-row" role="button" tabindex="0" onClick="{{ onDbRelated }}" data-p="evinfo" data-patch="{{ e.patch }}" style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border);cursor:pointer">
-            <span style="font-size:11px;color:var(--text-3);font-family:var(--font-num);width:62px">第 {{ e.id }} 期</span>
-            <span style="font-size:13px;font-weight:800;color:var(--ink);flex:1;min-width:160px">{{ e.n }}</span>
-            <span class="u-fc2">{{ e.t }}</span>
-            <span style="font-size:12px;color:var(--text-2)">{{ e.when }}</span>
-            <span class="u-fc2">{{ e.days }}</span>
-            <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:var(--r-pill);background:color-mix(in oklab,var(--text-3) 10%,transparent);color:{{ e.srcC }}">{{ e.src }}</span>
-            <sc-if value="{{ e.agree }}"><span style="font-size:11px;color:{{ e.agreeC }}">{{ e.agree }}</span></sc-if>
-            <span aria-hidden="true" style="font-size:16px;font-weight:800;color:var(--text-3)">›</span>
+          <div class="cv-row sd-ev" role="button" tabindex="0" onClick="{{ onDbRelated }}" data-p="evinfo" data-patch="{{ e.patch }}" style="cursor:pointer">
+            <span class="sd-no">第 {{ e.id }} 期</span>
+            <span class="sd-n">{{ e.n }}</span>
+            <span class="sd-br" aria-hidden="true"></span>
+            <span class="u-fc2 sd-m">{{ e.t }}</span>
+            <span class="sd-m" style="font-size:12px;color:var(--text-2)">{{ e.when }}</span>
+            <span class="u-fc2 sd-m">{{ e.days }}</span>
+            <sc-if value="{{ e.agree }}"><span class="sd-m" style="font-size:11px;font-weight:800;color:{{ e.agreeC }}">{{ e.agree }}</span></sc-if>
+            <span class="sd-tag" style="color:{{ e.srcC }}">{{ e.src }}</span>
+            <span class="sd-go" aria-hidden="true">›</span>
             <sc-if value="{{ e.hasInfo }}">
-            <div style="flex-basis:100%;padding-left:72px;min-width:0">
+            <div class="sd-in">
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--text-2)">
                 <sc-if value="{{ e.hasAt }}"><sc-if value="{{ e.atIc }}"><img referrerpolicy="no-referrer" src="{{ e.atIc }}" alt="{{ e.atN }}" title="{{ e.atN }}" width="22" height="22" style="width:22px;height:22px;vertical-align:middle"></sc-if></sc-if>
                 <span title="{{ e.charsTip }}">加成：{{ e.chars }}</span>
               </div>
-              <sc-if value="{{ e.hasCards }}"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><sc-for list="{{ e.cards }}" as="c" hint-placeholder-count="5"><div style="display:flex;gap:6px;align-items:center;padding:3px 9px 3px 3px;border-radius:var(--r-md);background:var(--card-2);min-width:0"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" alt="{{ c.n }}" title="{{ c.nt }} · {{ c.at }} · {{ c.sk }}" width="34" height="34" style="width:34px;height:34px;border-radius:var(--r-sm);background:var(--card);flex:none"><span style="line-height:1.3;min-width:0"><span style="display:block;font-size:11px;font-weight:800;color:var(--ink)">{{ c.n }} <sc-if value="{{ c.atIc }}"><img referrerpolicy="no-referrer" src="{{ c.atIc }}" alt="{{ c.at }}" title="{{ c.at }}" width="15" height="15" style="width:15px;height:15px;vertical-align:-3px"></sc-if></span><span style="display:block;font-size:11px;font-weight:700;color:{{ c.skC }}"><sc-if value="{{ c.skNic }}"><img referrerpolicy="no-referrer" src="{{ c.skNic }}" alt="" width="14" height="14" loading="lazy" style="width:14px;height:14px;flex:none;vertical-align:-2px;margin-right:3px"></sc-if><sc-if value="{{ c.line2Bd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ c.line2Bd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ c.line2Rest }}</sc-if><sc-if value="{{ !c.line2Bd }}">{{ c.line2 }}</sc-if></span></span></div></sc-for></div></sc-if>
+              <sc-if value="{{ e.hasCards }}"><div class="sd-cards"><sc-for list="{{ e.cards }}" as="c" hint-placeholder-count="5"><div style="display:flex;gap:6px;align-items:center;padding:3px 9px 3px 3px;border-radius:var(--r-md);background:var(--card-2);min-width:0"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" alt="{{ c.n }}" title="{{ c.nt }} · {{ c.at }} · {{ c.sk }}" width="34" height="34" style="width:34px;height:34px;border-radius:var(--r-sm);background:var(--card);flex:none"><span style="line-height:1.3;min-width:0"><span style="display:block;font-size:11px;font-weight:800;color:var(--ink)">{{ c.n }} <sc-if value="{{ c.atIc }}"><img referrerpolicy="no-referrer" src="{{ c.atIc }}" alt="{{ c.at }}" title="{{ c.at }}" width="15" height="15" style="width:15px;height:15px;vertical-align:-3px"></sc-if></span><span style="display:block;font-size:11px;font-weight:700;color:{{ c.skC }}"><sc-if value="{{ c.skNic }}"><img referrerpolicy="no-referrer" src="{{ c.skNic }}" alt="" width="14" height="14" loading="lazy" style="width:14px;height:14px;flex:none;vertical-align:-2px;margin-right:3px"></sc-if><sc-if value="{{ c.line2Bd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ c.line2Bd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ c.line2Rest }}</sc-if><sc-if value="{{ !c.line2Bd }}">{{ c.line2 }}</sc-if></span></span></div></sc-for></div></sc-if>
             </div>
             </sc-if>
           </div>
           </sc-if>
           <sc-if value="{{ e.isJp }}">
-          <div class="cv-row" style="padding:8px 0;border-top:1px solid var(--border)">
-            <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
-              <span style="font-size:11px;color:var(--text-3);font-family:var(--font-num);width:62px">第 {{ e.id }} 期</span>
-              <span style="font-size:13px;font-weight:800;color:var(--text-2);flex:1;min-width:160px">{{ e.n }}</span>
-              <span class="u-fc2">{{ e.t }}</span>
-              <span style="font-size:12px;color:var(--text-2)">{{ e.when }}</span>
-              <span class="u-fc2">{{ e.days }}</span>
-              <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:var(--r-pill);background:color-mix(in oklab,#6d28d9 10%,transparent);color:{{ e.srcC }}">{{ e.src }}</span>
+          <div class="cv-row sd-ev">
+            <span class="sd-no">第 {{ e.id }} 期</span>
+            <span class="sd-n">{{ e.n }}</span>
+            <span class="sd-br" aria-hidden="true"></span>
+            <span class="sd-m" style="font-size:12px;color:var(--text-2)">{{ e.when }}</span>
+            <span class="u-fc2 sd-m">{{ e.days }}</span>
+            <div class="sd-in" style="display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px;color:var(--text-2)">
+              <span><sc-if value="{{ e.unitNic }}"><img src="{{ e.unitNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ e.unit }}</span>
+              <sc-if value="{{ e.hasPred }}"><span style="display:inline-flex;gap:4px"><sc-for list="{{ e.predAt }}" as="a" hint-placeholder-count="3"><span style="font-size:11px;font-weight:800;padding:1px 8px;border-radius:var(--r-pill);border:1px solid {{ a.c }};color:{{ a.c }}">{{ a.n }}</span></sc-for></span></sc-if>
+              <sc-if value="{{ e.predSit }}"><span>{{ e.predSit }}</span></sc-if>
+              <sc-if value="{{ e.jpWhen }}"><span class="u-fc2">{{ e.jpWhen }}</span></sc-if>
             </div>
-            <div style="font-size:11px;color:var(--text-3);margin-top:2px;padding-left:72px;line-height:1.6"><sc-if value="{{ e.unitNic }}"><img src="{{ e.unitNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ e.unit }} · {{ e.jpWhen }}</div>
-            <sc-if value="{{ e.hasPred }}">
-            <div style="padding-left:72px;margin-top:4px;font-size:11px;color:var(--text-2);line-height:1.7">
-              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><sc-for list="{{ e.predAt }}" as="a" hint-placeholder-count="3"><span style="font-size:11px;font-weight:800;padding:1px 8px;border-radius:var(--r-pill);border:1px solid {{ a.c }};color:{{ a.c }}">{{ a.n }}</span></sc-for><span class="u-fc2">{{ e.predAtNote }}</span></div>
-              <sc-if value="{{ e.predChars }}"><div>{{ e.predChars }}</div></sc-if>
-              <sc-if value="{{ e.predSit }}"><div>{{ e.predSit }}</div></sc-if>
-            </div>
-            </sc-if>
           </div>
           </sc-if>
         </sc-for>
@@ -86,7 +111,7 @@
               <sc-if value="{{ g.jpWhen }}"><span style="font-size:11px;color:var(--text-3)">{{ g.jpWhen }}</span></sc-if>
             </div>
             <sc-if value="{{ g.hasPu }}"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><sc-for list="{{ g.pu }}" as="c" hint-placeholder-count="4"><div style="display:flex;gap:6px;align-items:center;padding:3px 9px 3px 3px;border-radius:var(--r-md);background:var(--card-2);min-width:0"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" alt="{{ c.n }}" title="{{ c.nt }} · {{ c.at }} · {{ c.sk }}" width="34" height="34" style="width:34px;height:34px;border-radius:var(--r-sm);background:var(--card);flex:none"><span style="line-height:1.3;min-width:0"><span style="display:block;font-size:11px;font-weight:800;color:var(--ink)">{{ c.n }} <sc-if value="{{ c.atIc }}"><img referrerpolicy="no-referrer" src="{{ c.atIc }}" alt="{{ c.at }}" title="{{ c.at }}" width="15" height="15" style="width:15px;height:15px;vertical-align:-3px"></sc-if></span><span style="display:block;font-size:11px;font-weight:700;color:{{ c.skC }}"><sc-if value="{{ c.skNic }}"><img referrerpolicy="no-referrer" src="{{ c.skNic }}" alt="" width="14" height="14" loading="lazy" style="width:14px;height:14px;flex:none;vertical-align:-2px;margin-right:3px"></sc-if><sc-if value="{{ c.line2Bd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ c.line2Bd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ c.line2Rest }}</sc-if><sc-if value="{{ !c.line2Bd }}">{{ c.line2 }}</sc-if></span></span></div></sc-for></div></sc-if>
-            <sc-if value="{{ g.hint }}"><div style="margin-top:4px;font-size:11px;color:#6d28d9;line-height:1.6">{{ g.hint }}</div></sc-if>
+            <sc-if value="{{ g.hint }}"><div style="margin-top:4px;font-size:11px;color:{{ g.hintC }};line-height:1.6">{{ g.hint }}</div></sc-if>
           </div>
         </sc-for>
         <sc-if value="{{ sdGaMore }}"><button type="button" onClick="{{ onSdMore }}" style="margin-top:10px;width:100%;padding:9px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:700;cursor:pointer">再顯示更多（還有 {{ sdGaMoreN }} 個）</button></sc-if>
