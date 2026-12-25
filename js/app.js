@@ -324,7 +324,7 @@ class Component extends DCLogic {
     shop:     ['儲值分析', '商城全商品 CP 值 · 月卡通行證攤提 · 智慧推薦最省錢購買組合'],
     b30:      ['B30 產生器', 'Best 30 實效值圖卡（Unibot 風格版面），可下載 PNG'],
     haruki:   ['Haruki 專區', '用你在 Haruki 工具箱的遊戲資料：活動最佳組卡、角色等級 EXP，以及 master、素材與 API 資源'],
-    tut:      ['教學大全', '第一週新手入門＋123 則問答：養成、車隊、衝榜與音遊練習'],
+    tut:      ['教學大全', '第一週新手入門、養成、車隊、衝榜與音遊練習問答'],
     gachasim: ['抽卡模擬', '依官方機率模型模擬抽卡（可選期數與卡池）'],
     collect:  ['收集室', '貼圖、稱號、邊框與收藏 BOX 圖鑑（台服主資料庫 · 官方素材）'],
     rate:     ['收集率', '卡片圖鑑勾選，即時算出各團與各稀有度的收集進度'],
@@ -551,7 +551,7 @@ class Component extends DCLogic {
     chartsim: ['./js/pg-chartsim.min.js?v=9180eeafde', 'pgChartsimMembers', ['chartsim'], ['chartsim']],
     profile: ['./js/pg-profile.min.js?v=51236642e2', 'pgProfileMembers', ['profile'], ['profile']],   // 帳號分析（以前是 iframe 內嵌的 profile.html）：查詢、各分頁、比較、個人檔案卡（js/pcard.js 切到那一頁才載）   // 全模擬譜面預覽：掛載與站上資料的交接；引擎 js/chartsim.js 進頁後再載
     evx: ['./js/pg-evx.min.js?v=c68211e558', 'pgEvxMembers', [], ['evinfo', 'chars']],   // 活動資料頁的「全部活動」格子、角色詳情的登場活動時間軸（不擋模板）
-    ratecalc: ['./js/pg-ratecalc.min.js?v=80daf4822a', 'pgRatecalcMembers', [], ['b30']],   // B30 頁的「單曲評分計算」分頁（定數＋準確率修正值；不擋 B30 模板）
+    ratecalc: ['./js/pg-ratecalc.min.js?v=65af4dfaa9', 'pgRatecalcMembers', [], ['b30']],   // B30 頁的「單曲評分計算」分頁（定數＋準確率修正值；不擋 B30 模板）
   };
   get PM_TPL() { if (!this._pmT) { const T = this._pmT = {}; for (const k in this.PM) for (const t of this.PM[k][2]) (T[t] = T[t] || []).push(k); } return this._pmT; }
   pmOf(p) { return Object.keys(this.PM).filter(k => this.PM[k][3].includes(p)); }
@@ -1054,7 +1054,7 @@ class Component extends DCLogic {
     idle(() => this.loadSyslog());
     idle(() => this.loadDisc());
     idle(() => import(scData('tutorial-data.js'))
-      .then(m => this.setState({ tutQA: m.TUT_QA || [], tutCats: m.TUT_CATS || [], tutDoc: m.TUT_DOC || '' }))
+      .then(m => { this.setState({ tutQA: m.TUT_QA || [], tutCats: m.TUT_CATS || [], tutDoc: m.TUT_DOC || '' }); this.tutMove(m.TUT_MOVED); })
       .catch(() => {}));
     this.mountFrames();
     /* runtime 會把 sc-if 分支裡的節點在「主元件更新之後」才插進 DOM（串流 placeholder
@@ -3774,7 +3774,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=3c3ffed4d4';
+      el.src = './js/core.js?v=62898d75b9';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -3951,6 +3951,19 @@ class Component extends DCLogic {
     const m = on ? '已把 ' + N + ' 張標為持有' : '已把 ' + N + ' 張標為未持有';
     this.setState({ rMsg: m, rUndoMsg: m });
   }
+  /* 併掉的重複條目：「看完了」的舊鍵值搬到保留的那則 */
+  tutMove(mv) {
+    const d = Object.assign({}, this.state.tutDone || {}), ks = Object.keys(mv || {}).filter(k => d[k]);
+    if (!ks.length) return;
+    ks.forEach(k => { d[mv[k]] = 1; delete d[k]; });
+    try { localStorage.setItem('sekai-tut-done', JSON.stringify(d)); } catch (e) {}
+    this.setState({ tutDone: d });
+  }
+  /* 搜尋用的純文字（圖示與標籤都去掉，不然搜「AP」會中 SVG 屬性與網址）；每則只算一次 */
+  tutText(x) {
+    if (x._t == null) x._t = String(x.a || '').replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, '').toLowerCase();
+    return x._t;
+  }
   /* 挑出與本頁相關、且分數最高的幾則。分數 = 關鍵字命中數,
      標題命中比內文命中重要(標題就是問題本身)。 */
   pageTutorials(page, limit) {
@@ -4032,7 +4045,7 @@ class Component extends DCLogic {
   async loadAi() {
     if (!this._aiReady) {
       this.loadSyslog(); this.loadAliases(); this.loadChangelog();   // 助手的「找功能／更新記錄」會搜尋 SYSLOG、ALIASES 與 CHANGELOG
-      this._aiReady = import('./js/ai.min.js?v=15f0889895').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
+      this._aiReady = import('./js/ai.min.js?v=a2d3b5f854').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
         .catch(e => { this._aiReady = null; this._toast('AI 模組載入失敗，請重新整理'); throw e; });
     }
     return this._aiReady;
@@ -5992,8 +6005,8 @@ class Component extends DCLogic {
       };
       const tw = build(ms, md, mv, 0), jpub = {};
       jms.forEach(x => { if (x.publishedAt) jpub[x.id] = Math.floor(x.publishedAt / 3600000) * 3600000; });   // 日服上線時間（同 build-songs-index.py 的 jpp，取到整點）
-      const japp = {}; jmd.forEach(d => { if (d.musicDifficulty === 'append' && d.playLevel) japp[d.musicId] = d.playLevel; });   // 日服 APPEND 等級（同 build-songs-index.py 的 jpa）
-      tw.forEach(x => { if (jpub[x.id]) x.jpp = jpub[x.id]; if (japp[x.id]) x.jpa = japp[x.id]; });
+      const japp = {}, jan = {}; jmd.forEach(d => { if (d.musicDifficulty === 'append' && d.playLevel) { japp[d.musicId] = d.playLevel; jan[d.musicId] = d.totalNoteCount; } });   // 日服 APPEND 等級與音符數（同 build-songs-index.py 的 jpa、jpn）
+      tw.forEach(x => { if (jpub[x.id]) x.jpp = jpub[x.id]; if (japp[x.id]) x.jpa = japp[x.id]; if (jan[x.id] && !x.nt.append) x.jpn = jan[x.id]; });
       const have = new Set(tw.map(x => x.id));
       const songs = tw.concat(build(jms.filter(x => !have.has(x.id)), jmd, jmv, 1));
       if (quiet) {
@@ -9832,11 +9845,11 @@ class Component extends DCLogic {
     const tq = s.tq.trim().toLowerCase();
     /* 只有教學大全頁用得到：搜尋詞離開頁面後還留著，以前在每一頁每次重畫都把全部教學內文轉小寫比對一次 */
     const tutSrc = s.page === 'tut' ? (s.tutQA || []) : [];
-    const tutAll = tutSrc.filter(x => {
-      if (s.tcat !== 'all' && x.cat !== s.tcat) return false;
-      if (!tq) return true;
-      return ((x.q || '') + (x.kw || '') + (x.a || '')).toLowerCase().includes(tq);
-    });
+    // 排序：標題相符 → 關鍵字相符 → 內文相符，同級照原順序
+    const tutHit = x => String(x.q || '').toLowerCase().includes(tq) ? 0 : String(x.kw || '').toLowerCase().includes(tq) ? 1 : this.tutText(x).includes(tq) ? 2 : 9;
+    const tutHits = !tq ? tutSrc : tutSrc.map((x, i) => ({ x, i, r: tutHit(x) })).filter(o => o.r < 9).sort((a, b) => a.r - b.r || a.i - b.i).map(o => o.x);
+    const tutAll = s.tcat === 'all' ? tutHits : tutHits.filter(x => x.cat === s.tcat);
+    const tutAllN = tq && s.tcat !== 'all' && tutHits.length > tutAll.length ? tutHits.length : 0;   // 其他分類也有結果：列表下方給「全部分類有 N 則」
     const catMeta = id => (s.tutCats || []).find(c => c.id === id) || { name: id, c: '#8b93ac' };
     // 手機先給 20 則再展開;桌機維持原本的 60 上限
     // 手機先 20 則、桌機先 60 則，按「顯示其餘」就全部列出（以前桌機只到第 60 則、後面完全看不到，手機的剩餘數也算錯）
@@ -9846,8 +9859,8 @@ class Component extends DCLogic {
     // 閱讀進度：目前分類（或全部）裡勾了「看完了」的條目數
     const tDone = s.tutDone || {}, tScope = tutSrc.filter(x => s.tcat === 'all' || x.cat === s.tcat), tRead = tScope.filter(x => tDone[x.cat + '::' + x.q]).length;
     const tutRows = tutAll.slice(0, tutCap).map((x, i) => {
-      // 「第一週新手」是一篇入門文章：點那個分類時預設全部展開（tOpen 記 0＝使用者收起來）
-      const key = x.cat + '::' + x.q, open = s.tOpen[key] != null ? !!s.tOpen[key] : (x.cat === 'newbie' && s.tcat === 'newbie' && !tq), cm = catMeta(x.cat), done = !!tDone[key];
+      // 點「第一週新手」時預設只展開第一則（tOpen 記 0＝使用者收起來）
+      const key = x.cat + '::' + x.q, open = s.tOpen[key] != null ? !!s.tOpen[key] : (i === 0 && s.tcat === 'newbie' && !tq), cm = catMeta(x.cat), done = !!tDone[key];
       return {
         key, q: x.q, cat: cm.name, open, done, doneLbl: done ? '已看完' : '看完了',
         catBg: cm.c, catFg: '#15203a',
@@ -11448,13 +11461,14 @@ class Component extends DCLogic {
       epq: s.epq, songKey: s.songKey,
   epCount: (s.epSongs || []).length,
 
-      tq: s.tq, tutDoc: s.tutDoc, tutRows, tutProg: tScope.length ? '已看完 {0} / {1} 則'.replace('{0}', tRead).replace('{1}', tScope.length) : '', tutProgW: (tScope.length ? Math.round(tRead / tScope.length * 100) : 0) + '%', tutEmpty: tutAll.length === 0 && !!(s.tutQA || []).length, tutListMin: (s.tutQA || []).length ? '0' : '80vh', tutMoreBtn, tutMoreN,
+      tq: s.tq, tutDoc: s.tutDoc, tutRows, tutProg: tScope.length ? '已看完 {0} / {1} 則'.replace('{0}', tRead).replace('{1}', tScope.length) : '', tutProgW: (tScope.length ? Math.round(tRead / tScope.length * 100) : 0) + '%', tutEmpty: tutAll.length === 0 && !!(s.tutQA || []).length, tutEmptyT: tutAllN ? '這個分類沒有結果' : '找不到符合的教學條目', tutEmptyS: tutAllN ? '' : '換個關鍵字再搜尋。', tutAllN, tutAllT: '全部分類有 {0} 則'.replace('{0}', tutAllN), tutListMin: (s.tutQA || []).length ? '0' : '80vh', tutMoreBtn, tutMoreN,
       tutCount: (s.tutQA || []).length ? '顯示 ' + this.n(Math.min(tutCap, tutAll.length)) + '／' + this.n(tutAll.length) + ' 則' : '載入教學資料…',
       tutCats: [{ v: 'all', n: '全部', dot: 'var(--rainbow)', count: (s.tutQA || []).length }]
         .concat((s.tutCats || []).map(c => ({ v: c.id, n: c.name, dot: c.c, count: (s.tutQA || []).filter(x => x.cat === c.id).length })))
         .map(c => {
           const on = s.tcat === c.v, st = chip(on, c.v === 'all' ? null : c.dot);
-          return Object.assign({}, c, st, { dot: on ? 'rgba(255,255,255,.85)' : c.dot, fg: on ? '#fff' : 'var(--text)' });
+          const dark = on && c.v !== 'all';   // 分類色都是淺色，選中時配深字（跟列表標籤的 catFg 一樣）
+          return Object.assign({}, c, st, { dot: dark ? '#15203a' : on ? 'rgba(255,255,255,.85)' : c.dot, fg: dark ? '#15203a' : on ? '#fff' : 'var(--text)', nop: on ? 1 : .7 });
         }),
       // 曲庫首數改成實算的:這份資料從現在起每天由排程重建,寫死的數字一定會過期
       songLibCount: (s.epSongs || []).length,
@@ -11515,7 +11529,7 @@ class Component extends DCLogic {
           { name: 'EP 計算器', url: 'ep-calculator.html', sub: '獨立版：EP／控分／排行' },
           { name: 'Android App', url: '?page=android', sub: '裝成手機 App：全螢幕、長按圖示直達活動／圖鑑／工具、通知與離線瀏覽' },
           { name: 'Mac App', url: '?page=mac', sub: '裝成 Mac 原生 App：選單列快捷鍵、關視窗音樂照播、Dock 直達待機畫面' },
-          { name: '教學大全', url: 'tutorial.html', sub: '123 則問答 · 養成到衝榜' },
+          { name: '教學大全', url: '?page=tut', sub: '第一週新手入門、養成、車隊、衝榜與音遊練習問答' },
           { name: '菜根機器人展示', url: 'botdemo.html', sub: 'Discord 報班、班表渲染、網頁、Google 試算表同步、共跑、提醒簽到：一分半看完，配樂隨機一首箱曲、可分享' },
           { name: '說明書', url: 'manual.html', sub: '網站使用手冊、排班系統、語音功能與排班論文：可搜尋、跳章節、下載 PDF' },
           { name: '經典長頁版', url: 'index.html', sub: '完整 23 區塊單頁' },
