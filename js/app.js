@@ -166,7 +166,7 @@ class Component extends DCLogic {
     ['sekai-b30-marks', 'B30：成績'], ['sekai-b30-name', 'B30：顯示名稱'],
     ['sekai-b30-zh', 'B30：曲名語言'], ['sekai-b30-fmt', 'B30：定數格式'],
     ['sekai-b30-dec', 'B30：小數位數'], ['sekai-b30-ex', 'B30：紅譜定數來源'], ['sekai-ai-dual', 'AI：雙路並行'],
-    ['sekai-shop-owned', '儲值分析：已購買'], ['sekai-shop-price-ov', '儲值分析：自填價格'],
+    ['sekai-gc-in', '抽卡模擬：天井期望的輸入'], ['sekai-shop-owned', '儲值分析：已購買'], ['sekai-shop-price-ov', '儲值分析：自填價格'],
     ['sekai-shop-roleid', '儲值分析：官網 role_id'], ['sekai-shop-webcart', '儲值分析：選購清單'],
     ['sekai-shop-owned-jp', '儲值分析：已購買（日服）'], ['sekai-shop-price-ov-jp', '儲值分析：自填價格（日服）'],
     ['sekai-base-ep', 'EP 計算器設定'], ['sekai-teampower', '組隊綜合力：隊伍與加成'], ['sekai-sharezone', '分享專區：圖片配色'], ['sekai-wallpaper', '桌布專區：上次的設定與自己存的組合'], ['sekai-cards-lv', '收集率：專精與技能等級'], ['sekai-hk-asset', 'Haruki 專區：素材節點'], ['sekai-hk-respick', 'Haruki 專區：今日資源選了哪些'], ['sekai-theme', '主題'], ['sekai-tone', '配色風格'], ['sekai-visual', '視覺模式'], ['sekai-skin', '顯示版本'], ['sekai-unit', '團體主題色'], ['sekai-srv', '伺服器（台服／日服）'], ['sekai-jpnm', '日服模式的人名寫法'], ['sekai-home-mode', '首頁模式（新手／衝榜）'], ['sekai-tut-done', '教學大全：看完的條目'], ['sekai-last-seen', '首頁：你上次看到這裡'], ['sekai-lang', '介面語言']
@@ -539,7 +539,7 @@ class Component extends DCLogic {
     admin: ['./js/pg-admin.min.js?v=2022cf76f2', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
     botadm: ['./js/pg-botadm.min.js?v=dc3bcb96ca', 'pgBotadmMembers', ['botadm'], ['botadm']],   // 機器人管理（伺服器清單、設定、管理動作、紀錄；權限由 /api/botadmin/* 決定）
     calc: ['./js/pg-calc.min.js?v=876b7d228c', 'pgCalcMembers', ['calc'], ['calc']],
-    gachasim: ['./js/pg-gachasim.min.js?v=6ec51edd79', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
+    gachasim: ['./js/pg-gachasim.min.js?v=983db104bc', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
     quiz: ['./js/pg-quiz.min.js?v=d9cc1dd51e', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket', 'guessmusic']],
     teampower: ['./js/pg-teampower.min.js?v=880e6e88ff', 'pgTeampowerMembers', ['teampower'], ['teampower']],
     sharezone: ['./js/pg-sharezone.min.js?v=12cd7fc3f4', 'pgSharezoneMembers', ['sharezone'], ['sharezone']],   // 分享專區：圖表清單與下載；計算與畫法在 js/sharecharts.js
@@ -643,6 +643,7 @@ class Component extends DCLogic {
     gsList: null, gsErr: '', gsGid: '', gsQ: '', gsV: 0,   // 抽卡模擬（原生頁；池子與統計放 this._gs，gsV 只用來觸發重繪）
     carMod: false, carModErr: '',   // 車隊程式（js/car.js）已載入／載入失敗的訊息
     gcTarget: '0.004', gcCrystal: 30000, gcPulled: 0, gcVoucher: 0, gbMode: 'normal', gbHave: 0, gbPaid: 0, gbFree: 30000, gbTicket: 0,   // 抽卡期望・天井・招募點數（原生）
+    ...(() => { try { const o = JSON.parse(localStorage.getItem('sekai-gc-in')); if (o) return { gcSet: 1, gcTarget: String(o.gcTarget), gcCrystal: +o.gcCrystal || 0, gcPulled: +o.gcPulled || 0, gcVoucher: +o.gcVoucher || 0 }; } catch (e) {} return {}; })(),   // 上次的天井輸入，儲值分析也讀這份
     calY: new Date().getFullYear(), calM: new Date().getMonth(), daySel: null,
     gq: '', gu: 'all', gt: '', gp: 0, gLive: 'all',   // gp 0＝自動：停在第一個還沒結束的卡池那一頁（資料照時間升冪，第 1 頁全是已結束的）
     krSong: 0, csSong: 0, csDiff: '', songs: [], songLoad: false, songErr: '', sq: '', su: 'all', sv: 'all', sp: 1, ssort: 'id', songView: 'list', avChar: (() => { try { return Math.max(0, Math.min(99, +localStorage.getItem('sekai-av-char') || 0)); } catch (e) { return 0; } })(), vocalPref: (() => { try { const v = localStorage.getItem('sekai-vocal-pref'); return v === 'sekai' || v === 'anvo' ? v : 'virtual'; } catch (e) { return 'virtual'; } })(),   // 音源版本記住（Another Vocal 的清單等用到才載）
@@ -3804,7 +3805,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=844bd2a5eb';
+      el.src = './js/core.js?v=6c21920d30';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -7162,7 +7163,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=01455e51da').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=679ccc1a15').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=ca171e825c').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=679ccc1a15').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -12164,6 +12165,7 @@ class Component extends DCLogic {
         if (d.k === 'gq' || d.k === 'gt') patch.gp = 0;
         if (/^(sq|ssort|sdf|slv0|slv1|sc0|sc1)$/.test(d.k)) patch.sp = 1;
         if (d.k === 'cq') patch.cp = 1;
+        if (/^gc(Crystal|Pulled|Voucher)$/.test(d.k)) patch.gcSet = 1;   // 輸入過才存（js/pg-gachasim.js 的 gcView）
         if (d.k === 'bcQ' || d.k === 'bcCh') patch.bcN = 8;
         if (d.k === 'artQ') patch.artPage = 1;
         if (d.k === 'tq') patch.tutMore = false;   // 換搜尋詞就回到收合,不然展開狀態會黏著

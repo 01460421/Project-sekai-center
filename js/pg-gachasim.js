@@ -83,6 +83,7 @@ export function pgGachasimMembers() {
     gcView() {
       const s = this.state, tv = String(s.gcTarget || '0.004'), bday = tv === '0.03b', p = bday ? 0.03 : (parseFloat(tv) || 0.004), ceil = bday ? 100 : 300;
       const crystal = Math.max(0, +s.gcCrystal || 0), pulled = Math.max(0, +s.gcPulled || 0), voucher = Math.max(0, +s.gcVoucher || 0);
+      if (s.gcSet) { try { localStorage.setItem('sekai-gc-in', JSON.stringify({ gcTarget: tv, gcCrystal: crystal, gcPulled: pulled, gcVoucher: voucher })); } catch (e) {} }   // 儲值分析「帶入抽卡模擬的天井缺口」讀這份
       const afford = Math.floor(crystal / 300), pAff = 1 - Math.pow(1 - p, afford), eNo = 1 / p, eCeil = (1 - Math.pow(1 - p, ceil)) / p;
       let toCeil, note;
       if (bday) { toCeil = Math.max(0, ceil - pulled) * 300; note = '生日池天井 100 抽，不可使用交換券。'; }

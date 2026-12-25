@@ -65,21 +65,21 @@ NEWBIE = [
      '<p>時間があれば：メインストーリー、イベントストーリー、エリア会話を読む（初回はたいていクリスタルなどの報酬あり）、バーチャルライブに参加、ミッションをこなす。</p>'],
     ['體力（火）怎麼用', '火 體力 體 live bonus 倍率 回復 大罐 小罐 新手',
      '<p>畫面上方的火叫 <strong>LIVE BONUS</strong>，俗稱火或體：每 30 分鐘回 1 個，最多存 10 個，滿了就不再回。</p>'
-     '<p>打歌前可以選這場要燒幾個火（0～10）。燒越多，這場拿到的活動 P、經驗值等獎勵倍率越高：1 火是 5 倍、5 火是 23 倍，6 火以後每多一個加得越來越少，10 火是 35 倍。</p>'
+     '<p>打歌前可以選這場要燒幾個火（0～10）。燒越多，這場拿到的活動 P、經驗值與報酬倍率越高：1 火 5 倍、5 火 25 倍；6 火以後增加變少，10 火時活動 P 35 倍、經驗值與報酬 30 倍。</p>'
      '<p>新手建議：</p>'
      '<ul><li>活動期間把火用在活動上，每天至少把自然回的火用完。</li>'
      '<li>平常火快滿了就隨便打幾首用掉，不用省。</li>'
      '<li>回火的 LIVE BONUS 飲料（大罐、小罐）先留著，等活動想多拿獎勵時再喝。</li></ul>'
      '<p>想算活動要打幾場、要不要喝飲料，可以用計算中心的「活動試算」與「體力回復試算」。</p>',
      '<p>The flame at the top of the screen is the <strong>Live Bonus</strong>, called "fire" by players: it refills 1 every 30 minutes up to 10, and stops refilling when full.</p>'
-     '<p>Before a song you choose how many to burn (0 to 10). The more you burn, the bigger the multiplier on event points, EXP and other rewards for that song: 1 fire is ×5, 5 fire is ×23, after 6 each extra one adds less, and 10 fire is ×35.</p>'
+     '<p>Before a song you choose how many to burn (0 to 10). The more you burn, the bigger the multiplier on event points, EXP and other rewards for that song: 1 fire is ×5 and 5 fire is ×25; from 6 each extra one adds less, and 10 fire gives ×35 event points and ×30 EXP and rewards.</p>'
      '<p>Tips for new players:</p>'
      '<ul><li>During an event, spend fire on the event and use at least what refills each day.</li>'
      '<li>Outside events, play a few songs whenever it is nearly full; no need to save it.</li>'
      '<li>Keep Live Bonus drinks (large and small) for an event when you want extra rewards.</li></ul>'
      '<p>To plan how many songs an event needs or whether to drink, use Event Planner and Energy Recovery in the Calculator.</p>',
      '<p>画面上部の炎は<strong>ライブボーナス</strong>（通称火）です。30分ごとに1回復し、最大10個まで。満タンになると回復が止まります。</p>'
-     '<p>ライブ前に消費数（0～10）を選べます。多いほどイベントポイントや経験値などの報酬倍率が上がり、1個で5倍、5個で23倍、6個目からは伸びが小さくなり、10個で35倍です。</p>'
+     '<p>ライブ前に消費数（0～10）を選べます。多いほどイベントポイントや経験値などの報酬倍率が上がり、1個で5倍、5個で25倍。6個目からは伸びが小さくなり、10個でイベントポイント35倍、経験値と報酬30倍です。</p>'
      '<p>初心者向けのコツ：</p>'
      '<ul><li>イベント中はイベントで使い、少なくとも自然回復分は毎日使い切る。</li>'
      '<li>普段は満タンが近づいたら何曲かプレイして使う。貯める必要はありません。</li>'
@@ -231,7 +231,7 @@ def steps(rows):
         f'<li>{_ic(k)}<strong>{t}</strong><span>{s}</span></li>' for k, t, s in rows) + '</ol>')
 
 
-FIRE = [1, 5, 10, 15, 19, 23, 26, 29, 31, 33, 35]   # 同 js/pg-calc.js 的 boost.solo
+FIRE = [1, 5, 10, 15, 20, 25, 27, 29, 31, 33, 35]   # 台服 boosts.json 的 eventPointRate
 
 
 def fire_chart(cap):
@@ -273,9 +273,9 @@ FIG = {
                ('house', 'エリアアイテム', 'コインや種などの素材で強化。対応するキャラ・ユニット・属性にボーナス'), ('star', 'マスターランク', '同じカードの重複か願いの結晶（通称音符）。最大5、数値とイベントボーナスが増える'),
                ('layers', 'スキルレベル', 'スキルアップスコアで最大Lv.4'), ('mic', 'キャラクターランク', 'そのキャラのカードでライブ、毎日のチャレンジライブ。高いほど総合力ボーナスが増える')])),
     '體力（火）怎麼用': (
-        fire_chart('橫軸是這場燒幾個火（0～10），柱上是獎勵倍率：前 5 個火加得最多，之後每多一個加得越來越少。'),
-        fire_chart('Fire burned in one song (0 to 10) along the bottom, reward multiplier above each bar: the first five add the most, each one after adds less.'),
-        fire_chart('横軸はその1曲で使う火の数（0～10）、棒の上が報酬倍率です。最初の5個の伸びが大きく、その後は1個ごとの伸びが小さくなります。')),
+        fire_chart('橫軸是這場燒幾個火（0～10），柱上是活動 P 倍率：前 5 個火每個加 4～5 倍，之後每個加 2 倍。'),
+        fire_chart('Fire burned in one song (0 to 10) along the bottom, event point multiplier above each bar: the first five add 4 to 5 each, later ones add 2 each.'),
+        fire_chart('横軸はその1曲で使う火の数（0～10）、棒の上がイベントポイント倍率です。最初の5個は1個ごとに4～5倍、その後は1個ごとに2倍ずつ増えます。')),
     '水晶該存還是抽': (
         steps([('gem', '存水晶', '任務、劇情、活動都會送'), ('heart', '遇到喜歡的卡', '抽；300 抽一定換得到'), ('star', '沒有就等 Fes', '每 3 個月，★4 機率加倍')]),
         steps([('gem', 'Save crystals', 'Missions, stories, events'), ('heart', 'A card you love?', 'Pull; 300 pulls guarantee it'), ('star', 'Otherwise wait for Fes', 'Every 3 months, double ★4')]),
@@ -327,11 +327,11 @@ FAQ = [
      '<li><strong>復刻</strong>：昔の限定カードがもう一度。逃したカードを引けます。</li>'
      '<li><strong>恒常</strong>：あとで通常ガチャからも引けるので、逃しても大丈夫。</li></ul>'],
     ['火（LIVE BONUS）要怎麼用', '火 體力 live bonus 倍率 怎麼用 燒火 fire energy',
-     '<p>火每 30 分鐘回 1 個、最多存 10 個。打歌前選這場燒幾個火，燒越多獎勵倍率越高（1 火 5 倍、10 火 35 倍）。活動期間用在活動上，平常快滿了就打幾首用掉。</p>'
+     '<p>火每 30 分鐘回 1 個、最多存 10 個。打歌前選這場燒幾個火，燒越多獎勵倍率越高（活動 P：1 火 5 倍、10 火 35 倍）。活動期間用在活動上，平常快滿了就打幾首用掉。</p>'
      '<p>倍率圖與省火的做法見「第一週新手」的〈體力（火）怎麼用〉。</p>',
-     '<p>Fire refills 1 every 30 minutes, up to 10. Before a song you choose how many to burn; the more you burn, the bigger the reward multiplier (1 fire ×5, 10 fire ×35). Spend it on events, and use it up when it is nearly full.</p>'
+     '<p>Fire refills 1 every 30 minutes, up to 10. Before a song you choose how many to burn; the more you burn, the bigger the reward multiplier (event points: 1 fire ×5, 10 fire ×35). Spend it on events, and use it up when it is nearly full.</p>'
      '<p>See the chart in "How do I use Live Bonus (fire)" under First week.</p>',
-     '<p>火は30分ごとに1回復、最大10個。ライブ前に使う数を選び、多いほど報酬倍率が上がります（1個で5倍、10個で35倍）。イベント中はイベントで使い、普段は満タンが近づいたら使い切りましょう。</p>'
+     '<p>火は30分ごとに1回復、最大10個。ライブ前に使う数を選び、多いほど報酬倍率が上がります（イベントポイント：1個で5倍、10個で35倍）。イベント中はイベントで使い、普段は満タンが近づいたら使い切りましょう。</p>'
      '<p>倍率の図は「最初の1週間」の「ライブボーナス（火）の使い方」にあります。</p>'],
     ['每天至少要做什麼', '每天 每日 日常 該做什麼 挑戰 live 重置 daily',
      '<p>登入領獎、打一次挑戰 LIVE（凌晨 4:00 重置）、把自然回的火用掉；有活動就參加。</p>'
@@ -480,7 +480,8 @@ def _img(n, w='', mx='560px'):
 _RANKS = [('ビギナー 新手', 9), ('ブロンズ 青銅', 17), ('シルバー 白銀', 18), ('ゴールド 黃金', 23), ('プラチナ 白金', 3), ('ダイヤモンド 鑽石', 7), ('マスター 大師', 2)]
 _GODS = [('マスター 大師', 2), ('トップ 巔峰', 12), ('デミゴッド 亞神', 1), ('ゴッド 神', 11), ('オラクル 天啓', 16), ('クリエイター・ゴッド 創造神', 8), ('インフィニティ ∞', 24)]
 _CANVAS = '固定值 ★4 1500、生日 1200、★3 900、★2 600、★1 300，再乘區域道具與角色等級加成'
-_CANVAS_EX = '例：★4 同團同屬性、區域道具 Lv.20、角色等級加成 5% 時約 3375'
+_CANVAS_EX0 = '例：★4 同團同屬性、區域道具 Lv.20、角色等級加成 5% 時約 3375'   # 2026/12 以前的例子，換成台服目前上限
+_CANVAS_EX = '例：★4 同團同屬性、角色道具 Lv.17、團體與屬性道具 Lv.15、角色等級加成 5% 時約 2985'
 
 # 題目 → [(原文, 改成)]。重跑不會重複套用
 FIXES = {
@@ -497,9 +498,9 @@ FIXES = {
     # skills 13：140% 那段 great、90% 那段 good；skills 7：判定強化 5.5／6／6.5／7 秒
     '卡面技能種類（四星 Lv.4）': [('需保持 Good 判定', '保持 GREAT 以上 140%，出現 GOOD 以下後 90%')],
     '技能效果與卡技能時機': [('（判卡的判定強化是 5.5 秒，但分數加成仍是 5 秒）', '（★4 判卡的判定強化 Lv.1 為 5.5 秒、Lv.4 為 7 秒，分數加成都是 5 秒）')],
-    # cardMysekaiCanvasBonuses 的三圍固定值合計；areaItemLevels 上限 Lv.20（單項 40%）：1500 ×（1＋40%×3＋5%）＝3375
-    'MySekai 畫布（無框畫）': [("每張約提升 <span class='hl'>2925 綜合力</span>。重複製作", f"綜合力<span class='hl'>{_CANVAS}</span>。{_CANVAS_EX}。重複製作")],
-    'MySekai 畫布（繁中服官方名稱：無框畫）': [('每張約提升 2925 綜合力。', f'綜合力{_CANVAS}。{_CANVAS_EX}。')],
+    # cardMysekaiCanvasBonuses 的三圍固定值合計；台服 2026/12 上限角色 Lv.17（34%）、團體與屬性 Lv.15（各 30%）：1500 ×（1＋94%＋5%）＝2985
+    'MySekai 畫布（無框畫）': [("每張約提升 <span class='hl'>2925 綜合力</span>。重複製作", f"綜合力<span class='hl'>{_CANVAS}</span>。{_CANVAS_EX}。重複製作"), (_CANVAS_EX0, _CANVAS_EX)],
+    'MySekai 畫布（繁中服官方名稱：無框畫）': [('每張約提升 2925 綜合力。', f'綜合力{_CANVAS}。{_CANVAS_EX}。'), (_CANVAS_EX0, _CANVAS_EX)],
     'World Link 怎麼配隊伍': [
         ('（理論為WL2四當期+一團分</p>', '（理論為WL2四當期+一團分）</p>'),
         ('依然要五色屬性（理論為</p><p>WL3</p>', '依然要五色屬性</p>')],
@@ -510,7 +511,37 @@ FIXES = {
     '終章的機制': [('AUTO 機制與 99 AUTO 補償等待台服說明。', '')],
     '自動該如何分配時間': [('<p>#WL2終章AUTO機制可能有變，等待台服說明。</p>', '')],
 }
+FIXES.update({
+    # 台服 areaItemLevels／shopItems（商店 5～11）加總；目前上限是遊戲內實際開放的等級，主資料庫已收到 Lv.20
+    '什麼是區域道具': [('分成角色、團體、屬性，目前角色最高為15等，團體單邊（有兩邊）最高也是15等，屬性單色單邊亦為15等，從0升到滿大約需要1.2億金幣及22700種子，10等以上需要使用水滴，台服在五週年之後上限將提升至20，需要龐大的水滴儲量，全升滿的區域道具加成為原始綜合力的90%，五週年後全升滿加成則為120%，另外，有副團體',
+                '分成角色、團體、屬性。</p><ul><li>台服目前上限（2026/12）：角色道具 Lv.17，團體與屬性道具（各兩個）Lv.15。</li><li>加成：三類都 Lv.15 時共 90%，角色道具 Lv.17 時共 94%。</li><li>全部道具 Lv.0→15：約 2.39 億金幣、22,400 種子；角色道具再到 Lv.17：約 2,600 萬金幣。</li><li>升 Lv.11 與 Lv.16 以上要用祈願水滴，見〈什麼是水滴〉。</li><li>主資料庫已有到 Lv.20 的資料，台服尚未開放：Lv.0→20 約 4.17 億金幣、37,400 種子，加成共 120%。</li></ul><p>有副團體')],
+    '什麼是水滴': [
+        ('區域道具等級到特定等級需用指定數量祈願水滴提升上限，目前上限 Lv.15，五週年後開到 Lv.20。', '區域道具升到特定等級時要用。台服目前上限（2026/12）：角色道具 Lv.17，團體與屬性道具 Lv.15。'),
+        ('<strong>開放上限所需水滴：</strong>', '<strong>升 Lv.11 所需：</strong>'),
+        ('初音未來區域道具 1（各世界合計 5）。</p><p><strong>獲取', '初音未來區域道具 1（各世界合計 5）。</p><p><strong>Lv.16 起每級所需：</strong>角色區域道具 10；團體 30；屬性 20；虛擬歌手團體 12；初音未來 2（各世界合計 10）。Lv.18 以上與團體、屬性的 Lv.16 以上只在主資料庫，台服尚未開放。</p><p><strong>獲取')],
+    # levels.json 的 card_skill_*、masterLessons.json 三項合計
+    '什麼是技能等級': [('每等所需心願碎片經驗：</p>', '★4 每等所需心願碎片經驗：</p>'),
+                ('<li>Lv.3→4：6000</li></ul>', '<li>Lv.3→4：6000</li></ul><p>生日卡 500／1500／3000，★3 25／75／150，★2 5／10／10，★1 1／2／2。</p>')],
+    '什麼是專精': [('（每等 +600 表現力）', '（每等表現力：★4 +600、生日卡 +540、★3 +450、★2 +300、★1 +150）')],
+})
+# worldBloomDifferentAttributeBonuses：1、2 種都是 0%
+FIXES['什麼是 World Link 活動'].append(('<p>2種屬性</p><p>50%</p><p>1種屬性</p><p>25%</p>', '<p>2種以下</p><p>0%</p>'))
 FIX_TR = [   # 上面改出來的新段落的英日譯文
+    ('在各個「世界」及現實世界中可以利用寶石及水滴和種子、金幣等素材升級，分成角色、團體、屬性。', 'Area items in each SEKAI and the real world are upgraded with gems, wish drops, seeds, coins and other materials, and come in character, unit and attribute types.', '各「セカイ」と現実世界のエリアアイテムは、宝石・しずく・種・コインなどの素材で強化でき、キャラ・ユニット・属性に分かれます。'),
+    ('台服目前上限（2026/12）：角色道具 Lv.17，團體與屬性道具（各兩個）Lv.15。', 'Current TW cap (Dec 2026): character items Lv.17, unit and attribute items (two each) Lv.15.', '台湾版の現在の上限（2026/12）：キャラアイテム Lv.17、ユニット・属性アイテム（各2つ）Lv.15。'),
+    ('加成：三類都 Lv.15 時共 90%，角色道具 Lv.17 時共 94%。', 'Bonus: 90% in total with all three types at Lv.15, 94% with character items at Lv.17.', 'ボーナス：3種とも Lv.15 で合計 90%、キャラアイテムが Lv.17 なら合計 94%。'),
+    ('全部道具 Lv.0→15：約 2.39 億金幣、22,400 種子；角色道具再到 Lv.17：約 2,600 萬金幣。', 'All items Lv.0→15: about 239 million coins and 22,400 seeds. Character items on to Lv.17: about 26 million coins more.', '全アイテム Lv.0→15：約2.39億コイン、種22,400個。キャラアイテムを Lv.17 まで：さらに約2,600万コイン。'),
+    ('升 Lv.11 與 Lv.16 以上要用祈願水滴，見〈什麼是水滴〉。', 'Reaching Lv.11, and every level from Lv.16, uses wish drops; see the wish drops entry.', 'Lv.11 と Lv.16 以上にはしずくが必要です。しずくの項目を参照。'),
+    ('主資料庫已有到 Lv.20 的資料，台服尚未開放：Lv.0→20 約 4.17 億金幣、37,400 種子，加成共 120%。', 'The master data already goes up to Lv.20, not yet open on TW: Lv.0→20 takes about 417 million coins and 37,400 seeds, for a 120% total bonus.', 'マスターデータには Lv.20 まであり、台湾版では未開放です：Lv.0→20 は約4.17億コイン、種37,400個、ボーナス合計 120%。'),
+    ('有副團體的虛擬歌手成員若編於該團中，則可以獲得綜合力加成', "Virtual Singer members with a sub-unit get the team power bonus when placed in that unit's team", 'サブユニット付きのバーチャル・シンガーはそのユニットの編成に入れると総合力ボーナスを得られます'),
+    ('繁中服官方名稱為祈願水滴。區域道具升到特定等級時要用。台服目前上限（2026/12）：角色道具 Lv.17，團體與屬性道具 Lv.15。', 'Officially called “wish drops” on TW. Used to raise area items to certain levels. Current TW cap (Dec 2026): character items Lv.17, unit and attribute items Lv.15.', '繁体字版の公式名称は「祈願水滴」。エリアアイテムを特定のレベルに上げるときに使います。台湾版の現在の上限（2026/12）：キャラアイテム Lv.17、ユニット・属性アイテム Lv.15。'),
+    ('升 Lv.11 所需：', 'To reach Lv.11:', 'Lv.11 に必要な数：'),
+    ('Lv.16 起每級所需：', 'Per level from Lv.16:', 'Lv.16 以降の1レベルごと：'),
+    ('角色區域道具 10；團體 30；屬性 20；虛擬歌手團體 12；初音未來 2（各世界合計 10）。Lv.18 以上與團體、屬性的 Lv.16 以上只在主資料庫，台服尚未開放。', 'Character items 10; unit 30; attribute 20; Virtual Singer unit 12; Hatsune Miku 2 (10 across all SEKAI). Lv.18 and up, and unit and attribute items from Lv.16, are only in the master data and not yet open on TW.', 'キャラ 10、ユニット 30、属性 20、バーチャル・シンガーのユニット 12、初音ミク 2（各セカイ合計 10）。Lv.18 以上と、ユニット・属性の Lv.16 以上はマスターデータのみで、台湾版では未開放です。'),
+    ('每個成員附帶的技能功能與倍率不同，上限皆為 Lv.4。★4 每等所需心願碎片經驗：', 'Each member has a different skill effect and multiplier; all cap at Lv.4. Wish piece EXP needed per level for ★4:', 'メンバーごとにスキルの効果と倍率が異なり、上限はどれも Lv.4 です。★4の各レベルに必要な経験値：'),
+    ('生日卡 500／1500／3000，★3 25／75／150，★2 5／10／10，★1 1／2／2。', 'Birthday cards 500/1500/3000, ★3 25/75/150, ★2 5/10/10, ★1 1/2/2.', '誕生日カード 500／1500／3000、★3 25／75／150、★2 5／10／10、★1 1／2／2。'),
+    ('可透過成員的專精特訓提升專精等級，提升該成員基礎表現力（每等表現力：★4 +600、生日卡 +540、★3 +450、★2 +300、★1 +150）。若成員附帶演出服裝或髮型（期間限定成員），可在對應專精等級解鎖其他顏色或髮型：', "Master rank is raised through a member's master rank training, boosting that member's base stats (per rank: ★4 +600, birthday +540, ★3 +450, ★2 +300, ★1 +150). If the member comes with a costume or hairstyle (limited members), other colors or hairstyles unlock at certain master ranks:", 'メンバーのマスターランク特訓でマスターランクを上げると、そのメンバーの基礎パフォーマンスが上がります（1ランクごとに ★4 +600、誕生日カード +540、★3 +450、★2 +300、★1 +150）。衣装や髪型付きのメンバー（期間限定メンバー）は、対応するマスターランクで別カラーや髪型が解放されます：'),
+    ('2種以下', '2 or fewer', '2属性以下'),
     ('排位賽（ランクマッチ）是以「賽季」為單位、玩家 1v1 競爭分數的對戰模式，獨立於活動之外可平行進行。每季 1／4／7／10 月 1 日 12:00 開始，為期 3 個月。',
      'Rank Match (ランクマッチ) is a season-based 1v1 score battle mode, separate from events and playable alongside them. A season starts at 12:00 on the 1st of January, April, July and October and lasts 3 months.',
      'ランクマッチは「シーズン」単位でプレイヤー同士が 1v1 でスコアを競う対戦モードで、イベントとは独立して並行してプレイできます。シーズンは1・4・7・10月の1日12:00に始まり、3か月間です。'),
@@ -521,11 +552,11 @@ FIX_TR = [   # 上面改出來的新段落的英日譯文
     ('繁中服官方名稱：無框畫。用卡面做的裝飾，綜合力', 'Official TW name: frameless painting. A decoration made from card art. Team power: ', '繁体字版の公式名称：無框畫。カードイラストで作る飾りで、総合力の'),
     (_CANVAS, 'base ★4 1500, birthday 1200, ★3 900, ★2 600, ★1 300, then multiplied by area item and character rank bonuses', '基礎値は★4 1500、誕生日 1200、★3 900、★2 600、★1 300。これにエリアアイテムとキャラクターランクのボーナスが乗る'),
     (f'。{_CANVAS_EX}。重複製作不會再次提升；花前製作過花後製作不再提升，反之亦然。',
-     '. Example: about 3375 for a ★4 with matching unit and attribute, area items at Lv.20 and a 5% character rank bonus. Crafting again won\'t raise it further; if you crafted the pre-training version, the post-training one won\'t raise it, and vice versa.',
-     '。例：★4でユニット・属性一致、エリアアイテムLv.20、キャラクターランク5%なら約3375。重複して作っても再度上がりません。特訓前を作っていれば特訓後を作っても上がらず、逆も同様です。'),
+     '. Example: about 2985 for a ★4 with matching unit and attribute, character items at Lv.17, unit and attribute items at Lv.15 and a 5% character rank bonus. Crafting again won\'t raise it further; if you crafted the pre-training version, the post-training one won\'t raise it, and vice versa.',
+     '。例：★4でユニット・属性一致、キャラアイテムLv.17、ユニット・属性アイテムLv.15、キャラクターランク5%なら約2985。重複して作っても再度上がりません。特訓前を作っていれば特訓後を作っても上がらず、逆も同様です。'),
     (f'畫布 = 用卡面做的裝飾，綜合力{_CANVAS}。{_CANVAS_EX}。',
-     'Canvas = a decoration made from card art. Team power: base ★4 1500, birthday 1200, ★3 900, ★2 600, ★1 300, then multiplied by area item and character rank bonuses. Example: about 3375 for a ★4 with matching unit and attribute, area items at Lv.20 and a 5% character rank bonus.',
-     'キャンバス＝カードイラストで作る飾り。総合力の基礎値は★4 1500、誕生日 1200、★3 900、★2 600、★1 300。これにエリアアイテムとキャラクターランクのボーナスが乗る。例：★4でユニット・属性一致、エリアアイテムLv.20、キャラクターランク5%なら約3375。'),
+     'Canvas = a decoration made from card art. Team power: base ★4 1500, birthday 1200, ★3 900, ★2 600, ★1 300, then multiplied by area item and character rank bonuses. Example: about 2985 for a ★4 with matching unit and attribute, character items at Lv.17, unit and attribute items at Lv.15 and a 5% character rank bonus.',
+     'キャンバス＝カードイラストで作る飾り。総合力の基礎値は★4 1500、誕生日 1200、★3 900、★2 600、★1 300。これにエリアアイテムとキャラクターランクのボーナスが乗る。例：★4でユニット・属性一致、キャラアイテムLv.17、ユニット・属性アイテムLv.15、キャラクターランク5%なら約2985。'),
     ('WL2（虛擬歌手）:五位V家，需五色屬性（理論為當期初音/MEIKO擇一+剩下四個當期）', 'WL2 (Virtual Singers): five Virtual Singers; needs all five attributes (ideal: current Miku or MEIKO + the other four current-event)',
      'WL2（バーチャル・シンガー）：バーチャル・シンガー5人、5属性必要（理論は今回のミクか MEIKO のどちらか＋残り4人の今回カード）'),
     ('WL2（終章原創角色）:比照WL2配置，但隊長位為要衝的角色（理論為WL2四當期+一團分）', "WL2 (final chapter, original characters): same as WL2, but the leader slot is the character you're pushing (ideal: four WL2 current-event + one unit-scaling)",
