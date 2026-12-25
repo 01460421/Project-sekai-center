@@ -604,6 +604,7 @@ export const SONG_EN = {
 "814":"~Kowarechatta",
 "825":"~Disukotikkuburuu",
 "826":"~Surouraito",
+"827":"~Marudenijuufurikonosekai",
 "828":"~Puredetaa",
 "830":"~Saikai",
 "837":"~Myuuteeshon",
