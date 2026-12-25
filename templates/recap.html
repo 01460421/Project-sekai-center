@@ -24,9 +24,9 @@
     </div>
 
     <section class="set-card">
-      <div class="set-h"><b>最終榜線</b><span>{{ recapRefNote }}；{{ recapAccNote }}。點段位切換下面的走勢圖<sc-if value="{{ recapCt }}">。群眾榜線回報人數 {{ recapCt }}（排名頁「分段榜線」）</sc-if></span></div>
+      <div class="set-h"><b>{{ recapTierH }}</b><span>{{ recapTierNote }}</span></div>
       <div style="display:grid;grid-template-columns:{{ recapTierCols }};gap:5px 12px;font-size:13px;align-items:center">
-        <div style="font-size:11px;color:var(--text-3);font-weight:700">段位</div><div style="font-size:11px;color:var(--text-3);font-weight:700">終線</div><div style="font-size:11px;color:var(--text-3);font-weight:700">歷屆同型態</div><sc-if value="{{ recapWide }}"><div style="font-size:11px;color:var(--text-3);font-weight:700">50% 時的預測</div></sc-if>
+        <div style="font-size:11px;color:var(--text-3);font-weight:700">段位</div><div style="font-size:11px;color:var(--text-3);font-weight:700">{{ recapFinH }}</div><div style="font-size:11px;color:var(--text-3);font-weight:700">{{ recapRefH }}</div><sc-if value="{{ recapWide }}"><div style="font-size:11px;color:var(--text-3);font-weight:700">50% 時的預測</div></sc-if>
         <sc-for list="{{ recapTiers }}" as="r" hint-placeholder-count="7">
           <button type="button" onClick="{{ onRecapTier }}" data-v="{{ r.v }}" aria-pressed="{{ r.on }}" style="min-height:32px;text-align:left;padding:5px 11px;border:1px solid {{ r.bd }};border-radius:var(--r-pill);background:{{ r.bg }};color:{{ r.fg }};font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap">{{ r.t }}</button>
           <div style="font-weight:800;color:{{ r.finalFg }};font-style:{{ r.finalFs }};font-family:var(--font-num)">{{ r.final }} <span style="display:inline-block;font-size:11px;color:var(--text-3);font-weight:400;font-style:normal">{{ r.src }}</span></div>
@@ -34,10 +34,16 @@
           <sc-if value="{{ recapWide }}"><div style="color:var(--text-2);font-family:var(--font-num)">{{ r.pred }} <span style="color:var(--text-3);font-size:12px">{{ r.predErr }}</span></div></sc-if>
         </sc-for>
       </div>
+      <details style="margin-top:10px;font-size:12px;color:var(--text-2);line-height:1.7"><summary style="cursor:pointer;font-weight:700">數字怎麼來</summary>
+        <div>{{ recapRefNote }}</div>
+        <sc-if value="{{ recapSrcNote }}"><div>{{ recapSrcNote }}</div></sc-if>
+        <sc-if value="{{ recapAccNote }}"><div>{{ recapAccNote }}</div></sc-if>
+        <sc-if value="{{ recapCt }}"><div>{{ recapCt }}</div></sc-if>
+      </details>
     </section>
 
     <section class="set-card">
-      <div class="set-h"><b>{{ recapTierName }} 走勢</b><span>按住圖可以讀值；下面是每天漲了多少</span></div>
+      <div class="set-h"><b>{{ recapTierName }} 走勢</b><span>按住圖可以讀值</span></div>
       <sc-if value="{{ recapChartOk }}">
         <svg data-chart="recap" viewBox="0 0 {{ recapCW }} {{ recapCH }}" style="width:100%;height:auto;display:block;overflow:visible;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none">
           <defs><linearGradient id="rcFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity=".26"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
@@ -47,14 +53,14 @@
           <path d="{{ recapCLine }}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"></path>
           <line class="cx-line" style="opacity:0;transition:opacity .12s" x1="0" y1="0" x2="0" y2="0" stroke="var(--accent-deep)" stroke-width="1" stroke-dasharray="2 3"></line>
           <circle class="cx-dot" style="opacity:0;transition:opacity .12s" cx="0" cy="0" r="4" fill="var(--card)" stroke="var(--accent)" stroke-width="2.4"></circle>
-          <sc-for list="{{ recapCTicks }}" as="t" hint-placeholder-count="3"><text x="{{ t.x }}" y="{{ recapCH }}" fill="var(--text-3)" font-size="9" text-anchor="{{ t.a }}">{{ t.l }}</text></sc-for>
+          <sc-for list="{{ recapCTicks }}" as="t" hint-placeholder-count="3"><text x="{{ t.x }}" y="{{ recapCH }}" fill="var(--text-3)" font-size="{{ recapTickFs }}" text-anchor="{{ t.a }}">{{ t.l }}</text></sc-for>
         </svg>
         <div data-readout="recap" style="min-height:17px;user-select:none;font-size:12px;font-weight:700;color:var(--accent-deep);font-family:var(--font-num);opacity:0;transition:opacity .12s"></div>
         <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-2);margin-top:4px">
           <span>起 <b>{{ recapCFirst }}</b></span><span>終 <b>{{ recapCLast }}</b></span><span>{{ recapCN }} 筆 · {{ recapCSpanLabel }}</span><span style="color:var(--text-3)">{{ recapCAxisNote }}</span>
         </div>
         <sc-if value="{{ recapCutNote }}"><div style="margin-top:6px;padding:7px 11px;border-radius:var(--r-sm);background:color-mix(in oklab,var(--warn) 12%,transparent);font-size:12px;color:var(--text-2)">{{ recapCutNote }}</div></sc-if>
-        <div style="margin-top:12px;font-size:13px;font-weight:800;color:var(--ink)">每日增量</div>
+        <div style="margin-top:12px;font-size:13px;font-weight:800;color:var(--ink)">{{ recapDayH }}</div>
         <div style="display:flex;align-items:flex-end;gap:4px;height:64px;margin-top:6px">
           <sc-for list="{{ recapDays }}" as="d" hint-placeholder-count="9"><div title="{{ d.d }}　{{ d.tip }}" style="flex:1;height:{{ d.w }};background:var(--accent);border-radius:4px 4px 0 0;opacity:.85"></div></sc-for>
         </div>
@@ -74,8 +80,8 @@
     </section>
 
     <section class="set-card">
-      <div class="set-h"><b>我的這期</b><span>綁定玩家 ID 後，這裡會列出你的最終名次、分數與走勢</span></div>
-      <sc-if value="{{ recapNoPid }}"><div style="font-size:13px;color:var(--text-3)">還沒綁定玩家 ID。</div><button type="button" class="set-btn set-btn-p" onClick="{{ onGo }}" data-p="settings" style="margin-top:8px">綁定玩家 ID</button></sc-if>
+      <div class="set-h"><b>我的這期</b><sc-if value="{{ recapNoPid }}"><span>綁定玩家 ID 後，這裡會列出你的最終名次、分數與走勢</span></sc-if></div>
+      <sc-if value="{{ recapNoPid }}"><button type="button" class="set-btn set-btn-p" onClick="{{ onRecapBind }}">綁定玩家 ID</button></sc-if>
       <sc-if value="{{ recapMeNone }}"><div style="font-size:13px;color:var(--text-3);line-height:1.7">這一期沒有你的曲線：你這期沒有進前百。想留下自己的曲線，活動期間打開本站並綁定 ID，系統會自動記錄。</div><button type="button" class="set-btn" onClick="{{ onGo }}" data-p="lookup" style="margin-top:8px">用玩家 ID 查名次 →</button></sc-if>
       <sc-if value="{{ recapMeHas }}">
         <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:baseline;margin-bottom:8px">
@@ -90,7 +96,7 @@
             <path d="{{ recapRLine }}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"></path>
             <line class="cx-line" style="opacity:0;transition:opacity .12s" x1="0" y1="0" x2="0" y2="0" stroke="var(--accent-deep)" stroke-width="1" stroke-dasharray="2 3"></line>
             <circle class="cx-dot" style="opacity:0;transition:opacity .12s" cx="0" cy="0" r="4" fill="var(--card)" stroke="var(--accent)" stroke-width="2.4"></circle>
-            <sc-for list="{{ recapRTicks }}" as="t" hint-placeholder-count="3"><text x="{{ t.x }}" y="{{ recapRH }}" fill="var(--text-3)" font-size="9" text-anchor="{{ t.a }}">{{ t.l }}</text></sc-for>
+            <sc-for list="{{ recapRTicks }}" as="t" hint-placeholder-count="3"><text x="{{ t.x }}" y="{{ recapRH }}" fill="var(--text-3)" font-size="{{ recapTickFs }}" text-anchor="{{ t.a }}">{{ t.l }}</text></sc-for>
           </svg>
           <div data-readout="recaprk" style="min-height:17px;font-size:12px;font-weight:700;color:var(--accent-deep);font-family:var(--font-num);opacity:0;transition:opacity .12s"></div>
         </sc-if>
@@ -101,7 +107,7 @@
             <path d="{{ recapMLine }}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"></path>
             <line class="cx-line" style="opacity:0;transition:opacity .12s" x1="0" y1="0" x2="0" y2="0" stroke="var(--accent-deep)" stroke-width="1" stroke-dasharray="2 3"></line>
             <circle class="cx-dot" style="opacity:0;transition:opacity .12s" cx="0" cy="0" r="4" fill="var(--card)" stroke="var(--accent)" stroke-width="2.4"></circle>
-            <sc-for list="{{ recapMTicks }}" as="t" hint-placeholder-count="3"><text x="{{ t.x }}" y="{{ recapMH }}" fill="var(--text-3)" font-size="9" text-anchor="{{ t.a }}">{{ t.l }}</text></sc-for>
+            <sc-for list="{{ recapMTicks }}" as="t" hint-placeholder-count="3"><text x="{{ t.x }}" y="{{ recapMH }}" fill="var(--text-3)" font-size="{{ recapTickFs }}" text-anchor="{{ t.a }}">{{ t.l }}</text></sc-for>
           </svg>
           <div data-readout="recapme" style="min-height:17px;font-size:12px;font-weight:700;color:var(--accent-deep);font-family:var(--font-num);opacity:0;transition:opacity .12s"></div>
         </sc-if>
@@ -109,15 +115,15 @@
     </section>
 
     <section class="set-card">
-      <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap"><div class="set-h" style="flex:1;min-width:220px"><b>預測準不準</b><span>留一法：用沒看過這一期的模型，在各進度預測終線，跟官方終線比。</span></div><button type="button" class="set-btn" onClick="{{ onGo }}" data-p="accuracy">看全部期數</button></div>
+      <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap"><div class="set-h" style="flex:1;min-width:220px"><b>預測準不準</b><span>活動進行到各進度時的預測，跟終線差多少</span></div><button type="button" class="set-btn" onClick="{{ onGo }}" data-p="accuracy">看全部期數</button></div>
       <sc-if value="{{ recapAccHas }}">
-        <div style="display:grid;grid-template-columns:auto 1fr 1fr 1fr 1fr 1fr;gap:4px 10px;font-size:12px;align-items:center">
+        <div style="display:grid;grid-template-columns:auto auto repeat(4,1fr);gap:4px 10px;font-size:12px;align-items:center">
           <div style="font-size:11px;color:var(--text-3);font-weight:700">段位</div><div style="font-size:11px;color:var(--text-3);font-weight:700">實際</div>
           <sc-for list="{{ recapAccHead }}" as="h" hint-placeholder-count="4"><div style="font-size:11px;color:var(--text-3);font-weight:700">{{ h }}</div></sc-for>
           <sc-for list="{{ recapAcc }}" as="r" hint-placeholder-count="8">
             <div style="font-weight:800;color:var(--ink)">{{ r.spec }}</div>
-            <div style="font-family:var(--font-num);color:var(--ink)">{{ r.final }}</div>
-            <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="4"><div style="font-family:var(--font-num);color:var(--text-2)">{{ c.v }} <span style="color:{{ c.color }};font-weight:700;font-size:11px">{{ c.e }}</span></div></sc-for>
+            <div style="font-family:var(--font-num);color:var(--ink);white-space:nowrap">{{ r.final }}</div>
+            <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="4"><div style="font-family:var(--font-num);color:var(--text-2)"><sc-if value="{{ recapAccPred }}">{{ c.v }} </sc-if><span style="color:{{ c.color }};font-weight:700;font-size:12px;white-space:nowrap">{{ c.e }}</span></div></sc-for>
           </sc-for>
         </div>
       </sc-if>

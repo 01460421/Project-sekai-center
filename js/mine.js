@@ -364,7 +364,7 @@ function gsVals(app, o, s) {
     const Q = app.gsEnsure && app.gsEnsure(), g = app.gsCurrent && app.gsCurrent(); if (!Q || !Q.pulls) return;
     const r4 = Q.rates.filter(rt => hi(rt.r)).reduce((a, rt) => a + rt.rate, 0) / 100;
     const got = Object.keys(Q.tally).filter(k => hi(+k)).reduce((a, k) => a + Q.tally[k], 0);
-    const rec = { t: Date.now(), gid: g ? g.id : 0, n: g ? (app.tl ? app.tl(g.name) : g.name) || '#' + g.id : '', srv: app.SRV || 'tw', pulls: Q.pulls, spent: Q.spent || 0, got4: got, exp4: +(Q.pulls * r4).toFixed(3), pu: Q.pkHits || 0, puN: Q.pick ? Q.pick.size : 0 };
+    const rec = { t: Date.now(), gid: g ? g.id : 0, n: g ? (app.tl ? app.tl(g.name) : g.name) || '#' + g.id : '', srv: app.SRV || 'tw', pulls: Q.pulls, spent: (Q.spent || 0) + (Q.paid || 0), got4: got, exp4: +(Q.pulls * r4).toFixed(3), pu: Q.pkHits || 0, puN: Q.pick ? Q.pick.size : 0 };
     const all = [rec].concat(gsHist()).slice(0, GS_MAX); put(GS_KEY, JSON.stringify(all));
     app._toast(app.fmt('已存成紀錄（{0} 抽、★4 以上 {1} 張）', rec.pulls, rec.got4)); app.setState({ gsHV: Date.now() });
   };

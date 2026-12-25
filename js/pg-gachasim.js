@@ -5,8 +5,8 @@
 export function pgGachasimMembers() {
   return {
     gsView() {
-      const s = this.state, L = s.gsList, cards = this.gsCards(), jp = this.SRV === 'jp';
-      const out = { gsLoading: !L && !s.gsErr, gsErr: s.gsErr || '', gsReady: !!(L && L.length) && cards.length > 0 && !s.gsErr, gsQ: s.gsQ || '', gsLoadText: jp ? '載入日服卡池資料…' : '載入台服卡池 master…' };
+      const s = this.state, L = s.gsList, cards = this.gsCards(), jp = this.SRV === 'jp', num = v => (v || 0).toLocaleString();
+      const out = { gsLoading: !L && !s.gsErr, gsErr: s.gsErr || '', gsReady: !!(L && L.length) && cards.length > 0 && !s.gsErr, gsQ: s.gsQ || '', gsLoadText: jp ? '載入日服卡池資料…' : '載入台服卡池資料…' };
       if (!out.gsReady) return out;
       const g = this.gsCurrent(), P = this.gsEnsure(); if (!g || !P) { out.gsReady = false; return out; }
       const cardOf = {}; cards.forEach(c => { cardOf[c[0]] = c; });
@@ -19,18 +19,19 @@ export function pgGachasimMembers() {
       const pk = [...P.pick].map(id => cardOf[id]).filter(Boolean);
       const seen = new Set(), btns = [];
       (g.gachaBehaviors || []).filter(b => b.spinCount).forEach(b => {
-        const key = [b.spinCount, b.costResourceType, b.costResourceQuantity, b.gachaBehaviorType].join(':'); if (seen.has(key)) return; seen.add(key);
+        const key = [b.spinCount, b.costResourceType, b.costResourceQuantity, b.gachaBehaviorType, b.executeLimit || 0].join(':'); if (seen.has(key)) return; seen.add(key);
         const gm = /over_rarity_(\d)/.exec(b.gachaBehaviorType || ''), guard = gm ? +gm[1] : 0, ct = b.costResourceType || '', qty = b.costResourceQuantity, bt = b.gachaBehaviorType || '', isJewel = /jewel/.test(ct);
+        const lim = !ct || qty == null || !b.executeLimit ? '' : /once_a_day/.test(bt) ? '每日 1 次' : /once_a_week/.test(bt) ? '每週 1 次' : '限 ' + b.executeLimit + ' 次';
         const cost = (!ct || qty == null) ? (/once_a_week/.test(bt) ? '通行證每週免費' : /once_a_day/.test(bt) ? '通行證每日免費' : '免費') : /paid_jewel/.test(ct) ? ('付費水晶 ' + qty + ' 顆') : isJewel ? ('水晶 ' + qty + ' 顆') : (qty + ' 券');
-        btns.push({ g: (!ct || qty == null) ? 0 : /paid_jewel/.test(ct) ? 1 : isJewel ? 2 : 3, col: b.spinCount === 1 ? '1' : '2', n: b.spinCount, guard: String(guard), cost: isJewel && qty != null ? qty : 0, ct, label: b.spinCount === 1 ? '單抽' : b.spinCount + ' 連', costLabel: cost, guardLabel: guard ? (b.spinCount === 1 ? '必出★' + guard : '保底★' + guard + '↑') : '', bg: b.spinCount === 1 ? 'var(--card)' : 'var(--cta)', fg: b.spinCount === 1 ? 'var(--ink)' : '#fff' });
+        btns.push({ g: (!ct || qty == null) ? 0 : /paid_jewel/.test(ct) ? 1 : isJewel ? 2 : 3, col: b.spinCount === 1 ? '1' : '2', n: b.spinCount, guard: String(guard), cost: isJewel && qty != null ? qty : 0, ct, lim, label: b.spinCount === 1 ? '單抽' : b.spinCount + ' 連', costLabel: cost, guardLabel: guard ? (b.spinCount === 1 ? '必出★' + guard : '保底★' + guard + '↑') : '', bg: b.spinCount === 1 ? 'var(--card)' : 'var(--cta)', fg: b.spinCount === 1 ? 'var(--ink)' : '#fff' });
       });
       // 同一種貨幣排一列：左單抽、右 10 連。一般水晶那列放最上面：手機第一屏就看得到最常按的「水晶 10 連」，不會被底部導覽擋住
       const GO = [1, 2, 0, 3];
       btns.sort((a, b) => GO[a.g] - GO[b.g] || a.n - b.n);
-    const got4 = Object.keys(P.got).filter(id => { const c = cardOf[id]; return c && this.gsRank(c[2]) >= 4; }).length;
+      const main = btns.filter(b => b.g === btns[0].g), more = btns.filter(b => b.g !== btns[0].g);   // 其他貨幣收進「其他抽法」，抽到的卡才會緊接在按鈕下面
+      const got4 = Object.keys(P.got).filter(id => { const c = cardOf[id]; return c && this.gsRank(c[2]) >= 4; }).length;
       const gotPk = Object.keys(P.got).filter(id => P.pick.has(+id)).length;
-      const ceil = 300, ceilLeft = Math.max(0, ceil - P.pulls), ceilPct = Math.min(100, P.pulls / ceil * 100);
-      const hasCeil = btns.some(b => b.n >= 10 || b.cost > 0);   // 只有免費單抽的通行證池沒有天井
+      const ceil = this.gsCeil(g), hasCeil = ceil > 0, ceilLeft = Math.max(0, ceil - P.stk), ceilPct = hasCeil ? Math.min(100, P.stk / ceil * 100) : 0;
       const flip = P.spinN % 2 ? 'gsFlipA' : 'gsFlipB', glow = P.spinN % 2 ? 'gsGlowA' : 'gsGlowB';   // 兩套同樣的 keyframes 輪流用，每次開抽動畫才會重播
       const cells = P.hist.map((x, i) => { const c = cardOf[x.id] || [], ri = RAR[x.r] || ['?', '#888'], hi = this.gsRank(x.r) >= 4, col = x.pu ? '#f0619e' : ri[1], dly = (i * 0.07).toFixed(2) + 's';
         return { id: x.id, img: c[8] ? this.cardImg(c[8], c[2]) : '', name: c[7] || '', rar: ri[0] + (x.bonus ? ' · ' + x.bonus + ' 點保底' : ''), col, pu: x.pu, hi,
@@ -44,13 +45,12 @@ export function pgGachasimMembers() {
       const ms = t => { const d = new Date(t + (jp ? 9 : 8) * 3600000); return d.getUTCFullYear() + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + String(d.getUTCDate()).padStart(2, '0'); };
       Object.assign(out, {
         gsName: this.tl(g.name) || ('#' + g.id), gsId: '#' + g.id, gsPeriod: g.startAt ? ms(g.startAt) + (g.endAt && g.endAt < 4e12 ? '～' + ms(g.endAt).slice(ms(g.endAt).slice(0, 5) === ms(g.startAt).slice(0, 5) ? 5 : 0) : ' 起') + (jp ? '（日本時間）' : '') + ' · ' + PH[ph] : '',
-        gsSrcNote: jp ? '機率與卡池皆取自日服官方 master' : '機率與卡池皆取自台服官方 master',
-        gsPh: jp ? '打編號或名稱後按 Enter 或「前往」；可找日服近 13 個月的池' : '打編號或名稱後按 Enter 或「前往」；可找台服 master 內的池',
-        gsScope: jp ? '日服收錄近 13 個月內結束的池，加上進行中與已排好的池；夢幻選秀（ドリームピック）與 WL 支援池的自選不模擬，同一稀有度照池內權重抽。' : '可選的是台服 master 裡已經有資料的池：開放中、已結束，以及官方已排好、標著「尚未開放」的池；卡池列表裡只有日服資料的預測卡池不能模擬。',
+        gsSrcNote: jp ? '資料：日服官方' : '資料：台服官方',
+        gsScope: jp ? '日服收錄近 13 個月內結束的池，加上進行中與已排好的池；夢幻選秀（ドリームピック）與 WL 支援池的自選不模擬，同一稀有度照池內權重抽。' : '台服收錄開放中、已結束與已排好（尚未開放）的池；只有日服資料的預測卡池不能模擬。',
         gsLogo: g.assetbundleName ? this.ASSET + '/gacha/' + g.assetbundleName + '/logo/logo.webp' : '',
         gsRates: P.rates.map(rt => ({ n: (RAR[rt.r] || [rt.r])[0], c: (RAR[rt.r] || ['', '#888'])[1], rate: rt.rate + '%', bd: +rt.r === 9 ? 'img/ui/rar-bday.svg' : '' })),   // bd：生日卡的機率列前面放生日標記
         gsHasPu: pk.length > 0, gsPuN: pk.length, gsPuEach: puEach.toFixed(puEach > 0 && puEach < 0.1 ? 3 : 2) + '%',
-        gsPuText: '機率提升（PU）' + pk.length + ' 張' + (puEach > 0 ? ' · 每張 ' + puEach.toFixed(puEach < 0.1 ? 3 : 2) + '%' : ''),   // 算不出 PU 權重時不寫「每張 0.00%」
+        gsPuText: '本期機率提升（PU）' + pk.length + ' 張' + (puEach > 0 ? ' · 每張 ' + puEach.toFixed(puEach < 0.1 ? 3 : 2) + '%' : ''),   // 算不出 PU 權重時不寫「每張 0.00%」
         // 下拉選單分三組：開放中（最快結束的在前，常駐排最後）、即將開放（最近要開的在前，標「尚未開放」）、已結束（新到舊）
         gsGidCur: String(g.id), gsPick: (() => {
           const G = [[], [], []]; L.forEach(x => G[this.gsPhase(x, now)].push(x));
@@ -58,8 +58,8 @@ export function pgGachasimMembers() {
           const opt = (x, i) => ({ v: String(x.id), n: (x.startAt ? ms(x.startAt) + '　' : '') + (this.tl(x.name) || ('#' + x.id)) + (i === 1 ? '（尚未開放）' : '') });
           return G.map((xs, i) => ({ g: ['開放中', '即將開放', '已結束'][i], o: (i === 2 ? xs.slice(0, Math.max(20, 80 - G[0].length - G[1].length)) : xs).map(x => opt(x, i)) })).filter(x => x.o.length);
         })(), gsPu: pk.map(c => ({ id: c[0], img: this.cardImg(c[8], c[2]), name: c[7] })),
-        gsBtns: btns, gsOpts: L.slice(0, 60).map(x => ({ v: String(x.id), n: '#' + x.id + ' ' + (this.tl(x.name) || '') })),
-        gsPulls: P.pulls.toLocaleString(), gsSpent: P.spent.toLocaleString(), gsGot4: got4, gsGotPk: gotPk + '/' + pk.length, gsCeilLeft: hasCeil ? ceilLeft : '—', gsBpt: P.bpt, gsCeilPct: ceilPct.toFixed(1) + '%',
+        gsBtns: main, gsBtns2: more, gsHasMore: more.length > 0, gsMoreN: more.length + ' 種', gsOpts: L.slice(0, 60).map(x => ({ v: String(x.id), n: '#' + x.id + ' ' + (this.tl(x.name) || '') })),
+        gsPulls: num(P.pulls), gsSpent: num(P.spent), gsPaid: P.paid ? '＋付費 ' + num(P.paid) : '', gsSpentAll: num(P.spent) + (P.paid ? '＋付費 ' + num(P.paid) : ''), gsGot4: got4, gsGotPk: gotPk + '/' + pk.length, gsHasCeil: hasCeil, gsCeilLeft: hasCeil ? ceilLeft : '—', gsBpt: P.bpt, gsCeilPct: ceilPct.toFixed(1) + '%',
         gsBptLine: nx ? ('招募點數 ' + P.bpt + '，距 ' + nx[0] + ' 點（' + nx[1] + '）還差 ' + (Math.round((nx[0] - P.bpt) * 10) / 10) + ' 點') : ('招募點數 ' + P.bpt + '，兩檔保底都已達成'),
         gsBptGot: P.bptGot.map(b => b.need + ' 點 → ' + ((cardOf[b.id] || [])[7] || '★4')).join('　'),
         // 卡池內容與機率：每個稀有度的總機率，加上池內每張卡的單抽機率（稀有度機率 × 權重 ÷ 該稀有度權重總和）
@@ -100,7 +100,7 @@ export function pgGachasimMembers() {
         const doneNow = have >= need, doneAfter = total >= need, d = Math.max(0, need - have), nPaid = Math.ceil(d), nFree = Math.ceil(d / 0.5);
         return { need, rew, ok: doneNow, soon: !doneNow && doneAfter, color: doneNow ? '#2fa84f' : doneAfter ? 'var(--accent-deep)' : 'var(--text-2)',
           // 狀態前加 ✓／✕：不只靠顏色分夠不夠；還需抽數拆三行（付費／免費／券）
-          state: doneNow ? '✓ 已達成' : doneAfter ? '✓ 資源足夠，尚差 ' + f1(d) + ' 點' : '✕ 尚差 ' + f1(d) + ' 點，資源還不足 ' + f1(need - total) + ' 點',
+          state: doneNow ? '✓ 已達成' : doneAfter ? '✓ 現有資源可達成' : '✕ 還缺 ' + f1(need - total) + ' 點',
           way: doneNow ? '—' : '付費 ' + nPaid + ' 抽（' + (nPaid * 300).toLocaleString() + ' 付費水晶）\n或免費 ' + nFree + ' 抽（' + (nFree * 300).toLocaleString() + ' 水晶）\n或 ' + nFree + ' 張券' };
       });
       return {
@@ -115,10 +115,29 @@ export function pgGachasimMembers() {
         gbHave: have, gbPaid: paid, gbFree: free, gbTicket: tk, gbHaveF: f1(have), gbGain: f1(gain), gbGainNote: '付費 ' + paidP + ' 抽＋免費 ' + freeP + ' 抽＋券 ' + tk + ' 張', gbTotal: f1(total), gbRows: rows
       };
     },
+    /* 這個池的天井要幾張招募貼紙（0＝沒有天井）。日服檔案直接帶；台服看池子說明裡「可使用 N 張招募貼紙」最大的那個 N
+       （跟 gachaCeilExchangeSummaries 的兌換量一致：一般池 300、生日池 100），免得為一個數字多抓 1 MB */
+    gsCeil(g) {
+      if (g.ceil != null) return g.ceil;
+      if (!g.gachaCeilItemId) return 0;
+      const t = String((g.gachaInformation || {}).summary || ''), re = /使用\s*(\d+)\s*[張张]「[^」]*[貼贴][紙纸]」/g; let m, n = 0;
+      while ((m = re.exec(t))) n = Math.max(n, +m[1]);
+      return n > 1 ? n : (g.gachaCardRarityRates || []).some(r => r.cardRarityType === 'rarity_birthday' && r.rate > 0) ? 100 : 300;
+    },
+    /* 抽完：結果卡片不在畫面裡就捲到剛好看得到 */
+    gsReveal() {
+      setTimeout(() => {
+        const el = document.querySelector('.gs-wrap .gs-grid'); if (!el) return;
+        const r = el.getBoundingClientRect(), dock = document.querySelector('.dock-bar'), dt = dock ? dock.getBoundingClientRect() : null;
+        const over = r.bottom + 10 - (dt && dt.height ? dt.top : innerHeight), up = r.top - 76;   // 76：頁首高度＋一點空
+        const dy = over > 0 ? Math.min(over, up) : up < 0 ? up : 0;
+        if (dy) window.scrollBy({ top: dy, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }, 60);
+    },
     gsGo() {
       const q = String(this.state.gsQ || '').trim(), L = this.state.gsList || []; if (!q) return;
       const hit = /^\d+$/.test(q) ? L.find(g => String(g.id) === q) : L.find(g => (g.name || '').toLowerCase().includes(q.toLowerCase()));
-      if (hit) this.setState({ gsGid: String(hit.id), gsQ: '' }); else this._toast(this.SRV === 'jp' ? '找不到符合的卡池（只能選日服近 13 個月的池）' : '找不到符合的卡池（只能選台服 master 裡的池）');
+      if (hit) this.setState({ gsGid: String(hit.id), gsQ: '' }); else this._toast(this.SRV === 'jp' ? '找不到符合的卡池（只收錄日服近 13 個月的池）' : '找不到符合的卡池（只收錄台服已有資料的池）');
     },
     /* ===== 抽卡期望・天井＋招募點數保底（原生；公式照經典版 GachaCalc／GachaBonus） =====
        機率與天井依台服現行值：★4 3%、Fes 6%、指定 PU 每張 0.4%；單抽 300 水晶、300 貼紙天井（交換券最多抵 10 張＝100 貼紙）、生日池 100 抽。
@@ -148,8 +167,13 @@ export function pgGachasimMembers() {
         onGsTab: e => this.setState({ gsTab: e.currentTarget.dataset.v }),
         onGcChip: e => { const d = e.currentTarget.dataset; this.setState({ [d.k]: d.v, gcBarI: null }); },
           onGsRetry: () => { this._gsP = null; this.setState({ gsErr: '', gsList: null }); this.loadGachaSim(); },
-        onGsSpin: e => { const d = e.currentTarget.dataset; this.gsDoSpin(+d.n || 1, +d.guard || 0, +d.cost || 0, d.ct || ''); },
-        onGsReset: () => { this.gsReset(); this.setState({ gsV: (this.state.gsV || 0) + 1 }); },
+        onGsSpin: e => { const d = e.currentTarget.dataset; this.gsDoSpin(+d.n || 1, +d.guard || 0, +d.cost || 0, d.ct || ''); this.gsReveal(); },
+        onGsReset: () => {
+          const P = this.gsEnsure(); if (!P) return;
+          const draw = () => this.setState({ gsV: (this.state.gsV || 0) + 1 });
+          this.gsReset(); draw();
+          if (P.pulls) this._toastUndo('已重置', () => { this._gsBy[P.gid] = P; draw(); }, 8000);
+        },
         onGsGo: () => this.gsGo(),
         onGsKey: e => { if (e.key === 'Enter') { e.preventDefault(); this.gsGo(); } },
         onGsCard: e => { const id = +e.currentTarget.dataset.id; if (id) this.setState({ clPick: id, clQ: '', clRar: 'all', clAttr: 'all', clSk: 'all', clChar: 'all', clN: 48 }, () => this.go('cardlib')); },
