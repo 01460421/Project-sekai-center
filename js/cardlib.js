@@ -14,7 +14,7 @@ export function clMembers() {
       const nmOf = {}; chars.forEach(c => { nmOf[c[0]] = c[1]; });
       const ex = X.extra || {}, sk = X.skills || {};
       const grp = sid => this.CL_GROUP[this.CL_CAT[sid]] || ['其他', '#8b93ac'], gkey = sid => this.CL_CAT[sid] || '';
-      const q = String(s.clQ || '').trim().toLowerCase();
+      const q = this.zq(s.clQ);
       let rows = cards.filter(c => c[9] !== 0);
       // 預設只看已上線（跟卡片圖鑑同一套 cardFut），未上線卡要切「含未上線」才列，列出來時也標出來
       const nFut = rows.filter(c => this.cardFut(c[0])).length;
@@ -23,7 +23,7 @@ export function clMembers() {
       if (s.clAttr !== 'all') rows = rows.filter(c => ATTRS[c[3]] === s.clAttr);
       if (s.clChar !== 'all') rows = rows.filter(c => String(c[1]) === String(s.clChar));
       if (s.clSk !== 'all') rows = rows.filter(c => { const e = ex[c[0]]; return e && gkey(e[0]) === s.clSk; });
-      if (q) rows = rows.filter(c => { const e = ex[c[0]] || []; return [c[7], nmOf[c[1]], e[9], e[8]].some(t => t && String(t).toLowerCase().includes(q)); });
+      if (q) rows = rows.filter(c => { const e = ex[c[0]] || []; return [c[7], nmOf[c[1]], e[9], e[8]].some(t => t && this.zk(t).includes(q)); });
       const rel = c => (ex[c[0]] || [])[1] || 0, pow = c => { const e = ex[c[0]] || []; return (e[2] || 0) + (e[3] || 0) + (e[4] || 0); };
       const sort = s.clSort;
       rows.sort((x, y) => sort === 'old' ? (rel(x) - rel(y) || x[0] - y[0]) : sort === 'power' ? (pow(y) - pow(x) || y[0] - x[0]) : sort === 'char' ? (x[1] - y[1] || rel(y) - rel(x)) : (rel(y) - rel(x) || y[0] - x[0]));
