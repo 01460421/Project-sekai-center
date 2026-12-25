@@ -4177,7 +4177,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 this._ownCache = { raw, set: o };
                 return o;
             },
-            _ownRaw() { try { return localStorage.getItem('sekai-cards-own') || ''; } catch (e) { return ''; } },
+            _ownRaw() { try { return localStorage.getItem(localStorage.getItem('sekai-srv') === 'jp' ? 'sekai-cards-own-jp' : 'sekai-cards-own') || ''; } catch (e) { return ''; } },
             _ownedOn() { const el = document.getElementById('rsOwnedOnly'); return !!(el && el.checked); },
             /* 儲存的設定：活動＋輸入欄整組存本機（sekai-rs-presets），站內備份／雲端同步一起帶走 */
             PRESET_KEY: 'sekai-rs-presets',
@@ -4384,7 +4384,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 // 限定卡最多計幾張：master 有 eventCardBonusLimits 才設限（WL2 終章 4 張）；WL3 終章沒有這筆＝五張都算
                 const finLimit = (fin && lim.memberLimit) ? lim.memberLimit : 5;
                 /* 「只用我的卡」時，專精照收集率／Haruki 匯入記的 sekai-cards-lv（{卡號: [專精, 技能]}）；沒記錄的卡仍當滿專精 */
-                const lvMap = own ? (() => { try { return JSON.parse(localStorage.getItem('sekai-cards-lv') || '{}') || {}; } catch (e) { return {}; } })() : null;
+                const lvMap = own ? (() => { try { return JSON.parse(localStorage.getItem(localStorage.getItem('sekai-srv') === 'jp' ? 'sekai-cards-lv-jp' : 'sekai-cards-lv') || '{}') || {}; } catch (e) { return {}; } })() : null;
                 const mk = x => ({ card: x.c, level: maxLv(x.c), trained: true, epiRead: true, mr: lvMap && lvMap[x.c.id] ? Math.max(0, Math.min(5, +lvMap[x.c.id][0] || 0)) : 5, rank: 200 });   // rank 200→取角色等級上限，額外角色等級加成滿(約5%)
                 const evalDeck = (power, bonus, skills, leaderSkill) => {
                     if (lim.powerCap && power > lim.powerCap) power = lim.powerCap;   // WL3（日服 6.4 起）總合力上限：超過的綜合力不計分，讀 eventTotalPowerLimits
@@ -6957,7 +6957,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 this.renderFilters(); this.renderStats(); this.renderList(); this.renderShot();
                 this.goWant();
                 // 推薦下一首、從 Haruki 帶入 FC／AP、練習清單（js/b30plus.js，第一次畫完才載）
-                if (!this._plusP) this._plusP = import(new URL('/js/b30plus.js?v=d321c7d1d0', location.origin).href).then(m => m.init(this)).catch(e => { this._plusP = null; console.warn('[b30plus]', e); });
+                if (!this._plusP) this._plusP = import(new URL('/js/b30plus.js?v=41234b73e6', location.origin).href).then(m => m.init(this)).catch(e => { this._plusP = null; console.warn('[b30plus]', e); });
                 /* 貼上截圖。只在 B30 區塊真的存在時才收,免得在其他頁面誤攔剪貼簿。
                    綁一次就好,render() 每次被呼叫都綁會疊出一堆 handler。 */
                 if (!this._pasteBound) {
@@ -7097,9 +7097,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             BK_SKIP: [/^sekai-snap-/],
             BK_MERGEABLE: { 'sekai-b30-marks': 'max', 'sekai-shop-owned': 'keep', 'sekai-shop-price-ov': 'keep', 'sekai-shop-webcart': 'keep' },
             BK_LABEL: {
-                'sekai-b30-marks': 'B30 成績', 'sekai-cards-own': '收集率持有卡', 'sekai-shop-owned': '儲值已買過',
+                'sekai-b30-marks': 'B30 成績', 'sekai-cards-own': '收集率持有卡', 'sekai-cards-own-jp': '收集率持有卡（日服）', 'sekai-shop-owned': '儲值已買過',
                 'sekai-shop-price-ov': '儲值自填售價', 'sekai-shop-webcart': '官網選購清單', 'sekai-app-pid': '玩家 ID',
-                'sekai-app-goal': '目標活動 P', 'sekai-app-cur': '目前活動 P', 'sekai-b30-name': 'B30 顯示名稱',
+                'sekai-app-goal': '目標活動 P', 'sekai-app-cur': '目前活動 P', 'sekai-app-goal-jp': '目標活動 P（日服）', 'sekai-app-cur-jp': '目前活動 P（日服）', 'sekai-b30-name': 'B30 顯示名稱',
                 'sekai-b30-ex': 'B30 紅譜定數來源',
             },
             _bkCollect() {
@@ -7829,7 +7829,7 @@ function scCoverPick(selId, title) {
     const items = rs ? RunStudio._songList.map(s => ({ id: s.id, t: s.title, sub: s.composer || '' }))
         : Array.from(sel.options).filter(o => +o.value).map(o => ({ id: +o.value, t: o.textContent }));
     if (!items.length) return;
-    import(new URL('js/songpick.js?v=56a1e4c16a', document.baseURI).href).then(m => m.openSongPick({ title: title || '選歌', items, value: sel.value, onPick: id => {
+    import(new URL('js/songpick.js?v=d9b269c648', document.baseURI).href).then(m => m.openSongPick({ title: title || '選歌', items, value: sel.value, onPick: id => {
         const q = document.getElementById('rsSongSearch');
         if (rs && q && q.value) { q.value = ''; RunStudio.filterSongs(); }
         sel.value = id; sel.dispatchEvent(new Event('change'));

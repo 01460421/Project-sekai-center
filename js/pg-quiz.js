@@ -75,7 +75,7 @@ export function pgQuizMembers() {
       out.qzClipText = CLIPS[st] + ' 秒';
       out.qzPlayText = q.playing ? '播放中…' : '播放 ' + CLIPS[st] + ' 秒';
       out.qzPlaying = !!q.playing;
-      out.qzClipDots = CLIPS.map((x, i) => ({ n: x + 's', bg: i <= st ? 'var(--accent)' : 'var(--card)', fg: i <= st ? '#fff' : 'var(--text-3)', bd: i <= st ? 'var(--accent)' : 'var(--border)' }));
+      out.qzClipDots = CLIPS.map((x, i) => ({ n: x + 's', bg: i <= st ? 'var(--cta)' : 'var(--card)', fg: i <= st ? '#fff' : 'var(--text-3)', bd: i <= st ? 'var(--cta)' : 'var(--border)' }));
       out.qzCanLonger = kind === 'music' && !q.fb && st < this.qzMaxStage();
       out.qzLongerText = '加長到 ' + (CLIPS[st + 1] || CLIPS[CLIPS.length - 1]) + ' 秒（−' + HINT_COST + '）';
       out.qzVocal = kind === 'music' && (st >= CLIPS.length - 1 || q.fb) ? '演唱版本：' + (r.vocal || '') : '';

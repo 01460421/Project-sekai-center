@@ -145,8 +145,8 @@
 
       <div class="mk-card cv-sec">
         <div class="mk-h"><b>活動加成</b><i>主隊每張卡＋全隊加成＋後排支援隊 25 張</i></div>
-        <sc-if value="{{ wpHasChs }}"><div class="wp-sub" style="margin-bottom:4px">本章角色（決定後排收哪些卡）</div><div class="chips-scroll wp-chips"><sc-for list="{{ wpChs }}" as="c" hint-placeholder-count="5"><button type="button" class="mk-chip" onClick="{{ onWpCh }}" data-v="{{ c.v }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></sc-if>
-        <sc-if value="{{ wpIsFin }}"><div class="wp-sub" style="margin-bottom:4px">隊長（決定後排的加成角色、隊長加成與主稱號）</div><div class="chips-scroll wp-chips"><sc-for list="{{ wpLeads }}" as="c" hint-placeholder-count="5"><button type="button" class="mk-chip" onClick="{{ onWpLead }}" data-v="{{ c.v }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></sc-if>
+        <sc-if value="{{ wpHasChs }}"><div class="wp-sub" style="margin-bottom:4px">本章角色（決定後排收哪些卡）</div><div class="chips-scroll wp-chips"><sc-for list="{{ wpChs }}" as="c" hint-placeholder-count="5"><button type="button" class="mk-chip" onClick="{{ onWpCh }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></sc-if>
+        <sc-if value="{{ wpIsFin }}"><div class="wp-sub" style="margin-bottom:4px">隊長（決定後排的加成角色、隊長加成與主稱號）</div><div class="chips-scroll wp-chips"><sc-for list="{{ wpLeads }}" as="c" hint-placeholder-count="5"><button type="button" class="mk-chip" onClick="{{ onWpLead }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></sc-if>
         <sc-if value="{{ wpBonusOn }}">
           <div class="wp-big"><span class="wp-num">{{ wpAllTotal }}</span><span class="wp-of">活動加成合計</span></div>
           <div class="wp-scroll" tabindex="0"><div class="wp-grid wp-main">
@@ -161,13 +161,13 @@
             <div class="wp-fr s"><span>後排</span><b>{{ wpAllSup }}</b></div>
             <div class="wp-fr t"><span>活動加成合計</span><b>{{ wpAllTotal }}</b></div>
           </div>
-          <sc-if value="{{ wpHasTitle }}"><div class="wp-seg2" style="margin:2px 0 8px"><button type="button" class="mk-chip" onClick="{{ onWpTitle }}" data-v="on" style="border-color:{{ wpTitleOn.bd }};background:{{ wpTitleOn.bg }};color:{{ wpTitleOn.fg }}">有主稱號</button><button type="button" class="mk-chip" onClick="{{ onWpTitle }}" data-v="off" style="border-color:{{ wpTitleOff.bd }};background:{{ wpTitleOff.bg }};color:{{ wpTitleOff.fg }}">沒有主稱號</button></div></sc-if>
+          <sc-if value="{{ wpHasTitle }}"><div class="wp-seg2" style="margin:2px 0 8px"><button type="button" class="mk-chip" onClick="{{ onWpTitle }}" data-v="on" aria-pressed="{{ wpTitleOn.on }}" style="border-color:{{ wpTitleOn.bd }};background:{{ wpTitleOn.bg }};color:{{ wpTitleOn.fg }}">有主稱號</button><button type="button" class="mk-chip" onClick="{{ onWpTitle }}" data-v="off" aria-pressed="{{ wpTitleOff.on }}" style="border-color:{{ wpTitleOff.bd }};background:{{ wpTitleOff.bg }};color:{{ wpTitleOff.fg }}">沒有主稱號</button></div></sc-if>
           <div class="wp-sub">{{ wpMainNote }}</div>
         </sc-if>
 
         <div class="mk-h" style="margin-top:14px"><b>後排支援隊</b><i>WL3 收 25 張（WL2 是 20 張、WL1 12 張）</i></div>
         <div class="wp-quick">
-          <div class="wp-seg2"><button type="button" class="mk-chip" onClick="{{ onWpSpool }}" data-v="all" style="border-color:{{ wpSpAll.bd }};background:{{ wpSpAll.bg }};color:{{ wpSpAll.fg }}">全部卡（理論值）</button><button type="button" class="mk-chip" onClick="{{ onWpSpool }}" data-v="own" style="border-color:{{ wpSpOwn.bd }};background:{{ wpSpOwn.bg }};color:{{ wpSpOwn.fg }}">我的卡</button></div>
+          <div class="wp-seg2"><button type="button" class="mk-chip" onClick="{{ onWpSpool }}" data-v="all" aria-pressed="{{ wpSpAll.on }}" style="border-color:{{ wpSpAll.bd }};background:{{ wpSpAll.bg }};color:{{ wpSpAll.fg }}">全部卡（理論值）</button><button type="button" class="mk-chip" onClick="{{ onWpSpool }}" data-v="own" aria-pressed="{{ wpSpOwn.on }}" style="border-color:{{ wpSpOwn.bd }};background:{{ wpSpOwn.bg }};color:{{ wpSpOwn.fg }}">我的卡</button></div>
           <sc-if value="{{ wpShowLv }}"><select aria-label="後排專精" value="{{ wpSmr }}" onChange="{{ onWpSmr }}" sc-options="{{ wpSmrOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
           <select aria-label="後排技能等級" value="{{ wpSsl }}" onChange="{{ onWpSsl }}" sc-options="{{ wpSslOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select></sc-if>
         </div>

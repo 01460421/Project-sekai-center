@@ -568,7 +568,7 @@ function updOwn(el) {
   $(el, '[data-k=ev]').textContent = fill('第 {0} 期 · {1}', B.e.id, B.e.name);
   if (B.wl) { out.innerHTML = `<div class="rc-note">${esc(tr('World Link 每章的加成角色不同，請看 WL 專區的配隊建議。'))}</div>`; return; }
   const own = ownedCards();
-  if (!own.length) { out.innerHTML = `<div class="rc-note">${esc(tr('還沒有持卡紀錄（sekai-cards-own）：到「收集率」勾選，或用玩家 ID 匯入。'))}</div><div class="rc-row"><button type="button" class="rc-btn" data-a="go">${esc(tr('去收集率'))}</button></div>`; return; }
+  if (!own.length) { out.innerHTML = `<div class="rc-note">${esc(tr('還沒有持卡紀錄：到「收集率」勾選，或用玩家 ID 匯入。'))}</div><div class="rc-row"><button type="button" class="rc-btn" data-a="go">${esc(tr('去收集率'))}</button></div>`; return; }
   const bt = bestTeam(own, B), AZ = APP.ATTR_ZH || {};
   out.innerHTML = `<div class="rc-tw"><table class="rc-t"><thead><tr><th>${esc(tr('卡片'))}</th><th>${esc(tr('角色'))}</th><th>${esc(tr('屬性'))}</th><th>${esc(tr('加成'))}</th></tr></thead><tbody>
     ${bt.team.map(x => `<tr><td class="rc-l">${esc(x.c[7])}<small>${x.c[2] === 9 ? esc(tr('生日')) : '★' + x.c[2]}</small></td><td class="rc-l">${esc(APP.chS(x.c[1]) || APP.charName(x.c[1]))}${x.ch ? '' : `<small>${esc(tr('非加成角色'))}</small>`}</td><td class="rc-l">${esc(AZ[ATTRS[x.c[3]]] || '')}${x.at ? '' : `<small>${esc(tr('非加成屬性'))}</small>`}</td><td>+${x.v}%</td></tr>`).join('')}

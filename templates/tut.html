@@ -6,7 +6,7 @@
     <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;min-height:33px">
       <sc-for list="{{ tutCats }}" as="c" hint-placeholder-count="7">
         <button type="button" onClick="{{ onSet }}" data-k="tcat" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="display:inline-flex;align-items:center;gap:7px;padding:7px 15px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.95)">
-          <span style="width:8px;height:8px;border-radius:50%;background:{{ c.dot }}"></span>{{ c.n }}<span style="font-family:var(--font-num);font-size:11px;opacity:{{ c.nop }}">{{ c.count }}</span>
+          <span style="width:8px;height:8px;border-radius:50%;background:{{ c.dot }}"></span>{{ c.n }}<span style="font-family:var(--font-num);font-size:11px;font-weight:500">{{ c.count }}</span>
         </button>
       </sc-for>
     </div>

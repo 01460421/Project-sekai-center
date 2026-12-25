@@ -27,6 +27,15 @@ function settle() {
     announce((h.textContent || '').trim());
   }));
 }
+/* 列表頁搜尋、篩選後筆數變了（.db-cnt）：停 0.7 秒再念一次，沒變就不念 */
+let cntT = 0, cnt0 = '';
+const cntNow = () => { const e = document.querySelector('#main .db-cnt'); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; };
+function onFil(e) {
+  const t = e.target;
+  if (!t.matches || !t.matches('#main :is(input[type="search"],select)')) return;
+  if (!cntT) cnt0 = cntNow(); else clearTimeout(cntT);
+  cntT = setTimeout(() => { cntT = 0; const c = cntNow(); if (c && c !== cnt0) announce(c); }, 700);
+}
 function hookGo() {
   const go = APP.go;
   if (typeof go !== 'function' || go._a11y) return;
@@ -193,6 +202,7 @@ export function mount(app) {
   document.addEventListener('pointerdown', e => { const t = e.target.closest && e.target.closest(FOC + ',[role="button"]'); if (t && !t.closest(DLG)) lastAct = t; }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Tab') onDlgKey(e); }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') onDlgKey(e); });
+  document.addEventListener('input', onFil, true); document.addEventListener('change', onFil, true);
   undoAfterReload();
   new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(tick); }).observe(document.body, { childList: true, subtree: true });
   let dq = 0;   // 彈窗另外看 hidden 屬性（有些模組的彈窗是一直在、切 hidden）；只做查彈窗這件便宜的事

@@ -24,7 +24,7 @@
         <div class="mk-card">
           <div class="mk-h">01 <b>選曲</b><i>官方譜面檔從素材鏡像抓</i></div>
           <div class="mk-chips" style="margin-bottom:8px">
-            <sc-for list="{{ cpLangs }}" as="t" hint-placeholder-count="2"><button type="button" class="mk-chip" onClick="{{ onCpLang }}" data-v="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for>
+            <sc-for list="{{ cpLangs }}" as="t" hint-placeholder-count="2"><button type="button" class="mk-chip" onClick="{{ onCpLang }}" data-v="{{ t.v }}" aria-pressed="{{ t.on }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for>
             <span class="mk-note" style="margin:0;align-self:center">曲名語言</span>
           </div>
           <div style="display:flex;gap:8px"><input class="mk-in" style="flex:1;min-width:0" type="search" enterkeyhint="search" placeholder="搜尋曲名" value="{{ cpQ }}" onInput="{{ onCpQ }}" aria-label="搜尋曲名"><button type="button" class="mk-btn p" onClick="{{ onCpCover }}" aria-haspopup="dialog" style="flex:none">看封面選</button></div>
@@ -34,17 +34,17 @@
               <sc-for list="{{ cpResults }}" as="r" hint-placeholder-count="4"><button type="button" onClick="{{ onCpPickSong }}" data-id="{{ r.id }}"><img src="{{ r.img }}" alt="" loading="lazy" referrerpolicy="no-referrer"><span style="min-width:0"><span class="t">{{ r.t }}</span><span class="s">{{ r.sub }}</span></span></button></sc-for>
             </div>
           </sc-if>
-          <div class="mk-note">{{ cpDbNote }}</div>
+          <div class="mk-note">{{ cpDbNote }}<sc-if value="{{ songHasErr }}"> <button type="button" class="set-btn" onClick="{{ onErrAgain }}">重試</button></sc-if></div>
         </div>
         <div class="mk-card">
           <div class="mk-h">02 <b>難度</b><i>{{ cpDiffHint }}</i></div>
-          <div class="mk-chips"><sc-for list="{{ cpDiffs }}" as="t" hint-placeholder-count="6"><button type="button" class="mk-chip" onClick="{{ onCpDiff }}" data-v="{{ t.v }}" disabled="{{ t.dis }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}"><sc-if value="{{ t.nic }}"><img class="dchip-ic" src="{{ t.nic }}" alt="" width="18" height="18" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="hidden"></sc-if>{{ t.n }} <small>{{ t.sub }}</small></button></sc-for></div>
+          <div class="mk-chips"><sc-for list="{{ cpDiffs }}" as="t" hint-placeholder-count="6"><button type="button" class="mk-chip" onClick="{{ onCpDiff }}" data-v="{{ t.v }}" disabled="{{ t.dis }}" aria-pressed="{{ t.on }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}"><sc-if value="{{ t.nic }}"><img class="dchip-ic" src="{{ t.nic }}" alt="" width="18" height="18" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="hidden"></sc-if>{{ t.n }} <small>{{ t.sub }}</small></button></sc-for></div>
           <sc-if value="{{ cpHasWarn }}"><div class="mk-warn">{{ cpWarn }}</div></sc-if>
         </div>
         <div class="mk-card">
           <div class="mk-h">03 <b>版面</b></div>
           <div class="mk-lbl">每欄小節數</div>
-          <div class="mk-chips"><sc-for list="{{ cpMpc }}" as="t" hint-placeholder-count="6"><button type="button" class="mk-chip" onClick="{{ onCpMpc }}" data-v="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for></div>
+          <div class="mk-chips"><sc-for list="{{ cpMpc }}" as="t" hint-placeholder-count="6"><button type="button" class="mk-chip" onClick="{{ onCpMpc }}" data-v="{{ t.v }}" aria-pressed="{{ t.on }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for></div>
           <label class="mk-lbl" style="cursor:pointer;margin-top:10px"><input type="checkbox" checked="{{ cpCombo }}" onChange="{{ onCpToggle }}" data-k="combo" style="accent-color:var(--accent);width:16px;height:16px">每小節左邊標小節數、右邊標累計 combo</label>
           <label class="mk-lbl" style="cursor:pointer"><input type="checkbox" checked="{{ cpBpm }}" onChange="{{ onCpToggle }}" data-k="bpm" style="accent-color:var(--accent);width:16px;height:16px">標 BPM 與變速點</label>
           <label class="mk-lbl" style="cursor:pointer"><input type="checkbox" checked="{{ cpSkill }}" onChange="{{ onCpToggle }}" data-k="skill" style="accent-color:var(--accent);width:16px;height:16px">標技能發動點（SKILL）</label>
@@ -65,7 +65,7 @@
         <!-- 檢視：預設「閱讀」（整欄放進畫面、左右捲動），可縮放、拖曳、跳到第 N 小節 -->
         <sc-if value="{{ cpHasChart }}">
         <div class="mk-row mk-view">
-          <span class="mk-chips"><sc-for list="{{ cpViews }}" as="t" hint-placeholder-count="2"><button type="button" class="mk-chip" onClick="{{ onCpView }}" data-v="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for></span>
+          <span class="mk-chips"><sc-for list="{{ cpViews }}" as="t" hint-placeholder-count="2"><button type="button" class="mk-chip" onClick="{{ onCpView }}" data-v="{{ t.v }}" aria-pressed="{{ t.on }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for></span>
           <span class="mk-zoom"><button type="button" class="mk-btn" onClick="{{ onCpZoomStep }}" data-d="-1" aria-label="縮小">−</button><output aria-live="polite">{{ cpZoomTxt }}</output><button type="button" class="mk-btn" onClick="{{ onCpZoomStep }}" data-d="1" aria-label="放大">＋</button></span>
           <form class="mk-bar" onSubmit="{{ onCpGo }}"><label>跳到第 <input class="mk-in" type="number" inputmode="numeric" min="1" max="{{ cpBarMax }}" value="{{ cpBar }}" onInput="{{ onCpBar }}" aria-label="小節號碼"> 小節</label><button type="submit" class="mk-btn">前往</button></form>
         </div>

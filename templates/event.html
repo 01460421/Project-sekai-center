@@ -1,7 +1,8 @@
 <!-- isEvent 這一頁的模板。殼層 app.html 在 isEvent 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
   <div class="u-a3">
-    <sc-if value="{{ evNoData }}"><div class="empty">目前沒有進行中的活動，或排名資料暫時載不到。</div></sc-if>
+    <sc-if value="{{ evNoData }}"><div class="empty">目前沒有進行中的活動</div></sc-if>
+    <sc-if value="{{ evLiveErr }}"><div class="empty">排名資料沒有載到 <button type="button" class="set-btn" onClick="{{ onRefresh }}" disabled="{{ refreshing }}">重試</button></div></sc-if>
     <sc-if value="{{ evLoading }}"><div class="empty loading hold-v">載入活動資訊…</div></sc-if>
     <sc-if value="{{ evHas }}">
     <div class="se-hero" style="position:relative;overflow:hidden;border-radius:var(--r-lg);padding:22px 24px 20px;background:var(--ink-grad);color:#fff;box-shadow:var(--sh-md);margin-bottom:14px">

@@ -88,10 +88,10 @@
   <sc-if value="{{ carPopIsAdd }}">
     <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:8px">幫 {{ carPopName }} 貼標記</div>
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
-      <sc-for list="{{ carTagChips }}" as="t"><button type="button" class="car-tag" onClick="{{ onCarTagSel }}" data-id="{{ t.id }}" title="{{ t.title }}" style="height:24px;padding:0 10px;background:{{ t.bg }};color:{{ t.fg }};box-shadow:0 0 0 2px {{ t.bd }}">{{ t.label }}</button></sc-for>
+      <sc-for list="{{ carTagChips }}" as="t"><button type="button" class="car-tag" onClick="{{ onCarTagSel }}" data-id="{{ t.id }}" title="{{ t.title }}" aria-pressed="{{ t.on }}" style="height:24px;padding:0 10px;background:{{ t.bg }};color:{{ t.fg }};box-shadow:0 0 0 2px {{ t.bd }}">{{ t.label }}</button></sc-for>
     </div>
     <div class="car-seg" style="margin-bottom:9px">
-      <sc-for list="{{ carTagScopeChips }}" as="c"><button type="button" onClick="{{ onCarTagScope }}" data-v="{{ c.v }}" style="padding:5px 12px;font-size:12px;background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+      <sc-for list="{{ carTagScopeChips }}" as="c"><button type="button" onClick="{{ onCarTagScope }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:5px 12px;font-size:12px;background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
     </div>
     <sc-if value="{{ carTagIsMember }}">
       <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);margin-bottom:8px">到期日（選填）<input type="date" value="{{ carTagUntil }}" min="{{ carTagMin }}" onInput="{{ onField }}" data-k="carTagUntil" class="car-in" style="flex:1;min-height:36px;padding:5px 10px"></label>

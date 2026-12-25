@@ -93,7 +93,7 @@
     </sc-if>
     <sc-if value="{{ sdIsGa }}">
       <div class="mk-card">
-        <div class="mk-row" style="margin-bottom:8px"><sc-for list="{{ sdCats }}" as="c" hint-placeholder-count="8"><button type="button" class="mk-chip" style="background:{{ c.bg }};color:{{ c.fg }};border-color:{{ c.bd }}" onClick="{{ onSdCat }}" data-v="{{ c.v }}">{{ c.n }}</button></sc-for></div>
+        <div class="mk-row" style="margin-bottom:8px"><sc-for list="{{ sdCats }}" as="c" hint-placeholder-count="8"><button type="button" class="mk-chip" aria-pressed="{{ c.on }}" style="background:{{ c.bg }};color:{{ c.fg }};border-color:{{ c.bd }}" onClick="{{ onSdCat }}" data-v="{{ c.v }}">{{ c.n }}</button></sc-for></div>
         <sc-for list="{{ sdGachas }}" as="g" hint-placeholder-count="20">
           <div role="{{ g.role }}" tabindex="{{ g.tab }}" onClick="{{ onGachaClick }}" data-gid="{{ g.gid }}" style="padding:8px 0;border-top:1px solid var(--border);cursor:{{ g.cur }}">
             <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap">

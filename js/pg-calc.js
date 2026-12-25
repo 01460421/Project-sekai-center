@@ -600,8 +600,8 @@ export function pgCalcMembers() {
         formulaText,
         formulaNote,
         onPreset: e => this.applyPreset(e.currentTarget.dataset.v),
-        onPlanTier: e => { const d = e.currentTarget.dataset, goal = +d.v || 0; this.setState({ planTier: +d.rank || 0, goal }); try { localStorage.setItem('sekai-app-goal', String(goal)); } catch (e2) {} },
-        onPlanCur: () => { const pd = this.state.pdata || {}; if (pd.myScore == null) { this._toast('還沒對到你的名次'); return; } this.setState({ cur: pd.myScore }); try { localStorage.setItem('sekai-app-cur', String(pd.myScore)); } catch (e) {} },
+        onPlanTier: e => { const d = e.currentTarget.dataset, goal = +d.v || 0; this.setState({ planTier: +d.rank || 0, goal }); try { localStorage.setItem(this.GOAL_KEY, String(goal)); } catch (e2) {} },
+        onPlanCur: () => { const pd = this.state.pdata || {}; if (pd.myScore == null) { this._toast('還沒對到你的名次'); return; } this.setState({ cur: pd.myScore }); try { localStorage.setItem(this.CUR_KEY, String(pd.myScore)); } catch (e) {} },
         onGcDays: e => this.setState({ gcDays: +e.currentTarget.dataset.v || 0 }),
         /* 存設定：以前用 window.prompt（TWA／WebView 常被擋），同名直接覆蓋、超過 12 組默默丟掉最舊的。
            現在是站內的輸入列，同名先問要不要覆蓋，滿 12 組先說會刪掉哪一組 */

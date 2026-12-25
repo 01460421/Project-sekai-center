@@ -44,7 +44,7 @@ const CSS = `
 .odx .bar i{display:block;height:100%;width:0;background:var(--accent-solid,var(--accent));transition:width .3s}
 .odx .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .odx .acts button{min-height:40px;padding:0 16px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--card-2);color:var(--ink);font:inherit;font-weight:800;cursor:pointer}
-.odx .acts .pri{background:var(--accent-solid,var(--accent));border-color:transparent;color:#fff}
+.odx .acts .pri{background:var(--cta,var(--accent));border-color:transparent;color:#fff}
 .odx .acts button:disabled{opacity:.5;cursor:default}
 @media (prefers-reduced-motion:reduce){.odx .bar i{transition:none}}
 `;

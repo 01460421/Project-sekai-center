@@ -52,11 +52,13 @@
       <sc-if value="{{ gachaHasErr }}"><button type="button" onClick="{{ onGachaRetry }}" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;margin-top:10px">{{ gachaErr }}</button></sc-if>
     </div>
 
+    <sc-if value="{{ gachaShow }}">
     <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px;flex-wrap:wrap">
       <button type="button" class="set-btn" onClick="{{ onPage }}" data-k="gp" data-d="-1" disabled="{{ gpFirst }}">← 上頁</button>
       <span class="db-cnt" style="font-size:13px!important;font-weight:700">{{ gachaPageLabel }}</span>
       <button type="button" class="set-btn" onClick="{{ onPage }}" data-k="gp" data-d="1" disabled="{{ gpLast }}">下頁 →</button>
     </div>
+    </sc-if>
 
     <div style="font-size:12px;color:var(--text-3);margin-top:12px;line-height:1.7">卡池資料整理：<strong class="u-c9">瑞憶春希</strong>　<a class="u-cf13" href="https://docs.google.com/spreadsheets/d/1hSnDoo3MN_MexTf3hddOpq9Tyoa8qUSgffPojlFT9IM/edit?usp=sharing" target="_blank" rel="noopener">原始表格 ↗︎</a></div>
 

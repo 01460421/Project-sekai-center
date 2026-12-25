@@ -7,14 +7,14 @@
       </div>
     </sc-if>
     <sc-if value="{{ bdbErrMsg }}">
-      <div style="padding:16px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text-3);font-size:13px">{{ bdbErrMsg }}</div>
+      <div class="empty">{{ bdbErrMsg }} <button type="button" class="set-btn" onClick="{{ onErrAgain }}">重試</button></div>
     </sc-if>
 
     <sc-if value="{{ bdbOn }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px;margin-bottom:13px">
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px">
           <sc-for list="{{ bdbWLChips }}" as="c" hint-placeholder-count="2">
-            <button type="button" onClick="{{ onBdbWL }}" data-v="{{ c.v }}" style="min-height:36px;padding:6px 14px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+            <button type="button" onClick="{{ onBdbWL }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:36px;padding:6px 14px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
           </sc-for>
         </div>
 
@@ -71,7 +71,7 @@
 
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:5px;padding-top:9px;border-top:1px solid var(--border)">
           <sc-for list="{{ bdbSortChips }}" as="c" hint-placeholder-count="2">
-            <button type="button" onClick="{{ onBdbSort }}" data-v="{{ c.v }}" style="padding:6px 14px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+            <button type="button" onClick="{{ onBdbSort }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:6px 14px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
           </sc-for>
         </div>
       </div>
@@ -132,11 +132,11 @@
           </div>
           <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:11px">
             <sc-for list="{{ exTurnChips }}" as="c" hint-placeholder-count="2">
-              <button type="button" onClick="{{ onExTurn }}" data-v="{{ c.v }}" style="padding:5px 13px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+              <button type="button" onClick="{{ onExTurn }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:5px 13px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
             </sc-for>
             <span style="width:1px;background:var(--border);margin:0 3px"></span>
             <sc-for list="{{ exChChips }}" as="c" hint-placeholder-count="2">
-              <button type="button" onClick="{{ onExCh }}" data-v="{{ c.v }}" style="padding:5px 13px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+              <button type="button" onClick="{{ onExCh }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:5px 13px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
             </sc-for>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,268px),1fr));gap:10px">

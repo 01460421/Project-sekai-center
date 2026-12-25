@@ -347,11 +347,8 @@ function hookDb(app) {
   };
   w.__em = 1; app.setState = w;
 }
-function dbRetry(app) {   // 恢復連線：資料庫頁還掛著錯誤就自動重試（同 onDbReload）
-  try {
-    const s = app.state, p = s.page, k = app.DB_KEY && app.DB_KEY[p];
-    if (s.dbErr && k && !s[k]) app.setState({ dbErr: '', [k]: null }, () => app.go(p));
-  } catch (e) {}
+function dataRetry(app) {   // 恢復連線：還掛著錯誤的資料（歌曲、卡池、活動、卡片、榜線、收集室、即時排名、資料庫頁）全部重抓，跟重試鈕同一支（js/app.js 的 errAgain）
+  try { if (app.errAgain) app.errAgain(); } catch (e) {}
 }
 
 /* ---------- 頁面模板（templates/*.html）抓不到 ---------- */
@@ -442,7 +439,7 @@ export function mount(app) {
   try { hookDb(app); } catch (e) {}
   try { hookTpl(app); } catch (e) {}
   addEventListener('offline', () => offShow(false));
-  addEventListener('online', () => { offShow(true); tplAgain(app); setTimeout(() => dbRetry(app), 600); });
+  addEventListener('online', () => { offShow(true); tplAgain(app); setTimeout(() => dataRetry(app), 600); });
   addEventListener('scroll', () => { if (offEl && !offRaf) offRaf = requestAnimationFrame(() => { offRaf = 0; offPlace(); }); }, { passive: true });
   addEventListener('resize', () => offPlace());
   if (!isOnline()) offShow(false);

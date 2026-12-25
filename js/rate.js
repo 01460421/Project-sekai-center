@@ -21,7 +21,7 @@
        用來讓同一個人 30 天內再評時覆蓋舊的）。不帶 cookie（credentials: 'omit'）、不收帳號與裝置細節。
    四、後台「滿意度」分頁：模板 templates/admin-page.html 的 #rt-adm 出現時才載 js/admrate.js 畫統計（Worker 的 /rate/stats）。 */
 
-const OV_URL = '/js/overlay.js?v=e9303e48b9', RP_URL = '/js/report.js?v=28cae2528a', EM_URL = '/js/errmsg.js?v=b1623a0061', AD_URL = '/js/admrate.js?v=e52dc6a98c';
+const OV_URL = '/js/overlay.js?v=e9303e48b9', RP_URL = '/js/report.js?v=4b3c3bea5c', EM_URL = '/js/errmsg.js?v=c0ec202bcf', AD_URL = '/js/admrate.js?v=e52dc6a98c';
 const GAMES = 'https://games.project-sekai-center.com';
 const K = 'sekai-rate', KS = 'sekai-rate-s';
 const DAY = 864e5, NEED_DAYS = 3, NEED_MS = 8 * 60e3, COOL = 60 * DAY, LATER = 7 * DAY, SHOWN = 3 * DAY, TICK = 15e3, IDLE = 60e3;

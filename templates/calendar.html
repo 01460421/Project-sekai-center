@@ -22,6 +22,7 @@
       <div class="sf-seg" role="group" aria-label="顯示的種類"><sc-for list="{{ calSeg }}" as="x" hint-placeholder-count="3"><button type="button" onClick="{{ onCalPreset }}" data-v="{{ x.v }}" aria-pressed="{{ x.on }}">{{ x.n }}</button></sc-for></div>
       <button type="button" class="set-btn" onClick="{{ onCalMoreF }}" aria-expanded="{{ calMoreOn }}">{{ calMoreT }}</button>
     </div>
+    <sc-if value="{{ calErr }}"><div class="empty" role="status" style="margin-bottom:10px">{{ calErr }} <button type="button" class="set-btn" onClick="{{ onErrAgain }}">重試</button></div></sc-if>
     <sc-if value="{{ calMoreF }}"><div class="cal-more">
       <sc-for list="{{ typeLegend }}" as="t" hint-placeholder-count="7">
         <button type="button" onClick="{{ onCalTone }}" data-v="{{ t.label }}" title="{{ t.title }}" aria-pressed="{{ t.on }}" style="min-height:36px;font-size:12px;font-weight:700;padding:4px 13px;border:1px solid {{ t.bd }};border-radius:var(--r-pill);background:{{ t.bg }};color:{{ t.fg }};text-decoration:{{ t.deco }};cursor:pointer"><i class="cal-dot" aria-hidden="true"></i>{{ t.label }}</button>
@@ -63,7 +64,7 @@
     </div>
 
     <sc-if value="{{ hasDaySel }}">
-      <div id="cal-day" role="region" aria-label="{{ daySelLabel }}" aria-live="polite" style="scroll-margin:calc(var(--head-h,56px) + 12px) 0 96px;margin-top:14px;border:1px solid var(--border);border-radius:var(--r-lg);padding:18px;background:var(--card);box-shadow:var(--sh-sm);animation:riseIn .4s cubic-bezier(.32,.72,.24,1)">
+      <div id="cal-day" role="region" aria-label="{{ daySelLabel }}" aria-live="polite" style="scroll-margin-top:calc(var(--head-h,56px) + 12px);margin-top:14px;border:1px solid var(--border);border-radius:var(--r-lg);padding:18px;background:var(--card);box-shadow:var(--sh-sm);animation:riseIn .4s cubic-bezier(.32,.72,.24,1)">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
           <div style="font-size:14px;font-weight:800;color:var(--ink);font-family:var(--font-num)">{{ daySelLabel }}</div>
           <button type="button" onClick="{{ onDayClose }}" aria-label="關閉" style="width:36px;height:36px;flex:none;display:grid;place-items:center;border:none;border-radius:50%;background:var(--card-2);color:var(--text-2);font-size:16px;cursor:pointer">×</button>

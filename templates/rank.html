@@ -4,7 +4,7 @@
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
       <div class="seg-tabs" style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);max-width:100%;overflow-x:auto;flex:0 1 auto">
         <sc-for list="{{ rankTabs }}" as="t" hint-placeholder-count="2">
-          <button type="button" onClick="{{ onRankTab }}" data-v="{{ t.v }}" style="flex:none;white-space:nowrap;padding:8px 15px;border:none;border-radius:var(--r-pill);background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:{{ t.sh }};transition:background .3s,color .2s">{{ t.n }}</button>
+          <button type="button" onClick="{{ onRankTab }}" data-v="{{ t.v }}" aria-pressed="{{ t.on }}" style="flex:none;white-space:nowrap;padding:8px 15px;border:none;border-radius:var(--r-pill);background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:{{ t.sh }};transition:background .3s,color .2s">{{ t.n }}</button>
         </sc-for>
       </div>
       <sc-if value="{{ rankAutoOn }}"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3)"><i style="width:8px;height:8px;border-radius:50%;background:{{ autoDotBg }};animation:pulseDot 2s infinite;transition:background .3s"></i>{{ autoLabel }}</span></sc-if>
@@ -15,7 +15,7 @@
     <sc-if value="{{ isWlTab }}">
       <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px">
         <sc-for list="{{ wlChips }}" as="c" hint-placeholder-count="4">
-          <button type="button" onClick="{{ onWlCh }}" data-v="{{ c.v }}" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 16px;border:1.5px solid {{ c.bd }};border-radius:var(--r-lg);background:{{ c.bg }};color:{{ c.fg }};font-size:13px;font-weight:800;cursor:pointer;box-shadow:{{ c.sh }}">
+          <button type="button" onClick="{{ onWlCh }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 16px;border:1.5px solid {{ c.bd }};border-radius:var(--r-lg);background:{{ c.bg }};color:{{ c.fg }};font-size:13px;font-weight:800;cursor:pointer;box-shadow:{{ c.sh }}">
             {{ c.n }}<span style="font-size:11px;font-weight:700;opacity:.75">{{ c.tag }}</span>
             <span role="img" aria-label="{{ c.pl }}" style="display:block;align-self:stretch;min-width:64px;height:4px;border-radius:2px;background:rgba(127,127,127,.28);overflow:hidden"><span style="display:block;height:100%;width:{{ c.pw }};background:{{ c.pc }};opacity:.9"></span></span>
           </button>
@@ -100,7 +100,7 @@
           </div>
           <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:11px">
             <sc-for list="{{ wlTierChips }}" as="c" hint-placeholder-count="13">
-              <button type="button" onClick="{{ onWlTier }}" data-v="{{ c.v }}" style="padding:5px 11px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+              <button type="button" onClick="{{ onWlTier }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:5px 11px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
             </sc-for>
           </div>
           <sc-if value="{{ wlChartOk }}">
@@ -279,7 +279,7 @@
       <!-- 期數:選越多要打越多次 API(一期一次),所以「全部」會分批載入並顯示進度 -->
       <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:11px">
         <sc-for list="{{ trendNChips }}" as="c" hint-placeholder-count="4">
-          <button type="button" onClick="{{ onTrendN }}" data-v="{{ c.v }}" style="padding:6px 13px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+          <button type="button" onClick="{{ onTrendN }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:6px 13px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
         </sc-for>
       </div>
       <sc-if value="{{ trendBusy }}">
