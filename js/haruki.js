@@ -217,6 +217,19 @@ export function hzMysRarity(key, rarityOf) {
   if (m && m[1] === 'mysekai_material') { const r = rarityOf && rarityOf[+m[2]]; if (r === 'rarity_3') return 2; if (r === 'rarity_2') return 1; }
   return 0;
 }
+/* 慶典露水（豆森生日派對，material 174～199）：生日活動期間每個採集點都有，地圖的「稀有」篩選與紅框不算它，不然整張地圖都符合 */
+export const hzMysIsDew = key => { const m = /^material_(\d+)$/.exec(key); return !!m && +m[1] >= 174 && +m[1] <= 199; };
+/* 地圖篩選：pick＝選了哪些資源（key 的陣列）、rare＝也要看稀有的；都沒選就全部符合。回符合的掉落；left＝只算還沒採的 */
+export function hzMysMatch(drops, pick, rare, left) {
+  const on = (pick && pick.length) || rare;
+  return drops.filter(d => (!left || d.left > 0) && (!on || (pick || []).includes(d.key) || (rare && d.rare > 0 && !hzMysIsDew(d.key))));
+}
+/* 今天地圖上還有的資源（四張地圖加總）：稀有在前、露水排在稀有之後、再依數量 */
+export function hzMysPickable(maps) {
+  const o = {}; (maps || []).forEach(m => m.points.forEach(p => p.drops.forEach(d => { if (!(d.left > 0)) return; const r = o[d.key] || (o[d.key] = { key: d.key, type: d.type, id: d.id, rare: d.rare, qty: 0, pts: 0 }); r.qty += d.left; r.pts++; })));
+  const sc = r => (hzMysIsDew(r.key) ? .5 : r.rare);
+  return Object.values(o).sort((a, b) => sc(b) - sc(a) || b.qty - a.qty || (a.key < b.key ? -1 : 1));
+}
 const HZ_MYS_TYPE = { material: 'material', item: 'mysekai_item', mysekai_item: 'mysekai_item', fixture: 'mysekai_fixture', mysekai_fixture: 'mysekai_fixture', music_record: 'mysekai_music_record', mysekai_music_record: 'mysekai_music_record', mysekai_material: 'mysekai_material' };
 /* 今日地圖上還沒採的資源：每個場所（5、7、6、8）加總，唱片最前、再依稀有度與數量排 */
 export function hzMysResources(mys, rarityOf) {
@@ -1610,14 +1623,24 @@ export function hzMembers() {
           const TYPE_NAME = { wood: '樹', mineral: '礦石', plant: '花草', birthday_plant: '生日植物', toolbox: '工具箱', treasure_box_transport: '寶箱', treasure_box_fixed: '寶箱', other: '堆積物', driftage: '漂流物', tone: '音符' };
           const showAll = !!s.hzMapAll, rareOnly = !!s.hzMapRare;
           out.hzMapAll = showAll; out.hzMapRare = rareOnly;
+          /* 選擇資源：只列今天地圖上還有的；昨天選的今天沒有就先不算（不會變成整張空白），設定留著 */
+          if (!this._hzPick) { try { const a = JSON.parse(localStorage.getItem('sekai-hk-respick') || '[]'); this._hzPick = Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, 60) : []; } catch (e) { this._hzPick = []; } }
+          const can = hzMysPickable(Y.maps), pick = this._hzPick.filter(k => can.some(r => r.key === k)), onSt = on => ({ on, bg: on ? 'var(--cta)' : 'var(--card)', fg: on ? '#fff' : 'var(--text-2)' });
+          const filt = pick.length > 0 || rareOnly;
+          out.hzPickOpen = !!s.hzPickOpen; out.hzPickLb = pick.length ? '選擇資源（' + pick.length + '）' : '選擇資源'; out.hzPickSt = onSt(pick.length > 0); out.hzRareSt = onSt(rareOnly); out.hzAllSt = onSt(showAll); out.hzPickAny = pick.length > 0;
+          out.hzPickList = s.hzPickOpen ? can.map(r => { const [n, img] = resOf(r); return Object.assign({ k: r.key, n, img, q: '×' + r.qty }, onSt(pick.includes(r.key))); }) : [];
+          const savePick = a => { this._hzPick = a; try { localStorage.setItem('sekai-hk-respick', JSON.stringify(a)); } catch (e) {} this.setState({ hzPickV: (this.state.hzPickV || 0) + 1 }); };
+          out.onHzPickOpen = () => this.setState({ hzPickOpen: !this.state.hzPickOpen });
+          out.onHzPick = e => { const k = e.currentTarget.dataset.k, a = this._hzPick || []; savePick(a.includes(k) ? a.filter(x => x !== k) : a.concat(k)); };
+          out.onHzPickClear = () => savePick([]);
           out.hzMysMaps = (Y.maps || []).map(mp => {
-            const marks = mp.points.filter(p => (showAll || p.left > 0) && (!rareOnly || p.drops.some(d => d.rare && d.left > 0))).map(p => {
+            const marks = mp.points.filter(p => (showAll || p.left > 0) && (!filt || hzMysMatch(p.drops, pick, rareOnly, !showAll).length)).map(p => {
               const pos = hzMapPos(mp.site, p.x, p.z), tn = TYPE_NAME[p.type] || '採集點';
-              const rareLeft = p.drops.some(d => d.rare && d.left > 0), gone = p.left === 0, live = p.drops.filter(d => d.left > 0);
+              const isRare = d => d.rare > 0 && !hzMysIsDew(d.key), rareLeft = p.drops.some(d => isRare(d) && d.left > 0), gone = p.left === 0, all = p.drops.filter(d => d.left > 0), live = filt ? hzMysMatch(p.drops, pick, rareOnly, true) : all;
               const glow = p.rarity > 1 ? '0 0 0 2px #a78bfa, 0 0 12px 3px rgba(167,139,250,.8)' : (rareLeft ? '0 0 10px 2px rgba(239,68,68,.55)' : 'none');
-              const tiles = live.slice(0, 4).map(d => { const [n, img] = resOf(d); return { img, n, q: d.left > 9 ? '9+' : String(d.left), qbg: d.left >= 3 ? '#7c3aed' : d.left === 2 ? '#dc2626' : '#1f2937', bd: d.rare ? '2px solid #ef4444' : '1px solid rgba(255,255,255,.9)', glow }; });
+              const tiles = live.slice(0, 4).map(d => { const [n, img] = resOf(d); return { img, n, q: d.left > 9 ? '9+' : String(d.left), qbg: d.left >= 3 ? '#7c3aed' : d.left === 2 ? '#dc2626' : '#1f2937', bd: isRare(d) ? '2px solid #ef4444' : '1px solid rgba(255,255,255,.9)', glow }; });
               const tip = tn + (p.rarity > 1 ? '（稀有採集點）' : '') + ' @(' + p.x + ', ' + p.z + ')' + (gone ? '：已採完' : '') + '\n' + p.drops.map(d => { const [n] = resOf(d); return (d.rare === 2 ? '★★ ' : d.rare === 1 ? '★ ' : '') + n + ' ×' + d.left + (d.left < d.qty ? '（共 ' + d.qty + '）' : ''); }).join('\n');
-              return { l: pos.l, t: pos.t, tip, tiles, gone, tn, more: live.length > 4 ? '+' + (live.length - 4) : '', op: gone ? .45 : 1, z: rareLeft ? 3 : (gone ? 1 : 2) };
+              return { l: pos.l, t: pos.t, tip, tiles, gone, tn, more: all.length > Math.min(4, live.length) ? '+' + (all.length - Math.min(4, live.length)) : '', op: gone ? .45 : 1, z: rareLeft ? 3 : (gone ? 1 : 2) };
             });
             const sp = hzMapPos(mp.site, 0, 0);
             return { n: (site[mp.site] || {}).name || ('場所 ' + mp.site), img: 'img/mysekai/site-' + mp.site + '.webp', spL: sp.l, spT: sp.t,
