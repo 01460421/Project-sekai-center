@@ -15,7 +15,7 @@
   <sc-if value="{{ gachaInfo.own }}"><div class="gi-own">{{ gachaInfo.own }}</div></sc-if>
   <sc-if value="{{ gachaInfo.loading }}"><div class="empty loading">載入 PU 卡…</div></sc-if>
   <sc-if value="{{ gachaInfo.err }}"><div class="empty">{{ gachaInfo.err }}</div></sc-if>
-  <sc-if value="{{ gachaInfo.none }}"><div class="empty">查無這期卡池的 master 資料（可能太新，等每天的資料更新）。</div></sc-if>
+  <sc-if value="{{ gachaInfo.none }}"><div class="empty">{{ gachaInfo.noneTxt }}</div></sc-if>
   <sc-if value="{{ gachaInfo.has }}">
     <div class="u-fc2" style="margin:10px 0 6px">機率提升（PU）{{ gachaInfo.n }} 張 · 點卡片到卡片技能庫看 Lv.1–4 技能</div>
     <div class="gi-list">

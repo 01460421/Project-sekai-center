@@ -29,16 +29,16 @@ const CSS = `
 .rc-wrap{display:flex;flex-direction:column;gap:13px;margin:13px 0 4px}
 .rc-card{border:1px solid var(--border);border-radius:var(--r-lg,16px);background:var(--card);box-shadow:var(--sh-xs,none);padding:14px 16px;min-width:0}
 .rc-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
-.rc-h b{font-size:15px;font-weight:800;color:var(--ink)}
+.rc-h b{font-size:16px;font-weight:800;color:var(--ink)}
 .rc-sub{font-size:12px;color:var(--text-3);line-height:1.65}
 .rc-note{font-size:12px;color:var(--text-2);line-height:1.7;margin-top:8px}
 .rc-warn{color:var(--warn,#9a6400);font-weight:700}
 .rc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0}
 .rc-f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--text-2);min-width:0}
-.rc-f input,.rc-f select,.rc-sel{height:38px;padding:0 10px;border:1px solid var(--border);border-radius:10px;background:var(--card-2);color:var(--ink);font:inherit;font-size:14px;min-width:0;max-width:100%}
+.rc-f input,.rc-f select,.rc-sel{height:44px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--ink);font:inherit;font-size:14px;min-width:0;max-width:100%}
 .rc-f input{width:9.5em;font-family:var(--font-num);text-align:right}
 .rc-f input.rc-w6{width:6.5em}
-.rc-btn{height:36px;padding:0 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.rc-btn{height:36px;padding:0 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 .rc-btn:hover{background:var(--bg-soft,var(--card-2))}
 .rc-btn.on,.rc-btn.pri{background:var(--cta);border-color:transparent;color:#fff}
 .rc-btn:disabled{opacity:.5;cursor:default}

@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://storage.sekai.best">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/tokens.css?v=64bf1bb9a5">
+<link rel="stylesheet" href="./css/tokens.css?v=0d94460a0f">
 <script>try{if(new URLSearchParams(location.search).get('embed'))document.documentElement.classList.add('embed');}catch(e){}</script>
 <script>try{var _t=localStorage.getItem('sekai-plan-theme')||localStorage.getItem('sekai-theme')||localStorage.getItem('sekai-app-theme');if(_t==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
 <script src="./js/tool-theme.js?v=9d894b1e9f"></script>
@@ -100,7 +100,7 @@ details.adv>div.row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap
 </style>
 <link rel="stylesheet" href="./css/toolkit.css?v=c42c1ba2a8">
 <script src="./js/sb-fallback.js?v=4f13342548"></script>
-<link rel="stylesheet" href="./css/polish.css?v=77daa3ca84">
+<link rel="stylesheet" href="./css/polish.css?v=eca4f44147">
 </head>
 <body>
 <header>
@@ -225,7 +225,7 @@ function tierApply() {
 function tierLoad() { if (RW) return Promise.resolve(); return rwP || (rwP = tierLoad1().finally(() => { rwP = null; })); }
 async function tierLoad1() {
   try {
-    const m = await import('./data/event-info.js?v=3d83233166'), E = m.EVENT_INFO, now = Date.now();
+    const m = await import('./data/event-info.js?v=d4b7e7ce88'), E = m.EVENT_INFO, now = Date.now();
     const ev = E.ev.filter(e => e[5] < now && E.rw[e[14]]).pop(); if (!ev) throw new Error('no');
     const rw = E.rw[ev[14]].map(t => [t[0], t[1], t[2].map(i => E.it[i]).filter(x => x[0] === 'jewel').reduce((a, x) => a + x[2], 0)]); rw.ev = ev[0]; RW = rw; rwErr = false;
     const sel = $('#evTier');
