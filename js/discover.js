@@ -32,7 +32,7 @@ const NEXT = {
   cards: [['cardlib', '每張卡的技能逐級數值'], ['art', '下載卡面原圖'], ['rate', '勾選你有的卡']],
   cardlib: [['skillmult', '理論技能倍率一覽'], ['deckpro', '用技能組出最強隊伍']],
   art: [['cards', '回到卡片圖鑑'], ['wallpaper', '把卡面做成電腦與手機桌布'], ['namecard', '把卡面拼成自訂名片']],
-  bonuscards: [['event', '當期活動總覽'], ['deckpro', '用加成卡組隊算活動 P']],
+  bonuscards: [['evinfo', '每期的時程與排名獎勵'], ['event', '當期活動總覽'], ['deckpro', '用加成卡組隊算活動 P']],
   skillmult: [['deckpro', '照倍率組出最佳隊伍'], ['cardlib', '看每張卡的技能敘述']],
   chars: [['cards', '角色的所有卡片'], ['story', '角色劇情'], ['costumes', '可穿的服裝']],   // 這裡還沒選角色，也不預設性別
   costumes: [['cards', '服裝對應的卡片'], ['chars', '角色圖鑑'], ['x_live2d', '看服裝的 Live2D 模型']],

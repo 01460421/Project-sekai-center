@@ -140,8 +140,8 @@ export function pgBorderdbMembers() {
               .map(x => Object.assign({}, x, chip(s.bdbSort === x.v, 'var(--cta)'),
                 { fg: s.bdbSort === x.v ? '#fff' : 'var(--text)' })),
             bdbStats: [
-              { l: '符合期數', v: this.n(hit.length), sub: '' },
-              { l: this.tier(+s.bdbTier) + ' 平均', v: this.short(avg), sub: scores.length + ' 期簡單平均' },
+              { l: isWL ? '符合章數' : '符合期數', v: this.n(hit.length), sub: '' },
+              { l: this.tier(+s.bdbTier) + ' 平均', v: this.short(avg), sub: isWL ? scores.length + ' 章簡單平均' : scores.length + ' 期簡單平均' },
               { l: '最高', v: mxR ? this.short(val(mxR)) : '—', sub: mxR ? '#' + mxR.id + (mxR.days ? ' · ' + mxR.days + ' 天' : '') : '' },
               { l: '最低', v: mnR ? this.short(val(mnR)) : '—', sub: mnR ? '#' + mnR.id + (mnR.days ? ' · ' + mnR.days + ' 天' : '') : '' },
             ],
@@ -168,10 +168,11 @@ export function pgBorderdbMembers() {
               score: val(r) ? this.n(val(r)) : '—',
               bg: i % 2 ? 'transparent' : 'color-mix(in oklab,var(--accent) 3%,transparent)',
             })),
-            bdbCount: '符合 ' + hit.length + ' 期，顯示 ' + shown.length + ' 筆',
+            bdbCount: isWL ? '符合 ' + hit.length + ' 章，顯示 ' + shown.length + ' 筆' : '符合 ' + hit.length + ' 期，顯示 ' + shown.length + ' 筆',
             bdbMoreBtn: sorted.length > s.bdbN,
             bdbMoreN: Math.max(0, sorted.length - s.bdbN),
-            bdbSrcNote: this.SRV === 'jp' ? '資料來源：Sekai Viewer 的歷史排名快照（第 201 期以前）與 Haruki 日服追蹤器（第 202 期起），每天自動補上新結束的期數。第 87～123 期與 WL1／WL2 各章兩邊都沒有留下資料。' : '資料來源：good果汁的公開表格，由本站定期同步。',
+            bdbSheets: this.SRV !== 'jp',   // 原始表格是台服的，日服不顯示
+            bdbSrcNote: this.SRV === 'jp' ? '資料來源：整期榜是 Sekai Viewer 的歷史排名快照，WL 章節榜是 Haruki 日服追蹤器（第 202 期起），每天自動補上新結束的期數。第 87～123 期與 WL1／WL2 各章兩邊都沒有留下資料。' : '資料來源：good果汁的公開表格，由本站定期同步。',
           };
         })(),
         /* 榜線資料庫 */

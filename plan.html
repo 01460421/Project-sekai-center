@@ -216,7 +216,7 @@ function tierApply() {
 function tierLoad() { if (RW) return Promise.resolve(); return rwP || (rwP = tierLoad1().finally(() => { rwP = null; })); }
 async function tierLoad1() {
   try {
-    const m = await import('./data/event-info.js?v=3d83233166'), E = m.EVENT_INFO, now = Date.now();
+    const m = await import('./data/event-info.js?v=4e735aff38'), E = m.EVENT_INFO, now = Date.now();
     const ev = E.ev.filter(e => e[5] < now && E.rw[e[14]]).pop(); if (!ev) throw new Error('no');
     const rw = E.rw[ev[14]].map(t => [t[0], t[1], t[2].map(i => E.it[i]).filter(x => x[0] === 'jewel').reduce((a, x) => a + x[2], 0)]); rw.ev = ev[0]; RW = rw; rwErr = false;
     const sel = $('#evTier');

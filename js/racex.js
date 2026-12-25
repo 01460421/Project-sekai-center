@@ -318,10 +318,11 @@ function buildOver(el) {
   el.innerHTML = `<div class="rc-h"><b>${esc(tr('活動 P 走勢疊圖'))}</b><span class="rc-sub" data-k="st"></span></div>
     <div class="rc-sub">${esc(tr('玩家與榜線畫在同一張圖。快照每 5 分鐘一筆，中斷超過 5 分鐘的區段畫虛線；刻度 K＝千、M＝百萬、B＝十億。'))}</div>
     <div class="rx-chips" data-k="ch"></div>
-    <div class="rx-chips" data-k="tiers"></div>
+    <div class="rx-chips chips-scroll" data-k="tiers"></div>
     <div data-k="svg"></div>
     <div class="rx-out" data-k="out"></div>
     <div class="rc-leg" data-k="leg"></div>
+    <div class="rx-out" data-k="gain"></div>
     <div class="rc-note" data-k="note"></div>
     <div class="rx-ref">${esc(tr('計算方式參考 SYSbuga'))}</div>`;
   el.addEventListener('click', e => {
@@ -387,6 +388,7 @@ function autoTiers(D) {
 }
 function updOver(el) {
   const s = S(), note = $(el, '[data-k=note]'), box = $(el, '[data-k=svg]');
+  $(el, '[data-k=gain]').textContent = '';
   if (jp()) { box.innerHTML = ''; note.textContent = tr('疊圖只有台服：日服沒有本站的榜線時序。'); return; }
   const uid = s.anaUid || s.pid || '';
   const chs = APP.isWL && APP.isWL() ? APP.wlChapters() : [];
@@ -433,6 +435,7 @@ function updOver(el) {
   box.innerHTML = `<svg class="rx-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(tr('活動 P 走勢疊圖'))}">${g}${paths}<line class="rx-cx" x1="0" x2="0" y1="${PT}" y2="${Hh - PB}" stroke="var(--text-3)" stroke-width="1" stroke-dasharray="2 3" style="opacity:0"></line></svg>`;
   $(el, '[data-k=leg]').innerHTML = all.map(se => `<span><i style="background:${se.c}"></i>${esc(se.n)}</span>`).join('')
     + `<span><i style="background:repeating-linear-gradient(90deg,var(--text-3) 0 4px,transparent 4px 7px)"></i>${esc(tr('資料中斷（超過 5 分鐘）'))}</span>`;
+  if (D.me && D.me.length > 1) $(el, '[data-k=gain]').innerHTML = `${esc(D.meName || tr('玩家'))}　${esc(tr('期間增加'))} <b>+${esc(N(D.me[D.me.length - 1][1] - D.me[0][1]))}</b>`;
   $(el, '[data-k=st]').textContent = (OV.ch === 'main' ? '' : fill('第 {0} 章', OV.ch) + '　') + fill('縱軸 {0} ～ {1}', kmb(lo), kmb(hi));
   note.textContent = (!uid ? tr('在上方挑一位玩家（或綁定玩家 ID），就會把他的分數疊上來。') + ' '
     : !(D.me && D.me.length) ? tr('這位玩家目前不在這個榜的前 100 名，只畫榜線。') + ' ' : '')
