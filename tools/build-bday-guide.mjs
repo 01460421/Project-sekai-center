@@ -1,7 +1,7 @@
 // 豆森生日派對（慶典之花）一圖流詳細攻略：上下兩張 16:9 圖（img/bdayparty/guide-1.png、guide-2.png，1920×1080 版面輸出 3840×2160）與頁面縮圖，並更新 templates/bday-party.html 的 ?v=。
 //   上篇：活動流程、名詞、逐日時程、機制與露水來源、加成卡、最佳採集策略
 //   下篇：情形對照表、目標規劃、生日家具要喝幾罐、累計獎勵、經驗值換算、常見 Q&A
-// 數字全部從 data/bday-party.js（master）與 js/app.js 的社群實測常數算，跟頁面一致；遊戲畫面取自遊戲內的生日派對說明投影片（素材庫）。
+// 數字全部從 data/bday-party.js（master）與 js/bdayparty.js 的社群實測常數算，跟頁面一致；遊戲畫面取自遊戲內的生日派對說明投影片（素材庫）。
 // 本機：node tools/build-bday-guide.mjs（需要 playwright 或 playwright-core + Chromium；CHROME 可指定執行檔；去背與縮圖要 python3 + Pillow + numpy）
 // TEXT_OUT=檔名 另外輸出同內容的純文字版。版面固定 16:9，哪一欄塞不下會報錯（LOOSE=1 只警告）。規則或獎勵改了就重跑一次。
 // 圖上不用 emoji 與會被手機換成 emoji 的符號（▶ ★ ✓ 之類），箭頭一律用 SVG。
@@ -19,14 +19,14 @@ const AS = 'https://storage.sekai.best/sekai-jp-assets';
 const { BDAY: B } = await import(path.join(ROOT, 'data', 'bday-party.js'));
 const { FIXTURES } = await import(path.join(ROOT, 'data', 'fixtures-index.js'));
 const cardsSrc = fs.readFileSync(path.join(ROOT, 'data', 'cards-index.js'), 'utf8');
-const appSrc = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+const appSrc = fs.readFileSync(path.join(ROOT, 'js', 'bdayparty.js'), 'utf8');
 
-/* 頁面上的常數（社群實測與卡片等級表）照 js/app.js 抓，兩邊不會各說各話 */
-const num = re => { const m = appSrc.match(re); if (!m) throw new Error('js/app.js 找不到 ' + re); return m; };
-const [, spN, spDew, spLb] = num(/BP_SPROUT = \{ n: (\d+), dew: (\d+), lb: ([\d.]+) \}/).map(Number);
-const BP_PT = +num(/BP_PT = (\d+);/)[1], NAT = +num(/BP_NAT_LB = (\d+);/)[1];
-const CARD_EXP = JSON.parse(num(/BP_CARD_EXP = (\[[\d, ]+\])/)[1]);
-const AREAS = JSON.parse(num(/BP_AREAS = (\[[^\]]+\])/)[1].replace(/'/g, '"'));
+/* 頁面上的常數（社群實測與卡片等級表）照 js/bdayparty.js 抓，兩邊不會各說各話 */
+const num = re => { const m = appSrc.match(re); if (!m) throw new Error('js/bdayparty.js 找不到 ' + re); return m; };
+const [, spN, spDew, spLb] = num(/BP_SPROUT: \{ n: (\d+), dew: (\d+), lb: ([\d.]+) \}/).map(Number);
+const BP_PT = +num(/BP_PT: (\d+),/)[1], NAT = +num(/BP_NAT_LB: (\d+),/)[1];
+const CARD_EXP = JSON.parse(num(/BP_CARD_EXP: (\[[\d, ]+\])/)[1]);
+const AREAS = JSON.parse(num(/BP_AREAS: (\[[^\]]+\])/)[1].replace(/'/g, '"'));
 const perLb = spDew / spLb, roundDew = spN * spDew, roundLb = spN * spLb;
 
 /* 範例場次：現在或下一場（台服）；日期、家具、加成卡、露水與花的圖都用這一場 */
@@ -95,7 +95,7 @@ const SRC_D = [
   [SPROUT, '雙葉', `約 ${perLb.toFixed(1)}`, `一株 ${spLb} LB → 約 ${spDew} 個；每開一朵花都重生一大批，拔不完。最划算。`],
   [AS + '/mysekai/thumbnail/material/item_wood_1.webp', '一般採集', '約 8', '樹、礦石；露水少，但活動 PT 比雙葉多：黃色體力留給這裡。'],
   [AS + '/thumbnail/boost_item/boost_item1.webp', 'LIVE', '約 5', '不用 LIVE BONUS 打一場也有 1 個；效率最低。'],
-  [AS + '/thumbnail/gacha_ticket/mission_gacha_ticket.webp', '卡池兌換所', '—', '招募點數一次 150 個、最多 200 次；點數要換卡就別換。'],
+  [AS + '/thumbnail/gacha_ticket/mission_gacha_ticket.webp', '卡池兌換所', '—', '1 張招募貼紙換 150 個、最多 200 次；換成員要 100 張。'],
 ];
 const RULES_D = [
   ['先抽卡再倒', '加成看「倒進去那一刻」持有的卡；當年生日卡池生日前 4 天就開。'],
@@ -128,7 +128,7 @@ const QA_TXT = [
   ['第一天拔，還是最後一天拔？', '<b>什麼時候拔都可以</b>，但別到最後才卡點拔：想做生日椅子據說要拔一小時以上。'],
   ['值得拿滿 400 朵嗎？', `推角才拿滿（最高階稱號在 ${maxReq} 朵）；其他角色做完想要的家具就好：蛋糕 3 朵就能開派對。`],
   ['剩下的露水怎麼辦？', '只能用在這一場，生日後 2 天 23:59 截止後作廢；生日當天起記得全部倒完。'],
-  ['卡池點數換露水划算嗎？', '一次 150 個、最多 200 次；點數要換卡就別換，有剩又差一點露水才換。'],
+  ['招募貼紙換露水划算嗎？', '1 張換 150 個、最多 200 次；換成員要 100 張，要換成員就別換露水。'],
   ['錯過收集期還能補嗎？', '不行。生日前 1 天 23:59 之後雙葉消失、也不掉露水；只能把手上的露水倒完。'],
 ];
 const natNote = '屯體力：收集前一天 05:00 讓打歌體力差 1 就回滿，地圖刷新後進豆森把它灌進豆森體力條、不要花，整天的自然回復也灌進去；00:00 一到就有<b>一整條＋19 小時的 38＋早上存的 24</b>（日服）可以馬上拔。';
@@ -367,7 +367,7 @@ const html1 = page16('上篇 1/2', '上篇｜機制・時程・採集策略',
   `<div class="col">${C1a}${C1b}</div><div class="col">${C2a}${C2b}</div><div class="col">${C3a}${C3b}</div><div class="col">${C4a}</div>`);
 const html2 = page16('下篇 2/2', '下篇｜對照表・目標・家具・獎勵',
   `<div class="col span2">${D1}${D2}${D6}</div><div class="col">${D3}${D4}</div><div class="col">${D5}</div>`);
-/* 圖與數字字型先用 curl 抓下來內嵌成 data URI：截圖時不靠瀏覽器連外網（代理、憑證、逾時都不必管），也確定每張圖都到齊才截。
+/* 圖（Chromium）與數字字型（curl）先抓下來內嵌成 data URI：截圖時不靠瀏覽器連外網（代理、憑證、逾時都不必管），也確定每張圖都到齊才截。
    中文字用本機的 Noto Sans TC；數字的 M PLUS Rounded 1c 只抓 ASCII 子集（Google Fonts 的 text= 參數，一個檔幾 KB）。 */
 const get = (url, ua) => execFileSync('curl', ['-sSfL', '-m', '90', ...(ua ? ['-A', ua] : []), url], { maxBuffer: 64 << 20 });
 const MIME = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2', ttf: 'font/ttf' };
@@ -415,7 +415,15 @@ for src, dst in zip(sys.argv[1::2], sys.argv[2::2]):
 const pages = [html1, html2].map(h => h.replace('/*FONTS*/', fontCss));
 const urls = [...new Set(pages.join('').match(/https:\/\/storage\.sekai\.best\/[^'")\s]+/g) || [])];
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bday-guide-')), inl = {}, icons = [];
-urls.forEach((u, i) => { const ext = u.split('.').pop(), buf = get(u);
+/* 素材站不收 curl 的請求（403）：圖用同一個 Chromium 開網址取回；有 HTTPS_PROXY 就走代理 */
+const launch = { headless: true, args: ['--no-sandbox'] };
+if (process.env.CHROME) launch.executablePath = process.env.CHROME;
+if (process.env.HTTPS_PROXY) launch.proxy = { server: process.env.HTTPS_PROXY };
+const browser = await pw.chromium.launch(launch);
+const ctx = await browser.newContext({ ignoreHTTPSErrors: !!process.env.HTTPS_PROXY }), fp = await ctx.newPage(), bufs = {};
+for (const u of urls) { const x = await fp.goto(u, { timeout: 90000 }); if (!x || !x.ok()) throw new Error('抓不到 ' + u + '（' + (x && x.status()) + '）'); bufs[u] = await x.body(); }
+await ctx.close();
+urls.forEach((u, i) => { const ext = u.split('.').pop(), buf = bufs[u];
   if (/\/thumbnail\/(?!chara\/)/.test(u)) { const src = path.join(tmp, i + '.' + ext); fs.writeFileSync(src, buf); icons.push([u, src, path.join(tmp, i + '.png')]); }
   else inl[u] = dataUri(buf, ext); });
 if (icons.length) execFileSync('python3', ['-c', UNMATTE, ...icons.flatMap(x => [x[1], x[2]])]);
@@ -423,9 +431,6 @@ icons.forEach(([u, , dst]) => { inl[u] = dataUri(fs.readFileSync(dst), 'png'); }
 fs.rmSync(tmp, { recursive: true, force: true });
 const inline = h => urls.reduce((s, u) => s.split(u).join(inl[u]), h);
 
-const launch = { headless: true, args: ['--no-sandbox'] };
-if (process.env.CHROME) launch.executablePath = process.env.CHROME;
-const browser = await pw.chromium.launch(launch);
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: +(process.env.DSF || 2) });
 const bad = [];
 page.on('requestfailed', r => bad.push(r.url().slice(0, 120)));

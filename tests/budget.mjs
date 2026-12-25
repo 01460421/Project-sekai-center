@@ -28,7 +28,7 @@ const BUDGET = [
   ['js/race.min.js', 19, '衝榜與活動工具：時速監控釘選、上期同時比較、歷屆終線疊圖、結算前提醒、目標線與 80% 區間、控分精準 P、持卡組隊與缺口、車隊試算、班表匯出與範例班表（js/gx.js 進排名／分析／活動／計算／車隊頁才載）'],
   ['js/racex.min.js', 11, '約 9.5 KB；衝榜補強：排名頁跟 1 小時前比的名次變化、分析中心的每小時場數熱力圖與活動 P 走勢疊圖（js/race.js 掛上後才載）'],
   ['js/uxfix.js', 6, '介面細節：計算中心數字欄範圍、設定頁分類跳轉目前區段、不存在網址提示、後台限管理員、頁首小圖示備援（js/gx.js 開站後載）'],
-  ['js/pg-db.min.js', 22, '頁面模組：圖鑑類分頁（卡片、角色、家具、劇情…）的列表與詳情（進頁才載）'],
+  ['js/pg-db.min.js', 24, '頁面模組：圖鑑類分頁（卡片、角色、家具、劇情…）的列表與詳情（進頁才載）；2026/12 加了角色讀音與團名搜尋、未開放劇情的共用判斷，21.4 → 22.7 KB'],
   ['js/pg-story.min.js', 6, '頁面模組：劇情閱讀器的時間線、角色生日、區域對話預覽與角色組合、防劇透開關、字級、分享網址（進劇情頁才載）'],
   ['js/pg-story2.min.js', 10, '頁面模組：劇情閱讀器的全站台詞搜尋、閱讀設定（行距／底色／純文字）、書籤與閱讀進度、劇中時序、歌名連結（進劇情頁才載）'],
   ['js/pg-bot.min.js', 18, '頁面模組：菜根機器人介紹頁（進頁才載）'],
@@ -115,7 +115,7 @@ for (const [p, max, why] of BUDGET) {
   rows.push([ok ? 'ok  ' : 'FAIL', p, kb.toFixed(1), String(max), why]);
 }
 // 每一頁的模板（templates/*.html）：進頁才抓，單頁上限 15 KB；車隊（約 35 KB）與 Haruki 專區（約 14 KB）是大頁，另訂上限
-const TPL_MAX = { 'car.html': 40 };
+const TPL_MAX = { 'car.html': 40, 'db-page.html': 16 };   // db-page：12 種圖鑑共用的模板，2026/12 加了展開鈕、未上線標示與兌換所的價格列，14.9 → 15.4 KB
 if (existsSync('templates')) for (const f of readdirSync('templates').filter(x => x.endsWith('.html')).sort()) {
   const p = 'templates/' + f, kb = gz(p), max = TPL_MAX[f] || 15, ok = kb <= max;
   if (!ok) { fail++; rows.push(['FAIL', p, kb.toFixed(1), String(max), '頁面模板（進頁才抓）']); }

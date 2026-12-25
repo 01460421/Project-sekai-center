@@ -42,7 +42,8 @@ export function exMembers() {
       const cats = [...new Set(all.map(x => x[1]))];
       if (s.exCat) all = all.filter(x => x[1] === s.exCat);
       if (s.exStat) all = all.filter(x => this.exStatus(x, now) === s.exStat || (s.exStat === 'now' && this.exStatus(x, now) === 'soon'));
-      if (q) all = all.filter(x => hit(x[2], CAT[x[1]] || '', x[6].map(i => (i[2] || []).concat(i[1] || []).map(r => this.exName(r)).join(' ')).join(' ')));   // 獎勵與價格的名稱都比對
+      const shopHit = x => hit(x[2], CAT[x[1]] || '', x[6].map(i => (i[2] || []).concat(i[1] || []).map(r => this.exName(r)).join(' ')).join(' '));   // 獎勵與價格的名稱都比對
+      if (q) all = all.filter(shopHit);
       // 從素材詳情過來：g15＝換得到素材 15 的兌換所、u15＝可以用素材 15 換東西的兌換所
       const em = /^([gu])(\d+)$/.exec(s.exMat || '');
       if (em && d) {
@@ -50,6 +51,21 @@ export function exMembers() {
         all = all.filter(x => x[6].some(i => has(em[1] === 'g' ? i[2] : i[1])));
         out.exMatOn = (em[1] === 'g' ? '換得到：' : '可以用來換：') + this.exName(['material', id, 0]).replace(/\n/g, '');
       }
+      const nm = x => this.exName(x).replace(/\s+/g, ' '), img1 = c => c && c[0] === 'material' && +c[1] < 1000 ? this.matImg(c[1]) : '';
+      // 卡片第三行：用什麼換（取最多項目用的那一種）；搜尋時改寫符合的獎勵與價格
+      const pay = x => {
+        if (q) {
+          const m = x[6].filter(i => (i[2] || []).some(r => this.normSong(this.exName(r)).includes(q)));
+          if (m.length) { const r = m[0][2].find(y => this.normSong(this.exName(y)).includes(q)); return { pay: nm(r) + ' ← ' + m[0][1].map(nm).join('＋') + (m.length > 1 ? this.fmt('（共 {0} 項符合）', m.length) : ''), payImg: img1((m[0][1] || [])[0]) }; }
+        }
+        const by = {}; x[6].forEach(i => { const c = (i[1] || [])[0]; if (c) { const k = c[0] + ':' + c[1]; (by[k] = by[k] || { c, n: 0 }).n++; } });
+        const L = Object.values(by).sort((a, b) => b.n - a.n); if (!L.length) return { pay: '', payImg: '' };
+        const n = nm([L[0].c[0], L[0].c[1], 0]);
+        return { pay: L.length > 1 ? this.fmt('用 {0} 等 {1} 種換', n, L.length) : this.fmt('用 {0} 換', n), payImg: img1(L[0].c) };
+      };
+      // 搜尋時不列已結束的：算出有幾個，列表下面給一顆鈕切到全部
+      const nEnd = q && s.exStat && s.exStat !== 'end' ? (d ? d.shops : []).filter(x => (!s.exCat || x[1] === s.exCat) && this.exStatus(x, now) === 'end' && shopHit(x)).length : 0;
+      out.exEndBtn = nEnd ? this.fmt('另有 {0} 個已結束，顯示', nEnd) : '';
       out.exCatChips = [{ v: '', n: '全部分類' }].concat(cats.map(c => ({ v: c, n: CAT[c] || c }))).map(c => Object.assign(c, chip(s.exCat === c.v)));
       out.exStatChips = [['now', '進行中與即將開始'], ['end', '已結束'], ['', '全部']].map(([v, n]) => Object.assign({ v, n }, chip((s.exStat == null ? 'now' : s.exStat) === v)));
       // 2099 年這類是官方的佔位日期：開始日寫「未定」、結束日當常駐（以前顯示「2099/10/06 開始」）
@@ -66,10 +82,11 @@ export function exMembers() {
       const ST = { now: ['進行中', '#3ec49a'], soon: ['即將開始', '#e0a800'], end: ['已結束', '#8b93ac'] };
       out.exRows = page(all, 48).map(x => {
         const st = this.exStatus(x, now), e = endOf(x), left = st === 'now' && e ? Math.ceil((e * 1000 - now) / 86400000) : 0;
-        return { id: x[0], name: x[2] || ('兌換所 #' + x[0]), cat: CAT[x[1]] || x[1], n: x[6].length + ' 項',
-          stat: ST[st][0] + (st === 'now' ? (e ? ' · 剩 ' + left + ' 天' : ' · 常駐') : ''), statBg: ST[st][1], statFg: this.fgOn(ST[st][1]),
-          when: st === 'soon' ? (far(x[3]) ? '開始日未定' : per(x[3]) + ' 開始') : e ? per(x[3]) + ' ～ ' + per(x[4]) : '常駐', dim: st === 'end' ? '.6' : '1' };
+        return Object.assign(pay(x), { id: x[0], name: x[2] || ('兌換所 #' + x[0]), cat: CAT[x[1]] || x[1], n: x[6].length + ' 項',
+          stat: st === 'now' ? (e ? '剩 ' + left + ' 天' : '常駐') : st === 'soon' ? (far(x[3]) ? '開始日未定' : per(x[3]) + ' 開始') : '已結束 ' + per(x[4]), statBg: ST[st][1], statFg: this.fgOn(ST[st][1]),
+          dim: st === 'end' ? '.6' : '1' });
       });
+      if (this.SRV === 'jp' && out.dbCount && all.length) out.dbCount += ' · 目前只有台服資料';
       const x = d && pick('ex') != null ? d.shops.find(y => y[0] === pick('ex')) : null;
       if (x) {
         const RC = { none: '', daily: '每天重置', weekly: '每週重置', monthly: '每月重置' };
@@ -80,12 +97,18 @@ export function exMembers() {
         // 依價格排：同一種貨幣放一起、便宜的在前（以前 1000 碎片和 5 碎片混著排）
         const cost = i => (i[1] && i[1][0]) || [];
         const items = x[6].slice().sort((a, b) => String(cost(a)[0] || '').localeCompare(String(cost(b)[0] || '')) || (cost(a)[1] || 0) - (cost(b)[1] || 0) || (cost(a)[2] || 0) - (cost(b)[2] || 0));
-        view = { title: x[2] || '兌換所 #' + x[0], sub: (CAT[x[1]] || x[1]) + ' · ' + (endOf(x) ? per(x[3]) + ' ～ ' + per(x[4]) : '常駐') + ' · ' + x[6].length + ' 項', img: '', imgRatio: '1/1', wide: true,
+        // 全部同一個價格時只在上面寫一次；超過 30 項給搜尋框（獎勵名稱、角色）
+        const price = i => i[1].map(nm).join('＋'), same = items.length > 1 && items.every(i => price(i) === price(items[0])), lqOn = items.length > 30;
+        const lq = lqOn && s.exLq && s.exLq.id === x[0] ? s.exLq.q : '', lk = this.normSong(lq);
+        const rk = r => { const c = r[0] === 'card' && (this.state.rateCards || []).find(y => y[0] === r[1]); return this.exName(r) + (c ? ' ' + this.charName(c[1]) : ''); };
+        const shown = lk ? items.filter(i => (i[2] || []).some(r => this.normSong(rk(r)).includes(lk))) : items;
+        view = { lqOn, lq, title: x[2] || '兌換所 #' + x[0], sub: (CAT[x[1]] || x[1]) + ' · ' + (endOf(x) ? per(x[3]) + ' ～ ' + per(x[4]) : '常駐') + ' · ' + x[6].length + ' 項', img: '', imgRatio: '1/1', wide: true,
           chips: [], rows: [], colors: [],
           text: noRew ? noRew + ' 項是台服獨有、日服沒有的項目，獎勵內容官方資料沒有公開，只列價格。' : '',
-          list: items.map(i => ({ name: i[2] ? i[2].map(r => this.exName(r)).join('、') : '（獎勵內容未公開）', hasImg: !!thumb(i[2] && i[2][0]), img: thumb(i[2] && i[2][0]),
-            sub: i[1].map(c => this.exName(c)).join('＋') + (i[3] ? ' · 限 ' + i[3] + ' 次' : '') + (RC[i[4]] ? ' · ' + RC[i[4]] : '') + (i[6] && i[6] !== x[4] ? ' · 至 ' + per(i[6]) : '') })),
-          listTitle: '兌換項目（左：獎勵　右：價格，依價格排序）', listGrid: false };
+          list: shown.map(i => ({ name: i[2] ? i[2].map(r => nm(r)).join('、') : '（獎勵內容未公開）', hasImg: !!thumb(i[2] && i[2][0]), img: thumb(i[2] && i[2][0]),
+            sub: [same ? '' : price(i), i[3] ? '限 ' + i[3] + ' 次' : '', RC[i[4]] || '', i[6] && i[6] !== x[4] ? '至 ' + per(i[6]) : ''].filter(Boolean).join(' · ') })),
+          listNote: lk && !shown.length ? '沒有符合的項目' : same ? '每項：' + price(items[0]) : '',
+          listTitle: '兌換項目' + (lk ? '（' + shown.length + ' / ' + items.length + '）' : ''), listGrid: false };
       }
       return view;
     },

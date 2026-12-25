@@ -72,11 +72,11 @@ function dlgTabs(D) {
   }
   const has = t => [...D.querySelectorAll('[data-mts]')].some(n => n !== rows && n.closest('.md-tabs') == null && (' ' + n.getAttribute('data-mts') + ' ').includes(' ' + t + ' ') && !n.hidden);
   const btns = [...tabs.querySelectorAll('[data-mt]')], on = [];
-  btns.forEach(b => { const t = b.getAttribute('data-mt'), h = t === 'sum' || has(t); b.hidden = !h; if (h) on.push(t); });
+  btns.forEach(b => { const t = b.getAttribute('data-mt'), h = has(t); b.hidden = !h; if (h) on.push(t); });
   const more = tabs.querySelector('[data-mt="more"]');
   if (more) { const want = tr(card ? '取得與相關' : D.getAttribute('data-more') || '相關'); if (more.textContent !== want) more.textContent = want; }
   let cur = D.getAttribute('data-mt') || 'sum';
-  if (!on.includes(cur)) cur = 'sum';
+  if (!on.includes(cur)) cur = on[0] || 'sum';   // 沒有概要（例如只有清單）就落在第一個有內容的分頁
   setA(D, 'data-mt', cur); setA(D, 'data-mtn', on.length);
   btns.forEach(b => { setA(b, 'aria-selected', b.getAttribute('data-mt') === cur ? 'true' : 'false'); setA(b, 'tabindex', b.getAttribute('data-mt') === cur ? '0' : '-1'); });
   // 長介紹：超過 4 行先收起
@@ -116,6 +116,14 @@ function onClick(e) {
   if (note && phone() && !t.closest('a,button')) { note.classList.toggle('on'); kick(); return; }
   const tab = t.closest('.md-tabs [data-mt]');
   if (tab) { const D = tab.closest('[role="dialog"]'); if (D) { setA(D, 'data-mt', tab.getAttribute('data-mt')); D.scrollTop = 0; kick(); } return; }
+  // 資料表裡的「相關」：展開「登場活動時間軸」並捲到那裡，焦點跟著過去；手機先切到相關分頁
+  const go = t.closest('.pk-go');
+  if (go) { const D = go.closest('[role="dialog"]'); if (!D) return;
+    if (phone()) { setA(D, 'data-mt', 'more'); D.scrollTop = 0; sync(); }
+    const tl = D.querySelector('.ch-tl'), to = tl || (phone() && D.querySelector('.md-tabs [data-mt="more"]')) || D.querySelector('.rel-btn');
+    if (tl && tl.getAttribute('aria-expanded') !== 'true') tl.click();
+    if (to) { try { to.focus({ preventScroll: true }); } catch (er) {} if (to === tl || !phone()) setTimeout(() => { if (to.isConnected) to.scrollIntoView({ block: tl ? 'start' : 'center' }); }, 60); }
+    return; }
   const more = t.closest('.pk-more');
   if (more) { const D = more.closest('[role="dialog"]'), tx = D && D.querySelector('.pk-text'); if (tx) tx.classList.toggle('mf-cl'); kick(); }
 }

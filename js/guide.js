@@ -170,11 +170,11 @@ function charBlock() {
   const tile = ([r, tag, why]) => '<button type="button" class="gd-card" data-card="' + r[0] + '"><img src="' + esc(APP.cardImg ? APP.cardImg(r[8], r[2]) : '') + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
     + '<span><b>' + esc(APP.zh ? APP.zh(r[7]) : r[7]) + '</b><span><i>' + esc(RAR[r[2]] || '') + '</i><i>' + esc(tag) + '</i></span><small>' + esc(why) + '</small></span></button>';
   const gRow = openG ? '<button type="button" class="gd-r" data-gid="' + esc(openG.g.id) + '" style="margin-bottom:8px"><span class="gd-tag" style="background:' + APP.tone(openG.g.t).bg + ';color:' + APP.tone(openG.g.t).fg + '">' + esc(APP.tone(openG.g.t).label) + '</span>'
-    + '<span class="gd-n">' + esc(APP.gn(openG.g.n)) + '</span><span class="gd-d">' + F('剩 {0} 天', Math.max(1, Math.ceil((openG.b.getTime() + D - now) / D))) + '</span><span class="gd-s">' + T('現在開放中、有他的卡池') + '</span></button>' : '';
+    + '<span class="gd-n">' + esc(APP.gn(openG.g.n)) + '</span><span class="gd-d">' + F('剩 {0} 天', Math.max(1, Math.ceil((openG.b.getTime() + D - now) / D))) + '</span><span class="gd-s">' + T('現在開放中，有這位角色的卡池') + '</span></button>' : '';
   const u = UNIT_OF(cid), un = ((APP.UNITS || {})[u] || {}).n || '';
   const story = u === 'vs'
-    ? [['unit', '從你喜歡的團的主線開始', '虛擬歌手在每一團的主線都會出場，跟著那一團認識他'], ['self', '個人劇情', '一段短短的自我介紹'], ['ev', '他登場的活動劇情', '用名字找出跟他有關的活動劇情']]
-    : [['unit', F('主線劇情：{0}', un), '從第 1 話開始，看他和團員怎麼走到一起'], ['self', '個人劇情', '一段短短的自我介紹'], ['ev', '他主演的活動劇情', '用名字找出以他為主的活動劇情']];
+    ? [['unit', '從你喜歡的團的主線開始', '虛擬歌手在每一團的主線都會出場'], ['self', '個人劇情', '一段短短的自我介紹'], ['ev', '登場的活動劇情', '用角色名列出相關的活動劇情']]
+    : [['unit', F('主線劇情：{0}', un), '從第 1 話開始'], ['self', '個人劇情', '一段短短的自我介紹'], ['ev', '主演的活動劇情', '用角色名列出主演的活動劇情']];
   const html = '<h3>' + T('新手推薦卡、怎麼拿到') + '</h3><p>' + T('依站上的卡片資料挑的：先看現在拿得到的，再看隨時抽得到的。') + '</p>' + gRow
     + (pick.length ? '<div class="gd-cards">' + pick.slice(0, 3).map(tile).join('') + '</div>' : '')
     + '<div class="gd-cnt">' + Object.keys(cnt).map(k => '<span>' + esc(F('{0}：{1} 張', k, cnt[k])) + '</span>').join('') + '</div>'

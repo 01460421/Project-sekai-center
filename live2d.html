@@ -22,10 +22,10 @@
      素材站的 model3.json 寫的貼圖路徑是遊戲包內的（xxx.2048/texture_00.png），實際檔案在資料夾根目錄，所以先抓 json、改貼圖路徑再交給 Live2DModel。
      動作與表情：storage.pjsk.moe 的 model3.json 沒有 Motions／Expressions，改從 storage.sekai.best 的 live2d/motion 抓 Unity AnimationClip（.anim JSON）自己解（js/l2danim.js，同桌寵 js/pet.js 的做法）。 -->
 <script>try{var _t=localStorage.getItem('sekai-theme')||localStorage.getItem('sekai-app-theme');if(_t==='dark'||_t==='light')document.documentElement.classList.add('theme-'+_t);}catch(e){}</script>
-<link rel="stylesheet" href="./css/tokens.css?v=0d94460a0f">
+<link rel="stylesheet" href="./css/tokens.css?v=0000000000">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="./css/fonts.css?v=04d34c69c7">
-<link rel="stylesheet" href="./css/tool.css?v=94de02dd45">
+<link rel="stylesheet" href="./css/fonts.css?v=0000000000">
+<link rel="stylesheet" href="./css/tool.css?v=0000000000">
 <style>
 .layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:var(--space-4);margin-top:var(--space-5)}
 @media (max-width:860px){.layout{grid-template-columns:1fr}}
@@ -58,7 +58,7 @@
 /* 手機：舞台矮一點，上下留得出能捲動頁面的空間；清單也矮一點，選了服裝看得到模型 */
 @media (max-width:860px){.stage{height:min(60dvh,560px)}.outfits{max-height:30dvh}}
 </style>
-<link rel="stylesheet" href="./css/polish.css?v=eca4f44147">
+<link rel="stylesheet" href="./css/polish.css?v=0000000000">
 </head>
 <body>
 <div class="wrap">
@@ -121,8 +121,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/6.5.10/browser/pixi.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.4.0/dist/cubism4.min.js"></script>
 <script type="module">
-import { LIVE2D } from './data/live2d-models.js?v=4d6e37cc45';
-import { baseOf, listOf, clipOf, evalCurve, crc32, motionLabel, faceLabel } from './js/l2danim.js?v=8ba7607067';
+import { LIVE2D } from './data/live2d-models.js?v=0000000000';
+import { baseOf, listOf, clipOf, evalCurve, crc32, motionLabel, faceLabel } from './js/l2danim.js?v=0000000000';
 const ORIGIN = 'https://storage.pjsk.moe', BUCKET = { tw: 'sekai-tw-assets', jp: 'sekai-jp-assets' };
 const NAMES = ['', '星乃一歌', '天馬咲希', '望月穗波', '日野森志步', '花里實乃理', '桐谷遙', '桃井愛莉', '日野森雫', '小豆澤心羽', '白石杏', '東雲彰人', '青柳冬彌',
   '天馬司', '鳳笑夢', '草薙寧寧', '神代類', '宵崎奏', '朝比奈真冬', '東雲繪名', '曉山瑞希', '初音未來', '鏡音鈴', '鏡音連', '巡音流歌', 'MEIKO', 'KAITO'];
@@ -318,7 +318,7 @@ $('rec').onclick = async () => {
   if ($('rre').checked) $('replay').onclick();
   const fmt = $('rfmt').value;
   try {
-    const R = await import('./js/l2drec.js?v=4749bc3410');
+    const R = await import('./js/l2drec.js?v=0000000000');
     const out = await R.record($('cv'), { fmt, sec: +$('rsec').value, bg: $('bg').value, stop: () => recStop,
       onTick: n => { $('msg').textContent = '錄影中… 剩 ' + n + ' 秒（再按一次「停止」提前結束）'; }, onStage: t => { $('msg').textContent = t; } });
     const d = new Date(), ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');

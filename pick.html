@@ -267,8 +267,8 @@ h1,h2,.t,.n{font-feature-settings:'palt','kern';text-wrap:balance;line-break:str
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
-<script src="./js/sb-fallback.js?v=4f13342548"></script>
-<link rel="stylesheet" href="./css/polish.css?v=eca4f44147">
+<script src="./js/sb-fallback.js?v=0000000000"></script>
+<link rel="stylesheet" href="./css/polish.css?v=0000000000">
 </head>
 <body>
 <header class="top">
@@ -281,9 +281,9 @@ h1,h2,.t,.n{font-feature-settings:'palt','kern';text-wrap:balance;line-break:str
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
-import { SONGS } from './data/songs-index.js?v=959f33e54b';
-import { SONG_META } from './data/song-meta.js?v=6de57b64b7';
-import { CARDS, CHARAS } from './data/cards-index.js?v=ba52d3e4e4';
+import { SONGS } from './data/songs-index.js?v=0000000000';
+import { SONG_META } from './data/song-meta.js?v=0000000000';
+import { CARDS, CHARAS } from './data/cards-index.js?v=0000000000';
 
 /* ========== 基本資料 ========== */
 const A = 'https://storage.sekai.best/sekai-jp-assets';
@@ -442,7 +442,7 @@ songList.forEach(s => { if (!s.composer) return; (COMPOSER[s.composer] = COMPOSE
 /* 活動（event-info 比較大，開始後背景載） */
 let EVP = null, EV = null;
 /* 載入失敗或卡住時，以前這個 promise 會永遠留著（之後怎麼按都失敗、畫面停在轉圈）：加逾時，失敗就清掉讓下次能重試 */
-const loadEv = () => EVP || (EVP = Promise.race([import('./data/event-info.js?v=d4b7e7ce88'), new Promise((_, j) => setTimeout(() => j(new Error('timeout')), 20000))]).then(m => {
+const loadEv = () => EVP || (EVP = Promise.race([import('./data/event-info.js?v=0000000000'), new Promise((_, j) => setTimeout(() => j(new Error('timeout')), 20000))]).then(m => {
   EV = {};
   m.EVENT_INFO.ev.forEach(e => { if (!e[4] || e[5] > NOW) return; EV[e[0]] = { id: e[0], name: String(e[1]).replace(/\s*\n\s*/g, ' '), type: e[2], abn: e[4], s: e[5], chars: [...new Set((e[12] || []).map(x => x[0]))] }; });
   return EV;
