@@ -3347,6 +3347,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         // 載入途中換了活動：這批是舊活動的章節，丟掉（回到這個分頁時會再載一次）。以前照樣存下來，還標成新活動的
                         if (ev !== this._evId) return;
                         [this._cards, this._wlSup, this._wlLim, this._wlEvc, this._wlChs] = got;
+                        this._cards = RunStudio._usable(this._cards, EventScan.evInfo(ev), false);   // 還沒上線的卡不排進後排
                         this._wlReady = true; this._wlEventId = ev;
                         // 章節下拉:specific(本章主角)只有一位,不是整團——預設帶「現在進行中」的章節
                         const chSel = document.getElementById('wlChapter');
@@ -3819,10 +3820,23 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 this._jpEpiMerged = true;
             },
             // 回傳該活動的資料源(台服 or 日服)
+            /* 組隊候選池只留用得到的卡。master 會預載還沒上線的卡（2026/12 台服 1357 張有 73 張），不擋的話「最佳隊伍」會排進拿不到的卡。
+               台服（或日服模式）期數：現在與該期結算取較晚的，之前上線的都算；台服查日服檔期（isJP）：只算到那一期結算，之後才出的卡那時還沒有。
+               日服活動表沒載到（ev 是空的）時，用該期活動卡的上線日加 12 天估 */
+            _usable(cards, ev, isJP, evId, evCards) {
+                const T = v => (v ? (typeof v === 'number' ? v : new Date(v).getTime()) : 0) || 0;
+                let end = ev ? T(ev.aggregate_at || ev.aggregateAt || ev.closed_at || ev.closedAt) : 0;
+                if (!end && isJP) {
+                    const ids = new Set((evCards || []).filter(x => x.eventId === evId).map(x => x.cardId));
+                    end = (cards || []).reduce((m, c) => (ids.has(c.id) ? Math.max(m, T(c.releaseAt)) : m), 0); if (end) end += 12 * 86400000;
+                }
+                const at = isJP && end ? end : Math.max(Date.now(), end);
+                return (cards || []).filter(c => !(T(c.releaseAt) > at));
+            },
             async _src(evId) {
-                if (!this._isJP(evId)) return { deck: EventCalc._deck, cards: this._cards, evCards: this._evCards, type: EventCalc._types[evId], ev: EventScan.evInfo(evId), isJP: false };
+                if (!this._isJP(evId)) return { deck: EventCalc._deck, cards: this._usable(this._cards, EventScan.evInfo(evId), false), evCards: this._evCards, type: EventCalc._types[evId], ev: EventScan.evInfo(evId), isJP: false };
                 const jp = await this._loadJP();
-                return { deck: (jp && jp.deck) || [], cards: (jp && jp.cards) || this._cards, evCards: (jp && jp.evCards) || [], type: this._jpTypes[evId], ev: this._jpEv[evId], isJP: true };
+                return { deck: (jp && jp.deck) || [], cards: jp && jp.cards ? this._usable(jp.cards, this._jpEv[evId], true, evId, jp.evCards) : this._usable(this._cards, null, false), evCards: (jp && jp.evCards) || [], type: this._jpTypes[evId], ev: this._jpEv[evId], isJP: true };
             },
             _songList: [],
             filterSongs() {

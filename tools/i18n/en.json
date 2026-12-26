@@ -23012,5 +23012,9 @@
 "現在榜線到哪了？": "Where are the borders now?",
 "給我這期最佳配隊": "Give me the best team for this event",
 "體力怎麼用才划算？": "How should I spend energy?",
-"把這期重點做成 Excel": "Put this event’s key points in Excel"
+"把這期重點做成 Excel": "Put this event’s key points in Excel",
+"最佳配隊不再排進還沒上線的卡": "Best-team results no longer include unreleased cards",
+"組卡優化、首頁最佳隊伍與 WL 後排只使用活動結算前已上線的卡": "The team optimizer, the home page team and WL support lineups only use cards released before the event ends",
+"AI 助手回答開放中的卡池時不再漏列": "The AI assistant no longer misses currently open banners",
+"組卡優化、首頁最佳隊伍與 WL 後排只使用活動結算前已上線的卡。AI 助手回答開放中的卡池時不再漏列。": "The team optimizer, the home page team and WL support lineups only use cards released before the event ends. The AI assistant no longer misses currently open banners."
 }
