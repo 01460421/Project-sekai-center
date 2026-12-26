@@ -1,0 +1,158 @@
+(root) stamp_mission_campaign_home_button_icons ok {'Texture2D': 16, 'Sprite': 16, 'AssetBundle': 1}
+(root) common_icon ok {'Sprite': 87, 'Texture2D': 87, 'AssetBundle': 1, 'SpriteAtlas': 1}
+(root) character_sd_l ok {'Sprite': 40, 'Texture2D': 40, 'AssetBundle': 1}
+actionset actionset/group16 ok {'MonoBehaviour': 100, 'AssetBundle': 1, 'MonoScript': 1}
+actionset actionset/group9 ok {'MonoBehaviour': 100, 'AssetBundle': 1, 'MonoScript': 1}
+actionset actionset/group23 ok {'MonoBehaviour': 100, 'AssetBundle': 1, 'MonoScript': 1}
+area area/area3 ok {'Transform': 48, 'GameObject': 48, 'MonoBehaviour': 35, 'MonoScript': 11, 'Texture2D': 7, 'ParticleSystem': 4, 'SpriteRenderer': 6, 'Material': 3, 'ParticleSystemRenderer': 4, 'Sprite': 7, 'AssetBundle': 1}
+area area/area26 ok {'ParticleSystem': 64, 'Transform': 82, 'Texture2D': 8, 'GameObject': 82, 'ParticleSystemRenderer': 64, 'Sprite': 4, 'Material': 6, 'MonoBehaviour': 5, 'MonoScript': 5, 'Shader': 1, 'AssetBundle': 1, 'SpriteRenderer': 3}
+area area/area23 ok {'SpriteRenderer': 9, 'GameObject': 54, 'ParticleSystemRenderer': 34, 'Sprite': 7, 'ParticleSystem': 34, 'Transform': 54, 'MonoBehaviour': 2, 'Material': 6, 'Texture2D': 11, 'Shader': 1, 'AnimatorController': 2, 'AssetBundle': 1, 'AnimationClip': 2, 'MonoScript': 2, 'Animator': 2}
+area_image area_image/area_image_24 ok {'AssetBundle': 1, 'Texture2D': 1}
+area_image area_image/area_image_21 ok {'AssetBundle': 1, 'Texture2D': 1}
+area_image area_image/area_image_7 ok {'AssetBundle': 1, 'Texture2D': 1}
+area_sd area_sd/sd_24luka_night_r ok {'MonoBehaviour': 2, 'Shader': 1, 'MonoScript': 2, 'Material': 1, 'AssetBundle': 1, 'TextAsset': 1, 'Texture2D': 1}
+area_sd area_sd/v2_sd_21miku_band_r ok {'MonoBehaviour': 2, 'Shader': 1, 'MonoScript': 2, 'AssetBundle': 1, 'Material': 1, 'TextAsset': 1, 'Texture2D': 1}
+area_sd area_sd/sd_21miku_band_r ok {'MonoBehaviour': 2, 'Material': 1, 'Shader': 1, 'MonoScript': 2, 'AssetBundle': 1, 'TextAsset': 1, 'Texture2D': 1}
+areaitem areaitem/areaitem0801 ok {'MonoBehaviour': 3, 'GameObject': 3, 'Sprite': 1, 'Material': 1, 'MonoScript': 3, 'Texture2D': 1, 'AssetBundle': 1, 'Transform': 3, 'SpriteRenderer': 1}
+areaitem areaitem/areaitem0509 ok {'MonoBehaviour': 3, 'Transform': 3, 'GameObject': 3, 'Material': 1, 'MonoScript': 3, 'AssetBundle': 1, 'Sprite': 1, 'Texture2D': 1, 'SpriteRenderer': 1}
+areaitem areaitem/areaitem1102 ok {'Sprite': 1, 'GameObject': 3, 'Transform': 3, 'Material': 1, 'MonoScript': 3, 'Texture2D': 1, 'AssetBundle': 1, 'MonoBehaviour': 3, 'SpriteRenderer': 1}
+bonds_honor bonds_honor/word/honorname_0313_01_03 ok {'AssetBundle': 1, 'Texture2D': 1}
+bonds_honor bonds_honor/word/honorname_0818_01_01 ok {'Sprite': 1, 'AssetBundle': 1, 'Texture2D': 1}
+bonds_honor bonds_honor/word/honorname_0425_01_01 ok {'Texture2D': 1, 'AssetBundle': 1}
+campaign campaign/friend_invitation_5th_anniv ok {'Texture2D': 617, 'Sprite': 614, 'CanvasRenderer': 132, 'RectTransform': 141, 'MonoBehaviour': 167, 'GameObject': 141, 'SpriteAtlas': 1, 'Material': 4, 'MonoScript': 13, 'Shader': 3, 'AssetBundle': 1}
+campaign campaign/friend_invitation_3rd_anniv ok {'Texture2D': 617, 'CanvasRenderer': 132, 'GameObject': 141, 'MonoBehaviour': 167, 'RectTransform': 141, 'Sprite': 614, 'SpriteAtlas': 1, 'Material': 4, 'MonoScript': 13, 'Shader': 3, 'AssetBundle': 1}
+campaign campaign/friend_invitation_6th_anniv ok {'Texture2D': 616, 'CanvasRenderer': 132, 'Sprite': 613, 'MonoBehaviour': 167, 'GameObject': 141, 'RectTransform': 141, 'SpriteAtlas': 1, 'Material': 4, 'MonoScript': 13, 'Shader': 3, 'AssetBundle': 1}
+character character/member_gacha/res005_no023 ok {'Texture2D': 1, 'AssetBundle': 1, 'Sprite': 1}
+character character/member_small/res016_no024 ok {'AssetBundle': 1, 'Texture2D': 2}
+character character/member_cutout/res007_no010 ok {'Sprite': 20, 'Texture2D': 2, 'AssetBundle': 1}
+character_archive character_archive/mysekai_talk/mysekai_talk_bg ok {'AssetBundle': 1, 'Texture2D': 1}
+character_archive character_archive/bg_area_small ok {'Texture2D': 20, 'AssetBundle': 1}
+character_icon character_icon/egg_collabo ok {'Texture2D': 8, 'Sprite': 8, 'AssetBundle': 1, 'SpriteAtlas': 1}
+character_icon character_icon/e_collabo ok {'Sprite': 112, 'Texture2D': 112, 'SpriteAtlas': 1, 'AssetBundle': 1}
+character_icon character_icon/sub_character ok {'Texture2D': 4, 'Sprite': 4, 'SpriteAtlas': 1, 'AssetBundle': 1}
+comic comic/one_frame ok {'Sprite': 69, 'Texture2D': 69, 'AssetBundle': 1}
+crystal_shop crystal_shop/thumbnail/mysekai_mission_pass15 ok {'Texture2D': 1, 'Sprite': 1, 'AssetBundle': 1}
+crystal_shop crystal_shop/thumbnail/mysekai_mission_pass8 ok {'AssetBundle': 1, 'Texture2D': 1, 'Sprite': 1}
+crystal_shop crystal_shop/thumbnail/mysekai_mission_pass17 ok {'Sprite': 1, 'AssetBundle': 1, 'Texture2D': 1}
+custom_profile custom_profile/collection/rosette ok {'Texture2D': 4, 'Sprite': 4, 'AssetBundle': 1}
+custom_profile custom_profile/character_icon ok {'Sprite': 26, 'Texture2D': 26, 'AssetBundle': 1}
+custom_profile custom_profile/other/unit_icon ok {'Sprite': 6, 'Texture2D': 6, 'AssetBundle': 1}
+effect_asset effect_asset/live/cutin/default ok {'ParticleSystem': 12, 'Sprite': 5, 'Transform': 33, 'GameObject': 33, 'Material': 13, 'MonoBehaviour': 8, 'SortingGroup': 4, 'ParticleSystemRenderer': 12, 'AnimationClip': 4, 'Texture2D': 8, 'Animator': 4, 'SpriteRenderer': 8, 'AnimatorController': 4, 'Shader': 6, 'MeshFilter': 1, 'AssetBundle': 1, 'Mesh': 1, 'MeshRenderer': 1, 'MonoScript': 1}
+effect_asset effect_asset/live/tap_effect/1 ok {'ParticleSystemRenderer': 221, 'ParticleSystem': 221, 'MonoBehaviour': 218, 'Transform': 287, 'GameObject': 287, 'Texture2D': 5, 'Material': 4, 'Mesh': 1, 'Shader': 3, 'AssetBundle': 1, 'MeshRenderer': 1, 'MeshFilter': 1, 'MonoScript': 1}
+effect_asset effect_asset/live/solo_transition ok {'Texture2D': 2, 'AssetBundle': 1}
+event event/event_scream_2022/bgm ok {'MonoBehaviour': 1, 'MonoScript': 1, 'AssetBundle': 1, 'TextAsset': 1}
+event event/event_addcolor_2026/screen ok {'Texture2D': 2, 'Sprite': 2, 'AssetBundle': 1}
+event event/event_unity_2022/bgm ok {'TextAsset': 1, 'MonoScript': 1, 'MonoBehaviour': 1, 'AssetBundle': 1}
+event_story event_story/event_parade_2021/scenario ok {'MonoBehaviour': 8, 'AssetBundle': 1, 'MonoScript': 1}
+event_story event_story/event_maigo_2022/scenario ok {'MonoBehaviour': 8, 'AssetBundle': 1, 'MonoScript': 1}
+event_story event_story/event_painful_2022/episode_image ok {'Texture2D': 8, 'AssetBundle': 1}
+exchange exchange/home_button ok {'Texture2D': 6, 'Sprite': 6, 'AssetBundle': 1}
+exchange exchange/top ok {'Texture2D': 5, 'Sprite': 5, 'AssetBundle': 1}
+font font/common ok {'Texture2D': 2, 'Material': 3, 'MonoBehaviour': 2, 'Shader': 1, 'AssetBundle': 1, 'MonoScript': 1}
+gacha gacha/ab_gacha_588/logo ok {'AssetBundle': 1, 'Texture2D': 1}
+gacha gacha/collection/top/4th_live_anv_collection_04 ok {'AssetBundle': 1, 'Texture2D': 1}
+gacha gacha/ab_gacha_495/logo ok {'Texture2D': 1, 'AssetBundle': 1}
+home home/banner/event_foliage_2024 ok {'Texture2D': 1, 'AssetBundle': 1}
+home home/banner/banner_virtuallive206 ok {'Texture2D': 1, 'AssetBundle': 1}
+home home/banner/banner_gacha209 ok {'Texture2D': 2, 'AssetBundle': 1}
+honor honor/honor_0368 ok {'Texture2D': 4, 'AssetBundle': 1}
+honor honor/honor_bg_event_recording ok {'AssetBundle': 1, 'Texture2D': 2}
+honor honor/honor_top_003000_event_wl_3rd_part2_cp3 ok {'Texture2D': 2, 'AssetBundle': 1}
+honor_frame honor_frame/event_wl_3rd_part3_cp4 ok {'Sprite': 4, 'Texture2D': 4, 'AssetBundle': 1}
+honor_frame honor_frame/event_breakdown_cp4 ok {'Sprite': 4, 'Texture2D': 4, 'AssetBundle': 1}
+honor_frame honor_frame/event_wl_2nd_schoolrefusal_cp3 ok {'Sprite': 4, 'Texture2D': 4, 'AssetBundle': 1}
+live live/voice/cutin/system_bondscp_045_013_first_1 ok {'TextAsset': 1, 'MonoScript': 1, 'MonoBehaviour': 1, 'AssetBundle': 1}
+live live/voice/cutin/system_bondscp_014_040_second_4 ok {'MonoBehaviour': 1, 'MonoScript': 1, 'AssetBundle': 1, 'TextAsset': 1}
+live live/voice/cutin/system_bondscp_006_028_second_4 ok {'MonoScript': 1, 'AssetBundle': 1, 'TextAsset': 1, 'MonoBehaviour': 1}
+live2d live2d/model/v2_22rin_street ok {'MonoBehaviour': 1, 'TextAsset': 3, 'AssetBundle': 1, 'MonoScript': 1, 'Texture2D': 1}
+live2d live2d/model/sub_ruichild ok {'Texture2D': 1, 'TextAsset': 3, 'AssetBundle': 1, 'MonoBehaviour': 1, 'MonoScript': 1}
+live2d live2d/motion/v2_sub_enst_01izumi_motion_base ok {'AnimationClip': 98, 'MonoBehaviour': 99, 'MonoScript': 3, 'AssetBundle': 1}
+live_pv live_pv/model/character/head_optional/0539/a02 ok {'Texture2D': 3, 'GameObject': 4, 'MeshRenderer': 2, 'Material': 1, 'Transform': 4, 'AssetBundle': 1, 'MeshFilter': 2, 'Mesh': 1, 'Animator': 1}
+live_pv live_pv/model/characterv2/head_optional/0705/a05 ok {'Material': 1, 'MeshFilter': 2, 'GameObject': 4, 'Texture2D': 3, 'MeshRenderer': 2, 'Transform': 4, 'AssetBundle': 1, 'Animator': 1, 'Mesh': 1}
+live_pv live_pv/model/characterv2/head_optional/2081/a02 ok {'Avatar': 1, 'GameObject': 10, 'MonoBehaviour': 2, 'Transform': 10, 'MeshFilter': 2, 'Mesh': 1, 'Animator': 2, 'Texture2D': 3, 'MeshRenderer': 2, 'AssetBundle': 1, 'MonoScript': 2, 'Material': 1}
+loginbonus nus/additional_asset/add_5th_praise_login_06/voice ok {'MonoScript': 1, 'MonoBehaviour': 1, 'AssetBundle': 1, 'TextAsset': 1}
+loginbonus nus/event/countdown_connectlive_000_joint_nc_vs_01 ok {'Texture2D': 1, 'Sprite': 1, 'AssetBundle': 1}
+loginbonus loginbonus/event/movie_countdown_04 ok {'Texture2D': 1, 'AssetBundle': 1, 'Sprite': 1}
+lottery_game lottery_game/new_year_2024 ok {'Texture2D': 631, 'Sprite': 621, 'GameObject': 109, 'Shader': 3, 'ParticleSystemRenderer': 37, 'MonoBehaviour': 105, 'RectTransform': 72, 'Transform': 37, 'CanvasGroup': 6, 'ParticleSystem': 37, 'Material': 9, 'SpriteAtlas': 1, 'CanvasRenderer': 69, 'MonoScript': 14, 'AnimationClip': 22, 'AssetBundle': 1, 'Animator': 1, 'AnimatorController': 1}
+lottery_game lottery_game/new_year_2023_sound ok {'MonoScript': 1, 'MonoBehaviour': 1, 'AssetBundle': 1, 'TextAsset': 1}
+lottery_game lottery_game/new_year_2025 ok {'GameObject': 176, 'ParticleSystemRenderer': 106, 'Transform': 107, 'MonoBehaviour': 103, 'RectTransform': 69, 'ParticleSystem': 106, 'CanvasRenderer': 66, 'Sprite': 19, 'Material': 9, 'CanvasGroup': 6, 'AnimationClip': 22, 'MonoScript': 13, 'Texture2D': 29, 'Shader': 3, 'AssetBundle': 1, 'Mesh': 1, 'AnimatorController': 1, 'Animator': 1}
+mission mission/beginner_mission/complete_icon ok {'Texture2D': 2, 'AssetBundle': 1}
+mission mission/event_mission/complete_icon ok {'Texture2D': 6, 'AssetBundle': 1}
+model3d model3d/model/stage_object/keyboard03 ok {'GameObject': 16, 'Transform': 16, 'SkinnedMeshRenderer': 2, 'Mesh': 2, 'Texture2D': 2, 'Animator': 1, 'MeshRenderer': 2, 'Shader': 3, 'Material': 3, 'AssetBundle': 1, 'MeshFilter': 2}
+model3d model3d/motion/common/default ok {'AnimationClip': 7, 'AssetBundle': 1}
+model3d model3d/model/stage_object/grand_piano01 ok {'Animator': 2, 'Transform': 14, 'GameObject': 14, 'Material': 1, 'SkinnedMeshRenderer': 2, 'Texture2D': 3, 'Avatar': 1, 'AssetBundle': 1, 'Mesh': 1}
+movie movie/gacha/ab_gacha_864_mv2 ok {'MonoBehaviour': 1, 'MonoScript': 1, 'TextAsset': 2, 'AssetBundle': 1}
+movie movie/gacha/ab_gacha_525_mv1 ok {'MonoScript': 1, 'MonoBehaviour': 1, 'AssetBundle': 1, 'TextAsset': 1}
+movie movie/gacha/ab_gacha_490_mv2 ok {'TextAsset': 2, 'MonoScript': 1, 'MonoBehaviour': 1, 'AssetBundle': 1}
+multi_room multi_room/room1 ok {'AssetBundle': 1, 'Texture2D': 1}
+multi_room multi_room/room4 ok {'AssetBundle': 1, 'Texture2D': 1}
+multi_room multi_room/room3 ok {'AssetBundle': 1, 'Texture2D': 1}
+music music/long/se_0142_01 ok {'MonoScript': 1, 'TextAsset': 1, 'MonoBehaviour': 1, 'AssetBundle': 1}
+music music/jacket/jacket_s_349 ok {'AssetBundle': 1, 'Texture2D': 1}
+music music/jacket/jacket_s_710 ok {'AssetBundle': 1, 'Texture2D': 1}
+music_collabo music_collabo/rhythm_game/collabo_tt ok {'MonoBehaviour': 1, 'MonoScript': 1, 'AssetBundle': 1, 'TextAsset': 1}
+music_collabo music_collabo/out_game/collabo_tt ok {'MonoBehaviour': 1, 'Texture2D': 3, 'TextAsset': 1, 'MonoScript': 1, 'AssetBundle': 1}
+mysekai site/field/object/mdl_site_dewdrop_birthday_dew109 ok {'GameObject': 14, 'Transform': 14, 'Material': 2, 'ParticleSystemRenderer': 11, 'ParticleSystem': 11, 'MeshFilter': 1, 'AssetBundle': 1, 'MonoScript': 1, 'Texture2D': 1, 'MeshRenderer': 1, 'MonoBehaviour': 1}
+mysekai mysekai/cut_scene/tl_cutscene_returngate_013_001 ok {'MonoBehaviour': 64, 'AnimationClip': 1, 'GameObject': 25, 'ParticleSystemRenderer': 17, 'Transform': 25, 'MonoScript': 29, 'PlayableDirector': 1, 'ParticleSystem': 17, 'AssetBundle': 1}
+mysekai mysekai/cut_scene/tl_cutscene_invitation_001_001 ok {'MonoBehaviour': 57, 'ParticleSystem': 17, 'Transform': 23, 'MonoScript': 29, 'GameObject': 23, 'ParticleSystemRenderer': 17, 'AssetBundle': 1, 'AnimationClip': 1, 'PlayableDirector': 1}
+paid_virtual_live d_virtual_live/thumbnail/vl_archive_icon_3052/icon ok {'AssetBundle': 1, 'Texture2D': 1}
+paid_virtual_live d_virtual_live/thumbnail/vl_archive_icon_2139/icon ok {'Texture2D': 1, 'AssetBundle': 1}
+paid_virtual_live d_virtual_live/thumbnail/vl_archive_icon_2116/icon ok {'Texture2D': 1, 'AssetBundle': 1}
+player_frame player_frame/frame_0002/20001/20020/landscape ok {'Texture2D': 10, 'Sprite': 10, 'AssetBundle': 1}
+player_frame player_frame/frame_0002/20002/20021/vertical ok {'Sprite': 10, 'Texture2D': 10, 'AssetBundle': 1}
+player_frame player_frame/frame_0001/10047/vertical ok {'Texture2D': 6, 'Sprite': 6, 'AssetBundle': 1}
+rank_live rank_live/icon/2025_winter_grade_background ok {'Sprite': 1, 'AssetBundle': 1, 'Texture2D': 1}
+rank_live rank_live/icon/grade_02 ok {'Texture2D': 3, 'Sprite': 2, 'AssetBundle': 1}
+rank_live rank_live/icon/tier_14 ok {'Sprite': 1, 'AssetBundle': 1, 'Texture2D': 1}
+rank_match rank_match/tier/tierassetbundlename ok {'AssetBundle': 1, 'Texture2D': 1}
+rank_match rank_match/tier/gradeassetbundlename ok {'AssetBundle': 1, 'Texture2D': 1}
+rank_match rank_match/tier/assetbundlename ok {'Texture2D': 1, 'AssetBundle': 1}
+scenario scenario/background/bg_h000477 ok {'Texture2D': 1, 'AssetBundle': 1}
+scenario scenario/background/bg_s000514 ok {'Texture2D': 5, 'ParticleSystem': 22, 'RectTransform': 10, 'MonoScript': 4, 'ParticleSystemRenderer': 22, 'MonoBehaviour': 23, 'Transform': 15, 'GameObject': 25, 'Animator': 2, 'SpriteMask': 1, 'Shader': 1, 'Material': 4, 'AssetBundle': 1, 'Sprite': 1, 'CanvasRenderer': 1}
+scenario scenario/background/bg_a005303 ok {'Texture2D': 1, 'AssetBundle': 1}
+score_maker re_maker/custom_score/jdv5-aw87ov8f--hqfq36n9_b4ye ok {'TextAsset': 3, 'AssetBundle': 1}
+score_maker re_maker/custom_score/qa9dry6w-3wjfk5spfyok57bemp_ ok {'TextAsset': 3, 'AssetBundle': 1}
+score_maker re_maker/custom_score/qj9grvd7a3-pf9w25fpx4wbp_km6 ok {'TextAsset': 3, 'AssetBundle': 1}
+serial_code serial_code/stamp_rally/001 ok {'AssetBundle': 1, 'Texture2D': 2}
+shader shader/unlit ok {'Shader': 9, 'AssetBundle': 1, 'ShaderVariantCollection': 1}
+shader shader/extend_live ok {'Shader': 7, 'AssetBundle': 1, 'TextAsset': 1, 'ShaderVariantCollection': 1}
+shader shader/sandbox ok {'Shader': 8, 'ShaderVariantCollection': 1, 'AssetBundle': 1}
+sound sound/gacha/get_voice/res001_no020 ok {'TextAsset': 1, 'MonoScript': 1, 'MonoBehaviour': 1, 'AssetBundle': 1}
+sound sound/scenario/voice/1st_countdown_02 ok {'MonoScript': 1, 'AssetBundle': 1, 'MonoBehaviour': 1, 'TextAsset': 1}
+sound sound/gacha/get_voice/res013_no050 ok {'MonoBehaviour': 1, 'MonoScript': 1, 'AssetBundle': 1, 'TextAsset': 1}
+stamp stamp/stamp0525 ok {'Sprite': 1, 'AssetBundle': 1, 'Texture2D': 1}
+stamp stamp/stamp0950 ok {'Sprite': 1, 'Texture2D': 1, 'AssetBundle': 1}
+stamp stamp/stamp_3rd_anv_16_0032 ok {'AssetBundle': 1, 'Texture2D': 1, 'Sprite': 1}
+stamp_mission stamp_mission/4th_anniv_pm_connect_bgm ok {'TextAsset': 1, 'MonoScript': 1, 'AssetBundle': 1, 'MonoBehaviour': 1}
+stamp_mission stamp_mission/ensemble_collab_2026_pm_bgm ok {'MonoBehaviour': 1, 'MonoScript': 1, 'AssetBundle': 1, 'TextAsset': 1}
+stamp_mission stamp_mission/slide/5-5th_anniv_pm ok {'MonoScript': 1, 'AssetBundle': 1, 'Texture2D': 1, 'MonoBehaviour': 1}
+story story/background/main_lightsound ok {'Texture2D': 1, 'AssetBundle': 1}
+story story/background/main_schoolrefusal_piapro ok {'Texture2D': 1, 'AssetBundle': 1}
+story story/background/main_themepark ok {'Texture2D': 1, 'AssetBundle': 1}
+streaming_live streaming_live/model/stage_object/flare_light_01 ok {'GameObject': 2, 'Transform': 2, 'MonoBehaviour': 1, 'Texture2D': 1, 'MeshFilter': 2, 'AssetBundle': 1, 'Material': 1, 'Mesh': 1, 'MeshRenderer': 2, 'MonoScript': 1}
+streaming_live streaming_live/model/stage_object/beam_light_01 ok {'Texture2D': 1, 'MonoBehaviour': 2, 'Transform': 2, 'GameObject': 2, 'MeshRenderer': 2, 'MeshFilter': 2, 'MonoScript': 2, 'AssetBundle': 1, 'Material': 1, 'Mesh': 1}
+streaming_live streaming_live/model/stage_object/guiter_stand ok {'Material': 2, 'GameObject': 2, 'MeshFilter': 2, 'MeshRenderer': 2, 'Texture2D': 1, 'Shader': 3, 'Transform': 2, 'AssetBundle': 1, 'Mesh': 1}
+thumbnail thumbnail/boost_item ok {'Texture2D': 29, 'AssetBundle': 1}
+thumbnail thumbnail/areaitem ok {'Texture2D': 61, 'AssetBundle': 1}
+thumbnail thumbnail/common_event/badge_an ok {'Texture2D': 4, 'AssetBundle': 1, 'Sprite': 4}
+title_screen title_screen/bgm_title_2023_6 ok {'MonoScript': 1, 'AssetBundle': 1, 'MonoBehaviour': 1, 'TextAsset': 1}
+title_screen title_screen/bgm_title_2022 ok {'MonoScript': 1, 'TextAsset': 1, 'AssetBundle': 1, 'MonoBehaviour': 1}
+title_screen title_screen/bgm_title_2023_5 ok {'MonoScript': 1, 'MonoBehaviour': 1, 'AssetBundle': 1, 'TextAsset': 1}
+tutorial tutorial/slide/world_map_v2 ok {'MonoScript': 1, 'Texture2D': 2, 'Sprite': 2, 'AssetBundle': 1, 'MonoBehaviour': 1}
+tutorial tutorial/slide/piapro_bonus ok {'MonoScript': 1, 'Texture2D': 1, 'MonoBehaviour': 1, 'AssetBundle': 1, 'Sprite': 1}
+tutorial tutorial/slide/challenge_live_character_add ok {'MonoScript': 1, 'MonoBehaviour': 1, 'Sprite': 1, 'AssetBundle': 1, 'Texture2D': 1}
+ui ui/profile ok {'Texture2D': 4, 'Sprite': 4, 'AssetBundle': 1}
+ui ui/character_rank ok {'Sprite': 1, 'Texture2D': 1, 'AssetBundle': 1}
+ui ui/music_shop ok {'Sprite': 1, 'AssetBundle': 1, 'Texture2D': 1}
+unit unit/set_image ok {'Texture2D': 12, 'AssetBundle': 1, 'Sprite': 1}
+unit_story unit_story/main_idol/screen_image ok {'Texture2D': 2, 'AssetBundle': 1, 'Sprite': 2}
+unit_story unit_story/main_idol/bgm ok {'MonoScript': 1, 'MonoBehaviour': 1, 'AssetBundle': 1, 'TextAsset': 1}
+unit_story unit_story/main_lightsound_piapro/bgm ok {'MonoBehaviour': 1, 'MonoScript': 1, 'TextAsset': 1, 'AssetBundle': 1}
+virtual_live virtual_live/avatar/decoration/fullset_0081 ok {'MeshFilter': 2, 'GameObject': 2, 'Transform': 2, 'Material': 2, 'Shader': 3, 'MeshRenderer': 2, 'AssetBundle': 1, 'Texture2D': 1, 'Mesh': 1}
+virtual_live virtual_live/item/collabo_es_fan_tsukasa ok {'Material': 7, 'Transform': 10, 'GameObject': 10, 'ParticleSystem': 9, 'ParticleSystemRenderer': 9, 'MonoBehaviour': 6, 'Texture2D': 7, 'Shader': 1, 'AssetBundle': 1, 'MonoScript': 1}
+virtual_live virtual_live/avatar/decoration/fullset_0016 ok {'Texture2D': 1, 'Transform': 2, 'MeshFilter': 2, 'Material': 2, 'Shader': 3, 'GameObject': 2, 'AssetBundle': 1, 'MeshRenderer': 2, 'Mesh': 1}
+virtual_live_booth_shop virtual_live_booth_shop/goods/thumbnail ok {'Sprite': 6, 'Texture2D': 6, 'AssetBundle': 1}
+worldmap worldmap/contents/collaboration/area22 ok {'ParticleSystem': 4, 'MonoScript': 5, 'Texture2D': 5, 'CanvasRenderer': 4, 'Transform': 3, 'GameObject': 7, 'Material': 2, 'MonoBehaviour': 7, 'ParticleSystemRenderer': 4, 'RectTransform': 4, 'Canvas': 2, 'AssetBundle': 1, 'Sprite': 1}
+worldmap worldmap/contents/collaboration/area28 ok {'MonoBehaviour': 7, 'Texture2D': 5, 'GameObject': 7, 'Material': 2, 'MonoScript': 4, 'ParticleSystem': 3, 'ParticleSystemRenderer': 3, 'RectTransform': 4, 'Sprite': 1, 'CanvasRenderer': 4, 'Transform': 3, 'AssetBundle': 1}
+worldmap worldmap/contents/collaboration/area14 ok {'MonoBehaviour': 7, 'RectTransform': 4, 'MonoScript': 4, 'ParticleSystemRenderer': 3, 'ParticleSystem': 3, 'GameObject': 7, 'Texture2D': 5, 'Transform': 3, 'CanvasRenderer': 4, 'Material': 2, 'AssetBundle': 1, 'Sprite': 1}
+done 157

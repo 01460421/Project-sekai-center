@@ -1,0 +1,3168 @@
+[
+ {
+  "category": "(root)",
+  "path": "stamp_balloon",
+  "size": 148415,
+  "sha256": "4fbc08dee3aaac9ecbc42efa4cb67a8fedb2a8477b8ed4110c74e47a07649338",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 7,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:stamp_balloon"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "actionset",
+  "path": "actionset/group4",
+  "size": 12912,
+  "sha256": "adeca7432bc8009ba5ac5a0a43cc5fb4017c0c3d0f407e13825a5d6c2ac1ae33",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoBehaviour": 100,
+   "AssetBundle": 1,
+   "MonoScript": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "MonoBehaviour:as_2_285",
+   "MonoBehaviour:as_2_010",
+   "MonoBehaviour:as_2_055",
+   "MonoBehaviour:as_2_166",
+   "MonoBehaviour:as_2_156",
+   "MonoBehaviour:as_2_161",
+   "MonoBehaviour:as_2_213",
+   "MonoBehaviour:as_2_318",
+   "MonoBehaviour:as_3_020",
+   "MonoBehaviour:as_2_264",
+   "MonoBehaviour:as_3_048",
+   "MonoBehaviour:as_2_277",
+   "MonoBehaviour:as_2_076",
+   "MonoBehaviour:as_3_213",
+   "MonoBehaviour:as_2_028"
+  ],
+  "mono_scripts": [
+   "Sekai.ActionSetData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "actionset",
+  "path": "actionset/group1",
+  "size": 18392,
+  "sha256": "610a4a58bd0307e5cf152a60cf795f1740b75f3278933f331c4f160cda8b7974",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoBehaviour": 182,
+   "AssetBundle": 1,
+   "MonoScript": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "MonoBehaviour:as_2_236",
+   "MonoBehaviour:ass_2_176",
+   "MonoBehaviour:ass_2_208",
+   "MonoBehaviour:as_2_267",
+   "MonoBehaviour:ass_2_260",
+   "MonoBehaviour:ass_2_225",
+   "MonoBehaviour:as_2_202",
+   "MonoBehaviour:as_2_032",
+   "MonoBehaviour:ass_2_262",
+   "MonoBehaviour:as_2_212",
+   "MonoBehaviour:as_2_259",
+   "MonoBehaviour:ass_1_061",
+   "MonoBehaviour:as_2_253",
+   "MonoBehaviour:as_1_033",
+   "MonoBehaviour:ass_2_238"
+  ],
+  "mono_scripts": [
+   "Sekai.ActionSetData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "actionset",
+  "path": "actionset/group16",
+  "size": 17181,
+  "sha256": "83b375f4744a492703e0d1e5c21b6b8f6ad05ae023c3a21cb1210314c7085ea1",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoBehaviour": 100,
+   "AssetBundle": 1,
+   "MonoScript": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "MonoBehaviour:as_aprilfool2023_011",
+   "MonoBehaviour:as_ev_shuffle_28_002",
+   "MonoBehaviour:as_ev_shuffle_29_003",
+   "MonoBehaviour:as_ev_shuffle_30_005",
+   "MonoBehaviour:as_monthly2303_004",
+   "MonoBehaviour:as_aprilfool2023_027",
+   "MonoBehaviour:as_ev_band_12_004",
+   "MonoBehaviour:as_ev_idol_12_005",
+   "MonoBehaviour:as_ev_night_12_003",
+   "MonoBehaviour:as_ev_wonder_12_004",
+   "MonoBehaviour:as_ev_shuffle_30_002",
+   "MonoBehaviour:as_aprilfool2023_036",
+   "MonoBehaviour:as_aprilfool2023_002",
+   "MonoBehaviour:as_monthly2302_002",
+   "MonoBehaviour:as_aprilfool2023_033"
+  ],
+  "mono_scripts": [
+   "Sekai.ActionSetData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "area",
+  "path": "area/area4_af",
+  "size": 1168583,
+  "sha256": "9a25761d3e97a7319561c07307d69318362056d8886be474e7d5864ac91c9249",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Transform": 77,
+   "MonoBehaviour": 61,
+   "Texture2D": 16,
+   "GameObject": 77,
+   "Material": 5,
+   "Sprite": 14,
+   "MonoScript": 9,
+   "ParticleSystem": 6,
+   "SpriteRenderer": 14,
+   "Shader": 1,
+   "ParticleSystemRenderer": 6,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:area/area4_af",
+   "MonoBehaviour:Area4_af"
+  ],
+  "mono_scripts": [
+   "Sekai.AreaDataController",
+   "Sekai.AreaGridData",
+   "Sekai.AreaObjectAreaItem",
+   "Sekai.AreaObjectStatic",
+   "Sekai.AreaObjectStaticView",
+   "Sekai.AreaSpriteRenderer",
+   "Sekai.PanoramaAreaMultiScroller",
+   "Sekai.PanoramaAreaWalkPathData",
+   "Sekai.PanoramaAreaWalkPathSnippet"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "area",
+  "path": "area/area4",
+  "size": 1083260,
+  "sha256": "6fb240a11ea60e0f183f8d09b4afaa2fab26f19a8621f1f19b402dcf94961669",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 14,
+   "MonoBehaviour": 61,
+   "SpriteRenderer": 14,
+   "Transform": 71,
+   "GameObject": 71,
+   "MonoScript": 9,
+   "Material": 2,
+   "Sprite": 14,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "MonoBehaviour:Area4GridData",
+   "AssetBundle:area/area4"
+  ],
+  "mono_scripts": [
+   "Sekai.AreaDataController",
+   "Sekai.AreaGridData",
+   "Sekai.AreaObjectAreaItem",
+   "Sekai.AreaObjectStatic",
+   "Sekai.AreaObjectStaticView",
+   "Sekai.AreaSpriteRenderer",
+   "Sekai.PanoramaAreaMultiScroller",
+   "Sekai.PanoramaAreaWalkPathData",
+   "Sekai.PanoramaAreaWalkPathSnippet"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "area",
+  "path": "area/area2_af",
+  "size": 1124775,
+  "sha256": "1d96ca87885d7b3e47bc47e8edbd1e6468b94512c3499fda842d4f5febb176c6",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "ParticleSystemRenderer": 7,
+   "GameObject": 67,
+   "Texture2D": 6,
+   "MonoBehaviour": 48,
+   "Transform": 67,
+   "MonoScript": 9,
+   "Material": 6,
+   "Sprite": 4,
+   "SpriteRenderer": 4,
+   "ParticleSystem": 7,
+   "Shader": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "MonoBehaviour:Area2_af",
+   "AssetBundle:area/area2_af"
+  ],
+  "mono_scripts": [
+   "Sekai.AreaDataController",
+   "Sekai.AreaGridData",
+   "Sekai.AreaIconAreaChange",
+   "Sekai.AreaObjectAreaItem",
+   "Sekai.AreaObjectStatic",
+   "Sekai.AreaObjectStaticView",
+   "Sekai.AreaSpriteRenderer",
+   "Sekai.PanoramaAreaWalkPathData",
+   "Sekai.PanoramaAreaWalkPathSnippet"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "area_sd",
+  "path": "area_sd/sd_23len_idol",
+  "size": 82906,
+  "sha256": "913c0f5540654720534b8e3a0be07cc5094f6bae355ae089cb0ac171addf4ada",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoBehaviour": 2,
+   "TextAsset": 1,
+   "Shader": 1,
+   "MonoScript": 2,
+   "AssetBundle": 1,
+   "Material": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "MonoBehaviour:sekai_atlas_Atlas",
+   "TextAsset:sekai_atlas.atlas",
+   "MonoBehaviour:BuildData",
+   "AssetBundle:area_sd/sd_23len_idol"
+  ],
+  "mono_scripts": [
+   "Sekai.SpineBuildData",
+   "Spine.Unity.AtlasAsset"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "area_sd",
+  "path": "area_sd/sd_26kaito_night_r",
+  "size": 74025,
+  "sha256": "12acf1794eff2f0fa5c07ead316fb3ea4041cb36330f5632fa9de01f51c4fa2f",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Material": 1,
+   "MonoBehaviour": 2,
+   "Shader": 1,
+   "MonoScript": 2,
+   "AssetBundle": 1,
+   "TextAsset": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "MonoBehaviour:BuildData",
+   "AssetBundle:area_sd/sd_26kaito_night_r",
+   "MonoBehaviour:sekai_atlas_Atlas",
+   "TextAsset:sekai_atlas.atlas"
+  ],
+  "mono_scripts": [
+   "Sekai.SpineBuildData",
+   "Spine.Unity.AtlasAsset"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "area_sd",
+  "path": "area_sd/sd_24luka_idol",
+  "size": 96940,
+  "sha256": "0e3f69f71953cd732aa0b30f9d0dcf48dc6a358f9aa03aae873aea582cb887ee",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoBehaviour": 2,
+   "Texture2D": 1,
+   "Shader": 1,
+   "MonoScript": 2,
+   "AssetBundle": 1,
+   "Material": 1,
+   "TextAsset": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "MonoBehaviour:BuildData",
+   "AssetBundle:area_sd/sd_24luka_idol",
+   "MonoBehaviour:sekai_atlas_Atlas",
+   "TextAsset:sekai_atlas.atlas"
+  ],
+  "mono_scripts": [
+   "Sekai.SpineBuildData",
+   "Spine.Unity.AtlasAsset"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "areaitem",
+  "path": "areaitem/areaitem1",
+  "size": 15056,
+  "sha256": "d6005226e780228bdc23d9c0c7caa64a46a66dc4152602e34388b6b8f1462cf2",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Transform": 3,
+   "Material": 1,
+   "GameObject": 3,
+   "MonoScript": 3,
+   "MonoBehaviour": 3,
+   "AssetBundle": 1,
+   "SpriteRenderer": 1,
+   "Texture2D": 1,
+   "Sprite": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:areaitem/areaitem1"
+  ],
+  "mono_scripts": [
+   "Sekai.AreaObjectAreaItemView",
+   "Sekai.AreaSpriteRenderer",
+   "Sekai.ColorFader"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "areaitem",
+  "path": "areaitem/areaitem0705",
+  "size": 22379,
+  "sha256": "3a6632ddc5ee2921660e022888d6ee98cff075ce998840f359f92abc430a235c",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "GameObject": 3,
+   "Texture2D": 1,
+   "Transform": 3,
+   "Sprite": 1,
+   "Material": 1,
+   "MonoScript": 3,
+   "AssetBundle": 1,
+   "MonoBehaviour": 3,
+   "SpriteRenderer": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:areaitem/areaitem0705"
+  ],
+  "mono_scripts": [
+   "Sekai.AreaObjectAreaItemView",
+   "Sekai.AreaSpriteRenderer",
+   "Sekai.ColorFader"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "areaitem",
+  "path": "areaitem/areaitem0905",
+  "size": 26606,
+  "sha256": "6a25bf7c57999c1e0e0a41ca2d664c093830f4431ecaec7623d81ce633a0e297",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoBehaviour": 3,
+   "SpriteRenderer": 1,
+   "Sprite": 1,
+   "Transform": 3,
+   "GameObject": 3,
+   "Material": 1,
+   "MonoScript": 3,
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:areaitem/areaitem0905"
+  ],
+  "mono_scripts": [
+   "Sekai.AreaObjectAreaItemView",
+   "Sekai.AreaSpriteRenderer",
+   "Sekai.ColorFader"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "bonds_honor",
+  "path": "bonds_honor/word/honorname_0405_01_01",
+  "size": 8688,
+  "sha256": "9c09788e2e7ba8c84e7500e0d18b8abc5f42937d332a453e6eed63281bbbeda9",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Sprite": 1,
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:bonds_honor/word/honorname_0405_01_01"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "bonds_honor",
+  "path": "bonds_honor/word/honorname_0822_03_01",
+  "size": 8176,
+  "sha256": "383d639ff5c7e52234accf55e42197170499af5c191c9854a5b7c70ed89a3a90",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 1,
+   "Sprite": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:bonds_honor/word/honorname_0822_03_01"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "bonds_honor",
+  "path": "bonds_honor/word/honorname_0405_01_02",
+  "size": 8678,
+  "sha256": "143ef14ae60aada16fbe55dee2406126135bf9ba04e83462feb30afde0235e02",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 1,
+   "Sprite": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:bonds_honor/word/honorname_0405_01_02"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "campaign",
+  "path": "campaign/friend_invitation_pre_3rd_anniv",
+  "size": 5488725,
+  "sha256": "9f20b22bde3c80b9442a0744a6ef89776c114791751e1b011a05d5eec6aacdaf",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Sprite": 741,
+   "CanvasRenderer": 84,
+   "MonoBehaviour": 114,
+   "RectTransform": 93,
+   "GameObject": 93,
+   "Font": 1,
+   "Material": 2,
+   "Texture2D": 15,
+   "MonoScript": 10,
+   "SpriteAtlas": 1,
+   "AssetBundle": 1,
+   "Shader": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [
+   "custom_profile/font"
+  ],
+  "named": [
+   "AssetBundle:campaign/friend_invitation_pre_3rd_anniv"
+  ],
+  "mono_scripts": [
+   "SafeArea.SafeAreaAdjuster",
+   "Sekai.FriendInviteGuestMissionContent",
+   "Sekai.FriendInviteHostMissionContent",
+   "Sekai.FriendInviteMissionNode",
+   "Sekai.FriendInviteMissionSheet",
+   "Sekai.UI.CustomButton",
+   "Sekai.UI.CustomImage",
+   "Sekai.UI.CustomText",
+   "Sekai.UIPartsSortFilterButton",
+   "UnityEngine.UI.LetterSpacing"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "character",
+  "path": "character/member_small/res025_no016",
+  "size": 432046,
+  "sha256": "5a4bbc72cdb40a3c1361822d64253202cd18cde120c153b63c84928577910202",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Texture2D": 2
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:character/member_small/res025_no016"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "character",
+  "path": "character/member_cutout_trm/res002_no021",
+  "size": 265237,
+  "sha256": "68f641a19a3bede390ac744343244f1433e337bd5d6b6f13c55e772193ee890c",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 2,
+   "AssetBundle": 1,
+   "Sprite": 2
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:character/member_cutout_trm/res002_no021"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "character",
+  "path": "character/member_small/res012_no022",
+  "size": 433594,
+  "sha256": "1bccdabb485f799b6c2c5688c53161db144391e1218ab68d555a7d1d051d6970",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 2,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:character/member_small/res012_no022"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "character_archive",
+  "path": "character_archive/bg_area_small",
+  "size": 875730,
+  "sha256": "fee3acd146596fe31738d34b302797e9813ccd4d7ac67ac253ab728940013a25",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 12,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:character_archive/bg_area_small"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "comic",
+  "path": "comic/one_frame",
+  "size": 3624763,
+  "sha256": "0a898375b866df5ac470b526367b5b0beb4625659db764308ec9a1f25432609d",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Sprite": 41,
+   "Texture2D": 41,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:comic/one_frame"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "crystal_shop",
+  "path": "crystal_shop/thumbnail/jewel",
+  "size": 103629,
+  "sha256": "08a107553e679c92eb006b55caff86d9f744f39b5fbcef5c09ebaf3d9d1cec4c",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Sprite": 13,
+   "Texture2D": 13,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:crystal_shop/thumbnail/jewel"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "crystal_shop",
+  "path": "crystal_shop/thumbnail/value_set",
+  "size": 1248036,
+  "sha256": "8494355a26f10b419c0e93929e5e61d4119e7c042959f2da6a9d108e70f82709",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Sprite": 65,
+   "Texture2D": 65,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:crystal_shop/thumbnail/value_set"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "crystal_shop",
+  "path": "crystal_shop/thumbnail/shop_8",
+  "size": 22473,
+  "sha256": "b039538826f6f45a190175f763775199351033a423535888c2e50a40f09dc1cc",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 1,
+   "Sprite": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:crystal_shop/thumbnail/shop_8"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "custom_profile",
+  "path": "custom_profile/other/logo",
+  "size": 118894,
+  "sha256": "01b87e1dacc51a35a37baec9049c065c0f7d45f73f9c1cb11fe975b1077d567f",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 7,
+   "Sprite": 7,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:custom_profile/other/logo"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "custom_profile",
+  "path": "custom_profile/collection/rosette",
+  "size": 62936,
+  "sha256": "752a8ca93dfb5b9d14808a3a2ccb52126d7c698c70a37b595126e5b10e2245e3",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 4,
+   "Sprite": 4,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:custom_profile/collection/rosette"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "custom_profile",
+  "path": "custom_profile/other/amulet",
+  "size": 1154065,
+  "sha256": "928bc2e94b4101057ef3f066fd5e7bbbde03fcc22cefaac213555893d68b6e7d",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 64,
+   "Sprite": 64,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:custom_profile/other/amulet"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "effect_asset",
+  "path": "effect_asset/live/skill/default",
+  "size": 253106,
+  "sha256": "2cc0459aa46899cfffbf55739edc2d6cb47129e047bee489510ae72cfdedf7fd",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "GameObject": 9,
+   "AnimationClip": 3,
+   "Transform": 9,
+   "AnimatorController": 3,
+   "Texture2D": 12,
+   "Animator": 2,
+   "Material": 7,
+   "ParticleSystem": 5,
+   "Sprite": 8,
+   "Shader": 1,
+   "AssetBundle": 1,
+   "ParticleSystemRenderer": 5,
+   "SpriteRenderer": 1,
+   "SpriteMask": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [
+   "shader/sandbox"
+  ],
+  "named": [
+   "AssetBundle:effect_asset/live/skill/default"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "effect_asset",
+  "path": "effect_asset/lesson/default",
+  "size": 435174,
+  "sha256": "74a84dcd9d2c527093490d80ceca1b47ec906c4f672a5f04611214e13786cd11",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Material": 15,
+   "GameObject": 34,
+   "ParticleSystemRenderer": 27,
+   "ParticleSystem": 27,
+   "Transform": 34,
+   "Shader": 4,
+   "Texture2D": 12,
+   "AnimatorController": 2,
+   "Sprite": 2,
+   "SpriteRenderer": 5,
+   "AssetBundle": 1,
+   "AnimationClip": 2,
+   "Animator": 1,
+   "MonoScript": 1,
+   "MonoBehaviour": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [
+   "effect_asset/gacha"
+  ],
+  "named": [
+   "AssetBundle:effect_asset/lesson/default"
+  ],
+  "mono_scripts": [
+   "Sekai.AnimationClipSoundEvent"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "effect_asset",
+  "path": "effect_asset/live/fever/default",
+  "size": 463062,
+  "sha256": "07226c58bee0e6dc2ee2cedb0436cd35dc0b1da6d80851503c8ba65d96971e0b",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "SpriteRenderer": 76,
+   "Transform": 129,
+   "GameObject": 129,
+   "Material": 12,
+   "MonoScript": 2,
+   "AnimatorController": 9,
+   "Sprite": 34,
+   "ParticleSystem": 32,
+   "ParticleSystemRenderer": 32,
+   "AnimationClip": 11,
+   "Animator": 5,
+   "Texture2D": 18,
+   "Mesh": 2,
+   "MeshRenderer": 2,
+   "MonoBehaviour": 8,
+   "Shader": 1,
+   "SpriteMask": 4,
+   "AssetBundle": 1,
+   "MeshFilter": 2
+  },
+  "unity_version": "0.0.0",
+  "deps": [
+   "effect_asset/live/cutin/default",
+   "effect_asset/live/result/default",
+   "shader/live",
+   "shader/particles",
+   "shader/sandbox"
+  ],
+  "named": [
+   "AssetBundle:effect_asset/live/fever/default"
+  ],
+  "mono_scripts": [
+   "Sekai.Core.Live.ParticleShaderSettings",
+   "Sekai.Core.MaterialST"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "event",
+  "path": "event/event_runaway_2023/screen",
+  "size": 1234857,
+  "sha256": "f66fe3efe6c22e9d8781616f7f0f4a6b75abfc22cbfba1bac729c042c4097cc1",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Sprite": 2,
+   "AssetBundle": 1,
+   "Texture2D": 2
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:event/event_runaway_2023/screen"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "event",
+  "path": "event/event_noseek_2022/screen",
+  "size": 1203392,
+  "sha256": "9af8cf01791c7ffad2dcd6bf62591baaadf0e37d737b0012115299edfe11300b",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 3,
+   "Sprite": 3,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:event/event_noseek_2022/screen"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "event",
+  "path": "event/event_infinitelygray_2021/bgm",
+  "size": 539885,
+  "sha256": "8b13f1e225426bb71775823f53007dc6d00fa33d3e3320aedd17ba768b0978b9",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoScript": 1,
+   "TextAsset": 1,
+   "AssetBundle": 1,
+   "MonoBehaviour": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "TextAsset:event_infinitelygray_2021_top.acb",
+   "AssetBundle:event/event_infinitelygray_2021/bgm",
+   "MonoBehaviour:SoundBundleBuildData"
+  ],
+  "mono_scripts": [
+   "Sekai.SoundBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "event_story",
+  "path": "event_story/event_runaway_2023/screen_image",
+  "size": 1017827,
+  "sha256": "9032627e21f03d0fd3257b5744eafa3359189b6600f88cf9585903eeae8c45be",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 3,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:event_story/event_runaway_2023/screen_image"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "event_story",
+  "path": "event_story/event_prayer_2022/screen_image",
+  "size": 1085980,
+  "sha256": "b3852c203860bda1cd6195f91210acb1fedff0511df92e39b04c6463aad292af",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 3,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:event_story/event_prayer_2022/screen_image"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "event_story",
+  "path": "event_story/event_peaky_2022/episode_image",
+  "size": 142857,
+  "sha256": "825d0e2d5c243e897eb490d695d6382c8eb7c4209767d9f8ad88e8b47c21897e",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 8,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:event_story/event_peaky_2022/episode_image"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "gacha",
+  "path": "gacha/ab_gacha_348/logo",
+  "size": 131055,
+  "sha256": "686fe12a07eb79886a774a3c786d48137fe1bea308106950dbbb5a780e5869f3",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:gacha/ab_gacha_348/logo"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "gacha",
+  "path": "gacha/ab_gacha_224/logo",
+  "size": 54073,
+  "sha256": "5ce09d9d6a6c37af14ff4885f431b6076a830a1c3da854f64120b63f7d1441e7",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:gacha/ab_gacha_224/logo"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "gacha",
+  "path": "gacha/ab_gacha_129/logo",
+  "size": 71841,
+  "sha256": "0c6c8f15674053cc9dcd1e9666f62abc89aa09fde753d43a5ca5a6f9b84572f8",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:gacha/ab_gacha_129/logo"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "home",
+  "path": "home/banner/event_retie_2023",
+  "size": 40764,
+  "sha256": "86cd0610f0845055b7e996a95e40ac53ab1579da09a396697bd16c774c12d8e5",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:home/banner/event_retie_2023"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "home",
+  "path": "home/banner/banner_colorfulpass_renewal_202302",
+  "size": 30781,
+  "sha256": "fd015c70fcd0913c94e3e03bb7cdbbe25ecb9e6ad82fa29c217b9b0f9220ad2d",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:home/banner/banner_colorfulpass_renewal_202302"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "home",
+  "path": "home/banner/banner_gacha164",
+  "size": 43366,
+  "sha256": "9b9dfa8c1249b043e24f21e24d455398d781942950ace7cb297ba42c5c2dce02",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:home/banner/banner_gacha164"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "honor",
+  "path": "honor/honor_0827",
+  "size": 22300,
+  "sha256": "670c3eeaf40a3d306746933288ad1c232e732fdc9f2467804149644e7eb49cb5",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 4,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:honor/honor_0827"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "honor",
+  "path": "honor/honor_2957",
+  "size": 15387,
+  "sha256": "a4842d81c74ea6bf8c00348a8bf7060284c33e598c310c847be0a11a95741d9d",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 2,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:honor/honor_2957"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "honor",
+  "path": "honor/honor_0499",
+  "size": 21818,
+  "sha256": "1e4418f4b2e9b24f7f8647f0b2d7cea0f52508f2b47ec74ce1410310a7d1b519",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 4,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:honor/honor_0499"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "live",
+  "path": "live/voice/cutin/system_commoncp_012_first_2",
+  "size": 13711,
+  "sha256": "74aab7d6834678d2a3ed3ba0bfaa7575ec7856873f94406e3a73379aa8e0aa74",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "TextAsset": 1,
+   "MonoScript": 1,
+   "AssetBundle": 1,
+   "MonoBehaviour": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "TextAsset:system_commoncp_012_first_2.acb",
+   "AssetBundle:live/voice/cutin/system_commoncp_012_first_2",
+   "MonoBehaviour:SoundBundleBuildData"
+  ],
+  "mono_scripts": [
+   "Sekai.SoundBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "live",
+  "path": "live/voice/cutin/system_bondscp_047_003_first_2",
+  "size": 34471,
+  "sha256": "8e1543d107ed86b3b3b12377e48b5167161f2b08ef685c5f1a3b702d1c327815",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "TextAsset": 1,
+   "MonoScript": 1,
+   "AssetBundle": 1,
+   "MonoBehaviour": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "TextAsset:system_bondscp_047_003_first_2.acb",
+   "AssetBundle:live/voice/cutin/system_bondscp_047_003_first_2",
+   "MonoBehaviour:SoundBundleBuildData"
+  ],
+  "mono_scripts": [
+   "Sekai.SoundBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "live",
+  "path": "live/tap_se/dummy01",
+  "size": 339351,
+  "sha256": "2d0dc46f6a66ca88f605838e5924ab5dea8f18a2b479d509738138191efaeb0f",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "TextAsset": 1,
+   "MonoScript": 1,
+   "MonoBehaviour": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "TextAsset:se_live_dummy01.acb",
+   "MonoBehaviour:SoundBundleBuildData",
+   "AssetBundle:live/tap_se/dummy01"
+  ],
+  "mono_scripts": [
+   "Sekai.SoundBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "live2d",
+  "path": "live2d/model/sub_shinonomefather",
+  "size": 900066,
+  "sha256": "9d4d261afb0b5dad7df27c42adc19ea32f9aff5fc725b0a0bd3665277646737b",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoBehaviour": 1,
+   "TextAsset": 3,
+   "AssetBundle": 1,
+   "Texture2D": 1,
+   "MonoScript": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "MonoBehaviour:BuildModelData",
+   "TextAsset:sub_enafather_t01.physics3",
+   "AssetBundle:live2d/model/sub_shinonomefather",
+   "TextAsset:sub_enafather_t01.model3",
+   "TextAsset:sub_enafather_t01.moc3"
+  ],
+  "mono_scripts": [
+   "Sekai.Live2D.Live2DBuildModelData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "live2d",
+  "path": "live2d/model/sub_anfather_rw",
+  "size": 743696,
+  "sha256": "82444ade892486fa5d45d559ba8d283408ef753ea62fc0a1927e250477040358",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoBehaviour": 1,
+   "TextAsset": 3,
+   "AssetBundle": 1,
+   "Texture2D": 1,
+   "MonoScript": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "MonoBehaviour:BuildModelData",
+   "TextAsset:sub_anfather02_t02.moc3",
+   "AssetBundle:live2d/model/sub_anfather_rw",
+   "TextAsset:sub_anfather02_t02.physics3",
+   "TextAsset:sub_anfather02_t02.model3"
+  ],
+  "mono_scripts": [
+   "Sekai.Live2D.Live2DBuildModelData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "live2d",
+  "path": "live2d/motion/sub_youta_motion_base",
+  "size": 19527,
+  "sha256": "e415a92aad08b85e41be825e61de818fded536fe6474562cad45b0601c4609ab",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AnimationClip": 26,
+   "MonoBehaviour": 27,
+   "MonoScript": 3,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "MonoBehaviour:s-common-tilthead02",
+   "MonoBehaviour:s-common-blushed01",
+   "MonoBehaviour:s-common-angry02",
+   "MonoBehaviour:face_angry_01",
+   "MonoBehaviour:face_smile_01",
+   "MonoBehaviour:face_surprise_01",
+   "MonoBehaviour:s-common-sad01",
+   "MonoBehaviour:face_sparkling_01",
+   "MonoBehaviour:s-common-angry01",
+   "MonoBehaviour:face_smile_02",
+   "MonoBehaviour:face_closeeye_02",
+   "MonoBehaviour:face_smile_03",
+   "MonoBehaviour:face_shy_01",
+   "AssetBundle:live2d/motion/sub_youta_motion_base",
+   "MonoBehaviour:s-common-lookdown01"
+  ],
+  "mono_scripts": [
+   "Sekai.Live2D.Live2DBuildMotionData",
+   "Sekai.Live2D.Live2DBuildMotionMetaData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "live_pv",
+  "path": "live_pv/model/character/color_variation/body/99/0418/boys/03",
+  "size": 264766,
+  "sha256": "ae72c2f0278b128ed67b3f5eb3d4a21ab8082631d99538dfede25b55982818c8",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 3,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:live_pv/model/character/color_variation/body/99/0418/boys/03"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "live_pv",
+  "path": "live_pv/model/character/color_variation/body/99/0252/ladies_m/02",
+  "size": 286285,
+  "sha256": "837eafe2b89cfc0da71d49439d038581bb0251817671e14e6cb2bf062902b94e",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 3,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:live_pv/model/character/color_variation/body/99/0252/ladies_m/02"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "live_pv",
+  "path": "live_pv/model/character/color_variation/body/99/0405/ladies_m/02",
+  "size": 390635,
+  "sha256": "4f5244e1644c378543a609e79e1d85d1c67652a2948e4d4e33e51755454af696",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 3,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:live_pv/model/character/color_variation/body/99/0405/ladies_m/02"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "livetalk",
+  "path": "livetalk/voice/areatalk_2_007",
+  "size": 399806,
+  "sha256": "99d91d9b5a63c9c278ec426788ce710028606bf8d09d7c3de939d22264497943",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoScript": 1,
+   "TextAsset": 1,
+   "AssetBundle": 1,
+   "MonoBehaviour": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "TextAsset:voice_pack00000.acb",
+   "AssetBundle:livetalk/voice/areatalk_2_007",
+   "MonoBehaviour:SoundBundleBuildData"
+  ],
+  "mono_scripts": [
+   "Sekai.SoundBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "loginbonus",
+  "path": "loginbonus/event/collaboration_akuno",
+  "size": 1410471,
+  "sha256": "ea551b939f224ea3c6e85a56cf49803e2e5f6a690cfe402e3c4677f17c5dccbf",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 1,
+   "AssetBundle": 1,
+   "Sprite": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:loginbonus/event/collaboration_akuno"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "loginbonus",
+  "path": "loginbonus/event/whiteday_2023",
+  "size": 1289023,
+  "sha256": "10eea4a15e61b7c268b03b99c1ba6a8c18f801a7c5e87103f575b2897775eee1",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Sprite": 1,
+   "Texture2D": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:loginbonus/event/whiteday_2023"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "loginbonus",
+  "path": "loginbonus/event/collaboration_pocarisweat",
+  "size": 1278577,
+  "sha256": "81d4e5b01e0c1c3c8dcc9d23fc9c32d3f3f3364553503dca7a4c19768b91ffd3",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Texture2D": 1,
+   "Sprite": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:loginbonus/event/collaboration_pocarisweat"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "lottery_game",
+  "path": "lottery_game/new_year_2022_material",
+  "size": 827291,
+  "sha256": "7e74186b80dd302a0d271260bfda7d380fa4bee845066e344946d45e31fe1432",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 25,
+   "Sprite": 25,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:lottery_game/new_year_2022_material"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "lottery_game",
+  "path": "lottery_game/new_year_2023_sound",
+  "size": 270893,
+  "sha256": "0ae724bbe9e0153989ea27c0db212807a027c6d245505cb635e0364a3f73542c",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoScript": 1,
+   "MonoBehaviour": 1,
+   "AssetBundle": 1,
+   "TextAsset": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "MonoBehaviour:SoundBundleBuildData",
+   "AssetBundle:lottery_game/new_year_2023_sound",
+   "TextAsset:SE_OMIKUJI.acb"
+  ],
+  "mono_scripts": [
+   "Sekai.SoundBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "lottery_game",
+  "path": "lottery_game/new_year_2023",
+  "size": 776969,
+  "sha256": "44b9ca0ca30535046e77bbb5c6822b06d35e3d3d9e8044c2f47a44d154e574a7",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Transform": 107,
+   "MonoBehaviour": 102,
+   "Texture2D": 28,
+   "ParticleSystemRenderer": 106,
+   "ParticleSystem": 106,
+   "CanvasRenderer": 66,
+   "GameObject": 176,
+   "CanvasGroup": 6,
+   "RectTransform": 69,
+   "AnimationClip": 22,
+   "Material": 8,
+   "Animator": 1,
+   "Sprite": 19,
+   "MonoScript": 11,
+   "Shader": 2,
+   "AssetBundle": 1,
+   "Mesh": 1,
+   "AnimatorController": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [
+   "custom_profile/font",
+   "lottery_game/new_year_2023_material",
+   "shader/particles"
+  ],
+  "named": [
+   "AssetBundle:lottery_game/new_year_2023"
+  ],
+  "mono_scripts": [
+   "CP.AnimationSEPlayer",
+   "Coffee.UIExtensions.UIParticle",
+   "Sekai.Core.Live.ParticleShaderSettings",
+   "Sekai.LotteryGame.ControlObject",
+   "Sekai.LotteryGame.LotteryResultView",
+   "Sekai.LotteryGame.PerformanceRootAccessor",
+   "Sekai.UI.CustomImage",
+   "Sekai.UI.CustomText",
+   "Sekai.UI.FadeText",
+   "Sekai.UI.VerticalText",
+   "UnityEngine.UI.RectMask2D"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "mission",
+  "path": "mission/event_mission/complete_icon",
+  "size": 13672,
+  "sha256": "da2fe8bfbc4daaf0b9dfb7f2ae9ea98ab9fce4fb055dd633f6392f510300dbbd",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 4,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:mission/event_mission/complete_icon"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "model3d",
+  "path": "model3d/model/stage_object/guitar09",
+  "size": 129032,
+  "sha256": "71790cfaa369e01b2ef9f61e7626fa73da552c1ee463ddb3f97fb7610ac20c41",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Transform": 16,
+   "GameObject": 16,
+   "SkinnedMeshRenderer": 2,
+   "Mesh": 1,
+   "Animator": 1,
+   "Texture2D": 4,
+   "Material": 2,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [
+   "live_pv/model/music_item/0009",
+   "shader/live"
+  ],
+  "named": [
+   "AssetBundle:model3d/model/stage_object/guitar09"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "model3d",
+  "path": "model3d/motion/result/09",
+  "size": 94810,
+  "sha256": "c68c721ee6aa7c19fb1091811ba254fa9e09988bbe5635fc1f1921164826b9ab",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AnimationClip": 4,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:model3d/motion/result/09"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "model3d",
+  "path": "model3d/motion/result/21",
+  "size": 97791,
+  "sha256": "9e690aa09a346b09e03ae28f32dd3682c7f89d09700e070cb9d5454f28650d85",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AnimationClip": 4,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:model3d/motion/result/21"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "movie",
+  "path": "movie/gacha/ab_gacha_310_mv5",
+  "size": 1613768,
+  "sha256": "f71dfae1bd3b3eb9ca9d5c5c05eb2c0da01cda65740f56fe15a90eafd097aabe",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "TextAsset": 8,
+   "MonoScript": 1,
+   "AssetBundle": 1,
+   "MonoBehaviour": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "TextAsset:ab_gacha_310_mv5-002.usm",
+   "TextAsset:ab_gacha_310_mv5-007.usm",
+   "TextAsset:ab_gacha_310_mv5-003.usm",
+   "AssetBundle:movie/gacha/ab_gacha_310_mv5",
+   "TextAsset:ab_gacha_310_mv5-005.usm",
+   "TextAsset:ab_gacha_310_mv5-004.usm",
+   "MonoBehaviour:MovieBundleBuildData",
+   "TextAsset:ab_gacha_310_mv5-006.usm",
+   "TextAsset:ab_gacha_310_mv5-008.usm",
+   "TextAsset:ab_gacha_310_mv5-001.usm"
+  ],
+  "mono_scripts": [
+   "Sekai.Movie.MovieBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "movie",
+  "path": "movie/gacha/ab_gacha_120_mv1",
+  "size": 1771073,
+  "sha256": "936aa95e11ff02c36eaa509fe265e69ef23b572606a849fabe1d9517612c3016",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoBehaviour": 1,
+   "TextAsset": 8,
+   "MonoScript": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "MonoBehaviour:MovieBundleBuildData",
+   "TextAsset:ab_gacha_120_001-007.usm",
+   "TextAsset:ab_gacha_120_001-001.usm",
+   "TextAsset:ab_gacha_120_001-005.usm",
+   "AssetBundle:movie/gacha/ab_gacha_120_mv1",
+   "TextAsset:ab_gacha_120_001-003.usm",
+   "TextAsset:ab_gacha_120_001-004.usm",
+   "TextAsset:ab_gacha_120_001-002.usm",
+   "TextAsset:ab_gacha_120_001-006.usm",
+   "TextAsset:ab_gacha_120_001-008.usm"
+  ],
+  "mono_scripts": [
+   "Sekai.Movie.MovieBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "movie",
+  "path": "movie/gacha/ab_gacha_195_mv2",
+  "size": 1870081,
+  "sha256": "e194b6af9152faedddbb111fd38a2c427bfe3657adacb4840f8f0aa1306bb28c",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "TextAsset": 9,
+   "MonoBehaviour": 1,
+   "MonoScript": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "TextAsset:ab_gacha_195_mv2-007.usm",
+   "MonoBehaviour:MovieBundleBuildData",
+   "TextAsset:ab_gacha_195_mv2-001.usm",
+   "TextAsset:ab_gacha_195_mv2-009.usm",
+   "TextAsset:ab_gacha_195_mv2-004.usm",
+   "AssetBundle:movie/gacha/ab_gacha_195_mv2",
+   "TextAsset:ab_gacha_195_mv2-008.usm",
+   "TextAsset:ab_gacha_195_mv2-005.usm",
+   "TextAsset:ab_gacha_195_mv2-006.usm",
+   "TextAsset:ab_gacha_195_mv2-002.usm",
+   "TextAsset:ab_gacha_195_mv2-003.usm"
+  ],
+  "mono_scripts": [
+   "Sekai.Movie.MovieBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "multi_room",
+  "path": "multi_room/room3",
+  "size": 14226,
+  "sha256": "585d537815f81b7428606ee2489970278667d5b3e9f3b88aaff4207d604428de",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:multi_room/room3"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "multi_room",
+  "path": "multi_room/room4",
+  "size": 14440,
+  "sha256": "4777440a83e4104928ce52556da0dee6591d7ff731af9053249188d45781f2e0",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:multi_room/room4"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "multi_room",
+  "path": "multi_room/room1",
+  "size": 10111,
+  "sha256": "90e1a40925ccf5a81ac9bcad9c9ab13e187f5b6cc9b2d7dda736e49caf4a55fe",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:multi_room/room1"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "music",
+  "path": "music/short/an_0100_02",
+  "size": 411502,
+  "sha256": "3495fe3c5f8ce08df56850496b0be598001a892801a9910aae4b4eca1d5a9064",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoScript": 1,
+   "AssetBundle": 1,
+   "TextAsset": 1,
+   "MonoBehaviour": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:music/short/an_0100_02",
+   "TextAsset:an_0100_02_short.acb",
+   "MonoBehaviour:SoundBundleBuildData"
+  ],
+  "mono_scripts": [
+   "Sekai.SoundBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "music",
+  "path": "music/long/vs_0305_01",
+  "size": 1904332,
+  "sha256": "9b7564a0140f210388a6a9654ee76ac87f4294e618eafc3ee804852db0c47870",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoScript": 1,
+   "MonoBehaviour": 1,
+   "AssetBundle": 1,
+   "TextAsset": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "MonoBehaviour:SoundBundleBuildData",
+   "AssetBundle:music/long/vs_0305_01",
+   "TextAsset:vs_0305_01.acb"
+  ],
+  "mono_scripts": [
+   "Sekai.SoundBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "music",
+  "path": "music/music_score/0356_01",
+  "size": 12471,
+  "sha256": "977833005cf8db5cdfcf940bd8567336cdbf13f5765923763f1a80761e81339d",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "TextAsset": 5,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "TextAsset:normal",
+   "TextAsset:master",
+   "TextAsset:easy",
+   "AssetBundle:music/music_score/0356_01",
+   "TextAsset:hard",
+   "TextAsset:expert"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "paid_virtual_live",
+  "path": "paid_virtual_live/thumbnail/vl_archive_icon_3028/icon",
+  "size": 27644,
+  "sha256": "b01c0eeedd86e1b34bcd043302dfd69bd6a5f2d4a3d27de16532348bee70cb0a",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:paid_virtual_live/thumbnail/vl_archive_icon_3028/icon"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "paid_virtual_live",
+  "path": "paid_virtual_live/thumbnail/vl_archive_icon_2003/icon",
+  "size": 29195,
+  "sha256": "810ee4edd908f823c572e52358c1142c5095836cf5f3a4eddabc2278a334c224",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:paid_virtual_live/thumbnail/vl_archive_icon_2003/icon"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "paid_virtual_live",
+  "path": "paid_virtual_live/thumbnail/vl_archive_icon_3013/icon",
+  "size": 28519,
+  "sha256": "08753a4b9a575b80c34c206d5e66589b548a80abacef098786584683a44741b4",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:paid_virtual_live/thumbnail/vl_archive_icon_3013/icon"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "rank_live",
+  "path": "rank_live/icon/grade_04",
+  "size": 103711,
+  "sha256": "9e82fc13f61634a4ac7145d599f2e3d8007178a8309e667b1568720742e7c012",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 2,
+   "AssetBundle": 1,
+   "Sprite": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:rank_live/icon/grade_04"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "rank_live",
+  "path": "rank_live/logo/2023_spring",
+  "size": 10619,
+  "sha256": "638b5f37c990c849ff73362781440433d4124c8e03e9b1767cb6841fec0d274b",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Sprite": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:rank_live/logo/2023_spring"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "rank_live",
+  "path": "rank_live/icon/2022_autumn_background",
+  "size": 21836,
+  "sha256": "da93d530c6c19cd5d7bd3cf48b14bc2acea7ed6aea4f20cc25b9e4da89eb543c",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Sprite": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:rank_live/icon/2022_autumn_background"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "rank_match",
+  "path": "rank_match/tier/gradeassetbundlename",
+  "size": 17858,
+  "sha256": "c9245d005143bbd428e76dc31815268014715011347b149244d46e14dbe9d1b3",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:rank_match/tier/gradeassetbundlename"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "rank_match",
+  "path": "rank_match/tier/assetbundlename",
+  "size": 2789,
+  "sha256": "c69887a5a6fb56112b70929ade5b98624accc56f8475f4f7c68fdd3f1e6b70f2",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:rank_match/tier/assetbundlename"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "rank_match",
+  "path": "rank_match/tier/tierassetbundlename",
+  "size": 7455,
+  "sha256": "18f41ac7fbb8e03c4cad4ec0f86d111efe884d0143ca7d81c0cca1d9e9e211a6",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:rank_match/tier/tierassetbundlename"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "scenario",
+  "path": "scenario/effect/pepper_loop",
+  "size": 86287,
+  "sha256": "1f4237d108995f36ae7ae9a7fcf67cfd416492c10526344744698c6c41e5ebdb",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "GameObject": 5,
+   "MonoBehaviour": 4,
+   "ParticleSystemRenderer": 4,
+   "Animator": 1,
+   "RectTransform": 5,
+   "ParticleSystem": 4,
+   "Shader": 1,
+   "AnimatorController": 1,
+   "AnimationClip": 2,
+   "AssetBundle": 1,
+   "Material": 2,
+   "MonoScript": 2,
+   "Texture2D": 2
+  },
+  "unity_version": "0.0.0",
+  "deps": [
+   "shader/particles"
+  ],
+  "named": [
+   "AssetBundle:scenario/effect/pepper_loop"
+  ],
+  "mono_scripts": [
+   "Sekai.Core.Live.ParticleShaderSettings",
+   "Sekai.ScenarioEffector"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "scenario",
+  "path": "scenario/background/bg_a003503",
+  "size": 1030940,
+  "sha256": "61a8b523aa8d5c81d0eccd472279d6eeccdc8255b5a5879ad3d5b1708a9fbf7a",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:scenario/background/bg_a003503"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "scenario",
+  "path": "scenario/background/bg_a000011",
+  "size": 1119169,
+  "sha256": "d4a0cd3fe4430e28138eba41723861319342d21f0f9aacee03e9059ae5e4c88a",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:scenario/background/bg_a000011"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "shader",
+  "path": "shader/rp_common",
+  "size": 64031,
+  "sha256": "0182aafa0b8c905d076c4e2e1fba3c7769f2405be338fc9268352b1f5b4b50db",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Shader": 24,
+   "AssetBundle": 1,
+   "ShaderVariantCollection": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:shader/rp_common"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "shader",
+  "path": "shader/sandbox",
+  "size": 77275,
+  "sha256": "783a8f463cab071bc1a26326418456963e053c5b1946d35ab7da6715173c74f6",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Shader": 8,
+   "ShaderVariantCollection": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:shader/sandbox"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "shader",
+  "path": "shader/live",
+  "size": 147305,
+  "sha256": "ba9060b3bab2ba89c5fd98c96eb1d31f48262fab4eeef617b5a981c78b363ddc",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Shader": 56,
+   "AssetBundle": 1,
+   "TextAsset": 1,
+   "Material": 1,
+   "ShaderVariantCollection": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:shader/live",
+   "TextAsset:dummy"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "sound",
+  "path": "sound/card_scenario/voice/010023_an02",
+  "size": 971324,
+  "sha256": "6f771267d58a370bf4043d85e915bb0de1ff96447bb6a617bbc7fd72dee5a69a",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoScript": 1,
+   "AssetBundle": 1,
+   "MonoBehaviour": 1,
+   "TextAsset": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:sound/card_scenario/voice/010023_an02",
+   "MonoBehaviour:SoundBundleBuildData",
+   "TextAsset:010023_an02.acb"
+  ],
+  "mono_scripts": [
+   "Sekai.SoundBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "sound",
+  "path": "sound/actionset/voice/areatalk02_193",
+  "size": 291195,
+  "sha256": "d5d93b518720312ec16831db965d1dba258f1c9fbf78500145d21389527ba735",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoBehaviour": 1,
+   "MonoScript": 1,
+   "AssetBundle": 1,
+   "TextAsset": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "MonoBehaviour:SoundBundleBuildData",
+   "AssetBundle:sound/actionset/voice/areatalk02_193",
+   "TextAsset:areatalk02_193.acb"
+  ],
+  "mono_scripts": [
+   "Sekai.SoundBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "sound",
+  "path": "sound/actionset/voice/areatalk02_278",
+  "size": 180989,
+  "sha256": "25eb3f021d418d5a04633a2da12d726919cbb4e6c499ba91f1603e40c0147c25",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoScript": 1,
+   "AssetBundle": 1,
+   "TextAsset": 1,
+   "MonoBehaviour": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:sound/actionset/voice/areatalk02_278",
+   "TextAsset:areatalk02_278.acb",
+   "MonoBehaviour:SoundBundleBuildData"
+  ],
+  "mono_scripts": [
+   "Sekai.SoundBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "stamp",
+  "path": "stamp/stamp0277",
+  "size": 26733,
+  "sha256": "ffa8cc32f0ed33a0064e157b69d042fed901fe5f8cf27ab3d03d4949294236ab",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Sprite": 1,
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:stamp/stamp0277"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "stamp",
+  "path": "stamp/stamp0353",
+  "size": 6970,
+  "sha256": "9fcf708aebdc9bb66c95d3f9feabaed209a7a164ad5e1d7163eb8d5e96754b0d",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Sprite": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:stamp/stamp0353"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "stamp",
+  "path": "stamp/stamp0090",
+  "size": 23527,
+  "sha256": "b1c2785f0d2e75a0dd654bec2e330483206ce702139209bc16383c27527d222a",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 1,
+   "AssetBundle": 1,
+   "Sprite": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:stamp/stamp0090"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "stamp_mission",
+  "path": "stamp_mission/2nd_anniv_pm_bgm",
+  "size": 939855,
+  "sha256": "f398a2a1c78b6725d0a553141aaa3ea20971ce6e2fa287a4846d4029651ae611",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoScript": 1,
+   "TextAsset": 1,
+   "AssetBundle": 1,
+   "MonoBehaviour": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "TextAsset:BGM_STAMP_MISSION.acb",
+   "AssetBundle:stamp_mission/2nd_anniv_pm_bgm",
+   "MonoBehaviour:SoundBundleBuildData"
+  ],
+  "mono_scripts": [
+   "Sekai.SoundBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "story",
+  "path": "story/title_image/light-sound-story-chapter",
+  "size": 349550,
+  "sha256": "33cf5ae6c660ae80264aee21ae31e911b3b9c497c22ffe1e140e3a0a05cd1ed2",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:story/title_image/light-sound-story-chapter"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "story",
+  "path": "story/title_image/street-story-chapter",
+  "size": 290800,
+  "sha256": "803ddbe706e613f5dafff3a49261f64822aaf644ba92c7e75a81cc2a7a06e3b2",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:story/title_image/street-story-chapter"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "story",
+  "path": "story/episode_image/special-story",
+  "size": 19141,
+  "sha256": "ceec72a6e4a4ce1b5267534a5d1303ae8a6ef8c2b3f728b9f74888a56ba7e003",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:story/episode_image/special-story"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "streaming_live",
+  "path": "streaming_live/timeline/mc_1st_live_lon_b_easy",
+  "size": 27395,
+  "sha256": "c841e8f1b26294247f56d5a15e89a6547e2b0d924acc572b1b360894b0c3c4f2",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoBehaviour": 92,
+   "MonoScript": 30,
+   "AnimationClip": 6,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [
+   "streaming_live/model/stage_object/flare_light_01",
+   "streaming_live/model/stage_object/spot_light_01"
+  ],
+  "named": [
+   "MonoBehaviour:RenderCharacterAmbientLightClip(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)",
+   "MonoBehaviour:baseB",
+   "MonoBehaviour:Base_B_Meta",
+   "MonoBehaviour:CharacterAmbientLight7",
+   "MonoBehaviour:AnimationPlayableAsset(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)",
+   "MonoBehaviour:AnimationPlayableAsset",
+   "MonoBehaviour:RenderCharacterAmbientLightClip(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)",
+   "MonoBehaviour:GlobalSettings",
+   "MonoBehaviour:RenderCharacterAmbientLightClip(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)",
+   "MonoBehaviour:StageAmbientLight",
+   "MonoBehaviour:Base_C_Meta",
+   "MonoBehaviour:StagePointLight0",
+   "MonoBehaviour:RenderCharacterAmbientLightClip(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)",
+   "MonoBehaviour:RenderCharacterRimLightClip(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)",
+   "MonoBehaviour:Markers"
+  ],
+  "mono_scripts": [
+   "Sekai.LivePerformance.EffectTrack",
+   "Sekai.LivePerformance.RenderAmbientLightClip",
+   "Sekai.LivePerformance.RenderAmbientLightTrack",
+   "Sekai.LivePerformance.RenderCharacterAmbientLightClip",
+   "Sekai.LivePerformance.RenderCharacterAmbientLightTrack",
+   "Sekai.LivePerformance.RenderCharacterRimLightClip",
+   "Sekai.LivePerformance.RenderCharacterRimLightTrack",
+   "Sekai.LivePerformance.RenderFlareLightClip",
+   "Sekai.LivePerformance.RenderFlareLightTrack",
+   "Sekai.LivePerformance.RenderGlobalSettingsClip",
+   "Sekai.LivePerformance.RenderGlobalSettingsTrack",
+   "Sekai.LivePerformance.RenderStagePointLightClip",
+   "Sekai.LivePerformance.RenderStagePointLightTrack",
+   "Sekai.LivePerformance.SekaiAtomClip",
+   "Sekai.LivePerformance.SekaiAtomTrack",
+   "Sekai.LivePerformance.SekaiManaClip",
+   "Sekai.LivePerformance.SekaiManaTrack",
+   "Sekai.LivePerformance.StageSwitchClip",
+   "Sekai.LivePerformance.StageSwitchTrack",
+   "Sekai.Timeline.Common.ShaderProperty.ColorClip",
+   "Sekai.Timeline.Common.ShaderProperty.IntensityClip",
+   "Sekai.Timeline.Common.ShaderProperty.MetaColorTrack",
+   "Sekai.Timeline.Common.ShaderProperty.MetaIntensityTrack",
+   "UnityEngine.Timeline.AnimationPlayableAsset",
+   "UnityEngine.Timeline.AnimationTrack",
+   "UnityEngine.Timeline.GroupTrack",
+   "UnityEngine.Timeline.MarkerTrack",
+   "UnityEngine.Timeline.TimelineAsset"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "streaming_live",
+  "path": "streaming_live/short_timeline/1st_live_mmj_mc_stamp10",
+  "size": 27797,
+  "sha256": "6773004b9c9158358d972fb008559f9f7bef2140c8e0a5957692641306eba981",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoBehaviour": 89,
+   "MonoScript": 27,
+   "AnimationClip": 6,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [
+   "streaming_live/model/stage_object/flare_light_01",
+   "streaming_live/model/stage_object/spot_light_01"
+  ],
+  "named": [
+   "MonoBehaviour:IntensityClip(Clone)(Clone)(Clone)(Clone)(Clone)",
+   "MonoBehaviour:RenderCharacterAmbientLightClip(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)",
+   "MonoBehaviour:Base_C_Meta",
+   "MonoBehaviour:動画",
+   "MonoBehaviour:RenderCharacterAmbientLightClip(Clone)(Clone)(Clone)(Clone)",
+   "MonoBehaviour:SekaiManaClip(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)",
+   "MonoBehaviour:CharacterAmbientLight3",
+   "MonoBehaviour:Outside_Locator_A_Meta",
+   "MonoBehaviour:Effect",
+   "MonoBehaviour:キャラ光源",
+   "MonoBehaviour:RenderCharacterAmbientLightClip(Clone)(Clone)(Clone)(Clone)",
+   "MonoBehaviour:RenderFlareLightClip(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)",
+   "MonoBehaviour:AnimationPlayableAsset(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)",
+   "MonoBehaviour:ShoutTimeClip(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)(Clone)",
+   "MonoBehaviour:baseB"
+  ],
+  "mono_scripts": [
+   "Sekai.LivePerformance.EffectTrack",
+   "Sekai.LivePerformance.RenderAmbientLightClip",
+   "Sekai.LivePerformance.RenderAmbientLightTrack",
+   "Sekai.LivePerformance.RenderCharacterAmbientLightClip",
+   "Sekai.LivePerformance.RenderCharacterAmbientLightTrack",
+   "Sekai.LivePerformance.RenderCharacterRimLightClip",
+   "Sekai.LivePerformance.RenderCharacterRimLightTrack",
+   "Sekai.LivePerformance.RenderFlareLightClip",
+   "Sekai.LivePerformance.RenderFlareLightTrack",
+   "Sekai.LivePerformance.RenderGlobalSettingsClip",
+   "Sekai.LivePerformance.RenderGlobalSettingsTrack",
+   "Sekai.LivePerformance.RenderStagePointLightClip",
+   "Sekai.LivePerformance.RenderStagePointLightTrack",
+   "Sekai.LivePerformance.SekaiManaClip",
+   "Sekai.LivePerformance.SekaiManaTrack",
+   "Sekai.LivePerformance.ShoutTimeClip",
+   "Sekai.LivePerformance.ShoutTimeTrack",
+   "Sekai.Timeline.Common.ShaderProperty.ColorClip",
+   "Sekai.Timeline.Common.ShaderProperty.IntensityClip",
+   "Sekai.Timeline.Common.ShaderProperty.MetaColorTrack",
+   "Sekai.Timeline.Common.ShaderProperty.MetaIntensityTrack",
+   "UnityEngine.Timeline.AnimationPlayableAsset",
+   "UnityEngine.Timeline.AnimationTrack",
+   "UnityEngine.Timeline.GroupTrack",
+   "UnityEngine.Timeline.MarkerTrack",
+   "UnityEngine.Timeline.TimelineAsset"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "streaming_live",
+  "path": "streaming_live/video/svl_usm_dis_0141_01",
+  "size": 781703,
+  "sha256": "419c4eaba56f0fe6239cf148ceeab09f0b96bb0efefce417e53ec706b857504a",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoScript": 1,
+   "TextAsset": 1,
+   "AssetBundle": 1,
+   "MonoBehaviour": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "TextAsset:svl_usm_dis_0141_01.usm",
+   "AssetBundle:streaming_live/video/svl_usm_dis_0141_01",
+   "MonoBehaviour:MovieBundleBuildData"
+  ],
+  "mono_scripts": [
+   "Sekai.Movie.MovieBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "thumbnail",
+  "path": "thumbnail/common_event/badge_cool",
+  "size": 7278,
+  "sha256": "c4c4f48eb0849224da29a09e2477d3664e5f7a2ad7eb5c27e30cd6c510ea3bc6",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Sprite": 2,
+   "Texture2D": 2,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:thumbnail/common_event/badge_cool"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "thumbnail",
+  "path": "thumbnail/resource_box",
+  "size": 509382,
+  "sha256": "db0eea041d4f02898a02cbe3bcb1178b9d43c69bb9a0dcf35bc55553edc3684d",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 150,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:thumbnail/resource_box"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "thumbnail",
+  "path": "thumbnail/character_rank_exp",
+  "size": 3853,
+  "sha256": "583c2148b4ad9ee994e5efbe4bbdb664a8e47321dbfb69838e46062520baaf83",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:thumbnail/character_rank_exp"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "title_screen",
+  "path": "title_screen/default_start_effect",
+  "size": 99311,
+  "sha256": "61faf8f6bc76452ca8e8cc39e3b78b3541fcedc53fd21232c7310b31cf595f0c",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "ParticleSystem": 4,
+   "GameObject": 6,
+   "Transform": 4,
+   "Sprite": 3,
+   "ParticleSystemRenderer": 4,
+   "RectTransform": 2,
+   "Shader": 2,
+   "AnimationClip": 2,
+   "Texture2D": 5,
+   "AnimatorController": 1,
+   "Animator": 1,
+   "AssetBundle": 1,
+   "Material": 5
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:title_screen/default_start_effect"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "title_screen",
+  "path": "title_screen/bgm_title",
+  "size": 1200380,
+  "sha256": "1c93bf0aad976a6787aceda07727cc00132de1f092a38c013697f8aba2e1cf51",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoBehaviour": 1,
+   "MonoScript": 1,
+   "TextAsset": 1,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "MonoBehaviour:SoundBundleBuildData",
+   "TextAsset:BGM_TITLE.acb",
+   "AssetBundle:title_screen/bgm_title"
+  ],
+  "mono_scripts": [
+   "Sekai.SoundBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "title_screen",
+  "path": "title_screen/anniversary_2nd_logo",
+  "size": 621244,
+  "sha256": "e91f4377eda89e753adf55e0d4cd9813dbc5080d2c8de47c101a9fd92fa45c61",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 13,
+   "CanvasRenderer": 5,
+   "Transform": 43,
+   "Sprite": 47,
+   "GameObject": 48,
+   "MeshFilter": 5,
+   "Material": 9,
+   "SpriteRenderer": 33,
+   "MeshRenderer": 5,
+   "MonoScript": 4,
+   "AnimationClip": 2,
+   "ParticleSystem": 5,
+   "MonoBehaviour": 10,
+   "Mesh": 2,
+   "AnimatorController": 1,
+   "Shader": 4,
+   "ParticleSystemRenderer": 5,
+   "RectTransform": 5,
+   "Animator": 1,
+   "AssetBundle": 1,
+   "SpriteMask": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:title_screen/anniversary_2nd_logo"
+  ],
+  "mono_scripts": [
+   "CP.OrderInLayerSetter",
+   "Coffee.UIExtensions.UIParticle",
+   "Sekai.AnimationClipEvent",
+   "Sekai.TitleContent"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "tutorial",
+  "path": "tutorial/slide/world_map",
+  "size": 229807,
+  "sha256": "bdee3311420261d74b089974d04d9aef919d61cf620c55eaa451cabbd884f381",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoScript": 1,
+   "Sprite": 1,
+   "Texture2D": 1,
+   "AssetBundle": 1,
+   "MonoBehaviour": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:tutorial/slide/world_map",
+   "MonoBehaviour:TutorialSlideBuildData"
+  ],
+  "mono_scripts": [
+   "Sekai.TutorialSlideBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "tutorial",
+  "path": "tutorial/slide/story_event",
+  "size": 130052,
+  "sha256": "d21fe32369286c55326fe7d2cba6c9b3de028d8cd1ffdaffcdeae66551a2f796",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoScript": 1,
+   "AssetBundle": 1,
+   "Texture2D": 1,
+   "Sprite": 1,
+   "MonoBehaviour": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:tutorial/slide/story_event",
+   "MonoBehaviour:TutorialSlideBuildData"
+  ],
+  "mono_scripts": [
+   "Sekai.TutorialSlideBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "tutorial",
+  "path": "tutorial/slide/mission",
+  "size": 137798,
+  "sha256": "c3c97d6a29d855735a9af62e83e2d902f81f4d7a41ee649bd5a3e5ec718e791f",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoBehaviour": 1,
+   "Sprite": 1,
+   "MonoScript": 1,
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "MonoBehaviour:TutorialSlideBuildData",
+   "AssetBundle:tutorial/slide/mission"
+  ],
+  "mono_scripts": [
+   "Sekai.TutorialSlideBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "unit",
+  "path": "unit/set_image",
+  "size": 2573637,
+  "sha256": "7e589ac32fed460d89675dfcdce44f04d5b0daf92a0b571c2ca84bfb5203cb9d",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 11,
+   "AssetBundle": 1,
+   "Sprite": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:unit/set_image"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "unit_story",
+  "path": "unit_story/main_street_piapro/screen_image",
+  "size": 47003,
+  "sha256": "6451c48841fdb14a06fb7b58c0385dc0172d63efdb2b53f563cfcfede5ce8e40",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 1,
+   "AssetBundle": 1,
+   "Sprite": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:unit_story/main_street_piapro/screen_image"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "unit_story",
+  "path": "unit_story/main_themepark_piapro/screen_image",
+  "size": 48285,
+  "sha256": "b7a8090053c20834f844a0447dc2e36267c383ee0386d8eb5717bc84699f0ca9",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Sprite": 1,
+   "AssetBundle": 1,
+   "Texture2D": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:unit_story/main_themepark_piapro/screen_image"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "unit_story",
+  "path": "unit_story/main_schoolrefusal_piapro/screen_image",
+  "size": 39235,
+  "sha256": "54eda680b0567e31fc22205a4cd7e7cce9dfb0885a1197dc96cd0a0c69552104",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 1,
+   "AssetBundle": 1,
+   "Sprite": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:unit_story/main_schoolrefusal_piapro/screen_image"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "virtual_live",
+  "path": "virtual_live/avatar/skin/avatar_costume_0110",
+  "size": 42148,
+  "sha256": "4553adbf977b55c933fa2e6ba1792898f47712fae63a1e3f093923b35c871255",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Texture2D": 3,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:virtual_live/avatar/skin/avatar_costume_0110"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "virtual_live",
+  "path": "virtual_live/live/stage_performance_animation/piapro_slcolorbottom_clear",
+  "size": 7127,
+  "sha256": "93eba737b8957bb084539e1a419165050d0a889b797c1ba28bd2ebf0ad66aee3",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "AssetBundle": 1,
+   "AnimationClip": 1,
+   "MonoScript": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:virtual_live/live/stage_performance_animation/piapro_slcolorbottom_clear"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "virtual_live",
+  "path": "virtual_live/mc/voice/mc_ev_shuffle_34_2",
+  "size": 1548949,
+  "sha256": "683794758087483724ab04dd1d63d3ba0ce06852a462607a827084b14b37db4d",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "TextAsset": 1,
+   "MonoScript": 1,
+   "AssetBundle": 1,
+   "MonoBehaviour": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "TextAsset:mc_ev_shuffle_34_2.acb",
+   "AssetBundle:virtual_live/mc/voice/mc_ev_shuffle_34_2",
+   "MonoBehaviour:SoundBundleBuildData"
+  ],
+  "mono_scripts": [
+   "Sekai.SoundBundleBuildData"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "virtual_live_booth_shop",
+  "path": "virtual_live_booth_shop/goods/thumbnail",
+  "size": 36419,
+  "sha256": "2db91228e815dfa5086c016243bac3561d38987d2a6b503d4940fcf01088844a",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Sprite": 3,
+   "Texture2D": 3,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:virtual_live_booth_shop/goods/thumbnail"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "worldmap",
+  "path": "worldmap/real_overlay_object/april_fool_2022",
+  "size": 160468,
+  "sha256": "c86824d1620a799b682fc30390458b312c7fbd4282d23fd3b398c47228775fb8",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "ParticleSystemRenderer": 24,
+   "GameObject": 25,
+   "ParticleSystem": 24,
+   "Transform": 25,
+   "AnimationClip": 1,
+   "Material": 6,
+   "AnimatorController": 1,
+   "AssetBundle": 1,
+   "Texture2D": 3,
+   "Animator": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:worldmap/real_overlay_object/april_fool_2022"
+  ],
+  "mono_scripts": [],
+  "status": "ok"
+ },
+ {
+  "category": "worldmap",
+  "path": "worldmap/contents/collaboration/area14",
+  "size": 209425,
+  "sha256": "6e2cc73e003bec2a05c3880234f898e80929268bc2aa71f93af1d087e7d9c64a",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "MonoBehaviour": 7,
+   "RectTransform": 4,
+   "MonoScript": 4,
+   "ParticleSystemRenderer": 3,
+   "Texture2D": 6,
+   "ParticleSystem": 3,
+   "GameObject": 7,
+   "Transform": 3,
+   "CanvasRenderer": 4,
+   "Material": 2,
+   "AssetBundle": 1,
+   "Sprite": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [
+   "shader/particles"
+  ],
+  "named": [
+   "AssetBundle:worldmap/contents/collaboration/area14"
+  ],
+  "mono_scripts": [
+   "Coffee.UIExtensions.UIParticle",
+   "Sekai.Core.Live.ParticleShaderSettings",
+   "UnityEngine.UI.Image",
+   "UnityEngine.UI.Mask"
+  ],
+  "status": "ok"
+ },
+ {
+  "category": "worldmap",
+  "path": "worldmap/contents/april_fool_2022",
+  "size": 1275566,
+  "sha256": "cab1e6501030be5131fcec206e905995874cf02eb817566ae76d0fe8bf74e4cc",
+  "raw_magic": "10000000aa91968b",
+  "obfuscated": true,
+  "decoded_magic": "UnityFS\u0000",
+  "types": {
+   "Transform": 58,
+   "GameObject": 58,
+   "Texture2D": 32,
+   "SpriteRenderer": 18,
+   "Sprite": 17,
+   "MonoBehaviour": 15,
+   "BoxCollider2D": 7,
+   "Material": 1,
+   "MonoScript": 3,
+   "AssetBundle": 1
+  },
+  "unity_version": "0.0.0",
+  "deps": [],
+  "named": [
+   "AssetBundle:worldmap/contents/april_fool_2022"
+  ],
+  "mono_scripts": [
+   "Sekai.EventSystemGestureHandler",
+   "Sekai.WorldMapAreaContainer",
+   "Sekai.WorldMapAreaDataContoller"
+  ],
+  "status": "ok"
+ }
+]

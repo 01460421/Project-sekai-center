@@ -1,0 +1,8 @@
+## pjsk_2.8.0_assets_assets_android.csv files 36117 GB 33.21
+ext: [('(none)', 36112, 33212), ('.5th_anniversary', 2, 2), ('.5anniversary-livebroadcast_held', 1, 0), ('.5th_anniversary_shop', 1, 0), ('.5th-anniversary_shop', 1, 0)]
+top dirs: [('gridlesssekairetro/assets', 36117, 33.21)]
+sample: ['gridlesssekairetro/assets/android/stamp_balloon', 'gridlesssekairetro/assets/android/unit_background', 'gridlesssekairetro/assets/android/actionset/group0', 'gridlesssekairetro/assets/android/actionset/group1']
+## pjsk_6.8.1_assets_base_android.csv files 40664 GB 23.68
+ext: [('(none)', 40661, 23675), ('.5anniversary-livebroadcast_held', 1, 0), ('.5th_anniversary_shop', 1, 0), ('.5th-anniversary_shop', 1, 0)]
+top dirs: [('gridlesssekai6/assets', 40664, 23.68)]
+sample: ['gridlesssekai6/assets/android/actionset/group0', 'gridlesssekai6/assets/android/actionset/group1', 'gridlesssekai6/assets/android/actionset/group10', 'gridlesssekai6/assets/android/actionset/group11']

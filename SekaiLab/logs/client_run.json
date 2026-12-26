@@ -1,0 +1,114 @@
+{
+ "room": "6148970f",
+ "total_notes": 1147,
+ "sent": [
+  {
+   "perfect": 675,
+   "great": 290,
+   "good": 84,
+   "bad": 0,
+   "miss": 98,
+   "max_combo": 66
+  },
+  {
+   "perfect": 770,
+   "great": 227,
+   "good": 76,
+   "bad": 0,
+   "miss": 74,
+   "max_combo": 68
+  },
+  {
+   "perfect": 873,
+   "great": 155,
+   "good": 57,
+   "bad": 0,
+   "miss": 62,
+   "max_combo": 77
+  },
+  {
+   "perfect": 960,
+   "great": 114,
+   "good": 38,
+   "bad": 0,
+   "miss": 35,
+   "max_combo": 139
+  },
+  {
+   "perfect": 1048,
+   "great": 61,
+   "good": 19,
+   "bad": 0,
+   "miss": 19,
+   "max_combo": 274
+  }
+ ],
+ "ranking": [
+  {
+   "user_id": 5,
+   "name": "bot4",
+   "perfect": 1048,
+   "great": 61,
+   "good": 19,
+   "bad": 0,
+   "miss": 19,
+   "max_combo": 274,
+   "technical_score": 3285,
+   "score": null,
+   "rank": 1
+  },
+  {
+   "user_id": 4,
+   "name": "bot3",
+   "perfect": 960,
+   "great": 114,
+   "good": 38,
+   "bad": 0,
+   "miss": 35,
+   "max_combo": 139,
+   "technical_score": 3146,
+   "score": null,
+   "rank": 2
+  },
+  {
+   "user_id": 3,
+   "name": "bot2",
+   "perfect": 873,
+   "great": 155,
+   "good": 57,
+   "bad": 0,
+   "miss": 62,
+   "max_combo": 77,
+   "technical_score": 2986,
+   "score": null,
+   "rank": 3
+  },
+  {
+   "user_id": 2,
+   "name": "bot1",
+   "perfect": 770,
+   "great": 227,
+   "good": 76,
+   "bad": 0,
+   "miss": 74,
+   "max_combo": 68,
+   "technical_score": 2840,
+   "score": null,
+   "rank": 4
+  },
+  {
+   "user_id": 1,
+   "name": "bot0",
+   "perfect": 675,
+   "great": 290,
+   "good": 84,
+   "bad": 0,
+   "miss": 98,
+   "max_combo": 66,
+   "technical_score": 2689,
+   "score": null,
+   "rank": 5
+  }
+ ],
+ "all_clients_same_ranking": true
+}
