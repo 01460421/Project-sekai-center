@@ -217,8 +217,8 @@ console.log('失敗與重試');
     const c1 = await newChat(); seq({ blocks: [{ text: '連上了' }] }); r = await send(c1, '哈囉');
     ok(!r.ev.find(x => x[0] === 'error') && direct === 1 && via[0].join() === 'ai-us,wnam', '地區被擋：自動改走美國中繼', { direct, via, ev: r.ev.map(x => x[0]) });
     direct = 0; via = []; seq({ blocks: [{ text: '好' }] }); r = await send(c1, '再一句'); ok(!r.ev.find(x => x[0] === 'error') && direct === 0 && via.length === 1, '同一段對話之後直接走中繼', { direct, via });
-    blocked.add('ai-us'); via = []; seq({ blocks: [{ text: '好' }] }); r = await send(c1, '第三句'); ok(!r.ev.find(x => x[0] === 'error') && via.map(x => x[0]).join() === 'ai-us,ai-us-east', '中繼也被擋就換下一個', via);
-    blocked.add('ai-us-east').add('ai-eu'); r = await send(c1, '第四句'); const er = r.ev.find(x => x[0] === 'error'); ok(er && er[1].error === 'blocked' && !/金鑰/.test(er[1].message), '全都被擋：說連不到，不怪金鑰', er);
+    blocked.add('ai-us'); via = []; seq({ blocks: [{ text: '好' }] }); r = await send(c1, '第三句'); ok(!r.ev.find(x => x[0] === 'error') && via.map(x => x[0]).join() === 'ai-us,ai-us-east' && sq.prepare("SELECT trail FROM hi_fail WHERE code='ok' ORDER BY rowid DESC LIMIT 1").get().trail.startsWith('ai-us:403'), '中繼也被擋就換下一個', via);
+    ['ai-us-east', 'ai-us-2', 'ai-us-east-2', 'ai-eu'].forEach(x => blocked.add(x)); r = await send(c1, '第四句'); const er = r.ev.find(x => x[0] === 'error'); ok(er && er[1].error === 'blocked' && !/金鑰/.test(er[1].message), '全都被擋：說連不到，不怪金鑰', er);
     blocked.clear(); seq({ blocks: [{ text: '好' }] }); r = await send(c1, '第五句'); ok(!r.ev.find(x => x[0] === 'error'), '恢復後同一段對話照常能用');
     globalThis.fetch = real; delete env.AI_RELAY; }
 
