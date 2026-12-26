@@ -27,6 +27,8 @@ jobs:
         run: node tests/hitools.mjs
       - name: PRO SEK"AI" 的 26 位角色色（對比、css/hichar.css 與 js/hichar.js 一致）
         run: node tests/hichar.mjs
+      - name: 自備 API 金鑰的供應商資料、金鑰檢查與教學頁 CSP
+        run: node tests/hikeys.mjs
       - name: PRO SEK"AI" 播歌的曲目比對（別名、合唱、未上線、找不到）
         run: node tests/himusic.mjs
       - name: PRO SEK"AI" 讀車隊（只送 GET、去識別碼、權限與錯誤說明；車隊後端是假的）

@@ -4432,7 +4432,7 @@ class Component extends DCLogic {
 
   /* PRO SEK"AI"（hi.html，獨立的 AI 聊天頁）：入口人人看得到。轉場、預載與播放器交接在 js/hientry.js，滑過、聚焦或點入口才載，開站不多抓東西 */
   hiHref() { return this._pathMode() ? '/prosekai' : '/hi.html'; }
-  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=193bfb9dea').catch(e => { this._hiP = null; throw e; })); }
+  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=cdd8f41487').catch(e => { this._hiP = null; throw e; })); }
   hiUp() { return this.hiMod().then(m => { m.mount(this.hiHref(), this); this._hiOk = true; return m; }); }
   hiNear(e) {
     const a = !this._hiOk && e.target && e.target.closest && e.target.closest('[data-hi]'); if (!a) return;
@@ -12579,6 +12579,7 @@ class Component extends DCLogic {
       onPipeCheck: async () => { try { await this.api('/admin/pipeline', { method: 'POST', body: {} }); this._toast('已重新查過資料管線'); this.loadStatus(true); } catch (e) { this._toast('重查失敗：' + ((e && e.message) || '')); } },
       onClearLocal: () => {
         if (!confirm('要清除這個瀏覽器裡本站的所有資料嗎？（綁定的 ID、勾選的收集、B30 成績、版面設定…）重新載入後幾秒內可以按「復原」，但建議先匯出備份。')) return;
+        ['localStorage', 'sessionStorage'].forEach(a => { try { window[a].removeItem('hi-byok'); } catch (e) {} });   // PRO SEK“AI” 的 API 金鑰。不放進「復原」：那會把金鑰明文抄進 sessionStorage
         try { const ks = Object.keys(localStorage).filter(k => k.startsWith('sekai-')); this._undoKeep('已清除本站資料', ks); ks.forEach(k => localStorage.removeItem(k)); } catch (e) {}
         location.reload();
       },

@@ -9,7 +9,7 @@ const CSS = '@view-transition{navigation:auto}'
   + '::view-transition-old(hi-box),::view-transition-new(hi-box){height:100%;width:100%;object-fit:none;object-position:-1px -1px;animation-duration:.2s}'
   + '::view-transition-old(root),::view-transition-new(root){animation-duration:.3s}'
   + 'html.hi-out body{opacity:0;transition:opacity .2s ease-out}';
-const HOT = ['/js/hi.js?v=ef95640be3', '/js/himd.js?v=65f4cbb809', '/js/hichar.js?v=e6ca4041f8', '/css/hichar.css?v=fe9b536dca'];
+const HOT = ['/js/hi.js?v=69d64bc17e', '/js/himd.js?v=65f4cbb809', '/js/hichar.js?v=e6ca4041f8', '/css/hichar.css?v=fe9b536dca'];
 let named = null, on = false, tm = 0;
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

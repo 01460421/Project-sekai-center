@@ -88,6 +88,52 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     } catch (e) { throw e && e.status !== undefined ? e : netErr(); } finally { clearTimeout(tm); }
   }
 
+  /* ---------- 自己的金鑰（js/hikeys.js，用到才載） ----------
+     有沒有在用只看瀏覽器裡的 hi-byok。在用而模組載不到時一律擋下，不可以默默改用本站額度。 */
+  var HK = null, KEYS = null, keysP = null;
+  function own() { return KEYS ? !!KEYS.state() : ['sessionStorage', 'localStorage'].some(function (a) { var s = store(a, 'hi-byok'); return s && !/"on":""/.test(s); }); }   // 看不懂的內容也算有在用：載了模組再說，寧可擋下
+  function kept1() { return KEYS ? KEYS.any() : !!(store('sessionStorage', 'hi-byok') || store('localStorage', 'hi-byok')); }
+  function oops(code, m) { return Object.assign(new Error(m), { status: 0, code: code }); }
+  var OFF = '目前暫時不能用自己的金鑰，請稍後再試。';
+  function loadKeys() {
+    return keysP || (keysP = import('/js/hikeys.js?v=2cbc09f149').then(function (m) { HK = m; KEYS = m.createKeys({ api: api, t: T, onChange: ownDraw }); ownDraw(); return KEYS; }, function () { keysP = null; throw oops('keys', '金鑰設定載入失敗，請重新整理'); }));
+  }
+  async function openKeys(id) {   // 後端不支援時不開放加入；已經有的還是能打開，才能刪除或換回本站額度
+    drawer(false);
+    try { if (me && !await able() && !kept1() && !own()) throw oops('keys_off', OFF); (await loadKeys()).open(typeof id === 'string' ? id : ''); } catch (e) { warn(e.message); }
+  }
+  /* 後端認不認得自備金鑰（/hi/me 的 byok）。前後端各自部署，舊後端會忽略金鑰、照樣用本站額度回答。沒看到就再問一次：可能剛更新好 */
+  async function able() { if (me && me.byok !== 1) await loadMe().catch(function () {}); return !!me && me.byok === 1; }
+  var ownWas = null;
+  function ownDraw() {
+    var k = KEYS && KEYS.state(), id = k ? k.provider : ''; $('ownS').textContent = k ? k.name : '';
+    if (ownWas !== null && !ownWas !== !id && files.length) { files = []; drawFiles(); warn('換了額度來源，請重新附加檔案'); }   // 兩邊的附檔方式不同：本站額度先上傳，自己的金鑰跟著問題送
+    ownWas = id;
+    $('seen').textContent = F(T('對話會送到 {0} 處理，請勿輸入個人資料'), k && !k.lost ? T(k.vendor) : 'Anthropic');
+    if (me) usage(); else button();
+  }
+  async function myKey() {   // 這次要帶的金鑰；用本站額度時是 null。在用卻拿不到、或後端不支援就丟錯
+    if (!own()) return null;
+    await loadKeys(); if (!own()) return null;
+    var w = KEYS.wire(who.grade); if (!w) throw oops('keys_lost', '找不到你選的金鑰，請重新加入或改用本站額度。');
+    if (!await able()) throw oops('keys_off', OFF);
+    return w;
+  }
+  async function withKey(b, v) {   // 每次送出都重新取：換了供應商或年級，重做時用新的
+    var w = await myKey(); if (w) { b.byok = w; v.paid = true; }
+    return pack(b);
+  }
+  /* 要送出的字裡有存在這台裝置的金鑰（哪一家都算，正在用本站額度也算）：擋下。後端只知道這次帶的那一把，所以在這裡比對 */
+  async function noKey(list) {
+    if (!kept1()) return;
+    await loadKeys(); if (list.some(function (s) { return KEYS.leak(s); })) throw oops('key_in_text', '訊息或附檔裡有你的金鑰，已經擋下來沒有送出。請刪掉再送。');
+  }
+  /* 重試沒有用、要改設定才會好的錯誤：[按鈕, 動作] */
+  function fixKey(code, id) {
+    return code === 'region' ? ['選其他供應商', function () { openKeys(''); }] : /^(bad_key|bad_byok|no_credit|spend_limit|no_permission|no_model)$/.test(code) ? ['檢查金鑰', function () { openKeys(id); }] : null;
+  }
+  function keyMsg(code) { return HK && HK.ERRORS.some(function (x) { return x.code === code; }) ? HK.explain(code, T) : ''; }
+
   /* ---------- 登入、沒權限、連不上 ---------- */
   function login() { gate({ status: 401, guest: true }); }   // 訪客自己要登入：還能回去繼續用
   function authUrl(p, back) { return API + '/auth/' + p + '?r=' + encodeURIComponent(back || location.pathname + (LOCAL ? location.search : '') + location.hash); }
@@ -122,9 +168,9 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   /* 額度：訪客與登入者只看剩幾成，管理員沒有上限、看花費。用完了就在輸入框上方說明何時恢復，舊對話照樣能看 */
   function day(t) { var d = new Date(t + 288e5); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); }   // 台灣時間
   function usage() {
-    var guest = me.kind === 'guest', b = me.block, at = me.block_reset ? day(me.block_reset) : '';
+    var guest = me.kind === 'guest', k = KEYS && KEYS.state(), b = own() ? '' : me.block, at = me.block_reset ? day(me.block_reset) : '';
     $('name').setAttribute('translate', guest ? 'yes' : 'no'); $('name').textContent = guest ? '訪客' : me.name || '';
-    $('use').textContent = me.kind === 'admin' ? F('本月 US${0}・全站 US${1}', (+me.spent_month || 0).toFixed(2), (+me.site_month || 0).toFixed(2)) : me.reset_at ? F('剩約 {0}%・{1} 重置', me.left_pct, day(me.reset_at)) : F('剩約 {0}%', me.left_pct);
+    $('use').textContent = k ? k.lost ? k.name : F(T('使用你的 {0} 金鑰'), k.name) : me.kind === 'admin' ? F('本月 US${0}・全站 US${1}', (+me.spent_month || 0).toFixed(2), (+me.site_month || 0).toFixed(2)) : me.reset_at ? F('剩約 {0}%・{1} 重置', me.left_pct, day(me.reset_at)) : F('剩約 {0}%', me.left_pct);
     $('join').hidden = !guest; $('lim').hidden = !b;
     $('limT').textContent = !b ? '' : b === 'cap_guest' ? (store('localStorage', 'hi-seen') ? '試用額度用完了，登入後每月都有額度' : '這個網路的試用額度用完了，登入後每月都有額度') : b === 'cap_guest_day' ? '今天的試用額度用完了，登入後每月都有額度' : b === 'cap_qq' ? 'QQ 帳號的試用額度用完了，綁定 Discord 後每月都有額度' : at ? F(b === 'cap_user' ? '這個月的額度用完了，{0} 恢復' : '全站這個月的額度用完了，{0} 恢復', at) : me.block_message || '';
     // 同一個網路共用一份試用額度：沒問過的人一來就被擋，要說清楚原因
@@ -134,6 +180,9 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   async function loadMe() { me = await api('/hi/me'); usage(); }
   /* 送出前被擋下：額度用完畫在輸入框上方；放不下就給一顆改用一年生重送的鈕；其他照原句顯示 */
   function refuse(e, again, text) {
+    if (e.code === 'keys_lost') { warn(e.message, '檢查金鑰', openKeys); return; }
+    if (e.code === 'keys_off') { warn(e.message, own() && KEYS && '改用本站額度', function () { KEYS.use(''); }); return; }
+    var km = own() && keyMsg(e.code); if (km) { var fx = fixKey(e.code, KEYS.state() && KEYS.state().provider) || []; warn(km, fx[0], fx[1]); return; }
     if (me && /^cap_(guest|guest_day|qq|user|month)$/.test(e.code)) { me.block = e.code; me.block_reset = e.reset; me.block_message = e.message; if (/^cap_(guest|qq|user)$/.test(e.code)) me.left_pct = 0; usage(); return; }
     if (e.code === 'grade_too_big' && again) warn(e.message, '改用一年生', function () { first(); again(); });
     else if (e.code === 'cap_chat') warn(e.message, '開新對話', function () { carry($('text').value || text); go(''); });
@@ -498,7 +547,12 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       if (src.length > 4) box.appendChild(more(src.length - 4, function () { src.slice(4).forEach(function (s, i) { add(s, i + 4); }); box.children[5].focus(); }));
     }
     attach(E, m.files); if (box) E.appendChild(box);
-    if (m.state === 'error') E.appendChild(note(m.note || m.error || '非常抱歉，回答中途中斷了。', true, '重試', function () { redo(v); }));
+    if (m.byok && !(/^(error|stopped)$/.test(m.state) && !(m.byok.usd > 0))) { var by = h('div', { 'class': 'cr' }); E.appendChild(by); loadKeys().then(function () { HK.notes(m.byok, T).forEach(function (x) { by.appendChild(h('p', null, x)); }); if (stick) bottom(); }, function () {}); }
+    if (m.state === 'error') {
+      var ec = m.code || (m.byok && m.byok.err) || '', fx = m.byok && fixKey(ec, m.byok.provider), nt = note((m.byok && keyMsg(ec)) || m.note || m.error || '非常抱歉，回答中途中斷了。', true, '重試', function () { redo(v); });
+      if (fx) nt.insertBefore(h('button', { type: 'button', 'class': 'btn sm', on: { click: fx[1] } }, fx[0]), nt.lastChild);   // 改好設定後還是要按「重試」，所以兩顆都留
+      E.appendChild(nt);
+    }
     else if (m.state === 'stopped') E.appendChild(note('已停止'));
     else if (m.state === 'refused') E.appendChild(note(m.note || '非常抱歉，這個問題無法回答。請換個方式詢問。'));
     else if (m.state === 'max' && m.cap) E.appendChild(m.cap === 'grade_too_big' ? note(m.note, false, '改用一年生繼續', function () { if (live || sending) return; first(); send(T('繼續'), []); }) : note(m.note));   // 寫到一半額度用完
@@ -522,7 +576,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   function button() {
     var b = $('send'), on = !!live, ready = files.every(function (f) { return f.id; }) && (/\S/.test($('text').value) || files.length > 0);
     if (b._on !== on) { b._on = on; clear(b).appendChild(ic(on ? 'stop' : 'up')); b.setAttribute('aria-label', on ? '停止' : '送出'); b.title = on ? '停止' : '送出'; }
-    b.disabled = on ? !!live.stopping : !me || !!me.block || sending || !ready;
+    b.disabled = on ? !!live.stopping : !me || (!!me.block && !own()) || sending || !ready;
   }
   function newLive() {
     var v = ansEl({ id: '', role: 'assistant', parts: [], files: [], sources: [] }, true);
@@ -537,11 +591,13 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       if (live === v) live = null;
       if (uEl && uEl.parentNode) uEl.parentNode.removeChild(uEl);
       if (v && v.el.parentNode) v.el.parentNode.removeChild(v.el);
-      if (keep && seq === openSeq) { files = put.concat(files); if (!$('text').value) $('text').value = text; edited(); drawFiles(); }
+      if (keep && seq === openSeq) { files = put.concat(files.filter(function (f) { return put.indexOf(f) < 0; })); if (!$('text').value) $('text').value = text; edited(); drawFiles(); }
       if (seq === openSeq && !$('msgs').firstChild) { at(false); wake(hero); }
       drawList(); button(); refuse(e, keep ? submit : function () { send(text, ids); }, text);
     };
-    try {
+    try {   // 還沒建對話、還沒畫出來之前先擋
+      await myKey(); await noKey([text].concat(ids.map(function (f) { return f.own && !/^image/.test(f.own.type) ? f.own.data : ''; })));
+      if (seq !== openSeq) { sending = false; button(); return; }
       if (!cur) {
         var c = await api('/hi/chats', 'POST', who);
         if (seq !== openSeq) { sending = false; button(); return; }
@@ -553,8 +609,9 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     at(true); H.burst($('sw')); store('localStorage', 'hi-seen', '1'); $('seen').hidden = true;
     uEl = userEl({ role: 'user', parts: [{ t: 'text', text: text }], files: ids }); $('msgs').appendChild(uEl);
     v = newLive(); sending = false; stick = true; bottom(); drawList(); button();
-    var id = cur, body = pack({ text: text, files: ids.map(function (f) { return f.id; }), grade: who.grade });
-    await stream(v, function (sig) { return raw('/hi/chats/' + id + '/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, signal: sig }); }, async function (e) {
+    var id = cur, up = ids.filter(function (f) { return f.own; }), msg = { text: text, files: ids.filter(function (f) { return !f.own; }).map(function (f) { return f.id; }), grade: who.grade };
+    if (up.length) msg.attach = up.map(function (f) { return f.own; });
+    await stream(v, async function (sig) { return raw('/hi/chats/' + id + '/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: await withKey(msg, v), signal: sig }); }, async function (e) {
       if (e.code === 'network' || e.status >= 502) {   // 不知道後端收到沒：去看一眼，收到了就接著看，沒收到才放回去
         for (var k = 0; k < 3; k++) {
           try { var d = await api('/hi/chats/' + id); if (v.off) return; var q = (d.msgs || []).filter(function (m) { return m.role === 'user'; }).pop(); if (d.busy || (q && plain(q) === text.trim() && Date.now() - ms(q.at) < 180000)) { reload(d); return; } break; } catch (x) { if (v.off) return; await wait(1500); }
@@ -685,8 +742,8 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     }
     else if (n === 'call') { runCall(v.chat, d); return; }
     else if (n === 'title') { chats.forEach(function (c) { if (c.id === v.chat) c.title = d.title; }); title(d.title); drawList(); return; }
-    else if (n === 'done') { if (m.error && !d.note) d.note = m.error; over(v, d); return; }
-    else if (n === 'error') { m.state = 'error'; m.error = d.message; return; }   // 後面還有一個 done 帶完整內容；沒等到就斷線時用手上的收尾
+    else if (n === 'done') { if (m.error && !d.note) d.note = m.error; d.code = m.code; over(v, d); if (v.paid && !d.byok) warn('這則沒有用到你的金鑰，用的是本站額度。請重新整理後再試。'); return; }   // 開著頁面時後端退版才會這樣
+    else if (n === 'error') { m.state = 'error'; m.error = d.message; m.code = d.error; return; }   // 後面還有一個 done 帶完整內容；沒等到就斷線時用手上的收尾
     tick(v);
   }
   function over(v, m) {
@@ -706,21 +763,27 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     try { await p; } catch (e) { v.stopping = false; warn(e.message); button(); return; }
     setTimeout(function () { if (v.off || v.over) return; settle(v); if (v.ctrl) v.ctrl.abort(); }, 6000);   // 正常會收到 done；沒收到就看存檔
   }
+  /* 重做時這個附檔還在不在。自備金鑰：圖片只在這一頁的記憶體，文字檔會存進歷史。本站上傳的都在歷史裡，但使用者的金鑰讀不到 */
+  function lostFile(f) { return f.own || f.gone ? !(f.own && own()) && /^image/.test(f.type) : own(); }
   function redo(v) {
     if (live || sending) return;
+    var q = v.el.previousElementSibling, last = !v.el.nextElementSibling, id = cur, st = v.m.state, had = (q && q._m && q._m.role === 'user' && q._m.files) || [];
+    if (had.some(lostFile)) {   // 不可以默默少帶一張圖再問一次
+      if (!/\S/.test($('text').value)) { $('text').value = plain(q._m); edited(); }
+      warn('這則的附檔已經讀不到，請重新附加後再送出。'); $('text').focus(); return;
+    }
     if (M) M.unlock();
-    var q = v.el.previousElementSibling, last = !v.el.nextElementSibling, id = cur, st = v.m.state;
     if (last && (st === 'error' || st === 'stopped' || st === 'max' || st === 'refused')) {
       warn(''); v.el.parentNode.removeChild(v.el); stick = true;
-      var n = newLive(); bottom(); drawList();
-      stream(n, function (sig) { return raw('/hi/chats/' + id + '/retry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: pack({ grade: who.grade }), signal: sig }); }, function (e) {
+      var n = newLive(), att = had.filter(function (f) { return f.own; }).map(function (f) { return f.own; }); bottom(); drawList();   // 後端不留附圖，這一頁還有就再帶一次
+      stream(n, async function (sig) { return raw('/hi/chats/' + id + '/retry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: await withKey(att.length && own() ? { grade: who.grade, attach: att } : { grade: who.grade }, n), signal: sig }); }, function (e) {
         if (live === n) live = null; if (n.el.parentNode) n.el.parentNode.replaceChild(v.el, n.el); button(); drawList(); refuse(e, function () { redo(v); }, q && q._m ? plain(q._m) : '');
       });
       return;
     }
     // 已經答完的：歷史只能往後加，所以是把同一個問題再問一次
-    // 附檔已經在歷史裡，不用（後端也不收）再附一次
-    if (q && q._m && q._m.role === 'user') send(plain(q._m) || T('再回答一次'), []);
+    // 本站上傳的附檔已經在歷史裡，不用（後端也不收）再附一次；自備金鑰的圖片後端不留，要再帶
+    if (q && q._m && q._m.role === 'user') { var again = own() ? had.filter(function (f) { return f.own; }) : []; send(plain(q._m) || (again.length ? '' : T('再回答一次')), again); }
   }
 
   /* ---------- 附檔 ---------- */
@@ -730,8 +793,8 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       var u = URL.createObjectURL(f), im = new Image(), end = function (x) { URL.revokeObjectURL(u); ok(x); };
       im.onerror = function () { end(f); };
       im.onload = function () {
-        var W = im.naturalWidth, H = im.naturalHeight, k = Math.min(1, 2576 / Math.max(W, H));
-        if (f.size < 4.5e6 && k === 1) { end(f); return; }
+        var W = im.naturalWidth, H = im.naturalHeight, k = Math.min(1, (own() ? 1600 : 2576) / Math.max(W, H));
+        if (f.size < (own() ? 5e5 : 4.5e6) && k === 1) { end(f); return; }
         try {
           var c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
           var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
@@ -741,13 +804,13 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       im.src = u;
     });
   }
-  function canFile() { if (me && !me.upload) warn('登入後可以附加檔案', '登入', login); return !!me && me.upload; }
+  function canFile() { if (me && own()) return true; if (me && !me.upload) warn('登入後可以附加檔案', '登入', login); return !!me && me.upload; }
   function addFiles(list) {
     if (!canFile()) return;
     warn('');
     Array.prototype.forEach.call(list, function (f) {
       var name = f.name || 'image.' + (f.type.split('/')[1] || 'png'), x = extOf(name);
-      if (files.length >= MAX_FILES) { warn(F('一次最多 {0} 個檔案', MAX_FILES)); return; }
+      var most = own() ? 4 : MAX_FILES; if (files.length >= most) { warn(F('一次最多 {0} 個檔案', most)); return; }
       if (!EXT_IMG.test(x) && !EXT_DOC.test(x) && !EXT_TXT.test(x)) { warn(F('不支援「{0}」這種檔案', x ? '.' + x : name)); return; }
       if (f.size > MAX_SIZE && !EXT_IMG.test(x)) { warn(F('「{0}」超過 20 MB', name)); return; }
       if (!f.size) { warn(F('「{0}」是空的', name)); return; }
@@ -761,6 +824,13 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       var b = await shrink(it.src);
       if (b.size > MAX_SIZE) throw Object.assign(new Error('超過 20 MB'), { status: 413 });
       if (b._name) { it.name = b._name; }
+      if (kept1()) await noKey([it.name, EXT_TXT.test(extOf(it.name)) ? await new Response(b).text() : '']);   // 本站額度的附檔一選就上傳，要在這裡擋
+      if (own()) {   // 不經過站上的上傳：那會存進站方帳號，使用者的金鑰讀不到
+        await loadKeys(); var at = await HK.attach(b); at.name = it.name;
+        if (files.reduce(function (n, x) { return n + (x.own ? new Blob([x.own.data]).size : 0); }, new Blob([at.data]).size) > 2.8e6) throw new Error('附檔加起來太大，請移除一個。');   // 整個請求上限 3 MB
+        it.own = at; if (EXT_IMG.test(extOf(it.name)) && !it.url) it.url = URL.createObjectURL(b);
+        if (it.gone) return; Object.assign(it, { id: 'own-' + (++ownN), size: b.size, type: it.own.type, src: null }); if (it.url) blobs[it.id] = it.url; drawFiles(); return;
+      }
       var ty = EXT_TXT.test(extOf(it.name)) ? 'text/plain' : b.type || 'application/octet-stream';
       if (!it.url && EXT_IMG.test(extOf(it.name))) it.url = URL.createObjectURL(b);
       drawFiles();
@@ -768,16 +838,17 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       if (it.gone) { api('/hi/files/' + d.id, 'DELETE').catch(function () {}); return; }   // 上傳途中按了移除
       Object.assign(it, { id: d.id, name: d.name || it.name, size: d.size || b.size, type: d.type || b.type, src: null });
       if (it.url) blobs[it.id] = it.url;
-    } catch (e) { it.err = e.message; }
+    } catch (e) { it.err = e.message; say(e.message); }
     drawFiles();
   }
+  var ownN = 0;
   function drawFiles() {
     var U = clear($('up')); U.hidden = !files.length;
     files.forEach(function (it) {
       U.appendChild(h('div', { 'class': 'fc' + (it.err ? ' bad' : ''), 'aria-busy': it.id || it.err ? null : 'true' },
         it.url ? h('img', { src: it.url, alt: '' }) : h('span', { 'class': 'ex', 'aria-hidden': 'true', translate: 'no' }, extOf(it.name).slice(0, 4) || 'file'),
         h('span', { 'class': 'n' }, h('b', { translate: 'no', title: it.name }, it.name), h('small', null, it.err || (it.id ? size(it.size) : '上傳中'))),
-        h('button', { type: 'button', 'class': 'ib', 'aria-label': '移除', on: { click: function () { it.gone = true; if (it.id) api('/hi/files/' + it.id, 'DELETE').catch(function () {}); files = files.filter(function (x) { return x !== it; }); drawFiles(); $('text').focus(); } } }, ic('x'))));
+        h('button', { type: 'button', 'class': 'ib', 'aria-label': '移除', on: { click: function () { it.gone = true; if (it.id && !it.own) api('/hi/files/' + it.id, 'DELETE').catch(function () {}); files = files.filter(function (x) { return x !== it; }); drawFiles(); $('text').focus(); } } }, ic('x'))));
     });
     button(); if (stick) bottom();
   }
@@ -820,6 +891,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   $('send').addEventListener('click', function () { if (live) stop(); else submit(); });
   $('add').addEventListener('click', function () { if (canFile()) $('file').click(); });
   $('joinB').addEventListener('click', login); $('limB').addEventListener('click', function () { if (me && me.block === 'cap_qq') auth('discord', '/prosekai'); else login(); });   // 已登入時走 Discord 授權就是綁定
+  $('own').addEventListener('click', openKeys); $('limO').addEventListener('click', openKeys);
   $('seen').hidden = !!store('localStorage', 'hi-seen');
   $('file').addEventListener('change', function (e) { addFiles(e.target.files); e.target.value = ''; if (!TOUCH) $('text').focus(); });
   $('down').addEventListener('click', function () { stick = true; bottom(); if (!TOUCH) $('text').focus({ preventScroll: true }); });   // 觸控聚焦會叫出鍵盤，蓋住剛要看的回答
@@ -909,7 +981,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   var asked = '', kept = '', t0 = Date.now();   // kept：原本就有還沒送的新對話草稿，等這句送出再放回去，不蓋掉
   if (!DK) try { var qs = JSON.parse(store('sessionStorage', 'hi-ask') || 'null'), age = qs ? Date.now() - qs.at : -1; store('sessionStorage', 'hi-ask', ''); if (qs && typeof qs.t === 'string' && age >= 0 && age < 30000 && !idOf()) asked = qs.t.slice(0, 2000); } catch (e) {}
   if (asked) { kept = store('sessionStorage', 'hi-draft:new') || ''; store('sessionStorage', 'hi-draft:new', asked); $('text').value = asked; }
-  var ready = lang();
+  var ready = lang(); ready.then(function () { if (own()) loadKeys().catch(function () {}); });   // 等語言：帶供應商名稱的句子要用 T() 先翻，事後翻不到
   async function boot() {
     try { await Promise.all([loadMe(), ready.then(loadChars)]); } catch (e) { await ready; if (e.status !== 401 && e.code !== 'no_access') gate(e); return; }
     if (!me) return;
