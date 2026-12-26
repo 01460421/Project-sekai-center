@@ -442,6 +442,8 @@ export function closeTurn(raw) {
   }
   return out;
 }
+/* 只留文字、圖片、文件與壓縮摘要；最後一則（這次的問題）原樣 */
+const plainHist = hist => hist.map((m, i) => (i === hist.length - 1 ? m : { role: m.role, content: m.content.filter(b => /^(text|image|document|compaction)$/.test(b.type)).map(b => (b.type === 'text' ? { type: 'text', text: b.text } : b)) })).filter(m => m.content.length);
 const cutAt = m => { let k = -1; m.content.forEach((b, i) => { if (b.type === 'compaction' && b.content) k = i; }); return k; };
 /* 有壓縮摘要之後，摘要以前的訊息 API 本來就不看，不必再送 */
 function fromCut(msgs) {
@@ -591,7 +593,7 @@ export class HiChat {
       ORDER BY m.seq, d.n`, b.chat, b.user, old ? old.id : ''));
     const hist = [];
     rows.forEach(r => {
-      if ((!r.skip || r.id === ask.id) && !(old && r.id === old.id)) hist.push(...(r.data || []));
+      if ((!r.skip || r.id === ask.id) && !(old && r.id === old.id)) hist.push(...closeTurn(r.data || []));   // 收過尾的不會變；以前存進半截的（程式還在等結果就結束）在這裡補收，不然整個對話之後每則都 400
     });
 
     const { char, grade: was } = whoOf(chat), grade = b.grade || was, guest = b.kind === 'guest';   // 沒帶年級就沿用這個對話目前的
@@ -832,7 +834,7 @@ export class HiChat {
   /* ---------- 跑一輪 ---------- */
   async answer(t) {
     const hb = setInterval(() => this.push(t, ': hb\n\n'), 15e3);
-    let state = 'done', note = '', err = null, skip = false;
+    let state = 'done', note = '', err = null, skip = false, blank = 0;
     try {
       for (let n = 1; ; n++) {
         const r = await this.callRetry(t);
@@ -847,7 +849,16 @@ export class HiChat {
         let grow = 0;
         const calls = r.stop === 'tool_use' ? content.filter(b => b.type === 'tool_use') : [];
         if (r.stop === 'max_tokens' || r.stop === 'model_context_window_exceeded') { state = 'max'; note = t.out < t.max ? NO_MORE : '回答太長，先停在這裡。輸入「繼續」可以接著寫。'; break; }
-        if (!calls.length && !(r.stop === 'pause_turn' && content.length)) break;
+        if (!calls.length && !(r.stop === 'pause_turn' && content.length)) {
+          if (content.some(b => b.type === 'text' && b.text.trim())) break;
+          /* 查完資料卻沒寫出回答：再要一次。還是沒有就照實說，不要留一則空白 */
+          if (content.length) t.raw.pop();
+          if (blank++) {
+            if (!t.view.parts.some(p => p.t === 'team' || p.t === 'music')) { state = 'error'; note = '非常抱歉，這次沒有寫出回答。請重試。'; }
+            break;
+          }
+          if (closeTurn(t.raw).length === t.raw.length && t.raw.length) t.raw.push({ role: 'user', content: [{ type: 'text', text: '請接著寫出回答。' }] });   // 程式還在等結果時只能原樣再送
+        }
         if (calls.length) {
           const res = await Promise.all(calls.map(async b => {
             const x = await this.tool(t, b);
@@ -890,7 +901,7 @@ export class HiChat {
     if (note) v.note = note;
     if (state === 'refused') v.parts = [];   // 官方要求：拒答時已經吐出來的半截內容要丟掉
     v.parts.forEach(p => { if (p.t === 'step') p.done = true; });
-    const raw = skip ? [] : state === 'done' ? t.raw : closeTurn(t.raw);
+    const raw = skip ? [] : closeTurn(t.raw);   // 正常結束也要收：模型在工具結果之後可能什麼都沒寫就結束
     const view = { parts: v.parts, files: v.files, sources: v.sources, note: v.note, cap: v.cap, grade: v.grade, model: v.model };
     const cut = raw.some(m => m.role === 'assistant' && cutAt(m) >= 0) ? 1 : 0;
     /* 內容先寫、訊息列最後寫：中途失敗時對話只是少一則，不會出現讀不出內容的訊息 */
@@ -928,6 +939,11 @@ export class HiChat {
         if (await this.dropWeb(t, e)) continue;
         /* 歷史跟當初不一樣：請 API 丟掉對不上的思考，對話才不會永遠卡住 */
         if (!t.unbind && /bound to a different conversation/i.test(e.api || '')) { t.unbind = true; continue; }
+        /* 前面的紀錄有 API 不收的東西：改成只帶文字再送一次，寧可少一點工具細節，也不要整個對話從此不能用 */
+        if (e.code === 'bad_request' && !t.plain) {
+          console.error('hi 400', (/^(?:messages|tools|system)[.\w]*/.exec(e.api || '') || ['?'])[0]);   // 只記欄位位置，說明文字可能帶到對話內容
+          if (t.hist.some(m => m.role === 'assistant')) { t.plain = true; t.hist = plainHist(t.hist); t.unbind = t.unbind || t.raw.length > 0; t.warm = 0; continue; }
+        }
         if (!e.retry || e.seen || i >= 2) throw e;   // 已經有內容出來就不能重來，不然會重複
         await Promise.race([sleep(Math.min(10e3, e.after || 1500 * Math.pow(2.5, i))), new Promise(r => t.ac.signal.addEventListener('abort', r, { once: true }))]);
         if (t.ac.signal.aborted) throw e;
