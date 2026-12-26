@@ -31,6 +31,12 @@ const all = (await call('get_collection_rate')).out.overall;
 ok('收集率分母不含未上線的卡', all.owned === 5 && all.total === (await call('browse_cards', { limit: 1 })).out.library_total, all);
 ok('日服是另一份，不動使用者的伺服器設定', (await call('get_collection_rate', { server: 'jp' })).out.overall.total > all.total);
 ok('沒綁 ID 說清楚並附連結', /綁定/.test((await call('get_my_status')).out.error));
+{ /* 車隊：橋接裡用真的 carApi，機器人是假的 */
+  let reply = { guilds: [] }, st = 200; const G = 'https://games.project-sekai-center.com', seen = [];
+  await c.route(G + '/car/api/**', r => { const q = r.request(); seen.push(q.method() + ' ' + new URL(q.url()).pathname + new URL(q.url()).search); return r.fulfill({ status: st, headers: { 'access-control-allow-origin': ORIGIN, 'access-control-allow-credentials': 'true' }, contentType: 'application/json', body: JSON.stringify(reply) }); });
+  reply = { error: 'need_login' }; st = 401; const no = await call('car_read', { what: 'teams' }); ok('車隊：沒登入說清楚並附連結', no.is_error && no.out.code === 'need_login' && /\/me\/account$/.test(no.out.links[0].url), no.out);
+  reply = { guilds: [{ gid: '123456789012345678', name: '菜根', role: 'admin', cars: [{ no: 1, name: '一車' }] }] }; st = 200; const yes = await call('car_read', { what: 'teams' });
+  ok('車隊：列得出來、沒有編號、只有 GET', !yes.is_error && yes.out.teams[0].name === '菜根' && !/1234567/.test(yes.output) && seen.length === 2 && seen.every(x => x === 'GET /car/api/car/me'), [yes.out, seen]); await c.unroute(G + '/car/api/**'); }
 const up = await p.evaluate(async () => { const w = document.querySelector('iframe').contentWindow, m = await w.eval("import(scData('cards-extra.js'))"); return Object.fromEntries(Object.entries(m.CARD_EXTRA).map(([k, v]) => [k, v[1] * 1000])); });
 const ep = (await call('calc_event_points', { mode: 'solo', power: 300000, bonus: 300 })).out, ep3 = (await call('calc_event_points', { mode: 'solo', power: 300000, bonus: 300, energy: 3 })).out;
 ok('沒指定火數用 5 火（25 倍），有指定照指定', ep.boost_energy === 5 && ep.boost_multiplier === 25 && ep3.boost_energy === 3 && ep3.boost_multiplier === 15, [ep, ep3]);

@@ -16,7 +16,7 @@
      網頁要開著才會響：背景分頁的 setTimeout 會被瀏覽器放慢，所以每 30 秒以內重排一次，回到前景（visibilitychange）時再補判一次。 */
 
 import '/js/rar.js?v=237d8eb4f5';   // 稀有度圖示（window.SekaiRar）
-import { describe as errDescribe, box as errBox, show as errShow } from '/js/errmsg.js?v=c0ec202bcf';   // 錯誤提示：講清楚原因＋重試／回報
+import { describe as errDescribe, box as errBox, show as errShow } from '/js/errmsg.js?v=b4612f56ce';   // 錯誤提示：講清楚原因＋重試／回報
 const OK = 'sekai-oshi', AK = 'sekai-oshi-alarm';
 const S3 = 'https://storage.sekai.best/sekai-jp-assets', MIRROR = 'https://storage.pjsk.moe/sekai-jp-assets';
 /* 生日（月, 日）：data/bday-party-jp.js 每一場生日派對的生日當天（日服 26 人齊全），寫成常數免得為了日期載整份派對資料 */

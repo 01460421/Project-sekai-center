@@ -739,8 +739,7 @@ class Component extends DCLogic {
     jpNow: null, jnErr: '', jnLive: null, jnBrd: null, jnLiveErr: '', jnLiveAt: 0,      // 日服現況（data/jp-now.js＋Worker 日服中繼）
     srvMenu: false, srvSwitching: '', lang: 'zh-TW', langHint: '',
     introOff: (() => { try { return localStorage.getItem('sekai-intro') === 'off'; } catch (e) { return false; } })(),   // 開場動畫自動播放關掉了沒                        // 頁首的伺服器／語言切換器
-    hpReady: false, hpOpen: false, hpClosing: false, hpTab: 'bot', hpMsgs: [], hpText: '', hpTyping: false, hpTip: false,   // 線上客服（js/help.js）
-    hpAiText: '', hpThreads: null, hpThread: null, hpPosts: null, hpThInfo: null, hpMsgText: '', hpNewCat: '', hpSending: false, hpMsgErr: '', hpUnread: 0,
+    hpReady: false, hpOpen: false, hpClosing: false, hpTab: 'ai', hpMsgs: [], hpText: '', hpTyping: false, hpTip: false, hpUnread: 0,   // 右下角小窗（js/help.js、js/hidock.js）
     jpCards: [], jpChars: [], jpLoad: false, jpErr: '',
     applyUid: '', acUidMsg: '', acNonce: '', acVerifyMsg: '',
     acApplyBusy: false, acVerifyBusy: false,
@@ -986,7 +985,7 @@ class Component extends DCLogic {
     this._pop = () => {
       // 我們自己為了收掉彈窗那一筆而退的：退回去的那一筆可能是深層連結開站時的網址（帶著 ?pick=），照現在的狀態（彈窗已關）改寫掉
       if (this._ovSkip) { this._ovSkip = false; this._lastUrl = null; this._syncUrl(); return; }
-      if (this._ovPushed) { this._ovPushed = false; this._closeAll(); return; }  // 返回鍵／手勢：先關彈窗，不換頁
+      if (this._ovPushed) { this._ovPushed = false; if (this._dock && this._dock.back()) this._ovSync(); else this._closeAll(); return; }  // 返回鍵／手勢：先關彈窗，不換頁
       const u = this._readUrl(); const pg = this._isPage(u.page) ? u.page : 'home'; delete u.page;
       const sv = (this._scrollPos || {})[pg];
       // 網址沒寫的篩選＝預設值：先填預設、再蓋上網址有的，跟換頁同一次 setState（以前只套網址有的鍵，舊頁會沿用後來那一頁的篩選）
@@ -1172,7 +1171,7 @@ class Component extends DCLogic {
     };
     window.addEventListener('scroll', this._frameScroll, { passive: true });
   }
-  componentDidUpdate() { this.applyProps(); this._dlgFocus(); this.mountFrames(); this.usageTick(); this._syncReloadFab(); this._ovSync(); this._syncUrl(); this._nativeSync(); this._modalSide(); this._histTick(); this.dvTick(); if (this.state.page === 'distrib') this.dvDraw(); if (this.state.page === 'wl3pow' || this.state.page === 'wl3' || this.state.page === 'calc') this._chipCenter(); if (this.state.gachaGid && !this.state.gachaPk && !this.state.gachaPkErr) { this.loadGachaPk(); if (!this.state.rateErr) this.loadCards(); } }   // 卡片索引失敗過就不在這裡自動重抓：loadCards 失敗會 setState，又回到這裡再叫一次，PU 資料還沒到之前會一直重抓停不下來
+  componentDidUpdate() { if (this._dock) this._dock.tick(); this.applyProps(); this._dlgFocus(); this.mountFrames(); this.usageTick(); this._syncReloadFab(); this._ovSync(); this._syncUrl(); this._nativeSync(); this._modalSide(); this._histTick(); this.dvTick(); if (this.state.page === 'distrib') this.dvDraw(); if (this.state.page === 'wl3pow' || this.state.page === 'wl3' || this.state.page === 'calc') this._chipCenter(); if (this.state.gachaGid && !this.state.gachaPk && !this.state.gachaPkErr) { this.loadGachaPk(); if (!this.state.rateErr) this.loadCards(); } }   // 卡片索引失敗過就不在這裡自動重抓：loadCards 失敗會 setState，又回到這裡再叫一次，PU 資料還沒到之前會一直重抓停不下來
   /* 視窗開著時鎖住背景捲動（手機上滑視窗不會連底下頁面一起捲）；「顯示更多」捲到底自動按 */
   _modalSide() {
     const s = this.state;
@@ -1653,7 +1652,7 @@ class Component extends DCLogic {
      用畫面上的 ✕ 關掉時自己退掉那一筆，歷史不會越疊越多。從彈窗裡點去別頁：那一筆直接改成新頁（_syncUrl）。 */
   _ovOpen() {
     const s = this.state;
-    return !!(s.standby || s.cmdk || s.sheet || s.dbPick || s.colPick || s.kbHelp || s.detail || s.deckPid || s.gachaGid || s.songId || s.homeCfg || s.guide || s.carPop || s.carTagMgr || s.hpOpen || s.srvMenu || s.carGuide);
+    return !!(s.standby || s.cmdk || s.sheet || s.dbPick || s.colPick || s.kbHelp || s.detail || s.deckPid || s.gachaGid || s.songId || s.homeCfg || s.guide || s.carPop || s.carTagMgr || s.hpOpen || s.srvMenu || s.carGuide || (this._dock && this._dock.card));
   }
   _ovSync() {
     try {
@@ -2573,7 +2572,7 @@ class Component extends DCLogic {
   _skinCss() {
     if (!/(?:^|\s)(?:skin-|style-ensemble)/.test(document.documentElement.className)) return;
     let l = document.getElementById('sc-skins');
-    if (!l) { l = document.createElement('link'); l.id = 'sc-skins'; l.rel = 'stylesheet'; l.href = './css/skins.css?v=bcba47e86a'; }
+    if (!l) { l = document.createElement('link'); l.id = 'sc-skins'; l.rel = 'stylesheet'; l.href = './css/skins.css?v=3d6a39361e'; }
     if (l.parentNode !== document.body || l.nextElementSibling) document.body.appendChild(l);
   }
   // 分頁 icon、主畫面 icon 與 PWA manifest 跟著版本（開站時由 app.html 頁首的小腳本先換一次）；各版的檔名都是 icon-<版本>…
@@ -4147,20 +4146,24 @@ class Component extends DCLogic {
   }
   /* 進頁、登入後都會叫 carLoad；模組載好之後這支會被 js/car.js 的同名方法蓋掉（Object.assign 到實例上） */
   carLoad(...a) { return this.loadCar().then(ok => ok && this.carLoad(...a)); }
-  /* ---------- 線上客服（延後載入，程式在 js/help.js）：開站閒下來就預載，第一次點開不用等 ---------- */
+  /* ---------- 右下角小窗（延後載入，快速回答與未讀在 js/help.js）：開站閒下來就預載，第一次點開不用等 ---------- */
   loadHelp() {
     if (!this._hpReady) {
       this.loadAliases();
-      this._hpReady = import('./js/help.js?v=7760d1d132').then(m => { Object.assign(this, m.helpMembers.call(this)); this.setState({ hpReady: true }); this.hpInit(); return true; })
+      this._hpReady = import('./js/help.js?v=d6b95e32df').then(m => { Object.assign(this, m.helpMembers.call(this)); this.setState({ hpReady: true }); this.hpInit(); return true; })
         .catch(e => { this._hpReady = null; throw e; });
     }
     return this._hpReady;
+  }
+  /* 小窗裡的 PRO SEK“AI”：外殼、頁面工具與確認卡在 js/hidock.js，第一次打開小窗才載 */
+  dockMod() {
+    return this._dockP || (this._dockP = import('./js/hidock.js?v=acfb6a4055').then(m => (this._dock = m.mount(this))).catch(e => { this._dockP = null; throw e; }));
   }
   /* 模組還沒載入時的右下角按鈕：只要位置與點擊 */
   hpBase(s) {
     const mob = !!s.mobile;
     const fabBottom = mob ? (s.playerOn ? 'calc(150px + env(safe-area-inset-bottom,0px))' : 'calc(84px + env(safe-area-inset-bottom,0px))') : (s.playerOn ? '100px' : '22px');
-    return { hpFabBottom: fabBottom, hpOpen: false, hpPanel: false, hpState: 'closed', hpBadgeOn: false, hpTipOn: false, hpFabLabel: '小幫手：快速回答、AI 助手與留言給 omega', hpAva: this.charaSd(21) };
+    return { hpFabBottom: fabBottom, hpOpen: false, hpPanel: false, hpState: 'closed', hpBadgeOn: false, hpTipOn: false, hpFabLabel: '打開 PRO SEK“AI”', hpAva: this.charaSd(21) };
   }
   /* ---------- Haruki 專區（延後載入，程式在 js/haruki.js；組卡引擎另在 js/hk-deck-worker.js） ---------- */
   hzLoad() {
@@ -4429,7 +4432,7 @@ class Component extends DCLogic {
 
   /* PRO SEK"AI"（hi.html，獨立的 AI 聊天頁）：入口人人看得到。轉場、預載與播放器交接在 js/hientry.js，滑過、聚焦或點入口才載，開站不多抓東西 */
   hiHref() { return this._pathMode() ? '/prosekai' : '/hi.html'; }
-  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=23d2dda1dd').catch(e => { this._hiP = null; throw e; })); }
+  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=364dc61389').catch(e => { this._hiP = null; throw e; })); }
   hiUp() { return this.hiMod().then(m => { m.mount(this.hiHref(), this); this._hiOk = true; return m; }); }
   hiNear(e) {
     const a = !this._hiOk && e.target && e.target.closest && e.target.closest('[data-hi]'); if (!a) return;
@@ -7292,7 +7295,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=b0d654ddc6').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=acbc1800c8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=6366a47a44').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=acbc1800c8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -9236,13 +9239,13 @@ class Component extends DCLogic {
     (this.URL_KEYS[pg] || []).forEach(k => { if (k !== 'songId') out[k] = D[k] === undefined ? '' : D[k]; });
     return out;
   }
-  _readUrl() {   // 只認得 URL_KEYS 裡登記的鍵；數字型的鍵照預設值的型別轉回數字
-    const patch = {};
+  _readUrl(at) {   // at＝要解析的 URL（js/hidock.js 換頁用），省略＝目前網址。只認得 URL_KEYS 裡登記的鍵；數字型的鍵照預設值的型別轉回數字
+    const patch = {}, L = at || location;
     try {
-      const q = new URLSearchParams(location.search); let pg = q.get('page');
-      if (!pg) pg = this.pageOfPath(location.pathname);   // /db/songs、/event/rank/borderdb，以及舊的 /songs 形式
+      const q = new URLSearchParams(L.search); let pg = q.get('page');
+      if (!pg) pg = this.pageOfPath(L.pathname);   // /db/songs、/event/rank/borderdb，以及舊的 /songs 形式
       if (pg === 'hubCom') pg = 'hubMe';   // 舊的「社群」樞紐網址
-      if (pg === 'whatsnew' && /log|upd|sys|hist/i.test(location.hash + (q.get('tab') || ''))) pg = 'updates';   // 更新紀錄以前在功能介紹頁下半部（#log、?tab=log 之類的舊連結）
+      if (pg === 'whatsnew' && /log|upd|sys|hist/i.test(L.hash + (q.get('tab') || ''))) pg = 'updates';   // 更新紀錄以前在功能介紹頁下半部（#log、?tab=log 之類的舊連結）
       if (!pg || !this._isPage(pg)) return patch;   // 用 _isPage：?page=constructor、__proto__ 這類原型上的名字以前也過得了
       patch.page = pg;
       const pk = q.get('pick'); if (pk && this.DB_PAGES.includes(pg)) { const [kind, id] = pk.split(':'); if (kind && id && /^[A-Za-z]\w{0,19}$/.test(kind) && id.length <= 64 && !/["'\\\]\s<>]/.test(id)) patch.dbPick = { kind, id: /^\d+$/.test(id) ? +id : id }; }
@@ -9875,7 +9878,7 @@ class Component extends DCLogic {
   _cmdAsk() {
     const q = String(this.state.cmdq || '').trim(); if (!q) return;
     // 小幫手模組載不到時以前什麼都不說：面板關了、問題也沒送出去，看起來像按了沒反應（提示字跟右下角按鈕同一句）
-    this.setState({ cmdk: false }); this.loadHelp().then(() => { this.hpToggle(true); this.hpAsk(q); }, () => this._toast('客服視窗載入失敗，請重新整理')).catch(() => {});
+    this.setState({ cmdk: false }); this.loadHelp().then(() => { this.hpToggle(true, 'bot'); this.hpAsk(q); }, () => this._toast('客服視窗載入失敗，請重新整理')).catch(() => {});
   }
   _copyLink() {
     if (this.state.mobile && navigator.share) { navigator.share({ title: document.title, url: location.href }).catch(() => {}); return; }
@@ -11985,7 +11988,7 @@ class Component extends DCLogic {
         bg: i === s.cmdi ? 'color-mix(in oklab,var(--accent) 8%,transparent)' : 'transparent'
       })),
       cmdEmpty: cmdResults.length === 0, cmdActive: cmdResults.length ? 'cmdk-o' + (s.cmdi || 0) : '',
-      cmdAskOn: !!String(s.cmdq || '').trim(), cmdAskLabel: '問小幫手「' + String(s.cmdq || '').trim().slice(0, 30) + '」',
+      cmdAskOn: !!String(s.cmdq || '').trim(), cmdAskLabel: '用快速回答查「' + String(s.cmdq || '').trim().slice(0, 30) + '」',
       cmdPh: s.mobile ? '搜尋功能、歌曲、角色…' : '搜尋功能、歌曲、角色、活動、設定，或玩家說法（例：摸魚、T100、深色）',
       cmdTry: ['摸魚', 'T100', '生日', '卡池'],
       homeSearchPh: '搜尋功能、歌曲、角色',   // 首頁、側欄同一句（英文只寫 Search，窄螢幕才不會被截斷）

@@ -1,7 +1,7 @@
 <!-- QQ 驗證碼（註冊／加綁／重設密碼共用）：從殼層 app.html 搬出來（首屏用不到），打開時才畫；js/gx.js 開站閒下來後先抓好。
      值與處理函式照舊在 js/app.js 的 renderVals。 -->
 <div onClick="{{ onQQClose }}" style="position:fixed;inset:0;z-index:78;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
-<div class="modal" role="dialog" aria-label="{{ qqTitle }}" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:79;width:min(420px,calc(100vw - 28px));max-height:86vh;overflow-y:auto;padding:20px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1);box-sizing:border-box">
+<div class="modal" data-hi-private role="dialog" aria-label="{{ qqTitle }}" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:79;width:min(420px,calc(100vw - 28px));max-height:86vh;overflow-y:auto;padding:20px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1);box-sizing:border-box">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
     <span class="u-ffc0">{{ qqTitle }}</span>
     <button type="button" onClick="{{ onQQClose }}" aria-label="關閉" style="width:30px;height:30px;flex:none;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-size:14px;cursor:pointer">✕</button>

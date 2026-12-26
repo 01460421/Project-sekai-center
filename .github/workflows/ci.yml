@@ -29,6 +29,8 @@ jobs:
         run: node tests/hichar.mjs
       - name: PRO SEK"AI" 播歌的曲目比對（別名、合唱、未上線、找不到）
         run: node tests/himusic.mjs
+      - name: PRO SEK"AI" 讀車隊（只送 GET、去識別碼、權限與錯誤說明；車隊後端是假的）
+        run: node tests/hicar.mjs
       - name: 活動分布「角色」檢視的天數與次數（js/charlast.js：固定算例＋兩服資料）
         run: node tests/charlast.mjs
       - name: 天井期望（50%／75%／90%／天井）與存石規劃「已抽」的算例

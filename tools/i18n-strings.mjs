@@ -15,15 +15,25 @@ const out = new Set();
 const addSentences = t => { if (typeof t !== 'string' || t.length < 60 || !t.includes('。')) return; t.replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').split(/。\s*/).forEach(x => add0(x)); };
 const add0 = t => { const x = String(t).replace(/&nbsp;/g, ' ').trim(); if (x && HAN.test(x) && x.length <= 2500 && (x.match(/\|/g) || []).length < 3) out.add(x); };
 const add = t => { addSentences(t); if (typeof t !== 'string') return; for (const seg of t.split(/<[^>]+>/)) { const x = seg.replace(/&nbsp;/g, ' ').trim(); if (x && HAN.test(x) && x.length <= 2500 && (x.match(/\|/g) || []).length < 3) out.add(x); } };
-for (const f of ['js/app.js', 'js/oshi-home.js', 'js/oshi-share.js', 'js/help.js', 'js/haruki.js', 'js/car.js', 'js/maker.js', 'js/wl3pow.js', 'js/costumes.js', 'js/bonuscards.js', 'js/cardlib.js', 'js/exchanges.js', 'js/bdayparty.js', 'js/story-find.js', 'js/discover.js', 'js/recap.js', 'js/admtele.js', 'js/admhealth.js', 'js/share-result.js', 'data/syslog.js', 'data/changelog.js', 'data/aliases.js', 'js/whatsnew.js', 'js/tabbar.js', 'js/rate.js', 'js/admrate.js', 'js/swup.js', 'js/offdex.js', 'js/pg-quiz.js', 'js/pg-gachasim.js', 'js/gcmath.js', 'js/pg-calc.js', 'js/pg-admin.js', 'js/pg-borderdb.js', 'js/pg-analysis.js', 'js/pg-wlsup.js', 'js/pg-ratecalc.js', 'js/pg-bot.js', 'js/pg-botadm.js', 'js/pg-db.js', 'js/pg-story.js', 'js/pg-teampower.js', 'js/pg-sharezone.js', 'js/pg-wallpaper.js', 'js/stkclean.js', 'js/pg-songs.js', 'js/musicx.js', 'js/pg-twpend.js', 'js/pg-profile.js', 'js/pg-story2.js', 'js/chartsim.js', 'js/pg-chartsim.js', 'js/mine.js', 'js/cdgrow.js', 'js/social.js', 'js/mailset.js', 'js/siteann.js', 'js/guide.js', 'js/listnav.js', 'js/race.js', 'js/mkguide.js', 'js/csplay.js', 'js/csdiag.js', 'js/mobdb.js', 'js/honor.js', 'js/rkdetail.js', 'js/pcard.js', 'js/csfun.js', 'js/isv.js', 'js/racex.js', 'data/tw-extra.js', 'js/charlast.js', 'js/hi.js', 'js/hichar.js', 'js/himusic.js']) {
+for (const f of ['js/app.js', 'js/oshi-home.js', 'js/oshi-share.js', 'js/help.js', 'js/hidock.js', 'js/hifb.js', 'js/haruki.js', 'js/car.js', 'js/maker.js', 'js/wl3pow.js', 'js/costumes.js', 'js/bonuscards.js', 'js/cardlib.js', 'js/exchanges.js', 'js/bdayparty.js', 'js/story-find.js', 'js/discover.js', 'js/recap.js', 'js/admtele.js', 'js/admhealth.js', 'js/share-result.js', 'data/syslog.js', 'data/changelog.js', 'data/aliases.js', 'js/whatsnew.js', 'js/tabbar.js', 'js/rate.js', 'js/admrate.js', 'js/swup.js', 'js/offdex.js', 'js/pg-quiz.js', 'js/pg-gachasim.js', 'js/gcmath.js', 'js/pg-calc.js', 'js/pg-admin.js', 'js/pg-borderdb.js', 'js/pg-analysis.js', 'js/pg-wlsup.js', 'js/pg-ratecalc.js', 'js/pg-bot.js', 'js/pg-botadm.js', 'js/pg-db.js', 'js/pg-story.js', 'js/pg-teampower.js', 'js/pg-sharezone.js', 'js/pg-wallpaper.js', 'js/stkclean.js', 'js/pg-songs.js', 'js/musicx.js', 'js/pg-twpend.js', 'js/pg-profile.js', 'js/pg-story2.js', 'js/chartsim.js', 'js/pg-chartsim.js', 'js/mine.js', 'js/cdgrow.js', 'js/social.js', 'js/mailset.js', 'js/siteann.js', 'js/guide.js', 'js/listnav.js', 'js/race.js', 'js/mkguide.js', 'js/csplay.js', 'js/csdiag.js', 'js/mobdb.js', 'js/honor.js', 'js/rkdetail.js', 'js/pcard.js', 'js/csfun.js', 'js/isv.js', 'js/racex.js', 'data/tw-extra.js', 'js/charlast.js', 'js/hi.js', 'js/hichar.js', 'js/himusic.js']) {
   const src = readFileSync(ROOT + f, 'utf8');
   const ast = parse(src, { ecmaVersion: 'latest', sourceType: f === 'js/app.js' ? 'script' : 'module', allowHashBang: true });
+  /* 小窗的工具回給模型看的說明（錯誤、note）不會出現在畫面上，不用翻 */
+  const mute = []; const hush = n => { if (n) mute.push(n); };
+  if (/js\/hi(dock|fb)\.js$/.test(f)) simple(ast, {
+    CallExpression(n) { if (/^(Fail|bad)$/.test(n.callee.name || '')) hush(n); },
+    VariableDeclarator(n) { if (/^(ERR|SOURCE|SAY)$/.test(n.id.name || '')) hush(n); },
+    Property(n) { if (n.key.name === 'note') hush(n); },
+    ObjectExpression(n) { if (n.properties.some(p => p.key && p.key.name === 'code') && n.properties.some(p => p.key && p.key.name === 'error')) hush(n); },
+    AssignmentExpression(n) { if (n.left.name === 'note' || (n.left.property && n.left.object.name === 'o' && n.left.property.name === 'name')) hush(n); },
+  });
+  const quiet = n => mute.some(m => n.start >= m.start && n.end <= m.end);
   simple(ast, {
-    Literal(n) { if (typeof n.value === 'string') add(n.value); },
-    TemplateLiteral(n) { const parts = n.quasis.map(q => q.value.cooked || ''); parts.forEach(add); if (n.expressions.length) add(parts.map((p, i) => p + (i < n.expressions.length ? '{' + i + '}' : '')).join('')); },
+    Literal(n) { if (quiet(n)) return; if (typeof n.value === 'string') add(n.value); },
+    TemplateLiteral(n) { if (quiet(n)) return; const parts = n.quasis.map(q => q.value.cooked || ''); parts.forEach(add); if (n.expressions.length) add(parts.map((p, i) => p + (i < n.expressions.length ? '{' + i + '}' : '')).join('')); },
     BinaryExpression(n) {
       /* 'A' + x + 'B' 的串接 → 'A{0}B' 句型（只收最外層的一串） */
-      if (n.operator !== '+' || n._seen) return;
+      if (n.operator !== '+' || n._seen || quiet(n)) return;
       const items = []; const flat = e => { if (e.type === 'BinaryExpression' && e.operator === '+') { e._seen = true; flat(e.left); flat(e.right); } else items.push(e); };
       flat(n);
       if (!items.some(e => e.type === 'Literal' && typeof e.value === 'string' && HAN.test(e.value))) return;

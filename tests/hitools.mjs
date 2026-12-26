@@ -35,11 +35,12 @@ ok('組網址：不認得的參數與頁面回錯誤', /可用的有/.test(pageU
 const names = HI_TOOLS.map(t => t.name), AI = {}; aiMembers.call({}).AI_TOOLS.forEach(t => { AI[t.name] = t; });
 ok('工具名稱不重複', new Set(names).size === names.length);
 ok('會寫入或排程的不在裡面', !['set_my_uid', 'create_watch', 'schedule_task'].some(n => names.includes(n)));
-ok('格式', HI_TOOLS.every(t => /^[a-z0-9_]{1,64}$/.test(t.name) && t.description.length > 5 && ['browser', 'worker'].includes(t.where) && t.input_schema.type === 'object' && t.input_schema.additionalProperties === false));
+ok('格式', HI_TOOLS.every(t => /^[a-z0-9_]{1,64}$/.test(t.name) && t.description.length > 5 && ['browser', 'worker', 'page'].includes(t.where) && t.input_schema.type === 'object' && t.input_schema.additionalProperties === false));
+ok('操作頁面與開表單的只在送出的那個聊天頁跑，其他都是唯讀', HI_TOOLS.filter(t => t.where === 'page').map(t => t.name).join() === 'page_read,page_act,open_feedback');
 ok('pages 都是有的頁', HI_TOOLS.every(t => t.pages.every(p => ids.includes(p))), HI_TOOLS.flatMap(t => t.pages.filter(p => !ids.includes(p)).map(p => t.name + ':' + p)));
 /* 橋接多接的參數：server 由 js/hibridge.js 換實例；wl_support_bonus 的 event_id 也是它處理的 */
 const OWN = { server: 1, 'wl_support_bonus.event_id': 1 }, bad = [];
-for (const t of HI_TOOLS.filter(x => x.where === 'browser')) {
+for (const t of HI_TOOLS.filter(x => x.where === 'browser' && x.name !== 'car_read')) {   // car_read 不走 aiRun（js/hicar.js，tests/hicar.mjs）
   const o = AI[t.name]; if (!o) { bad.push(t.name + ' 不在 AI_TOOLS'); continue; }
   const P = o.input_schema.properties;
   for (const k of Object.keys(t.input_schema.properties)) {

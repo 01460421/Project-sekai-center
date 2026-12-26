@@ -1084,7 +1084,7 @@ details.mt-more .mt-more-in>.set-btn{min-height:44px;justify-content:flex-start}
    .ui-num 步驟數字圓 · .ui-bar 進度條的填色（外框自己畫） */
 :where(input[type="checkbox"],input[type="radio"],input[type="range"],progress){accent-color:var(--accent-solid,var(--accent))}
 /* 小幫手（app.html 的 .hp-*）：原本固定青→藍→紫漸層，改成主色同色相的深淺漸層（白字 4.5:1 以上） */
-:is(.hp-fab,.hp-head,.hp-big){--hp-g:linear-gradient(135deg,var(--cta),color-mix(in oklab,var(--cta) 78%,#000))}
+.hp-fab{--hp-g:linear-gradient(135deg,var(--cta),color-mix(in oklab,var(--cta) 78%,#000))}
 .ui-sw{position:relative;display:inline-block;vertical-align:middle;flex:none;width:46px;height:28px;padding:0;border:0;border-radius:999px;background:var(--border-2);cursor:pointer;transition:background-color .2s}
 .ui-sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s cubic-bezier(.34,1.4,.44,1)}
 .ui-sw[aria-checked="true"],[aria-checked="true"]>.ui-sw{background:var(--accent-solid,var(--accent))}

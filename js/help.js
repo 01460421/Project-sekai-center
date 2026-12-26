@@ -1,16 +1,11 @@
-/* ---------- 線上客服（右下角的對話窗） ----------
-   三個分頁共用一個視窗：
-   - 小幫手：站內即時回答，不花額度、不用登入。先看是不是在問「現在」的事（當期活動、榜線、卡池、日服、語言），
-     再到功能別名表（ALIASES，五百多條玩家用語）、頁面說明與教學大全裡找，給答案和「前往」按鈕；沒把握就說沒把握，
-     把問題交給 AI 助手或 omega，不硬湊。
-   - AI 助手：就是站內助手（js/ai.js 的 aiSend），對話與 /assistant 頁同一份 aiMsgs，「展開」直接接著聊。
-   - 留言：給 omega 的私訊（提問所的 kind=support，只有本人與管理員看得到），omega 回覆會出現在這裡並亮紅點；
-     視窗開著時每 15 秒重抓一次，關著時每 90 秒看一次有沒有新回覆。
+/* ---------- 右下角小窗 ----------
+   - 主畫面是 PRO SEK“AI”（/prosekai?dock=1 的 iframe）：外殼、頁面工具與確認卡在 js/hidock.js，第一次打開才載。
+     「給站長」的表單也在那個 iframe 裡（js/hifb.js）；這裡只留背景輪詢，右下角按鈕才亮得出未讀紅點。
+   - 快速回答（次要入口）：站內即時回答，不經過 AI、不花額度、不用登入。先看是不是在問「現在」的事（當期活動、榜線、卡池、日服、語言），
+     再到功能別名表（ALIASES，五百多條玩家用語）、頁面說明與教學大全裡找，給答案和「前往」按鈕；沒把握就說沒把握，交給 AI 或站長。
    這個檔案延後載入：開站閒下來時預載，app.js 的 loadHelp() 用 Object.assign(app, helpMembers.call(app)) 掛上。 */
 
 const BOT_KEY = 'sekai-hp-bot', SEEN_KEY = 'sekai-hp-seen', TIP_KEY = 'sekai-hp-tip';
-const CATS = [['idea', '功能建議'], ['bug', '問題回報'], ['data', '資料有誤'], ['other', '其他']];
-const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* 正規化：全形轉半形、大小寫、去掉空白與常見標點（玩家打字不會照正式名稱打） */
 export function hpNorm(t) {
@@ -55,34 +50,40 @@ export function helpMembers() {
     this.setState({ hpMsgs: Array.isArray(msgs) ? msgs.filter(m => m && typeof m === 'object' && typeof m.text === 'string').slice(-60) : [] });
     clearInterval(this._hpPoll);
     this._hpPoll = setInterval(() => this.hpPollTick(), 15000);
-    setTimeout(() => this.hpLoadThreads(true), 1500);
+    setTimeout(() => this.hpLoadThreads(), 1500);
+    /* 從小窗按登入會整頁離開；回來時把小窗打開（記號只用一次） */
+    try { if (sessionStorage.getItem('hi-dock-open')) { sessionStorage.removeItem('hi-dock-open'); this.hpToggle(true); } } catch (e) {}
   },
 
   /* ---------- 開關 ---------- */
-  hpToggle(open) {
-    const want = open === undefined ? !this.state.hpOpen : !!open;
+  hpToggle(open, tab) {
+    const want = open === undefined ? !this.state.hpOpen || !!this.state.hpClosing : !!open;
+    clearTimeout(this._hpCloseT);
     if (want) {
       try { localStorage.setItem(TIP_KEY, '1'); } catch (e) {}
-      const tab = this.state.hpTab || 'bot';
-      this.setState({ hpOpen: true, hpClosing: false, hpTip: false, hpTab: tab });
-      if (!(this.state.hpMsgs || []).length) this.hpGreet();
-      if (tab === 'msg') this.hpLoadThreads();
-      if (tab === 'ai' && this.state.me && this.state.me.status === 'approved') this.loadAi().catch(() => {});
-      this.hpScroll(true);
-      setTimeout(() => { try { const el = document.querySelector('.hp-input'); if (el && !this.state.mobile) el.focus(); } catch (e) {} }, 320);
+      this.setState({ hpOpen: true, hpClosing: false, hpTip: false });
+      this.hpSetTab(tab || 'ai');   // 每次打開都是 PRO SEK“AI”；⌘K 搜尋不到時交過來的問題指定 bot
       return;
     }
     if (!this.state.hpOpen) return;
     this.setState({ hpClosing: true });
-    clearTimeout(this._hpCloseT);
     this._hpCloseT = setTimeout(() => this.setState({ hpOpen: false, hpClosing: false }), 230);
   },
+  /* ai＝PRO SEK“AI”（js/hidock.js 畫）、bot＝快速回答（模板 m-helper.html 畫） */
   hpSetTab(t) {
-    if (!['bot', 'ai', 'msg'].includes(t)) return;
+    t = t === 'bot' ? 'bot' : 'ai';
     this.setState({ hpTab: t });
-    if (t === 'msg') this.hpLoadThreads();
-    if (t === 'ai' && this.state.me && this.state.me.status === 'approved') this.loadAi().catch(() => {});
+    if (t === 'ai') { this.hpDock(); return; }
+    if (!(this.state.hpMsgs || []).length) this.hpGreet();
     this.hpScroll(true);
+    setTimeout(() => { try { const el = document.querySelector('.hp-input'); if (el && !this.state.mobile) el.focus(); } catch (e) {} }, 320);
+  },
+  /* 載好 js/hidock.js 再做事；載不到就換成快速回答（那一頁不用另外載東西） */
+  hpDock(fn) {
+    return this.dockMod().then(d => { d.tick(); if (fn) fn(d); }, () => {
+      this._toast('客服視窗載入失敗，請重新整理');
+      if (this.state.hpOpen) this.hpSetTab('bot');
+    });
   },
   /* 新訊息進來時捲到底；使用者自己往上捲在看舊訊息時不打擾（離底部超過 120px 就不捲） */
   hpScroll(force) {
@@ -118,7 +119,7 @@ export function helpMembers() {
     const me = this.state.me;
     const name = me && me.name ? '，' + me.name : '';
     const where = this.state.page && this.state.page !== 'home' ? '你現在在「' + P[0] + '」。' : '';
-    this.hpPush({ who: 'bot', text: hi + name + '！我是 SEKAI 小幫手。' + where + '\n想找功能、查現在的活動與榜線、或不知道從哪裡開始，直接打字問我；要算東西、做規劃可以交給 AI 助手，想跟 omega 說的話可以到「留言」。',
+    this.hpPush({ who: 'bot', text: hi + name + '！' + where + '\n這裡是快速回答：找功能、查現在的活動與榜線，直接打字就好，不用登入，也不使用 AI 額度。要算東西、做規劃，或處理目前這一頁，請用 PRO SEK“AI”。',
       acts: [] });   // 建議問題只放輸入框上方那一排（hpSugg），歡迎訊息不再重複一組
   },
   /* 依目前頁面給幾個常見的問題 */
@@ -128,10 +129,10 @@ export function helpMembers() {
       rank: [['現在 T100 多少', 'ask'], ['榜線預測怎麼看', 'ask']], home: [['現在的活動', 'ask'], ['現在 T1000 多少', 'ask']],
       calc: [['跑哪首歌最快', 'ask'], ['活動 P怎麼算', 'ask']], cards: [['怎麼篩選卡片', 'ask'], ['收集率在哪裡', 'ask']],
       haruki: [['怎麼匯入 Haruki 資料', 'ask'], ['組卡推薦怎麼用', 'ask']], gacha: [['現在有哪些卡池', 'ask'], ['抽卡天井', 'ask']],
-      account: [['帳號需要審核嗎', 'ask'], ['AI 助手怎麼用', 'ask']], jpnow: [['日服現在的活動', 'ask'], ['日服 T100', 'ask']],
+      account: [['帳號需要審核嗎', 'ask'], ['AI 額度怎麼算', 'ask']], jpnow: [['日服現在的活動', 'ask'], ['日服 T100', 'ask']],
     };
     const base = (by[p] || by.home).map(([l, k]) => ({ l, k, a: l }));
-    return base.concat([{ l: jp ? '切回台服' : '切到日服', k: 'srv', a: jp ? 'tw' : 'jp' }, { l: '我要給建議／回報問題', k: 'tab', a: 'msg' }]);
+    return base.concat([{ l: jp ? '切回台服' : '切到日服', k: 'srv', a: jp ? 'tw' : 'jp' }, { l: '給站長', k: 'tab', a: 'msg' }]);
   },
   hpIndex() {
     if (this._hpIdx && this._hpIdxN === (this.state.tutQA || []).length) return this._hpIdx;
@@ -187,15 +188,15 @@ export function helpMembers() {
         acts: [['繁體中文', 'zh-TW'], ['简体中文', 'zh-CN'], ['English', 'en'], ['日本語', 'ja']].map(([l, a]) => ({ l, k: 'lang', a })) };
     }
     if (/客服|回報|回报|建議|建议|bug|錯誤|错误|壞掉|坏掉|故障|意見|意见|反映|omega|站長|站长|聯絡|联络|聯繫|联系/.test(n)) {
-      return { text: '收到！到「留言」分頁寫給 omega，選個分類、描述一下狀況就好（附上你在哪一頁、看到什麼，會更快處理）。omega 回覆會出現在這個視窗並亮紅點。', acts: [{ l: '寫留言給 omega', k: 'tab', a: 'msg' }] };
+      return { text: '可以寫給站長：選個分類、描述一下狀況（在哪一頁、看到什麼）。不使用 AI 額度；有回覆時右下角會亮紅點。', acts: [{ l: '給站長', k: 'tab', a: 'msg' }] };
     }
     if (/審核|审核|核准|帳號|账号|登入|登录|註冊|注册/.test(n)) {
       const me = this.state.me;
-      const st = !me ? '你目前沒有登入。' : me.status === 'rejected' ? '這個帳號已停權。' : '你已登入，站上功能都能用。';
-      return { text: st + '\n登入用 Google 或 Discord；不需要審核，登入後設定與持卡會雲端同步，也能用偵測訂閱與 AI 助手。', acts: [{ l: '我的帳號', k: 'go', a: 'account' }].concat(me ? [{ l: '問 omega', k: 'tab', a: 'msg' }] : this.hpLoginActs()) };
+      const st = !me ? '你目前沒有登入。' : me.status === 'rejected' ? '這個帳號已停權，有疑問可以問站長。' : '你已登入，站上功能都能用。';
+      return { text: st + '\n登入用 Google 或 Discord；不需要審核，登入後設定與持卡會雲端同步，也能用偵測訂閱。', acts: [{ l: '我的帳號', k: 'go', a: 'account' }].concat(me ? [{ l: '給站長', k: 'tab', a: 'msg' }] : this.hpLoginActs()) };
     }
     if (/^(ai|助手|額度|额度)|ai助手|ai額度|問ai|问ai/.test(n)) {
-      return { text: 'AI 助手會自己查站上的資料（榜線、卡池、你的卡、教學）再回答，也能做多步驟規劃。要登入，每天 20 次，台灣時間 00:00 重置。', acts: [{ l: '打開 AI 助手', k: 'tab', a: 'ai' }] };
+      return { text: 'PRO SEK“AI”會自己查站上的資料（榜線、卡池、你的卡、教學）再回答，也能看目前這一頁、幫你操作。剩下的額度寫在它的畫面裡；用完時，快速回答還是能用。', acts: [{ l: '打開 PRO SEK“AI”', k: 'tab', a: 'ai' }] };
     }
     if (/切到日服|切換日服|切换日服|日服模式|看日服|切回台服|台服模式/.test(n)) {
       const toJp = !/台服/.test(n);
@@ -271,14 +272,13 @@ export function helpMembers() {
     const ver = D.ver || {};   // 資料少了 ver 時不要整題答不出來
     const built = '（日服 v' + (ver.app || '?') + '，資料整理於 ' + fd(D.built) + '，時間是你裝置的時區）';
     const go = [{ l: '日服現況', k: 'go', a: 'jpnow' }];
-    const me = this.state.me, aiOk = !!(me && me.status === 'approved');
-    const ai = q => aiOk ? [{ l: '問 AI 助手（含最新公告）', k: 'ai', a: q }] : [];
+    const ai = q => [{ l: '問 PRO SEK“AI”', k: 'ai', a: q }];
     const news = this._hpJpNews || [];
     const TAG = { event: '活動', gacha: '卡池', music: '樂曲', campaign: '活動宣傳', information: '公告', bug: '不具合', update: '更新' };
     const newsLine = x => fd(x.s) + (TAG[x.tag] ? '［' + TAG[x.tag] + '］' : '　') + x.t;
     if (kind === 'news') {
       if (!news.length) return { text: '日服的遊戲內公告這次沒抓到，看日服官方 NEWS：', acts: [{ l: '日服官方 NEWS', k: 'open', a: 'https://pjsekai.sega.jp/news/index.html' }].concat(ai('日服最新的公告有哪些？')) };
-      return { text: '日服最新的遊戲內公告（日文原文）：\n' + news.slice(0, 6).map(x => ' · ' + newsLine(x)).join('\n') + (aiOk ? '\n要中文翻譯與重點整理，交給 AI 助手。' : ''),
+      return { text: '日服最新的遊戲內公告（日文原文）：\n' + news.slice(0, 6).map(x => ' · ' + newsLine(x)).join('\n') + '\n要中文翻譯與重點整理，可以問 PRO SEK“AI”。',
         acts: news.slice(0, 3).filter(x => x.url).map(x => ({ l: x.t.length > 18 ? x.t.slice(0, 18) + '…' : x.t, k: 'open', a: x.url })).concat(ai('幫我翻譯整理日服最新的公告')) };
     }
     if (kind === 'ver') return { text: '日服現在是 v' + (ver.app || '?') + '（資料版本 ' + (ver.data || '?') + '）。', acts: go };
@@ -299,7 +299,7 @@ export function helpMembers() {
     if (g) lines.push(' · 卡池：' + g);
     if (songs.length) lines.push(' · 新曲：' + songs.slice(0, 2).map(songLine).join('、'));
     if (news.length) lines.push(' · 最新公告：' + news.slice(0, 3).map(x => fd(x.s) + ' ' + x.t).join('／'));
-    return { text: '日服現在的狀況：\n' + lines.join('\n') + '\n' + built + (aiOk ? '\n遊戲內公告的原文與翻譯可以問 AI 助手。' : ''), acts: go.concat(ai('日服最新的公告有哪些？')) };
+    return { text: '日服現在的狀況：\n' + lines.join('\n') + '\n' + built + '\n遊戲內公告的翻譯可以問 PRO SEK“AI”。', acts: go.concat(ai('日服最新的公告有哪些？')) };
   },
   /* 開放中的日服卡池與 PU；short=true 回一行給總覽用 */
   hpJpGachas(short) {
@@ -328,7 +328,6 @@ export function helpMembers() {
     const r = this.hpSearch(q);
     const acts = r.feats.map(({ e }) => ({ l: e.title.length > 22 ? (this.PAGES[e.page] || [e.title])[0] : e.title, k: 'go', a: e.page + (Object.keys(e.patch || {}).length ? '|' + JSON.stringify(e.patch) : '') }));
     const sure = r.top >= 1.2;
-    const me = this.state.me, aiOk = !!(me && me.status === 'approved');
     if (r.tut && r.tut.v >= 1.1) {
       const t = r.tut.e, txt = t.text.length > 150 ? t.text.slice(0, 150) + '…' : t.text;
       return { text: '教學大全裡有一則「' + t.title + '」：\n' + txt, acts: [{ l: '看完整教學', k: 'tut', a: String(t.i) }].concat(acts.slice(0, 2)) };
@@ -337,9 +336,9 @@ export function helpMembers() {
       const f = r.feats[0].e;
       return { text: '你要找的應該是「' + (this.PAGES[f.page] || [f.title])[0] + '」' + (f.kind === 'feat' && f.title !== (this.PAGES[f.page] || [])[0] ? '裡的「' + f.title + '」' : '') + '。' + (acts.length > 1 ? '也可能是下面這幾個：' : ''), acts };
     }
-    if (acts.length) return { text: '我不太確定你要的是哪一個，最接近的是這幾個：', acts: acts.concat(aiOk ? [{ l: '交給 AI 助手回答', k: 'ai', a: q }] : []) };
-    return { text: '這題我答不出來' + (aiOk ? '，交給 AI 助手吧：它會自己查站上的資料。' : '。登入後可以問 AI 助手；或是留言給 omega。'),
-      acts: (aiOk ? [{ l: '交給 AI 助手回答', k: 'ai', a: q }] : (me ? [] : this.hpLoginActs())).concat([{ l: '留言給 omega', k: 'tab', a: 'msg' }]) };
+    if (acts.length) return { text: '我不太確定你要的是哪一個，最接近的是這幾個：', acts: acts.concat([{ l: '問 PRO SEK“AI”', k: 'ai', a: q }]) };
+    return { text: '快速回答裡沒有這一題。可以問 PRO SEK“AI”，或寫給站長。',
+      acts: [{ l: '問 PRO SEK“AI”', k: 'ai', a: q }, { l: '給站長', k: 'tab', a: 'msg' }] };
   },
   async hpAsk(text) {
     const q = String(text || '').trim();
@@ -401,217 +400,67 @@ export function helpMembers() {
     }
     if (k === 'srv') { this.setSrv(a); return; }
     if (k === 'lang') { this.setLang(a); this.hpReply({ text: a === 'zh-TW' ? '換回繁體中文了。' : '好了，換過去了。想再換可以按右上角的「伺服器 · 語言」。' }); return; }
-    if (k === 'tab') { this.hpSetTab(a); return; }
-    if (k === 'ai') { this.hpSetTab('ai'); this.hpAiSend(a); return; }
+    /* 問題放進輸入框當草稿，由使用者自己送出（送出要花額度） */
+    if (k === 'tab' || k === 'ai') { this.setState({ hpTab: 'ai' }); this.hpDock(d => { if (k === 'ai') d.ask(a); else d.view(a === 'msg' ? 'fb' : 'chat'); }); return; }
     /* 按鈕的內容存在 sessionStorage、公告連結來自外部資料：只放行本站登入網址與 http(s) 連結 */
     if (k === 'url') { if (String(a).indexOf(this.GAMES_API + '/auth/') === 0) location.href = a; return; }
     if (k === 'open') { try { if (/^https?:\/\//i.test(a)) window.open(a, '_blank', 'noopener'); } catch (e) {} return; }
-    if (k === 'cat') { this.setState({ hpNewCat: a }); setTimeout(() => { try { const el = document.querySelector('.hp-input'); if (el) el.focus(); } catch (e) {} }, 60); return; }
     if (k === 'clear') { this.setState({ hpMsgs: [] }); try { sessionStorage.removeItem(BOT_KEY); } catch (e) {} this.hpGreet(); }
   },
 
-  /* ---------- AI 助手（同一份 aiMsgs） ---------- */
-  hpAiSend(text) {
-    const q = String(text || '').trim();
-    if (!q || this.state.admBusy) return;
-    this.setState({ hpAiText: '' });
-    this.loadAi().then(() => { this.aiSend(q); this.hpScroll(true); }).catch(() => {});
-    this.hpScroll(true);
-  },
-
-  /* ---------- 留言給 omega（kind=support） ---------- */
-  async hpLoadThreads(quiet) {
-    if (!this.state.me) { if (!quiet) this.setState({ hpThreads: [] }); return; }
-    if (!quiet) this.setState({ hpThLoad: !this.state.hpThreads });
+  /* ---------- 給站長（kind=support）的未讀 ----------
+     讀、寫都在小窗裡（js/hifb.js）；這裡每 90 秒看一次有沒有新回覆，關著小窗也會亮紅點 */
+  async hpLoadThreads() {
+    if (!this.state.me) { if (this.state.hpUnread) this.setState({ hpUnread: 0 }); return; }
     try {
       const d = await this.api('/api/qa?kind=support', { timeout: 20000 });   // 背景輪詢：不要用預設的 240 秒卡著
       const list = (d && Array.isArray(d.threads)) ? d.threads : [];
-      const unread = list.filter(t => (t.reply_count || 0) > ((this._hpSeen || {})[t.id] || 0)).length;
-      this.setState({ hpThreads: list, hpThLoad: false, hpUnread: unread, hpIsAdmin: !!(d && d.is_admin) });
-      /* 之後讀到了（背景輪詢補抓成功）就把列表上的「讀取失敗」收掉，不然訊息會一直留在已經正常的畫面上 */
-      if (!this.state.hpThread && this.state.hpMsgErr === '讀取留言失敗，請稍後再試') this.setState({ hpMsgErr: '' });
-    } catch (e) {
-      /* 以前讀不到時靜靜收掉，畫面跟「還沒有留言」一樣；使用者自己打開時要說讀取失敗（背景輪詢不吵） */
-      this.setState(quiet ? { hpThLoad: false } : { hpThLoad: false, hpMsgErr: '讀取留言失敗，請稍後再試' });
-    }
+      this.setState({ hpUnread: list.filter(t => (t.reply_count || 0) > ((this._hpSeen || {})[t.id] || 0)).length });
+    } catch (e) {}   // 背景輪詢，讀不到就等下一次
   },
-  async hpOpenThread(id, quiet) {
-    if (!quiet) this.setState({ hpThread: id, hpPosts: null, hpThInfo: null });
-    else if (this._hpThBusy) return;   // 15 秒輪詢：上一次還沒回來就不再疊一個
-    this._hpThBusy = (this._hpThBusy || 0) + 1;
-    try {
-      const d = await this.api('/api/qa/' + encodeURIComponent(id), { timeout: 20000 });
-      if (this.state.hpThread !== id) return;
-      if (this.state.hpMsgErr === '讀取留言失敗，請稍後再試') this.setState({ hpMsgErr: '' });   // 輪詢補抓成功：收掉上一次的讀取失敗
-      const posts = (d && d.posts) || [];
-      const old = (this.state.hpPosts || []).length;
-      this.setState({ hpPosts: posts, hpThInfo: d && d.thread, hpThCan: !!(d && d.can_post) });
-      this._hpSeen = Object.assign({}, this._hpSeen, { [id]: (d && d.thread && d.thread.reply_count) || posts.length });
-      try { localStorage.setItem(SEEN_KEY, JSON.stringify(this._hpSeen)); } catch (e) {}
-      const unread = (this.state.hpThreads || []).filter(t => (t.reply_count || 0) > ((this._hpSeen || {})[t.id] || 0)).length;
-      this.setState({ hpUnread: unread });
-      if (!quiet || posts.length > old) this.hpScroll(!quiet);
-    } catch (e) {
-      /* 已經換到別串／回列表就不要把這一串的錯誤貼上去；hpPosts 補成空陣列，不然「讀取中」會一直轉（之後的輪詢會再抓） */
-      if (!quiet && this.state.hpThread === id) this.setState({ hpMsgErr: '讀取留言失敗，請稍後再試', hpPosts: this.state.hpPosts || [] });
-    } finally { this._hpThBusy--; }
+  /* 小窗裡讀過了：已讀數寫在 localStorage，重讀再算一次 */
+  hpSeenSync() {
+    try { const j = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}'); if (j && typeof j === 'object') this._hpSeen = j; } catch (e) {}
+    return this.hpLoadThreads();
   },
-  async hpSendMsg() {
-    const text = String(this.state.hpMsgText || '').trim();
-    if (!text || this.state.hpSending) return;
-    if (text.length < 2) { this.setState({ hpMsgErr: '多寫幾個字吧（至少 2 個字）' }); return; }
-    this.setState({ hpSending: true, hpMsgErr: '' });
-    try {
-      const id = this.state.hpThread;
-      let d;
-      if (id) {
-        d = await this.api('/api/qa/' + encodeURIComponent(id) + '/reply', { method: 'POST', body: { body: text }, timeout: 30000 });
-      } else {
-        const cat = (CATS.find(c => c[0] === this.state.hpNewCat) || CATS[3])[1];
-        const where = (this.PAGES[this.state.page] || [''])[0];
-        const title = '【' + cat + '】' + text.replace(/\s+/g, ' ').slice(0, 40);
-        const body = text + '\n\n——\n來自：' + where + (this.SRV === 'jp' ? '（日服模式）' : '') + ' · ' + (this.state.mobile ? '手機' : '電腦') + ' · ' + (navigator.language || '');
-        d = await this.api('/api/qa', { method: 'POST', body: { kind: 'support', title, body }, timeout: 30000 });
-        if (d && d.id && !this.state.hpThread) this.setState({ hpThread: d.id });
-      }
-      if (d && (d.ok || d.id)) {
-        this.setState({ hpMsgText: '', hpSending: false, hpNewCat: '', hpJustSent: Date.now() });
-        /* 送出途中按了返回（hpThread 變 null）：以前會去抓 /api/qa/null，跳出「讀取留言失敗」 */
-        const tid = id || (d && d.id);
-        if (tid && this.state.hpThread === tid) await this.hpOpenThread(tid, false);
-        this.hpLoadThreads(true);
-      } else {
-        this.setState({ hpSending: false, hpMsgErr: (d && (d.message || d.error)) || '送出失敗' });
-      }
-    } catch (e) {
-      const code = (e && e.code) || '', why = (e && e.data && e.data.message) || '';
-      this.setState({ hpSending: false, hpMsgErr: code === 'cooldown' ? '發文間隔至少 60 秒，稍等一下再送' : ('送出失敗：' + (why || (e && e.message) || '請稍後再試')) });
-    }
-  },
-  /* 即時：視窗開著、在留言分頁看某一串 → 每 15 秒重抓；其他時候每 90 秒看一次列表（亮紅點用） */
   hpPollTick() {
     if (document.hidden || !this.state.me) return;
-    const s = this.state;
-    if (s.hpOpen && s.hpTab === 'msg' && s.hpThread) { this.hpOpenThread(s.hpThread, true); return; }
     this._hpPollN = (this._hpPollN || 0) + 1;
-    if (this._hpPollN % 6 === 0 || (s.hpOpen && s.hpTab === 'msg')) this.hpLoadThreads(true);
+    if (this._hpPollN % 6 === 0) this.hpLoadThreads();
   },
 
   /* ---------- 畫面 ---------- */
   hpVals(s) {
-    const me = s.me, open = !!s.hpOpen, tab = s.hpTab || 'bot';
-    const aiOk = !!(me && me.status === 'approved');
+    const open = !!s.hpOpen, bot = s.hpTab === 'bot';
     const unread = s.hpUnread || 0;
     const mob = !!s.mobile;
-    const fabBottom = mob ? (s.playerOn ? 'calc(150px + env(safe-area-inset-bottom,0px))' : 'calc(84px + env(safe-area-inset-bottom,0px))') : (s.playerOn ? '100px' : '22px');
+    const base = this.hpBase(s);
     const tm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-    const out = {
-      hpFabBottom: fabBottom, hpOpen: open, hpPanel: open, hpAva: this.charaSd(21), hpScrimDisplay: mob ? 'block' : 'none', hpMobOpen: mob && open, hpState: s.hpClosing ? 'closing' : (open ? 'open' : 'closed'),
-      hpBadgeOn: unread > 0 && !(open && tab === 'msg'), hpBadge: unread > 9 ? '9+' : String(unread),
+    const out = Object.assign(base, {
+      hpOpen: open, hpPanel: open, hpScrimDisplay: mob ? 'block' : 'none', hpMobOpen: mob && open, hpState: s.hpClosing ? 'closing' : (open ? 'open' : 'closed'),
+      hpBadgeOn: unread > 0, hpBadge: unread > 9 ? '9+' : String(unread),
       hpTipOn: !!s.hpTip && !open, hpTipText: s.hpTipText || '需要幫忙嗎？找功能、查榜線，問我就好',
-      hpFabLabel: open ? '關閉小幫手' : '小幫手：快速回答、AI 助手與留言給 omega',
-      hpPanelBottom: mob ? '0px' : 'calc(' + fabBottom + ' + 70px)',
-      hpStatus: tab === 'ai' ? (aiOk ? (s.admBusy ? 'AI 助手正在查資料…' : 'AI 助手待命中 · 會自己查站上的資料') : '登入後可以使用') : tab === 'msg' ? 'omega 通常一天內回覆 · 回覆會亮紅點' : '即時回覆 · 不用登入、不花額度',
-      hpTabs: [['bot', '快速回答'], ['ai', 'AI 助手'], ['msg', '留言']].map(([v, n]) => ({ v, n, on: tab === v, cls: tab === v ? 'on' : '', dot: v === 'msg' && unread > 0 && tab !== 'msg' })),
-      hpTabX: ({ bot: '0%', ai: '100%', msg: '200%' })[tab],
-      hpIsBot: tab === 'bot', hpIsAi: tab === 'ai', hpIsMsg: tab === 'msg',
-      hpText: s.hpText || '', hpAiText: s.hpAiText || '', hpMsgText: s.hpMsgText || '',
+      hpPanelBottom: mob ? '0px' : 'calc(' + base.hpFabBottom + ' + 70px)',
+      hpIsBot: bot, hpText: s.hpText || '',
       onHpClose: () => this.hpToggle(false),
       onHpTab: e => this.hpSetTab(e.currentTarget.dataset.v),
-      onHpExpand: () => { this.go(tab === 'msg' && me && me.is_admin ? 'qa' : 'assistant'); if (tab === 'msg' && me && me.is_admin) this.setState({ qaKind: 'support' }); this.hpToggle(false); },
       onHpAct: e => { const d = e.currentTarget.dataset; this.hpAct(d.k, d.a, d.l); },
       onHpTipClose: e => { if (e) e.stopPropagation(); this.setState({ hpTip: false }); try { localStorage.setItem(TIP_KEY, '1'); } catch (er) {} },
-    };
-    if (!open) return out;
-
-    /* 小幫手 */
-    if (tab === 'bot') {
-      out.hpBotMsgs = (s.hpMsgs || []).map((m, i, arr) => ({
-        id: m.id, me: m.who === 'me', bot: m.who !== 'me', text: m.text, t: tm(m.at), cls: m.who === 'me' ? 'me' : 'bot',
-        head: m.who !== 'me' && (i === 0 || arr[i - 1].who === 'me'),
-        acts: (m.acts || []).map(a => ({ l: a.l, k: a.k, a: a.a })), hasActs: !!(m.acts && m.acts.length),
-      }));
-      out.hpTyping = !!s.hpTyping;
-      out.hpSugg = this.hpCtxActs().slice(0, 4);
-      out.onHpInput = e => this.setState({ hpText: e.target.value });
-      out.onHpKey = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.hpAsk(this.state.hpText); } };
-      out.onHpSend = () => this.hpAsk(this.state.hpText);
-      out.hpCantSend = !String(s.hpText || '').trim();
-      out.onHpReset = () => this.hpAct('clear');
-    }
-
-    /* AI 助手 */
-    if (tab === 'ai') {
-      out.hpAiNeedLogin = !me; out.hpAiPending = !!(me && !aiOk); out.hpAiOk = aiOk;
-      out.hpLoginActs = this.hpLoginActs();
-      if (aiOk) {
-        const LABEL = { set_my_uid: '設定 uid', get_my_status: '查我的狀態', get_current_event: '查當期活動', get_upcoming_events: '查未來活動', get_borders: '查榜線',
-          get_gacha_schedule: '查卡池排程', get_history_borders: '查歷史榜線', search_tutorial: '查教學大全', get_my_cards: '查我的卡片', search_anything: '搜尋站上資料',
-          song_efficiency: '算效率排行', calc_event_points: '算活動 P', schedule_task: '建立排程' };
-        const bub = [];
-        const msgs = s.aiMsgs || [];
-        msgs.forEach((m, mi) => {
-          if (m.role === 'user') { if (typeof m.content === 'string') bub.push({ k: mi + 'u', me: true, ai: false, tool: false, text: m.content, node: null }); return; }
-          (Array.isArray(m.content) ? m.content : []).forEach((c, ci) => {
-            if (c.type === 'text' && c.text && c.text.trim()) bub.push({ k: mi + '-' + ci, me: false, ai: true, tool: false, text: '', node: React.createElement('div', { className: 'hp-md', dangerouslySetInnerHTML: { __html: this.mdLite(c.text.trim()) } }) });
-            else if (c.type === 'tool_use') bub.push({ k: mi + '-' + ci, me: false, ai: false, tool: true, text: (LABEL[c.name] || c.name), live: false });
-          });
-        });
-        const lastTool = [...bub].reverse().find(b => b.tool);
-        if (s.admBusy && lastTool && bub[bub.length - 1] === lastTool) lastTool.live = true;
-        bub.forEach(b => { b.cls = b.me ? 'me' : b.tool ? 'tool' + (b.live ? ' live' : '') : 'bot'; b.toolText = b.tool ? (b.live ? '正在' + b.text + '…' : '已' + b.text) : ''; });
-        out.hpAiBubbles = bub;
-        out.hpAiEmpty = !bub.length;
-        out.hpAiBusy = !!s.admBusy && !(lastTool && lastTool.live);
-        out.hpAiErr = s.aiErr || '';
-        const q = s.aiQuota;
-        out.hpAiQuota = q ? (q.unlimited ? '不限次數' : '今日 ' + (q.ops_used == null ? q.used : q.ops_used) + ' / ' + (q.ops_cap == null ? q.cap : q.ops_cap) + ' 次') : '每天 20 次 · 00:00 重置';
-        out.hpAiStarters = ['我這期要跑到 T1000 還要多久？', '接下來兩個月該抽哪些池？', '跑哪首歌最有效率？'].map(l => ({ l, k: 'ai', a: l }));
-        out.onHpAiInput = e => this.setState({ hpAiText: e.target.value });
-        out.onHpAiKey = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.hpAiSend(this.state.hpAiText); } };
-        out.onHpAiSend = () => this.hpAiSend(this.state.hpAiText);
-        out.hpAiCantSend = !String(s.hpAiText || '').trim() || !!s.admBusy;
-        out.hpAiSendSpin = !!s.admBusy; out.hpAiSendIcon = !s.admBusy;
-        out.onHpAiNew = () => this.loadAi().then(() => this.newChat()).catch(() => {});
-      }
-    }
-
-    /* 留言給 omega */
-    if (tab === 'msg') {
-      out.hpMsgNeedLogin = !me; out.hpMsgOk = !!me;
-      out.hpLoginActs = this.hpLoginActs();
-      out.hpMsgErr = s.hpMsgErr || '';
-      out.hpSending = !!s.hpSending; out.hpNotSending = !s.hpSending;
-      out.hpInThread = !!s.hpThread; out.hpInList = !s.hpThread;
-      out.hpThLoading = !!s.hpThLoad;
-      const seen = this._hpSeen || {};
-      out.hpThreadsList = (s.hpThreads || []).map(t => ({ id: t.id, title: t.title, by: s.hpIsAdmin ? (t.author || '') : '', ago: this.ago((t.last_reply_at || t.updated_at || t.created_at) * 1000),
-        st: t.solved ? '已解決' : (t.reply_count ? '有回覆' : '等待回覆'), stC: t.solved ? '#3ea76a' : (t.reply_count ? 'var(--accent-deep)' : 'var(--text-3)'), unread: (t.reply_count || 0) > (seen[t.id] || 0) }));
-      out.hpHasThreads = out.hpThreadsList.length > 0;
-      out.hpCats = CATS.map(([v, n]) => ({ v, n, k: 'cat', on: (s.hpNewCat || '') === v, cls: (s.hpNewCat || '') === v ? 'on' : '' }));
-      out.hpMsgPh = s.hpThread ? '回覆 omega…' : ((CATS.find(c => c[0] === s.hpNewCat) || [0, ''])[1] ? '描述一下：在哪一頁、做了什麼、看到什麼' : '先選分類，再寫下想說的話');
-      if (s.hpThread) {
-        const T = s.hpThInfo;
-        out.hpThTitle = T ? T.title : '讀取中…';
-        out.hpThSub = T ? (T.solved ? '已解決' : '對話中') + ' · ' + this.ago(T.created_at * 1000) + '開始' : '';
-        const first = T ? [{ k: 't', mine: !!T.mine, staff: !!T.author_admin && !T.mine, who: T.mine ? '你' : (T.author_admin ? 'omega' : (T.author || '')), text: T.body, t: this.ago(T.created_at * 1000) }] : [];
-        out.hpPosts = first.concat((s.hpPosts || []).filter(p => !p.deleted).map(p => ({ k: p.id, mine: !!p.mine, staff: !!p.author_admin && !p.mine, who: p.mine ? '你' : (p.author_admin ? 'omega' : (p.author || '')), text: p.body, t: this.ago(p.created_at * 1000) })))
-          .map(p => Object.assign(p, { cls: p.mine ? 'me' : 'bot', badge: p.staff }));
-        out.hpPostsLoading = !s.hpPosts;
-        out.hpWaitNote = T && !T.reply_count && !s.hpIsAdmin ? '已送達。omega 回覆時這裡會即時出現，視窗關著也會亮紅點。' : '';
-        out.hpThCan = s.hpThCan !== false;
-      }
-      out.onHpThOpen = e => this.hpOpenThread(e.currentTarget.dataset.id);
-      out.onHpThBack = () => { this.setState({ hpThread: null, hpPosts: null, hpThInfo: null, hpMsgErr: '' }); this.hpLoadThreads(true); };
-      out.onHpNewMsg = () => this.setState({ hpThread: null, hpPosts: null, hpThInfo: null, hpNewOpen: true, hpMsgErr: '' });
-      out.hpComposeOn = !!s.hpThread || !!s.hpNewOpen || !(s.hpThreads || []).length;
-      out.hpShowCats = !s.hpThread;
-      out.onHpMsgInput = e => this.setState({ hpMsgText: e.target.value, hpMsgErr: '' });
-      out.onHpMsgKey = e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.isComposing) { e.preventDefault(); this.hpSendMsg(); } };
-      out.onHpMsgSend = () => this.hpSendMsg();
-      out.hpMsgCantSend = !String(s.hpMsgText || '').trim() || !!s.hpSending || !(s.hpThread || s.hpNewCat);
-      out.hpQaLink = { l: '公開的提問所', k: 'go', a: 'qa' };
-    }
+    });
+    if (open) out.hpFabLabel = '關閉小窗';
+    if (!open || !bot) return out;
+    out.hpBotMsgs = (s.hpMsgs || []).map((m, i, arr) => ({
+      id: m.id, me: m.who === 'me', bot: m.who !== 'me', text: m.text, t: tm(m.at), cls: m.who === 'me' ? 'me' : 'bot',
+      head: m.who !== 'me' && (i === 0 || arr[i - 1].who === 'me'),
+      acts: (m.acts || []).map(a => ({ l: a.l, k: a.k, a: a.a })), hasActs: !!(m.acts && m.acts.length),
+    }));
+    out.hpTyping = !!s.hpTyping;
+    out.hpSugg = this.hpCtxActs().slice(0, 4);
+    out.onHpInput = e => this.setState({ hpText: e.target.value });
+    out.onHpKey = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.hpAsk(this.state.hpText); } };
+    out.onHpSend = () => this.hpAsk(this.state.hpText);
+    out.hpCantSend = !String(s.hpText || '').trim();
+    out.onHpReset = () => this.hpAct('clear');
     return out;
   },
   };

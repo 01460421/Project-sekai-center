@@ -1,5 +1,4 @@
-<!-- isCar 這一頁的模板。殼層 app.html 在 isCar 成立時才抓這個檔（js/app.js 的 loadTpl）。
-     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+<!-- isCar 這一頁的模板。殼層 app.html 在 isCar 成立時才抓這個檔（js/app.js 的 loadTpl），值都來自 renderVals。 -->
   <!-- 車隊程式（js/car.js）進頁才載：載入中先給骨架，失敗可重試；本體要等 carCodeOk -->
   <sc-if value="{{ carCodeWait }}"><div class="u-a3"><div class="car-card skel" style="height:220px;border-radius:var(--r-lg)"></div></div></sc-if>
   <sc-if value="{{ carCodeErr }}">
@@ -1499,7 +1498,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
               </sc-if>
 
               <sc-if value="{{ carBrCodeShow }}">
-                <div style="margin-top:12px;padding:14px;border-radius:var(--r-md);background:var(--card-2);border:1px dashed var(--border-2)">
+                <div data-hi-private style="margin-top:12px;padding:14px;border-radius:var(--r-md);background:var(--card-2);border:1px dashed var(--border-2)">
                   <sc-if value="{{ carBrCodeLive }}">
                     <div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap">
                       <div style="font-family:'M PLUS Rounded 1c',ui-monospace,monospace;font-size:24px;font-weight:800;letter-spacing:4px;color:var(--ink);user-select:all;-webkit-user-select:all">{{ carBrCode }}</div>

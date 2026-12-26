@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- 這頁會顯示 AI 的回答與網頁內容：就算渲染器有漏洞，也只能跑本站的程式、只能連自己的 Worker、圖片、音檔與下載只放行站上素材頁在用的兩個主機。
      內嵌的那段深淺色 script 用雜湊放行，改了要換（tests/himd.mjs 會抓）。127.0.0.1 是本機測試用的 ?api=（js/hi.js 只在本機認） -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-zs6LKhS6ATopF9VTxOUhYh0BGU+fiMyEm4ANwODE1NE='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: https://games.project-sekai-center.com https://storage.sekai.best https://storage.pjsk.moe http://127.0.0.1:*; media-src 'self' blob: https://storage.sekai.best https://storage.pjsk.moe; connect-src 'self' https://games.project-sekai-center.com https://storage.sekai.best https://storage.pjsk.moe http://127.0.0.1:*; frame-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-64mQMtv3ewzwZOIDA3VpjBEzFcDg43wmisIOH2YDOlU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: https://games.project-sekai-center.com https://storage.sekai.best https://storage.pjsk.moe http://127.0.0.1:*; media-src 'self' blob: https://storage.sekai.best https://storage.pjsk.moe; connect-src 'self' https://games.project-sekai-center.com https://storage.sekai.best https://storage.pjsk.moe http://127.0.0.1:*; frame-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#060d1f" media="(prefers-color-scheme: dark)">
 <title>PRO SEK"AI"</title>
@@ -27,10 +27,11 @@
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <link rel="stylesheet" href="./css/tokens.css?v=0d94460a0f">
 <link rel="stylesheet" href="./css/hichar.css?v=fe9b536dca">
-<script>(function(d,w){try{var s=w.localStorage,h=location.hash,t=s.getItem('sekai-theme')||s.getItem('sekai-app-theme'),l='ichika saki honami shiho minori haruka airi shizuku kohane an akito toya tsukasa emu nene rui kanade mafuyu ena mizuki miku rin len luka meiko kaito'.split(' '),n=(w.sessionStorage.getItem('hi-now')||'').split('|'),k=n[0]&&h==='#c='+n[0]?n[1]:s.getItem('hi-char')||l[/\d+/.exec(s.getItem('sekai-oshi')||'')-1];if(l.indexOf(k)>=0)d.setAttribute('data-char',k);if(t==='dark'||t==='light')d.classList.add('theme-'+t);if(s.getItem('hi-side')==='0')d.classList.add('slim');}catch(e){}if(/^#c=/.test(location.hash))d.classList.add('at');if(!w.CSSViewTransitionRule)d.classList.add('fade')})(document.documentElement,window)</script>
+<script>(function(d,w){try{var s=w.localStorage,h=location.hash,t=s.getItem('sekai-theme')||s.getItem('sekai-app-theme'),l='ichika saki honami shiho minori haruka airi shizuku kohane an akito toya tsukasa emu nene rui kanade mafuyu ena mizuki miku rin len luka meiko kaito'.split(' '),n=(w.sessionStorage.getItem('hi-now')||'').split('|'),k=n[0]&&h==='#c='+n[0]?n[1]:s.getItem('hi-char')||l[/\d+/.exec(s.getItem('sekai-oshi')||'')-1];if(l.indexOf(k)>=0)d.setAttribute('data-char',k);if(t==='dark'||t==='light')d.classList.add('theme-'+t);if(s.getItem('hi-side')==='0')d.classList.add('slim');}catch(e){}if(/^#c=/.test(location.hash))d.classList.add('at');if(/[?&]dock=1(&|$)/.test(location.search)&&w.parent!==w)d.classList.add('dk');if(!w.CSSViewTransitionRule)d.classList.add('fade')})(document.documentElement,window)</script>
 <style>
 /* 扁平：單一底色、1px 細線、留白；沒有陰影、漸層、模糊。字級只有 12／14／16／22。
-   <html> 的狀態：at＝對話中（沒有＝空白，輸入框在正中）、gate＝登入或沒權限、slim＝電腦收起清單、fade＝沒有跨頁轉場的瀏覽器。
+   <html> 的狀態：at＝對話中（沒有＝空白，輸入框在正中）、gate＝登入或沒權限、slim＝電腦收起清單、fade＝沒有跨頁轉場的瀏覽器、
+   dk＝在本站的小窗裡（?dock=1，另有 class="dock" 是輸入框區，不要混用）、news＝站長有新回覆。
    主色跟著角色（data-char）：--c 角色色（只當底色與圖形，上面的圖示用 --on）、--ac 文字用的版本、--u 團體色（三角形）。
    顏色、頭像與選擇器的樣式在 css/hichar.css，音樂面板與播放列的在 js/himusic.js。
    相容舊 iPad Safari：不用 inset、dvh、:has 當唯一寫法。 */
@@ -74,6 +75,11 @@ aside{width:260px;flex:none;display:flex;flex-direction:column;background:var(--
 .row .hc-ava{--s:24px;margin-left:10px}
 .row input{flex:1;min-width:0;height:36px;margin:2px;padding:0 8px;border:1px solid var(--ac);border-radius:8px;background:var(--bg);font-size:14px;outline:0}
 .row.ask{flex-wrap:wrap;padding:8px 10px 10px;gap:8px;background:var(--soft);font-size:14px;line-height:1.5}.row.ask span{flex:1 0 100%;color:var(--text-strong);overflow-wrap:anywhere}.row.ask .ib{margin-left:auto;height:36px}
+/* 給站長：全頁寬的時候有字，窄的只有圖示；清單下面也有一個 */
+.fbb{position:relative}.fbt{display:none;font-size:14px}.dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--danger-text)}
+.news .fbb::after{content:"";position:absolute;top:9px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--danger-text)}
+.foot .fbb{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 10px;margin-bottom:8px;border-radius:10px;font-size:14px;color:var(--text-strong)}.foot .fbb svg.i{width:18px;height:18px;color:var(--text-muted)}.news .foot .fbb::after{top:16px}
+.dko{display:none}
 .foot{flex:none;border-top:1px solid var(--line);padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
 .who{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:0 10px;font-size:12px;line-height:16px;color:var(--text-subtle)}.who span:first-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#use{font-variant-numeric:tabular-nums;white-space:nowrap}
 .join{padding:8px 10px 0;font-size:12px;line-height:16px;color:var(--text-subtle)}.join .btn{width:100%;margin-top:8px}
@@ -81,7 +87,7 @@ aside{width:260px;flex:none;display:flex;flex-direction:column;background:var(--
 
 main{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
 header{display:flex;align-items:center;height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 6px 0;flex:none}
-#pick{min-width:0;margin-right:auto}   /* 角色與年級：這頁唯一的「標題」；對話名稱在清單與分頁標題 */
+#pick{min-width:0;margin-right:auto}#pick .hc-btn{min-width:0;overflow:hidden}#pick .hc-btn b{flex:none}#pick .hc-btn span{min-width:0;overflow:hidden;text-overflow:ellipsis}   /* 角色與年級：這頁唯一的「標題」；對話名稱在清單與分頁標題 */
 .pro{padding:0 10px;font-size:14px;line-height:20px;font-weight:700;color:var(--text-strong);white-space:nowrap}.pro b{color:var(--ac)}
 .log{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 16px 32px}
 .in{max-width:720px;margin:0 auto}
@@ -94,7 +100,7 @@ header{display:flex;align-items:center;height:calc(56px + env(safe-area-inset-to
 .hero h2,.mid h2{font-size:22px;line-height:32px;font-weight:700;color:var(--text-strong);margin-top:16px;text-align:center}
 .eg{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:8px;min-height:88px;max-width:752px;width:100%;margin:16px auto auto;padding:0 16px;flex:none}
 .eg button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:20px;color:var(--text)}
-html:not(.at) main{overflow-y:auto}html:not(.at) .log,html:not(.at) #new2,.at:not(.gate) .pro,.at .hero,.at .eg,.gate #pick,.gate .dock,.gate .fine,.gate #new2,.gate .foot,.gate .act{display:none}
+html:not(.at) main{overflow-y:auto}html:not(.at) .log,html:not(.at) #new2,.at:not(.gate) .pro,.at .hero,.at .eg,.gate #pick,.gate .dock,.gate .fine,.gate #new2,.gate .who,.gate .join,.gate .act,.at .qk{display:none}
 .gate .pro{margin-left:auto}
 .kb .hero .hc-ava,.kb .eg{display:none}.kb .hero h2{margin-top:0}
 .gate .in{height:100%}
@@ -210,7 +216,8 @@ html:not(.at) main{overflow-y:auto}html:not(.at) .log,html:not(.at) #new2,.at:no
 @media (hover:hover){.ib:hover,.home:hover,.act button:hover,.find:hover,.row:not(.ask):hover,.md .code-h button:hover,.eg button:hover,.res .sh button:hover{background:var(--soft)}.ib:hover,.home:hover{color:var(--text-strong)}
 .src a:hover span,.gi .p:hover+.r span,.five a:hover b{text-decoration:underline}a.fc:hover,.btn:not(.pri):hover{border-color:var(--line-strong)}.send:hover:not(:disabled),.btn.pri:hover{opacity:.86}
 .row .more,.a:not(:last-child) .end{opacity:0}.row:hover .more,.row .more:focus-visible,.row.on .more,.a:hover .end,.a .end:focus-within{opacity:1!important}}
-@media (min-width:860px){html:not(.slim) header .off,html:not(.slim) #new2{display:none}.slim aside{display:none}header{padding-left:12px;padding-right:12px}.act button,.find,.find input{height:40px}}
+@media (min-width:600px){html:not(.dk) header .fbb{width:auto;gap:6px;padding:0 12px}html:not(.dk) .fbt{display:inline}}
+@media (min-width:860px){html:not(.slim):not(.dk) header .off,html:not(.slim):not(.dk) #new2,html:not(.slim):not(.dk) header .fbb{display:none}.slim:not(.dk) aside{display:none}header{padding-left:12px;padding-right:12px}.act button,.find,.find input{height:40px}}
 @media (max-width:859px){
 aside{position:absolute;top:0;bottom:0;left:0;z-index:30;width:300px;max-width:84%;transform:translateX(-102%);visibility:hidden;transition:transform .22s cubic-bezier(.32,.72,.24,1),visibility 0s .22s}
 .open aside{transform:none;visibility:visible;transition:transform .22s cubic-bezier(.32,.72,.24,1)}
@@ -218,8 +225,17 @@ aside{position:absolute;top:0;bottom:0;left:0;z-index:30;width:300px;max-width:8
 .row,.row .go{min-height:44px}
 .scrim{display:block;position:absolute;top:0;right:0;bottom:0;left:0;z-index:29;background:#030819;opacity:0;pointer-events:none;transition:opacity .22s}.open .scrim{opacity:.4;pointer-events:auto}}
 @media (max-width:600px){.gr{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}.gi .p{height:104px}.five{gap:6px}.src a small i{display:none}}
-@media (max-width:359px){html:not(.gate) .pro{display:none}}
+@media (max-width:419px){html:not(.gate) .pro{display:none}}   /* 多了「給站長」，手機寬度放不下品牌字；頁尾那句有 */
+@media (max-width:359px){#new2{display:none}}@media (max-width:389px){.dk #new2{display:none}}   /* 放不下就收起「新對話」：清單最上面有 */
 @media (max-height:480px){.hero .hc-ava{display:none}.hero h2{margin-top:0}}
+
+/* 小窗：一列標頭，清單固定用抽屜（跟上面手機版同一套，寬的面板也一樣） */
+.dk .dko{display:inline-flex}.dk .home,.dk .home2,.dk .pro{display:none}.dk.gate .pro{display:block}.dk .brand{justify-content:flex-end}
+.dk .box{view-transition-name:none}.dk .log{padding-left:12px;padding-right:12px}.dk .dock{padding-left:12px;padding-right:12px}.dk .hero .hc-ava{--s:80px}.dk .hero h2{font-size:16px;line-height:26px}
+.dk .eg{margin-bottom:0;min-height:0}.eg .here{border-color:var(--ac);color:var(--ac)}.dk .qk{flex:none;align-self:center;min-height:44px;margin:8px auto auto}
+.dk aside{position:absolute;top:0;bottom:0;left:0;z-index:30;width:300px;max-width:84%;transform:translateX(-102%);visibility:hidden;transition:transform .22s cubic-bezier(.32,.72,.24,1),visibility 0s .22s}
+.dk .open aside{transform:none;visibility:visible;transition:transform .22s cubic-bezier(.32,.72,.24,1)}
+.dk .scrim{display:block;position:absolute;top:0;right:0;bottom:0;left:0;z-index:29;background:#030819;opacity:0;pointer-events:none;transition:opacity .22s}.dk .open .scrim{opacity:.4;pointer-events:auto}
 
 /* 進場與返回：本站入口與這個輸入框同名（hi-box），支援跨頁 View Transitions 的瀏覽器會把入口放大成輸入框；其餘淡入 */
 @view-transition{navigation:auto}
@@ -237,11 +253,11 @@ aside{position:absolute;top:0;bottom:0;left:0;z-index:30;width:300px;max-width:8
     <div class="brand"><a class="home" href="/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>資源中心</span></a><button type="button" class="ib" id="close" aria-label="收合清單" title="收合清單"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.500 5v14"/></svg></button></div>
     <div class="act"><button type="button" id="new1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3.500L19 8.500 15.500 5 5 15.500zM13.500 7l3.500 3.500"/></svg><span>新對話</span></button><label class="find"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15.500 15.500L20 20"/></svg><input type="search" id="find" placeholder="搜尋對話" aria-label="搜尋對話" autocomplete="off"></label></div>
     <nav class="list" id="list" aria-label="對話"></nav>
-    <div class="foot"><div class="who"><span id="name" translate="no"></span><span id="use"></span></div><div class="join" id="join" hidden>登入後對話不會過期，也能附加檔案<button type="button" class="btn sm" id="joinB">登入</button></div></div>
+    <div class="foot"><button type="button" class="fbb" id="fbS"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg><span>給站長</span></button><div class="who"><span id="name" translate="no"></span><span id="use"></span></div><div class="join" id="join" hidden>登入後對話不會過期，也能附加檔案<button type="button" class="btn sm" id="joinB">登入</button></div></div>
   </aside>
   <div class="scrim" id="scrim"></div>
   <main id="main">
-    <header><a class="ib off home2" href="/" aria-label="回資源中心" title="回資源中心"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><button type="button" class="ib off" id="menu" aria-label="對話清單" title="對話清單" aria-expanded="false" aria-controls="side"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.500 5v14"/></svg></button><h1 class="sr" id="title" translate="no">PRO SEK"AI"</h1><span id="pick"></span><span class="pro" translate="no">PRO SEK<b>“AI”</b></span><button type="button" class="ib" id="new2" aria-label="新對話" title="新對話"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3.500L19 8.500 15.500 5 5 15.500zM13.500 7l3.500 3.500"/></svg></button></header>
+    <header><a class="ib off home2" href="/" aria-label="回資源中心" title="回資源中心"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><button type="button" class="ib off" id="menu" aria-label="對話清單" title="對話清單" aria-expanded="false" aria-controls="side"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.500 5v14"/></svg></button><h1 class="sr" id="title" translate="no">PRO SEK"AI"</h1><span id="pick"></span><span class="pro" translate="no">PRO SEK<b>“AI”</b></span><button type="button" class="ib fbb" id="fbB" aria-label="給站長" title="給站長"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg><span class="fbt">給站長</span></button><button type="button" class="ib" id="new2" aria-label="新對話" title="新對話"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3.500L19 8.500 15.500 5 5 15.500zM13.500 7l3.500 3.500"/></svg></button><button type="button" class="ib dko" id="big" aria-label="放大到整頁" title="放大到整頁"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button type="button" class="ib dko" id="x" aria-label="關閉" title="關閉"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     <div class="log" id="log"><div class="in" id="msgs"></div></div>
     <div class="hero"><span id="ava"></span><h2 id="hello"></h2></div>
     <div class="dock" id="dock"><div class="in">
@@ -267,6 +283,6 @@ aside{position:absolute;top:0;bottom:0;left:0;z-index:30;width:300px;max-width:8
 <div class="sr" id="say" role="status" aria-live="polite"></div>
 <link rel="modulepreload" href="./js/hichar.js?v=e6ca4041f8">
 <script src="./js/himd.js?v=65f4cbb809" defer></script>
-<script type="module" src="./js/hi.js?v=dbf6141fb1"></script>
+<script type="module" src="./js/hi.js?v=35d7a19c79"></script>
 </body>
 </html>
