@@ -1619,7 +1619,7 @@ export function hzMembers() {
           out.hzMysSites = Y.res.map(x => ({ n: (site[x.site] || {}).name || ('場所 ' + x.site), cnt: x.items.length + ' 種',
             items: x.items.map(it => { const [n, img] = resOf(it); return { n, img, q: '×' + it.qty, c: RC[it.rare], w: it.rare ? 800 : 600 }; }) }));
           out.hzMysResEmpty = !Y.res.length;
-          /* 實際地圖：Lunabot／MiddleRed 的俯視底圖，依遊戲座標放採集點；每點列出還沒採的東西（數字＝剩幾個、紅框＝稀有），叉是出生點 */
+          /* 實際地圖：Lunabot／MiddleRed 的俯視底圖，依遊戲座標放採集點；每點列出還沒採的東西（數字＝剩幾個、紅框＝最稀有、紫框＝稀有），叉是出生點 */
           const TYPE_NAME = { wood: '樹', mineral: '礦石', plant: '花草', birthday_plant: '生日植物', toolbox: '工具箱', treasure_box_transport: '寶箱', treasure_box_fixed: '寶箱', other: '堆積物', driftage: '漂流物', tone: '音符' };
           const showAll = !!s.hzMapAll, rareOnly = !!s.hzMapRare;
           out.hzMapAll = showAll; out.hzMapRare = rareOnly;
@@ -1636,9 +1636,9 @@ export function hzMembers() {
           out.hzMysMaps = (Y.maps || []).map(mp => {
             const marks = mp.points.filter(p => (showAll || p.left > 0) && (!filt || hzMysMatch(p.drops, pick, rareOnly, !showAll).length)).map(p => {
               const pos = hzMapPos(mp.site, p.x, p.z), tn = TYPE_NAME[p.type] || '採集點';
-              const isRare = d => d.rare > 0 && !hzMysIsDew(d.key), rareLeft = p.drops.some(d => isRare(d) && d.left > 0), gone = p.left === 0, all = p.drops.filter(d => d.left > 0), live = filt ? hzMysMatch(p.drops, pick, rareOnly, true) : all;
-              const glow = p.rarity > 1 ? '0 0 0 2px #a78bfa, 0 0 12px 3px rgba(167,139,250,.8)' : (rareLeft ? '0 0 10px 2px rgba(239,68,68,.55)' : 'none');
-              const tiles = live.slice(0, 4).map(d => { const [n, img] = resOf(d); return { img, n, q: d.left > 9 ? '9+' : String(d.left), qbg: d.left >= 3 ? '#7c3aed' : d.left === 2 ? '#dc2626' : '#1f2937', bd: isRare(d) ? '2px solid #ef4444' : '1px solid rgba(255,255,255,.9)', glow }; });
+              const isRare = d => d.rare > 0 && !hzMysIsDew(d.key), rareTop = p.drops.reduce((m, d) => (isRare(d) && d.left > 0 && d.rare > m ? d.rare : m), 0), rareLeft = rareTop > 0, gone = p.left === 0, all = p.drops.filter(d => d.left > 0), live = filt ? hzMysMatch(p.drops, pick, rareOnly, true) : all;
+              const glow = p.rarity > 1 ? '0 0 0 2px #a78bfa, 0 0 12px 3px rgba(167,139,250,.8)' : (rareLeft ? '0 0 10px 2px ' + (rareTop > 1 ? 'rgba(239,68,68,.55)' : 'rgba(139,92,246,.55)') : 'none');
+              const tiles = live.slice(0, 4).map(d => { const [n, img] = resOf(d); return { img, n, q: d.left > 9 ? '9+' : String(d.left), qbg: d.left >= 3 ? '#7c3aed' : d.left === 2 ? '#dc2626' : '#1f2937', bd: isRare(d) ? '2px solid ' + (d.rare > 1 ? '#ef4444' : '#8b5cf6') : '1px solid rgba(255,255,255,.9)', glow }; });
               const tip = tn + (p.rarity > 1 ? '（稀有採集點）' : '') + ' @(' + p.x + ', ' + p.z + ')' + (gone ? '：已採完' : '') + '\n' + p.drops.map(d => { const [n] = resOf(d); return (d.rare === 2 ? '★★ ' : d.rare === 1 ? '★ ' : '') + n + ' ×' + d.left + (d.left < d.qty ? '（共 ' + d.qty + '）' : ''); }).join('\n');
               return { l: pos.l, t: pos.t, tip, tiles, gone, tn, more: all.length > Math.min(4, live.length) ? '+' + (all.length - Math.min(4, live.length)) : '', op: gone ? .45 : 1, z: rareLeft ? 3 : (gone ? 1 : 2) };
             });
