@@ -34,3 +34,23 @@ export function aiFetch(env, base) {
       .catch(e => { if ((e && e.name === 'AbortError') || (init.signal && init.signal.aborted)) throw e; return f(url, init); });
   };
 }
+
+/* 給 PRO SEK“AI” 的對話物件（HiChat）用：先直接打，被 403 擋下才改走中繼。
+   HiChat 建立時也指定北美西部，但 locationHint 只是盡量：有些對話還是落在香港，而且物件不會搬家，那段對話就每一則都 403。
+   大多數對話本來就在美國，直接打比較快，也不會把所有串流都壓在同一個中繼上。mem.far 記住這個物件要走中繼，下一次不再白打。
+   中繼也被擋（它自己沒落在美國）就換下一個；403 是在讀內容之前就拒絕，不計費，重送沒有副作用。 */
+const FAR = [['ai-us', 'wnam'], ['ai-us-east', 'enam'], ['ai-eu', 'weur']];
+export async function aiNear(env, mem, url, init = {}) {
+  let r = null;
+  if (!mem.far) { r = await fetch(url, init); if (r.status !== 403 || !env.AI_RELAY) return r; }
+  for (const [name, locationHint] of mem.far ? [mem.far, ...FAR.filter(x => x[0] !== mem.far[0])] : FAR) {
+    const h = new Headers(init.headers || {}); h.set('x-relay-to', String(url));
+    let q; try { q = await env.AI_RELAY.get(env.AI_RELAY.idFromName(name), { locationHint }).fetch('https://relay/', { method: init.method || 'GET', headers: h, body: init.body, signal: init.signal }); }
+    catch (e) { if ((e && e.name === 'AbortError') || (init.signal && init.signal.aborted)) throw e; console.error('ai relay', name, e && e.name); continue; }
+    if (q.status !== 403) { mem.far = [name, locationHint]; if (r && r.body) r.body.cancel().catch(() => {}); return q; }
+    if (r && r.body) r.body.cancel().catch(() => {});
+    r = q;
+  }
+  mem.far = null;
+  return r || fetch(url, init);
+}
