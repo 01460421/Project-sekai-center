@@ -24,6 +24,15 @@ class_name = "AiRelay"
 tag = "v2"
 new_sqlite_classes = ["AiRelay"]
 
+# hi 聊天頁：每個對話一個，負責呼叫 Claude、寫回 D1、把串流廣播給瀏覽器，見 src/hi.js
+[[durable_objects.bindings]]
+name = "HI_CHAT"
+class_name = "HiChat"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["HiChat"]
+
 # 看門狗：alarm 失敗只會重試 6 次，鏈斷了就永遠不再跑。
 # 每分鐘來敲一次，沒排程就把它重新排起來。
 [triggers]
@@ -138,6 +147,24 @@ AI_CAP_AUTO = "20"
 #   AI_PLANS = '[{"id":"std","name":"標準包","points":200,"price":1000}]'
 CREDITS_BETA = "0"
 PAY_INSTRUCTIONS = ""
+
+# hi 聊天頁（/hi/*，src/hi.js），用 ANTHROPIC_API_KEY：
+# - HI_ACCESS：誰能用。"open"＝所有人（沒登入也行）；"approved"＝已核准的帳號；"admin"＝只有站台管理員。停權的帳號都不行。
+# - 額度（美元，台灣時間）：HI_GUEST_USD 訪客每人共多少（不重置）、HI_MONTH_USER 登入者每人每月、
+#   HI_QQ_USD 只有 QQ 身分（沒綁 Discord）的帳號每人共多少（不重置）、
+#   HI_GUEST_DAY_SITE 全部訪客合計每日、HI_MONTH_SITE 全站每月（訪客加登入者）。每輪開始前先預留，用完就擋。
+#   管理員不限額度，花費另外記，不佔全站的份。
+# - HI_OFF："1" 立刻全部關閉。
+# - HI_CALL_MS（選填，毫秒）：配隊這類要在使用者瀏覽器算的工具，等多久算失敗；沒設是 60 秒。
+# 不在這裡的：三個年級各用哪個模型與強度是 src/hi-persona.js 的 GRADES；可上網的網站清單是 src/hi.js 的 WEB_DOMAINS；工具定義是 ../js/hitools.js；站上資料表是 src/hi-data.js。
+# 部署會把 ../js/hitools.js、../js/songsearch.js 一起打包，所以這兩個檔改了也要重新部署。
+HI_ACCESS = "open"
+HI_GUEST_USD = "0.1"
+HI_GUEST_DAY_SITE = "3"
+HI_MONTH_USER = "3"
+HI_QQ_USD = "1"
+HI_MONTH_SITE = "100"
+HI_OFF = ""
 
 # SEKAI 機器人 Worker 跟這個 Worker 在同一個 Cloudflare 帳號時，可以用 service binding 直接呼叫（不經公網，優先於 BOT_API_BASE）。
 # 確認機器人 Worker 的名稱是 pjsk-bot 之後再拿掉註解。

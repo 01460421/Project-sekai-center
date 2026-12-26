@@ -547,7 +547,7 @@ class Component extends DCLogic {
     wlsup: ['./js/pg-wlsup.min.js?v=73d2a9a8b9', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
     analysis: ['./js/pg-analysis.min.js?v=d9c1f6571f', 'pgAnalysisMembers', ['analysis'], ['analysis']],
     borderdb: ['./js/pg-borderdb.min.js?v=6905006c4e', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
-    admin: ['./js/pg-admin.min.js?v=2022cf76f2', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
+    admin: ['./js/pg-admin.min.js?v=bf5fba319c', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
     botadm: ['./js/pg-botadm.min.js?v=dc3bcb96ca', 'pgBotadmMembers', ['botadm'], ['botadm']],   // 機器人管理（伺服器清單、設定、管理動作、紀錄；權限由 /api/botadmin/* 決定）
     calc: ['./js/pg-calc.min.js?v=743b87812b', 'pgCalcMembers', ['calc'], ['calc']],
     gachasim: ['./js/pg-gachasim.min.js?v=b7acbcd1d1', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
@@ -998,6 +998,7 @@ class Component extends DCLogic {
     window.addEventListener('popstate', this._pop);
     // 「跳到主要內容」：<base href="/"> 會把 #main 解析成首頁網址，交給瀏覽器會整頁跳回首頁；這裡直接把焦點移到 #main（tabindex=-1）
     document.addEventListener('click', e => { const a = e.target && e.target.closest && e.target.closest('a[href="#main"]'); const m = a && document.getElementById('main'); if (!m) return; e.preventDefault(); try { m.focus({ preventScroll: true }); m.scrollIntoView({ block: 'start' }); } catch (er) {} }, true);
+    ['pointerover', 'focusin', 'click'].forEach(n => document.addEventListener(n, e => this.hiNear(e)));
     document.addEventListener('click', e => this._gTipClick(e), true);   // 卡池類型標籤的白話說明
     // 功能引導：第一次進站由 js/overlay.js 排隊打開（首頁畫好、語言提示之後）
     // 開站就問一次「我是誰」——導覽列要知道是不是管理員才決定顯不顯示後台入口
@@ -1733,15 +1734,16 @@ class Component extends DCLogic {
     const pick = x => x && { id: x.id, title: x.title, composer: x.composer, abn: x.abn, abnV: x.abnV, abnS: x.abnS, jkt: x.jkt, url: x.url };
     return {
       u: location.pathname + location.search, y: Math.round(window.scrollY || 0), t: Date.now(),
-      pl: s.playerOn && q && q.length ? { q: q.slice(0, 300).map(pick), i: this._qIdx || 0, pos: a ? Math.floor(a.currentTime || 0) : 0 } : null
+      pl: s.playerOn && q && q.length ? { q: q.slice(0, 300).map(pick), i: this._qIdx || 0, pos: a ? Math.floor(a.currentTime || 0) : 0, on: s.playAbn ? 1 : 0, abn: a ? a._abn : '', full: s.plFull ? 1 : 0 } : null   // on、abn、full：PRO SEK"AI"（js/himusic.js）從同一秒接著播
     };
   }
   _snapRestore() {
-    let sn = null;
-    try { sn = JSON.parse(sessionStorage.getItem('sekai-snap') || 'null'); sessionStorage.removeItem('sekai-snap'); } catch (e) {}
+    let sn = null, hi = '';
+    try { sn = JSON.parse(sessionStorage.getItem('sekai-snap') || 'null'); sessionStorage.removeItem('sekai-snap'); hi = sessionStorage.getItem('hi-from') || ''; sessionStorage.removeItem('hi-from'); if (hi || sessionStorage.getItem('hi-music')) this._idle(() => this.hiUp().catch(() => {})); } catch (e) {}   // 從 hi 回來：那邊在播的歌接回來
+    if (hi) setTimeout(() => { const y = document.getElementById('hi-vt'); if (y) y.remove(); }, 1500);   // 從 hi 回來的轉場宣告（app.html 開頭）：播完就拿掉
     if (!sn || !sn.t || Date.now() - sn.t > 6 * 3600e3) return;
     let nav = ''; try { nav = ((performance.getEntriesByType('navigation') || [])[0] || {}).type || ''; } catch (e) {}
-    if (!(document.wasDiscarded || nav === 'reload')) return;   // 只接「被系統收掉重載」與按重新整理；一般點連結進站不動
+    if (!(document.wasDiscarded || nav === 'reload' || (hi && nav === 'back_forward'))) return;   // 只接「被系統收掉重載」、按重新整理、從 hi 退回來；一般點連結進站不動
     let back = false;
     if (sn.u === location.pathname + location.search && sn.y > 80) {
       back = true;
@@ -1759,7 +1761,7 @@ class Component extends DCLogic {
         this._msSoon(); back = true;
       }
     }
-    if (back) setTimeout(() => this._toast('已接回離開前的位置'), 900);
+    if (back && !hi) setTimeout(() => this._toast('已接回離開前的位置'), 900);
   }
   /* ---------- 首頁的二選一問卷（js/survey.js，按下才載入）：23 題，依答案幫使用者調設定，答案匿名送到 Worker ---------- */
   _surveyOn(s) {
@@ -4424,6 +4426,18 @@ class Component extends DCLogic {
     }
     return d;
   }
+
+  /* PRO SEK"AI"（hi.html，獨立的 AI 聊天頁）：入口人人看得到。轉場、預載與播放器交接在 js/hientry.js，滑過、聚焦或點入口才載，開站不多抓東西 */
+  hiHref() { return this._pathMode() ? '/prosekai' : '/hi.html'; }
+  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=2a7857d5ed').catch(e => { this._hiP = null; throw e; })); }
+  hiUp() { return this.hiMod().then(m => { m.mount(this.hiHref(), this); this._hiOk = true; return m; }); }
+  hiNear(e) {
+    const a = !this._hiOk && e.target && e.target.closest && e.target.closest('a[data-hi]'); if (!a) return;
+    if (e.type !== 'click') { this.hiUp().catch(() => {}); return; }
+    if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault(); this.goHi(a);   // 還沒載到就點了：載好再走，轉場與播放器才接得上
+  }
+  goHi(a) { const u = this.hiHref(); Promise.race([this.hiUp(), new Promise((ok, no) => setTimeout(no, 1200))]).then(m => m.open(u, a), () => { location.href = u; }); }
 
   /* 開站就問一次「我是誰」。失敗不擋任何既有功能 —— 整站在沒登入時本來就能用。 */
   /* fresh：剛登入／改完密碼後的呼叫。以前這時若開站那次還在飛就直接 return，
@@ -7281,7 +7295,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=a1c9739ada').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=679ccc1a15').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=8ff5dc827d').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=679ccc1a15').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -9101,11 +9115,12 @@ class Component extends DCLogic {
   /* ---------- 網址同步 ----------
      分頁、子分頁與篩選寫進網址：連結可以分享（例：?page=calc&ctab=moyu、?page=cards&cdUnit=ln&cdRar=4），
      重新整理不會掉狀態，返回鍵能回上一頁。只寫「不是預設值」的鍵，網址才不會一長串。 */
-  URL_KEYS = { calc: ['ctab'], analysis: ['anaTab'], rank: ['rankTab'], collect: ['colTab', 'cq', 'colChar', 'colRar'], songs: ['sq', 'su', 'sv', 'ssort', 'songView', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1', 'smv', 'sor', 'sul', 'syr', 'sch', 'songId'], gacha: ['gq', 'gt'], distrib: ['dvMode', 'dvKind', 'dvWl'], evinfo: ['eiId'], recap: ['recapEv', 'recapTier'], accuracy: ['accTau'],
+  URL_KEYS = { calc: ['ctab'], analysis: ['anaTab', 'anaUid'], borderdb: ['bdbTier'], calendar: ['calY', 'calM'], sched: ['schedTab'], rank: ['rankTab'], collect: ['colTab', 'cq', 'colChar', 'colRar'], songs: ['sq', 'su', 'sv', 'ssort', 'songView', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1', 'smv', 'sor', 'sul', 'syr', 'sch', 'songId'], gacha: ['gq', 'gt', 'gu'], distrib: ['dvMode', 'dvKind', 'dvWl'], evinfo: ['eiId'], recap: ['recapEv', 'recapTier'], accuracy: ['accTau'],
     cards: ['dbq', 'cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdSort', 'cdFut', 'cdSk', 'cdYr', 'cdJp'], chars: ['dbq'], fixtures: ['dbq', 'fixGenre', 'fixSub', 'fixChar', 'fixAttr', 'fixSort'], costumes: ['dbq', 'cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosSort', 'cosFut', 'cosImgOk'], exchanges: ['dbq', 'exCat', 'exStat', 'exMat'], mstalk: ['dbq', 'mstView', 'mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'], materials: ['dbq', 'matType'], comics: ['dbq'],
     ost: ['dbq', 'ostCat', 'ostUnit'], karaoke: ['krSong'], chartsim: ['csSong', 'csDiff'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq', 'stEp', 'stL', 'stTk', 'stLU', 'stLO', 'stEU', 'stEO', 'stLM'], stickers: ['stkChar', 'stkq'],
     guesswho: ['qzDiff', 'qzTime'], guessjacket: ['qzJMode', 'qzDiff', 'qzAns', 'qzOpts', 'qzTime'], guessmusic: ['qzDiff', 'qzAns', 'qzOpts', 'qzTime'], car: ['g', 'car', 'carView', 'carTab', 'carStView', 'carDate', 'carAs'], botadm: ['bb', 'bg', 'bt'],
-    evinfo: ['eiId'], lookup: ['luId'], profile: ['pfId', 'pfVs', 'pfTab', 'pfPcs'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'], wallpaper: ['bzs', 'bzd'], sharezone: ['szId', 'szSrv'], tut: ['tcat'] };
+    evinfo: ['eiId'], lookup: ['luId'], profile: ['pfId', 'pfVs', 'pfTab', 'pfPcs'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'], wallpaper: ['bzs', 'bzd'], sharezone: ['szId', 'szSrv'], tut: ['tcat', 'tq'],
+    art: ['artQ', 'artUnit', 'artChar', 'artRar', 'artSort'], bonuscards: ['bcQ', 'bcCh'], rate: ['rq', 'ru', 'rr'], wlsup: ['wlsEv', 'wlsCh'], whatsnew: ['wnQ'], updates: ['upQ'] };
   /* 路徑形式的網址（/songs、/recap?recapEv=183）：正式站一律用；本機 python http.server 只會給 /app.html，
      所以主機名是 localhost／127.0.0.1 且目前在 .html 上時維持 ?page=（重新整理才不會 404）。讀網址兩種都認得。 */
   _pathMode() {
@@ -9239,7 +9254,7 @@ class Component extends DCLogic {
       else if (pk && pg === 'collect') { const m = /^(stamp|honor):(\d+)$/.exec(pk); if (m) { patch.colTab = m[1]; this._colWant = { kind: m[1], id: +m[2] }; } }
       else if (pk && pg === 'cardlib') { const m = /^card:(\d+)$/.exec(pk); if (m) patch.clPick = +m[1]; }   // 卡片技能庫照舊寫 ?clPick=，也認 ?pick=card:
       (this.URL_KEYS[pg] || []).forEach(k => { if (!q.has(k)) return; const d = (this._urlDefaults || {})[k], raw = q.get(k); patch[k] = typeof d === 'number' || k === 'clPick' || k === 'songId' ? (isFinite(+raw) ? +raw : d) : raw; });
-      const sg = +q.get('song'); if (sg > 0) { if (pg === 'chart') this._cpWant = { id: sg, diff: q.get('diff') || 'master' }; if (pg === 'b30') patch.b30Song = sg; }   // clPick 預設是 null，但存的是卡片編號（數字）
+      const sg = +q.get('song'); if (sg > 0) { if (pg === 'chart') this._cpWant = { id: sg, diff: q.get('diff') || 'master' }; if (pg === 'b30') patch.b30Song = sg; if (pg === 'calc') { patch.songKey = sg; if (/^[ENHXMA]$/.test(q.get('diff') || '')) patch.diff = q.get('diff'); } }   // clPick 預設是 null，但存的是卡片編號（數字）
     } catch (e) {}
     return patch;
   }
@@ -10573,7 +10588,7 @@ class Component extends DCLogic {
     })() : [];
 
     return this._nameIcons({
-      isDesktop, isMobile: s.mobile, rankWideCols: isDesktop && !(s.page === 'rank' && s.rankTab === 'border') && this.SRV !== 'jp',   // 日服追蹤器沒有近 1 小時場數與最後上分時間，整欄都會是「—」：不畫
+      isDesktop, isMobile: s.mobile, hiHref: this.hiHref(), rankWideCols: isDesktop && !(s.page === 'rank' && s.rankTab === 'border') && this.SRV !== 'jp',   // 日服追蹤器沒有近 1 小時場數與最後上分時間，整欄都會是「—」：不畫
       isHome: s.page === 'home' && this.SRV !== 'jp', ...this.jnVals(s), ...this.srvVals(s), ...(s.hpReady && this.hpVals ? this.hpVals(s) : this.hpBase(s)), isEvent: s.page === 'event', isFavs: s.page === 'favs', isCalendar: s.page === 'calendar', isGacha: s.page === 'gacha',
       isHub: !!this.HUBS[s.page], hubStatus, hubSub, hubStatusGo, hubStatusAct, hubStatusLink: !!hubStatusGo, hubStatusText: !hubStatusGo,
       // 本空間的家族與「延伸」特別專案分兩組列，延伸另起一個小標；精簡模式的手機改一欄清單
@@ -11927,7 +11942,7 @@ class Component extends DCLogic {
       /* 資源 */
       resGroups: [
         { label: '官方資源', items: [
-          { name: 'Project SEKAI 台服官網', url: 'https://project-sekai.com/tw/', sub: '台灣官方網站' },
+          { name: 'Project SEKAI 台服官網', url: 'https://www.tw-pjsekai.com/', sub: '台灣官方網站' },
           { name: '@pjsekai_tw', url: 'https://twitter.com/pjsekai_tw', sub: '官方 Twitter/X' },
           { name: 'Facebook 粉絲頁', url: 'https://www.facebook.com/pjsekaitw', sub: '官方 Facebook' },
           { name: '日服官網', url: 'https://pjsekai.sega.jp/', sub: '日本官方（先行資訊）' }

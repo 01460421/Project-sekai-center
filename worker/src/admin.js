@@ -20,6 +20,7 @@ import { listUsers, reviewUser, setAdmin, getUser, logAdmin, listAdminLog,
   listTasks,
   pendingOrders, confirmOrder, aiUsageRows, aiUsageByUser, aiUsageDaily, aiOpsByUser, twDayStart } from './db.js';
 import { summarize, costUsd, priceOf } from './pricing.js';
+import { hiStats } from './hi.js';
 import { handleAnnAdmin } from './ann.js';
 import { chatGemini, hasGemini, geminiModel, listGeminiModels, runLanes, lanesReport } from './gemini.js';
 import { teleReport } from './telemetry.js';
@@ -572,6 +573,7 @@ export async function handleAdmin(req, env, url, user) {
         totals: { today: summarize(today, env), d7: summarize(d7, env), d30: summarize(d30, env), all: summarize(allR, env) },
         users: Object.values(users).map(u => Object.assign(u, { cost_usd: r4(u.cost_usd) })).sort((a, b) => b.cost_usd - a.cost_usd).slice(0, 50),
         daily: Object.values(days).map(d => Object.assign(d, { cost_usd: r4(d.cost_usd) })),
+        hi: await hiStats(env).catch(e => { console.error('hi stats', e && e.name); return null; }),   // 聊天頁的花費另外算（訪客、登入者、管理員）；讀不到不影響其他數字
       });
     }
     if (p === '/admin/stats' && req.method === 'GET') {

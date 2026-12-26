@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" data-auto-theme data-char="miku">
+<head>
+<meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex, nofollow">
+<!-- 這頁會顯示 AI 的回答與網頁內容：就算渲染器有漏洞，也只能跑本站的程式、只能連自己的 Worker、圖片、音檔與下載只放行站上素材頁在用的兩個主機。
+     內嵌的那段深淺色 script 用雜湊放行，改了要換（tests/himd.mjs 會抓）。127.0.0.1 是本機測試用的 ?api=（js/hi.js 只在本機認） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-zs6LKhS6ATopF9VTxOUhYh0BGU+fiMyEm4ANwODE1NE='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: https://games.project-sekai-center.com https://storage.sekai.best https://storage.pjsk.moe http://127.0.0.1:*; media-src 'self' blob: https://storage.sekai.best https://storage.pjsk.moe; connect-src 'self' https://games.project-sekai-center.com https://storage.sekai.best https://storage.pjsk.moe http://127.0.0.1:*; frame-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#060d1f" media="(prefers-color-scheme: dark)">
+<title>PRO SEK"AI"</title>
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="./favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<link rel="stylesheet" href="./css/tokens.css?v=0d94460a0f">
+<link rel="stylesheet" href="./css/hichar.css?v=fe9b536dca">
+<script>(function(d,w){try{var s=w.localStorage,h=location.hash,t=s.getItem('sekai-theme')||s.getItem('sekai-app-theme'),l='ichika saki honami shiho minori haruka airi shizuku kohane an akito toya tsukasa emu nene rui kanade mafuyu ena mizuki miku rin len luka meiko kaito'.split(' '),n=(w.sessionStorage.getItem('hi-now')||'').split('|'),k=n[0]&&h==='#c='+n[0]?n[1]:s.getItem('hi-char')||l[/\d+/.exec(s.getItem('sekai-oshi')||'')-1];if(l.indexOf(k)>=0)d.setAttribute('data-char',k);if(t==='dark'||t==='light')d.classList.add('theme-'+t);if(s.getItem('hi-side')==='0')d.classList.add('slim');}catch(e){}if(/^#c=/.test(location.hash))d.classList.add('at');if(!w.CSSViewTransitionRule)d.classList.add('fade')})(document.documentElement,window)</script>
+<style>
+/* 扁平：單一底色、1px 細線、留白；沒有陰影、漸層、模糊。字級只有 12／14／16／22。
+   <html> 的狀態：at＝對話中（沒有＝空白，輸入框在正中）、gate＝登入或沒權限、slim＝電腦收起清單、fade＝沒有跨頁轉場的瀏覽器。
+   主色跟著角色（data-char）：--c 角色色（只當底色與圖形，上面的圖示用 --on）、--ac 文字用的版本、--u 團體色（三角形）。
+   顏色、頭像與選擇器的樣式在 css/hichar.css，音樂面板與播放列的在 js/himusic.js。
+   相容舊 iPad Safari：不用 inset、dvh、:has 當唯一寫法。 */
+:root{--bg:var(--navy-0);--soft:var(--navy-75);--focus:var(--ac)}
+:root.theme-dark{--soft:var(--line-grid)}
+@media (prefers-color-scheme:dark){:root:not(.theme-light){--soft:var(--line-grid)}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-family:var(--font-sans);background:var(--bg);color:var(--text);font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}button:disabled{cursor:default}
+a{color:var(--ac)}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.br{position:fixed;left:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none}   /* 橋接用的 iframe：display:none 會讓裡面的動畫影格停掉，所以只縮到看不見 */
+.ib{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;color:var(--text-muted);flex:none;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);color:var(--text-strong);font-weight:600;font-size:14px;text-decoration:none}
+.btn.pri{background:var(--c);border-color:transparent;color:var(--on)}
+.btn.sm{min-height:36px;padding:0 12px}.btn.sm svg.i{width:16px;height:16px}
+.btn.bad{color:var(--danger-text)}
+
+.app{position:fixed;top:0;left:0;right:0;height:100%;height:var(--h,100%);display:flex}
+aside{width:260px;flex:none;display:flex;flex-direction:column;background:var(--bg);border-right:1px solid var(--line);padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left)}
+.brand{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 6px 0 8px;flex:none}
+.home{display:inline-flex;align-items:center;gap:2px;height:44px;padding:0 12px 0 4px;border-radius:10px;font-size:14px;color:var(--text-muted);text-decoration:none}.home svg.i{width:18px;height:18px}
+.act{flex:none;padding:0 8px 4px}
+.act button,.find{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 10px;border-radius:10px;font-size:14px;color:var(--text-strong)}
+.act svg.i{width:18px;height:18px;color:var(--text-muted)}
+.find input{flex:1;min-width:0;height:44px;border:0;background:none;outline:0;-webkit-appearance:none;appearance:none}.find input::placeholder{color:var(--text-muted);opacity:1}.find:focus-within{outline:1px solid var(--focus);outline-offset:-1px}
+.find input::-webkit-search-cancel-button{display:none}
+.list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 8px 12px;overscroll-behavior:contain}
+.list h2::first-letter{text-transform:uppercase}.list h2{font-size:12px;line-height:16px;font-weight:600;color:var(--text-subtle);padding:16px 10px 6px}
+.list p{padding:16px 10px;font-size:14px;color:var(--text-subtle)}
+.row{position:relative;display:flex;align-items:center;border-radius:10px;min-height:40px}
+.row .go{flex:1;min-width:0;min-height:40px;padding:0 4px 0 10px;text-align:left;font-size:14px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.on{background:var(--soft)}.row.on .go{color:var(--text-strong)}
+.row .ib{width:40px;height:40px;color:var(--text-subtle)}.row .ib svg.i{width:18px;height:18px}
+.row .hc-ava{--s:24px;margin-left:10px}
+.row input{flex:1;min-width:0;height:36px;margin:2px;padding:0 8px;border:1px solid var(--ac);border-radius:8px;background:var(--bg);font-size:14px;outline:0}
+.row.ask{flex-wrap:wrap;padding:8px 10px 10px;gap:8px;background:var(--soft);font-size:14px;line-height:1.5}.row.ask span{flex:1 0 100%;color:var(--text-strong);overflow-wrap:anywhere}.row.ask .ib{margin-left:auto;height:36px}
+.foot{flex:none;border-top:1px solid var(--line);padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
+.who{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:0 10px;font-size:12px;line-height:16px;color:var(--text-subtle)}.who span:first-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#use{font-variant-numeric:tabular-nums;white-space:nowrap}
+.join{padding:8px 10px 0;font-size:12px;line-height:16px;color:var(--text-subtle)}.join .btn{width:100%;margin-top:8px}
+.scrim{display:none}
+
+main{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
+header{display:flex;align-items:center;height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 6px 0;flex:none}
+#pick{min-width:0;margin-right:auto}   /* 角色與年級：這頁唯一的「標題」；對話名稱在清單與分頁標題 */
+.pro{padding:0 10px;font-size:14px;line-height:20px;font-weight:700;color:var(--text-strong);white-space:nowrap}.pro b{color:var(--ac)}
+.log{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 16px 32px}
+.in{max-width:720px;margin:0 auto}
+.dock{position:relative;flex:none;padding:0 16px;z-index:2}
+.fine{flex:none;padding:8px 16px calc(10px + env(safe-area-inset-bottom));font-size:12px;line-height:16px;color:var(--text-subtle);text-align:center}
+.kb .fine,.kb .seen{display:none}.kb .dock{padding-bottom:8px}   /* 鍵盤開著：底部安全區被鍵盤蓋住，不用再留 */
+
+/* 空白：頭像、一句話、輸入框在正中，範例放下面；送出後 js 把輸入框移到底部（html.at） */
+.hero{display:flex;flex-direction:column;align-items:center;margin-top:auto;padding-bottom:24px;flex:none}
+.hero h2,.mid h2{font-size:22px;line-height:32px;font-weight:700;color:var(--text-strong);margin-top:16px;text-align:center}
+.eg{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:8px;min-height:88px;max-width:752px;width:100%;margin:16px auto auto;padding:0 16px;flex:none}
+.eg button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:20px;color:var(--text)}
+html:not(.at) main{overflow-y:auto}html:not(.at) .log,html:not(.at) #new2,.at:not(.gate) .pro,.at .hero,.at .eg,.gate #pick,.gate .dock,.gate .fine,.gate #new2,.gate .foot,.gate .act{display:none}
+.gate .pro{margin-left:auto}
+.kb .hero .hc-ava,.kb .eg{display:none}.kb .hero h2{margin-top:0}
+.gate .in{height:100%}
+.mid{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 0}
+.mid h2{margin-bottom:24px}
+.login{width:100%;max-width:300px;display:flex;flex-direction:column;gap:10px}
+.login input{height:46px;padding:0 14px;border:1px solid var(--line-strong);border-radius:12px;background:var(--bg);width:100%}
+.login details{font-size:14px;color:var(--text-muted)}.login summary{cursor:pointer;min-height:44px;line-height:44px;list-style:none}.login summary::-webkit-details-marker{display:none}
+.login form{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.mid .err{color:var(--danger-text);font-size:14px}
+
+.hero .hc-ava{--s:96px;cursor:pointer}.a .hc-ava{cursor:pointer}
+.away .hc-ava>i,.away .tri i{animation-play-state:paused!important}
+.sw .hc-pop{top:50%}   /* 送出時散開的三角形：從按鈕正中 */
+
+/* 三角形：等待時三個輪流亮 */
+.tri{display:inline-flex;gap:2px;flex:none}
+.tri i{width:8px;height:7px;background:var(--u);-webkit-clip-path:polygon(50% 0,100% 100%,0 100%);clip-path:polygon(50% 0,100% 100%,0 100%);opacity:.25;animation:tri 1.2s linear infinite}
+.tri i:nth-child(2){transform:rotate(180deg);animation-delay:.2s}.tri i:nth-child(3){animation-delay:.4s}
+@keyframes tri{0%,60%,100%{opacity:.25}20%,35%{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+
+/* 訊息 */
+.m{margin-top:32px}.m:first-child{margin-top:8px}.m.new{animation:rise .24s ease-out}
+.u{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.u .q{max-width:85%;padding:8px 16px;border-radius:18px;background:var(--soft);color:var(--text-strong);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.u .fs{justify-content:flex-end}
+.top{display:flex;align-items:flex-start;gap:10px;min-height:32px;margin-bottom:12px;font-size:14px;line-height:20px;color:var(--text-subtle)}
+.st{display:flex;align-items:center;gap:10px;min-height:32px;min-width:0;font-size:14px;line-height:20px;color:var(--text-subtle)}.st span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tail .st{margin-top:12px}
+.steps{min-width:0;flex:1}
+.steps summary{display:inline-flex;align-items:center;gap:4px;min-height:32px;cursor:pointer;list-style:none;border-radius:8px}.steps summary::-webkit-details-marker{display:none}
+.steps summary svg.i{width:14px;height:14px;transition:transform .15s}.steps[open] summary svg.i{transform:rotate(90deg)}
+.steps ul{list-style:none;padding:2px 0 4px}.steps li{padding:3px 0;overflow-wrap:anywhere}
+
+/* 回答：公告式排版。## 與「■」同一種小標；「・」與一般項目符號同一種清單 */
+.md{color:var(--text);overflow-wrap:anywhere;word-break:break-word}.md+.md,.md+.team,.team+.md,.md+.mus,.mus+.md{margin-top:20px}
+.md>.b+.b,.md blockquote>*+*,.md li>*+p,.md li>p+*{margin-top:14px}
+.md h2,.md h3,.md h4,.md h5{color:var(--text-strong);font-size:16px;line-height:26px;font-weight:700}.md h2{font-size:22px;line-height:32px}
+.md h3{position:relative;padding-left:20px}.md h3::before{content:"";position:absolute;left:0;top:7px;width:12px;height:12px;background:var(--ac)}
+.md>.b+.b-head{margin-top:28px}.md>.b-head+.b{margin-top:6px}
+.md strong{color:var(--text-strong);font-weight:700}
+.md ul{list-style:none}.md ol{padding-left:1.6em}.md ol>li::marker{color:var(--text-subtle);font-variant-numeric:tabular-nums}
+.md li+li,.md li>ul,.md li>ol{margin-top:4px}.md li>.code,.md li>.tbl{margin:8px 0}
+.md ul>li{position:relative;padding-left:1em}.md ul>li:not(.task)::before{content:"・";position:absolute;left:0;color:var(--text-subtle)}.md ul>li.in{margin-left:1em}
+.md li.task{padding-left:1.6em}.md li.task input{position:absolute;left:0;top:.42em;width:15px;height:15px;accent-color:var(--ac)}
+.md blockquote{padding-left:14px;border-left:2px solid var(--line);color:var(--text-muted)}
+.md hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+.md code{font-family:var(--font-mono);font-size:14px;background:var(--soft);border-radius:5px;padding:1px 5px}
+.md .code{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.md .code-h{display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 14px;font-size:12px;color:var(--text-subtle);border-bottom:1px solid var(--line)}
+.md .code-h button{min-height:36px;padding:0 10px;border-radius:8px;color:var(--text-muted)}
+.md .code pre{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:12px 14px;line-height:1.6}
+.md .code code{background:none;padding:0;overflow-wrap:normal;word-break:normal;color:var(--text)}
+.md .tbl,.md .math{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.md table{border-collapse:collapse;font-size:14px;line-height:22px;width:max-content;min-width:100%}   /* 照內容寬、放不下就橫捲：硬擠的話中文欄會變成一字一行 */
+.md th,.md td{padding:8px 20px 8px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);max-width:min(320px,62vw);font-variant-numeric:tabular-nums;overflow-wrap:break-word;word-break:normal}.md th:last-child,.md td:last-child{padding-right:0}
+.md th{font-weight:600;color:var(--text-strong);border-bottom-color:var(--line-strong);white-space:nowrap}.md .al-r{text-align:right}.md .al-c{text-align:center}
+.md .math{padding:4px 0;white-space:nowrap}.md .tex,.md .math{color:var(--text-strong);font-variant-numeric:tabular-nums}.md sup,.md sub{line-height:0;font-size:12px}
+
+/* 隊伍：一排五張，手機也一眼看完 */
+.team{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0}
+.team h3{font-size:16px;line-height:24px;color:var(--text-strong)}
+.team dl{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:6px}.team dt{font-size:12px;line-height:16px;color:var(--text-subtle)}.team dd{font-size:16px;line-height:24px;color:var(--text-strong);font-weight:600;font-variant-numeric:tabular-nums}
+.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px;list-style:none}
+.five a{display:block;color:var(--text-muted);text-decoration:none;font-size:12px;line-height:18px;border-radius:10px}
+.five .p{position:relative;display:block;border-radius:10px;overflow:hidden;background:var(--soft);padding-top:100%}
+.five .p>img:first-child{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+.five .at-i{position:absolute;top:3px;left:3px;width:18px;height:18px}.five .ld .p::after{content:"";position:absolute;top:0;left:0;right:0;bottom:0;border:2px solid var(--ac);border-radius:10px}
+.five em{position:absolute;top:0;right:0;padding:0 6px;border-bottom-left-radius:8px;background:var(--c);color:var(--on);font-style:normal;font-weight:600}
+.five b,.five span.t{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.five b{margin-top:6px;font-weight:600;color:var(--text-strong)}.five .kv{display:flex;gap:3px;white-space:nowrap;font-variant-numeric:tabular-nums}.five .kv .t{min-width:0}.five .bo{color:var(--ac);font-weight:600;font-variant-numeric:tabular-nums}
+.five .rr{position:absolute;left:3px;bottom:3px;display:flex}.five .rr img{width:13px;height:13px;margin-right:-2px}
+.team .nt{margin-top:10px;font-size:12px;line-height:18px;color:var(--text-subtle)}
+
+/* 來源、檔案 */
+.src{margin-top:24px}.sh{display:flex;align-items:center;justify-content:space-between;min-height:24px;font-size:12px;line-height:16px;font-weight:600;color:var(--text-subtle)}
+.src a{display:flex;align-items:center;gap:10px;min-height:36px;border-bottom:1px solid var(--line);font-size:14px;line-height:20px;color:var(--text);text-decoration:none}
+.src a b{flex:none;font-weight:400;color:var(--text-subtle);font-variant-numeric:tabular-nums}.src a span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.src a small{flex:none;font-size:12px;color:var(--text-subtle);font-variant-numeric:tabular-nums}
+.more1{min-height:36px;font-size:14px;color:var(--text-muted)}
+.fs{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}.a .fs{margin-top:16px}
+.fc{position:relative;display:flex;align-items:center;gap:10px;width:260px;max-width:100%;min-height:56px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;color:var(--text);text-decoration:none;text-align:left}
+.fc .ex{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:8px;background:var(--soft);color:var(--text-muted);font:600 12px/1 var(--font-mono);letter-spacing:-.04em;flex:none;text-transform:uppercase}
+.fc .n{min-width:0;flex:1;font-size:14px;line-height:20px}.fc .n b{display:block;font-weight:600;color:var(--text-strong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc .n small{display:block;font-size:12px;line-height:16px;color:var(--text-subtle);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc>svg.i{color:var(--text-muted)}
+.fi{display:inline-block;vertical-align:top;border:1px solid var(--line);border-radius:12px;overflow:hidden;line-height:0;max-width:100%}.fi img{max-width:100%;max-height:420px;display:block}.u .fi img{max-height:200px;max-width:240px}
+.res{margin-top:20px}.res .sh{margin-bottom:8px}.res .sh button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;margin-right:-10px;border-radius:8px;font-size:14px;color:var(--ac)}.res .sh button svg.i{width:16px;height:16px}
+.gr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 10px}
+.gi{min-width:0;font-size:12px;line-height:16px;color:var(--text-subtle)}.gi .p{position:relative;display:flex;align-items:center;justify-content:center;height:112px;border-radius:12px;background:var(--soft);overflow:hidden;text-decoration:none}
+.gi .p img{max-width:100%;max-height:100%;display:block}.gi .p .ex{font:600 12px/1 var(--font-mono);color:var(--text-muted);text-transform:uppercase}
+.gi .r{display:flex;align-items:center;gap:2px;min-height:44px}.gi .r span{flex:1;min-width:0;max-height:32px;color:var(--text);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}.gi .r .ib{width:36px;height:36px;margin-right:-8px}.gi .r .ib svg.i{width:16px;height:16px}
+.res+.res,.res+.cr{margin-top:12px}.cr{margin-top:12px;font-size:12px;line-height:18px;color:var(--text-subtle)}
+.end{display:flex;align-items:center;margin:8px 0 0 -10px}
+.end .ib{width:36px;height:36px;color:var(--text-subtle)}.end .ib svg.i{width:17px;height:17px}
+.note{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:14px;font-size:14px;line-height:22px;color:var(--text-muted)}.note span{flex:1;min-width:160px}.note.bad span{color:var(--danger-text)}
+
+/* 輸入框 */
+.box{position:relative;border:1px solid var(--line-strong);border-radius:20px;background:var(--bg);view-transition-name:hi-box}
+.box:focus-within{border-color:var(--ac);outline:2px solid var(--ac);outline-offset:-1px}
+.box textarea{display:block;width:100%;min-height:48px;max-height:200px;padding:13px 18px 4px;border:0;background:none;resize:none;outline:0;font-size:16px;line-height:26px;color:var(--text-strong);overflow-y:auto}
+.box textarea::placeholder{color:var(--text-subtle);opacity:1}
+.bar{display:flex;align-items:center;gap:2px;padding:0 6px 6px}
+.sw{position:relative;margin:2px 2px 2px auto}
+.send{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--c);color:var(--on);position:relative}.send::after{content:"";position:absolute;top:-4px;right:-4px;bottom:-4px;left:-4px}
+.send:disabled{background:var(--soft);color:var(--text-subtle)}.send svg .fill{fill:currentColor;stroke:none}
+.up{display:flex;gap:8px;overflow-x:auto;padding:12px 12px 0}
+.up .fc{width:200px;flex:none;padding-right:36px}.up .fc img{width:38px;height:38px;border-radius:8px;object-fit:cover;flex:none}.up .fc .ib{position:absolute;right:0;top:50%;margin-top:-22px;width:36px}.up .fc.bad{border-color:var(--danger-text)}.up .fc.bad small{color:var(--danger-text)}
+.warn{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--danger-text)}.warn span{flex:1}.warn .ib{width:36px;height:36px;color:inherit}
+.lim{display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--text-strong)}.lim span{flex:1}
+.seen{margin-top:8px;font-size:12px;line-height:16px;color:var(--text-subtle);text-align:center}
+.down{position:absolute;left:50%;top:-52px;margin-left:-20px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line-strong);background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--text-strong)}
+.drop{position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;display:flex;align-items:center;justify-content:center;background:var(--bg);opacity:.96;border:2px dashed var(--ac);font-size:16px;font-weight:700;color:var(--text-strong);pointer-events:none}
+
+@media (hover:hover){.ib:hover,.home:hover,.act button:hover,.find:hover,.row:not(.ask):hover,.md .code-h button:hover,.eg button:hover,.res .sh button:hover{background:var(--soft)}.ib:hover,.home:hover{color:var(--text-strong)}
+.src a:hover span,.gi .p:hover+.r span,.five a:hover b{text-decoration:underline}a.fc:hover,.btn:not(.pri):hover{border-color:var(--line-strong)}.send:hover:not(:disabled),.btn.pri:hover{opacity:.86}
+.row .more,.a:not(:last-child) .end{opacity:0}.row:hover .more,.row .more:focus-visible,.row.on .more,.a:hover .end,.a .end:focus-within{opacity:1!important}}
+@media (min-width:860px){html:not(.slim) header .off,html:not(.slim) #new2{display:none}.slim aside{display:none}header{padding-left:12px;padding-right:12px}.act button,.find,.find input{height:40px}}
+@media (max-width:859px){
+aside{position:absolute;top:0;bottom:0;left:0;z-index:30;width:300px;max-width:84%;transform:translateX(-102%);visibility:hidden;transition:transform .22s cubic-bezier(.32,.72,.24,1),visibility 0s .22s}
+.open aside{transform:none;visibility:visible;transition:transform .22s cubic-bezier(.32,.72,.24,1)}
+.act button,.find input,.row input,.row .go{font-size:16px}   /* 欄位小於 16px，iOS 一聚焦就放大整頁 */
+.row,.row .go{min-height:44px}
+.scrim{display:block;position:absolute;top:0;right:0;bottom:0;left:0;z-index:29;background:#030819;opacity:0;pointer-events:none;transition:opacity .22s}.open .scrim{opacity:.4;pointer-events:auto}}
+@media (max-width:600px){.gr{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}.gi .p{height:104px}.five{gap:6px}.src a small i{display:none}}
+@media (max-width:359px){html:not(.gate) .pro{display:none}}
+@media (max-height:480px){.hero .hc-ava{display:none}.hero h2{margin-top:0}}
+
+/* 進場與返回：本站入口與這個輸入框同名（hi-box），支援跨頁 View Transitions 的瀏覽器會把入口放大成輸入框；其餘淡入 */
+@view-transition{navigation:auto}
+::view-transition-group(hi-box){animation-duration:.36s;animation-timing-function:cubic-bezier(.2,.8,.2,1);z-index:1;box-sizing:border-box;border:1px solid var(--line-strong);border-radius:20px;background:var(--bg);overflow:hidden;overflow:clip}   /* 外框由這層畫：裡面的快照不縮放（字才不會變形），放大途中右邊、下邊才有框 */
+::view-transition-old(hi-box),::view-transition-new(hi-box){height:100%;width:100%;object-fit:none;object-position:-1px -1px;animation-duration:.2s}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.3s}
+.fade body{animation:fade .2s ease-out}@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.tri i{opacity:.7}}
+@media print{html,body{height:auto;overflow:visible}.app{position:static;height:auto;display:block}aside,header,.dock,.end,.fine{display:none!important}.log{overflow:visible}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside id="side" aria-label="對話清單">
+    <div class="brand"><a class="home" href="/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>資源中心</span></a><button type="button" class="ib" id="close" aria-label="收合清單" title="收合清單"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.500 5v14"/></svg></button></div>
+    <div class="act"><button type="button" id="new1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3.500L19 8.500 15.500 5 5 15.500zM13.500 7l3.500 3.500"/></svg><span>新對話</span></button><label class="find"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15.500 15.500L20 20"/></svg><input type="search" id="find" placeholder="搜尋對話" aria-label="搜尋對話" autocomplete="off"></label></div>
+    <nav class="list" id="list" aria-label="對話"></nav>
+    <div class="foot"><div class="who"><span id="name" translate="no"></span><span id="use"></span></div><div class="join" id="join" hidden>登入後對話不會過期，也能附加檔案<button type="button" class="btn sm" id="joinB">登入</button></div></div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+  <main id="main">
+    <header><a class="ib off home2" href="/" aria-label="回資源中心" title="回資源中心"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><button type="button" class="ib off" id="menu" aria-label="對話清單" title="對話清單" aria-expanded="false" aria-controls="side"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.500 5v14"/></svg></button><h1 class="sr" id="title" translate="no">PRO SEK"AI"</h1><span id="pick"></span><span class="pro" translate="no">PRO SEK<b>“AI”</b></span><button type="button" class="ib" id="new2" aria-label="新對話" title="新對話"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3.500L19 8.500 15.500 5 5 15.500zM13.500 7l3.500 3.500"/></svg></button></header>
+    <div class="log" id="log"><div class="in" id="msgs"></div></div>
+    <div class="hero"><span id="ava"></span><h2 id="hello"></h2></div>
+    <div class="dock" id="dock"><div class="in">
+      <button type="button" class="down" id="down" aria-label="回到最新" title="回到最新" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+      <div class="warn" id="warn" role="alert" hidden><span id="warnT"></span><button type="button" class="ib" id="warnX" aria-label="關閉"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="lim" id="lim" role="status" hidden><span id="limT"></span><button type="button" class="btn sm pri" id="limB">登入</button></div>
+      <div id="mu"></div>
+      <div class="box">
+        <div class="up" id="up" hidden></div>
+        <textarea id="text" rows="1" aria-label="輸入訊息" maxlength="100000"></textarea>
+        <div class="bar">
+          <button type="button" class="ib" id="add" aria-label="附加檔案" title="附加檔案"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.500-8.500a3.300 3.300 0 0 1 4.700 4.700L9.800 17a1.700 1.700 0 0 1-2.400-2.400l7.600-7.600"/></svg></button><input type="file" id="file" multiple hidden>
+          <span class="sw" id="sw"><button type="button" class="send" id="send" aria-label="送出" disabled></button></span>
+        </div>
+      </div>
+      <p class="seen" id="seen" hidden>對話會送到 Anthropic 處理，請勿輸入個人資料</p>
+    </div></div>
+    <div class="eg" id="eg"></div>
+    <p class="fine">PRO SEK"AI" 是玩家自製的 AI，不是官方，回答可能有誤</p>
+  </main>
+</div>
+<div class="drop" id="drop" hidden>放開就會附上</div>
+<div class="sr" id="say" role="status" aria-live="polite"></div>
+<link rel="modulepreload" href="./js/hichar.js?v=e6ca4041f8">
+<script src="./js/himd.js?v=65f4cbb809" defer></script>
+<script type="module" src="./js/hi.js?v=5ec5cdfc15"></script>
+</body>
+</html>

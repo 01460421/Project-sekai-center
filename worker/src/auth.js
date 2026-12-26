@@ -10,6 +10,7 @@
 
 import { upsertGoogleUser, getUser, userByDiscord, createDiscordUser, linkDiscordSafe } from './db.js';
 import { snapAfterOAuth } from './botadm-snap.js';
+import { keepIds } from './hi-who.js';
 
 const enc = new TextEncoder();
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -288,6 +289,7 @@ export async function handleAuth(req, env, url) {
       if (!me) return withNonce(bounce(site + '/app.html?page=account', 'session 已過期，請重新登入。'));
       if (st.lu && st.lu !== me.id) return withNonce(bounce(site + '/app.html?page=account', '登入的帳號在授權期間換了人，沒有綁定。請重新操作。'));
       const d = await discordExchange(env, code);
+      await keepIds(env, me.id);   // 換綁會蓋掉原本的 Discord：先記下來，AI 額度才不會重來
       const r = await linkDiscordSafe(env.DB, me.id, d);
       /* 被別的帳號綁走時直接拒絕。以前的做法是把對方的 discord_id 清成 NULL,
          但現在可以只靠 Discord 登入,清掉就等於把那個帳號變成永遠登不進去的孤兒。 */
