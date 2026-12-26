@@ -19,7 +19,7 @@ const UID = S('玩家 ID（純數字）；省略＝使用者在站上綁定的 I
 const MODE = S('solo 單人、auto 自動、multi 協力、cheer 應援', ['solo', 'auto', 'multi', 'cheer']);
 const DIFF = S('X＝EXPERT、M＝MASTER、A＝APPEND', ['E', 'N', 'H', 'X', 'M', 'A']);
 const POW = N('隊伍綜合力，如 250000'), BON = N('活動加成 %，如 250'), SKL = N('隊伍實效值，如 2.03（calc_skill_multiplier 可算）');
-const FIRE = I('每場吃幾火 0～10'), EV = I('活動期數；省略＝當期'), CH = S('角色繁中名或編號 1～26');
+const FIRE = I('每場吃幾火 0～10；省略＝5 火（25 倍），使用者有指定才填'), EV = I('活動期數；省略＝當期'), CH = S('角色繁中名或編號 1～26');
 
 export const HI_TOOLS = [
   /* ---------- 在 Worker 跑 ---------- */

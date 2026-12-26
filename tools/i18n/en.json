@@ -23139,6 +23139,13 @@
 "{0}　每月上限 US${1}（不含管理員）": "{0} · Monthly cap US${1} (admins excluded)",
 "訪客 US${0}（{1} 題）　登入者 US${2}（{3} 題）　管理員 US${4}（{5} 題）　每月上限 US${6}（不含管理員）": "Guests US${0} ({1} questions) · Signed-in US${2} ({3}) · Admins US${4} ({5}) · Monthly cap US${6} (admins excluded)",
 "登入者": "Signed-in users",
+"問世界計畫的任何問題": "Ask anything about Project SEKAI",
+"這期活動怎麼打？": "How should I play this event?",
+"幫我排最強隊伍": "Build my strongest team",
+"現在該抽哪個卡池？": "Which gacha should I pull now?",
+"玩家自製，不是官方": "Fan-made, not official",
+"關閉這張卡片": "Close this card",
+"已收起，在「自訂首頁」可以再打開": "Hidden. You can turn it back on in “Customize home”",
 "QQ 帳號的試用額度用完了，綁定 Discord 後每月都有額度": "This QQ account has used its trial. Link Discord to get a monthly allowance",
 "QQ 帳號的試用額度用完了，綁定 Discord 後每月都有額度。": "This QQ account has used its trial. Link Discord to get a monthly allowance.",
 "PRO SEK“AI” 上線：26 位角色陪你問世界計畫": "PRO SEK“AI” is live: ask 26 characters about Project SEKAI",
@@ -23150,5 +23157,9 @@
 "選一位角色直接問，三個年級對應不同速度與仔細程度。可以配隊、查活動與榜線、聊劇情、下載站上素材。聊天室內可播放歌曲精華與完整版，包含 Another Vocal。不用登入就能試用，登入後每月都有額度。玩家自製，不是官方，只回答世界計畫相關問題。": "Pick a character and ask; three school years trade speed for depth. Build teams, check events and borders, talk about the story, and download site resources. Play song highlights or full versions in the chat, including Another Vocal. Try it without signing in; signed-in users get a monthly allowance. Fan-made and unofficial; it only answers questions about Project SEKAI.",
 "稀有度圖示改用遊戲圖": "Rarity icons now use the in-game art",
 "卡片與篩選的稀有度改成遊戲的星星，特訓後是彩虹星，生日卡是蝴蝶結": "Card and filter rarities use the in-game stars: rainbow after training, a ribbon for birthday cards",
-"卡片與篩選的稀有度改成遊戲的星星，特訓後是彩虹星，生日卡是蝴蝶結。": "Card and filter rarities use the in-game stars: rainbow after training, a ribbon for birthday cards."
+"卡片與篩選的稀有度改成遊戲的星星，特訓後是彩虹星，生日卡是蝴蝶結。": "Card and filter rarities use the in-game stars: rainbow after training, a ribbon for birthday cards.",
+"首頁新增 PRO SEK“AI” 介紹卡": "PRO SEK“AI” card on the home page",
+"在首頁直接輸入問題或點範例，就會進入 PRO SEK“AI” 並送出；可以關閉，也能在自訂首頁重新開啟": "Type a question or tap an example on the home page to open PRO SEK“AI” and send it. You can close the card and bring it back in Customize home",
+"PRO SEK“AI” 計算活動 P 時，沒有指定火數就以每局 5 火（25 倍）計算": "PRO SEK“AI” now assumes 5 boost energy (x25) per live when you don't specify it",
+"在首頁直接輸入問題或點範例，就會進入 PRO SEK“AI” 並送出；可以關閉，也能在自訂首頁重新開啟。PRO SEK“AI” 計算活動 P 時，沒有指定火數就以每局 5 火（25 倍）計算。": "Type a question or tap an example on the home page to open PRO SEK“AI” and send it. You can close the card and bring it back in Customize home. PRO SEK“AI” now assumes 5 boost energy (x25) per live when you don't specify it."
 }

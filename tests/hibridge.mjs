@@ -32,10 +32,14 @@ ok('收集率分母不含未上線的卡', all.owned === 5 && all.total === (awa
 ok('日服是另一份，不動使用者的伺服器設定', (await call('get_collection_rate', { server: 'jp' })).out.overall.total > all.total);
 ok('沒綁 ID 說清楚並附連結', /綁定/.test((await call('get_my_status')).out.error));
 const up = await p.evaluate(async () => { const w = document.querySelector('iframe').contentWindow, m = await w.eval("import(scData('cards-extra.js'))"); return Object.fromEntries(Object.entries(m.CARD_EXTRA).map(([k, v]) => [k, v[1] * 1000])); });
+const ep = (await call('calc_event_points', { mode: 'solo', power: 300000, bonus: 300 })).out, ep3 = (await call('calc_event_points', { mode: 'solo', power: 300000, bonus: 300, energy: 3 })).out;
+ok('沒指定火數用 5 火（25 倍），有指定照指定', ep.boost_energy === 5 && ep.boost_multiplier === 25 && ep3.boost_energy === 3 && ep3.boost_multiplier === 15, [ep, ep3]);
+ok('效率排行也用 5 火', (await call('song_efficiency', { limit: 1 })).out.boost_energy === 5);
 const deck = await call('optimize_deck');
 if (deck.is_error) console.log('略過   配隊：' + deck.out.error);   // 連不到遊戲主資料
 else {
   const end = Date.now() + 15 * 864e5;
+  ok('配隊的活動 P 用 5 火', deck.out.settings.energy === 5 && deck.out.settings.boost_multiplier === 25, deck.out.settings);
   ok('最佳配隊：五張、都已上線、附隊伍卡片列', deck.team && deck.team.cards.length === 5 && deck.team.cards.every(x => up[x.id] <= end) && deck.team.cards.filter(x => x.leader).length === 1 && deck.team.total.ep > 0, deck.team);
   const mine = await call('optimize_deck', { only_my_cards: true });
   ok('只用持有的卡：專精照記錄算加成', mine.team.cards.map(x => x.id).sort().join() === '1218,161,483,665,938' && mine.team.cards.every(x => x.mr === 0) && mine.team.total.bonus < deck.team.total.bonus, mine.team);
