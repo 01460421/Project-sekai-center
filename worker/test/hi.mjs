@@ -210,16 +210,11 @@ console.log('失敗與重試');
   ok(r.ev.find(x => x[0] === 'error')[1].error === 'no_model' && /別的年級/.test(r.done.note), '資料保留沒開：請使用者換年級、站長檢查設定', r.done); await send(id, 'd'); ok(api.calls[api.calls.length - 1].text.includes('保留設定'), '　　那則問題照樣留在歷史');
   seq({ status: 400, type: 'invalid_request_error', message: 'image dimensions exceed max allowed size for many-image requests: 2000 pixels' }); r = await send(id, 'c'); ok(/開新對話/.test(r.done.note), '圖片太多：請他開新對話', r.done.note);
   seq({ status: 401, type: 'authentication_error' }); r = await send(id, 'c'); ok(r.ev.find(x => x[0] === 'error')[1].error === 'bad_key', '金鑰無效');
-  /* 對話物件落在 AI 不服務的地區（香港）：直接打 403 → 自動改走美國中繼；記住之後不再白打；中繼也被擋就換下一個；都不行才報錯，而且不說是金鑰的問題 */
-  { const real = globalThis.fetch, hk = () => new Response(JSON.stringify({ error: { type: 'forbidden', message: 'Request not allowed' } }), { status: 403, headers: { 'content-type': 'application/json' } });
-    let direct = 0, via = [], blocked = new Set(); globalThis.fetch = (u, o) => (/api\.anthropic\.com/.test(String(u)) ? (direct++, Promise.resolve(hk())) : real(u, o));
-    env.AI_RELAY = { idFromName: n => n, get: (n, o) => ({ fetch: (u, i) => { via.push([n, o.locationHint]); const h = new Headers(i.headers), to = h.get('x-relay-to'); h.delete('x-relay-to'); return blocked.has(n) ? Promise.resolve(hk()) : real(to, Object.assign({}, i, { headers: h })); } }) };
-    const c1 = await newChat(); seq({ blocks: [{ text: '連上了' }] }); r = await send(c1, '哈囉');
-    ok(!r.ev.find(x => x[0] === 'error') && direct === 1 && via[0].join() === 'ai-us,wnam', '地區被擋：自動改走美國中繼', { direct, via, ev: r.ev.map(x => x[0]) });
-    direct = 0; via = []; seq({ blocks: [{ text: '好' }] }); r = await send(c1, '再一句'); ok(!r.ev.find(x => x[0] === 'error') && direct === 0 && via.length === 1, '同一段對話之後直接走中繼', { direct, via });
-    blocked.add('ai-us'); via = []; seq({ blocks: [{ text: '好' }] }); r = await send(c1, '第三句'); ok(!r.ev.find(x => x[0] === 'error') && via.map(x => x[0]).join() === 'ai-us,ai-us-east' && sq.prepare("SELECT trail FROM hi_fail WHERE code='ok' ORDER BY rowid DESC LIMIT 1").get().trail.startsWith('ai-us:403'), '中繼也被擋就換下一個', via);
-    ['ai-us-east', 'ai-us-2', 'ai-us-east-2', 'ai-eu'].forEach(x => blocked.add(x)); r = await send(c1, '第四句'); const er = r.ev.find(x => x[0] === 'error'); ok(er && er[1].error === 'blocked' && !/金鑰/.test(er[1].message), '全都被擋：說連不到，不怪金鑰', er);
-    blocked.clear(); seq({ blocks: [{ text: '好' }] }); r = await send(c1, '第五句'); ok(!r.ev.find(x => x[0] === 'error'), '恢復後同一段對話照常能用');
+  /* 使用者的連線地區不在供應範圍：只打一次、不繞中繼、不重試，說明是地區而不是金鑰 */
+  { let hits = 0, via = 0; const real = globalThis.fetch; env.AI_RELAY = { idFromName: x => x, get: () => { via++; throw new Error('不該走中繼'); } };
+    globalThis.fetch = (u, o) => { if (/api\.anthropic\.com/.test(String(u))) { hits++; return Promise.resolve(new Response(JSON.stringify({ error: { type: 'forbidden', message: 'Request not allowed' } }), { status: 403, headers: { 'content-type': 'application/json' } })); } return real(u, o); };
+    const c1 = await newChat(); r = await send(c1, '哈囉'); const er = r.ev.find(x => x[0] === 'error');
+    ok(er && er[1].error === 'region' && /地區/.test(er[1].message) && !/金鑰/.test(er[1].message) && hits === 1 && via === 0, '地區不支援：說清楚、不繞路、不重試', { er, hits, via });
     globalThis.fetch = real; delete env.AI_RELAY; }
 
   for (const [name, tail] of [['連線中斷', { cut: true }], ['沒收到結尾就關閉', { cut: 'close' }], ['串流中的 overloaded 錯誤', { err: 'overloaded_error' }]]) {
