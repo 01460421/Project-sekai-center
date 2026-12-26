@@ -113,15 +113,15 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     $('name').setAttribute('translate', guest ? 'yes' : 'no'); $('name').textContent = guest ? '訪客' : me.name || '';
     $('use').textContent = me.kind === 'admin' ? F('本月 US${0}・全站 US${1}', (+me.spent_month || 0).toFixed(2), (+me.site_month || 0).toFixed(2)) : me.reset_at ? F('剩約 {0}%・{1} 重置', me.left_pct, day(me.reset_at)) : F('剩約 {0}%', me.left_pct);
     $('join').hidden = !guest; $('lim').hidden = !b;
-    $('limT').textContent = !b ? '' : b === 'cap_guest' ? (store('localStorage', 'hi-seen') ? '試用額度用完了，登入後每月都有額度' : '這個網路的試用額度用完了，登入後每月都有額度') : b === 'cap_guest_day' ? '今天的試用額度用完了，登入後每月都有額度' : at ? F(b === 'cap_user' ? '這個月的額度用完了，{0} 恢復' : '全站這個月的額度用完了，{0} 恢復', at) : me.block_message || '';
+    $('limT').textContent = !b ? '' : b === 'cap_guest' ? (store('localStorage', 'hi-seen') ? '試用額度用完了，登入後每月都有額度' : '這個網路的試用額度用完了，登入後每月都有額度') : b === 'cap_guest_day' ? '今天的試用額度用完了，登入後每月都有額度' : b === 'cap_qq' ? 'QQ 帳號的試用額度用完了，綁定 Discord 後每月都有額度' : at ? F(b === 'cap_user' ? '這個月的額度用完了，{0} 恢復' : '全站這個月的額度用完了，{0} 恢復', at) : me.block_message || '';
     // 同一個網路共用一份試用額度：沒問過的人一來就被擋，要說清楚原因
-    $('limB').hidden = !/^cap_guest/.test(b || '');   // 全站用完時登入也沒用
+    $('limB').hidden = !/^cap_(guest|qq)/.test(b || ''); $('limB').textContent = b === 'cap_qq' ? '綁定 Discord' : '登入';   // 全站用完時登入也沒用
     button();
   }
   async function loadMe() { me = await api('/hi/me'); usage(); }
   /* 送出前被擋下：額度用完畫在輸入框上方；放不下就給一顆改用一年生重送的鈕；其他照原句顯示 */
   function refuse(e, again, text) {
-    if (me && /^cap_(guest|guest_day|user|month)$/.test(e.code)) { me.block = e.code; me.block_reset = e.reset; me.block_message = e.message; if (/^cap_(guest|user)$/.test(e.code)) me.left_pct = 0; usage(); return; }
+    if (me && /^cap_(guest|guest_day|qq|user|month)$/.test(e.code)) { me.block = e.code; me.block_reset = e.reset; me.block_message = e.message; if (/^cap_(guest|qq|user)$/.test(e.code)) me.left_pct = 0; usage(); return; }
     if (e.code === 'grade_too_big' && again) warn(e.message, '改用一年生', function () { first(); again(); });
     else if (e.code === 'cap_chat') warn(e.message, '開新對話', function () { carry($('text').value || text); go(''); });
     else if (e.code === 'login_files' || (e.code === 'too_many' && me && !me.upload)) warn(e.message, '登入', login);
@@ -784,7 +784,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   });
   $('send').addEventListener('click', function () { if (live) stop(); else submit(); });
   $('add').addEventListener('click', function () { if (canFile()) $('file').click(); });
-  $('joinB').addEventListener('click', login); $('limB').addEventListener('click', login);
+  $('joinB').addEventListener('click', login); $('limB').addEventListener('click', function () { if (me && me.block === 'cap_qq') location.href = API + '/auth/discord?r=' + encodeURIComponent('/prosekai'); else login(); });   // 已登入時走 Discord 授權就是綁定
   $('seen').hidden = !!store('localStorage', 'hi-seen');
   $('file').addEventListener('change', function (e) { addFiles(e.target.files); e.target.value = ''; if (!TOUCH) $('text').focus(); });
   $('down').addEventListener('click', function () { stick = true; bottom(); if (!TOUCH) $('text').focus({ preventScroll: true }); });   // 觸控聚焦會叫出鍵盤，蓋住剛要看的回答

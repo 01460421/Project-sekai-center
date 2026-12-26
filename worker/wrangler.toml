@@ -151,6 +151,7 @@ PAY_INSTRUCTIONS = ""
 # hi 聊天頁（/hi/*，src/hi.js），用 ANTHROPIC_API_KEY：
 # - HI_ACCESS：誰能用。"open"＝所有人（沒登入也行）；"approved"＝已核准的帳號；"admin"＝只有站台管理員。停權的帳號都不行。
 # - 額度（美元，台灣時間）：HI_GUEST_USD 訪客每人共多少（不重置）、HI_MONTH_USER 登入者每人每月、
+#   HI_QQ_USD 只有 QQ 身分（沒綁 Discord）的帳號每人共多少（不重置）、
 #   HI_GUEST_DAY_SITE 全部訪客合計每日、HI_MONTH_SITE 全站每月（訪客加登入者）。每輪開始前先預留，用完就擋。
 #   管理員不限額度，花費另外記，不佔全站的份。
 # - HI_OFF："1" 立刻全部關閉。
@@ -161,6 +162,7 @@ HI_ACCESS = "open"
 HI_GUEST_USD = "0.1"
 HI_GUEST_DAY_SITE = "3"
 HI_MONTH_USER = "3"
+HI_QQ_USD = "1"
 HI_MONTH_SITE = "100"
 HI_OFF = ""
 

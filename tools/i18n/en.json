@@ -23123,7 +23123,7 @@
 "一分鐘最多問 {0} 次，請稍等一下再送。": "Up to {0} questions a minute. Please wait a moment, then send again.",
 "剩下的額度不夠用二年生，可以改用一年生。": "The remaining quota isn’t enough for 2nd year. You can use 1st year instead.",
 "剩下的額度不夠用三年生，可以改用一年生。": "The remaining quota isn’t enough for 3rd year. You can use 1st year instead.",
-"這個對話太長，剩下的額度不夠接著問。開新對話還可以再問。": "This chat is too long to continue with the remaining quota. You can still ask in a new chat.",
+"這個對話（含附檔）太長，剩下的額度不夠接著問。開新對話還可以再問。": "This chat (including attachments) is too long to continue with the remaining quota. You can still ask in a new chat.",
 "剩下的額度被進行中的回答占住了，等它結束再送。": "A running answer is holding the remaining quota. Wait for it to finish, then send again.",
 "剩下的額度只夠寫到這裡。": "The remaining quota only covered this much.",
 "這題查的資料太多，先停在這裡。輸入「繼續」可以接著做。": "This question needed too much data, so it stops here. Send “continue” to go on.",
@@ -23138,5 +23138,14 @@
 "{0} US${1}（{2} 題）": "{0} US${1} ({2} questions)",
 "{0}　每月上限 US${1}（不含管理員）": "{0} · Monthly cap US${1} (admins excluded)",
 "訪客 US${0}（{1} 題）　登入者 US${2}（{3} 題）　管理員 US${4}（{5} 題）　每月上限 US${6}（不含管理員）": "Guests US${0} ({1} questions) · Signed-in US${2} ({3}) · Admins US${4} ({5}) · Monthly cap US${6} (admins excluded)",
-"登入者": "Signed-in users"
+"登入者": "Signed-in users",
+"QQ 帳號的試用額度用完了，綁定 Discord 後每月都有額度": "This QQ account has used its trial. Link Discord to get a monthly allowance",
+"QQ 帳號的試用額度用完了，綁定 Discord 後每月都有額度。": "This QQ account has used its trial. Link Discord to get a monthly allowance.",
+"PRO SEK“AI” 上線：26 位角色陪你問世界計畫": "PRO SEK“AI” is live: ask 26 characters about Project SEKAI",
+"選一位角色直接問，三個年級對應不同速度與仔細程度": "Pick a character and ask; three school years trade speed for depth",
+"可以配隊、查活動與榜線、聊劇情、下載站上素材": "Build teams, check events and borders, talk about the story, and download site resources",
+"聊天室內可播放歌曲精華與完整版，包含 Another Vocal": "Play song highlights or full versions in the chat, including Another Vocal",
+"不用登入就能試用，登入後每月都有額度": "Try it without signing in; signed-in users get a monthly allowance",
+"玩家自製，不是官方，只回答世界計畫相關問題": "Fan-made and unofficial; it only answers questions about Project SEKAI",
+"選一位角色直接問，三個年級對應不同速度與仔細程度。可以配隊、查活動與榜線、聊劇情、下載站上素材。聊天室內可播放歌曲精華與完整版，包含 Another Vocal。不用登入就能試用，登入後每月都有額度。玩家自製，不是官方，只回答世界計畫相關問題。": "Pick a character and ask; three school years trade speed for depth. Build teams, check events and borders, talk about the story, and download site resources. Play song highlights or full versions in the chat, including Another Vocal. Try it without signing in; signed-in users get a monthly allowance. Fan-made and unofficial; it only answers questions about Project SEKAI."
 }

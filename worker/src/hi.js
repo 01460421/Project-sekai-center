@@ -21,7 +21,7 @@
      60 秒沒回就當失敗，重連時把還在等的補發一次。
    - 上網：只准 WEB_DOMAINS 裡的網站（API 端就擋住，不靠提示詞）；一年以前的結果不列為來源。
 
-   身分與額度（kind）：訪客 guest 每人共 HI_GUEST_USD、登入者 user 每月 HI_MONTH_USER、管理員 admin 不限；訪客另有全部合計的每日上限，
+   身分與額度（kind）：訪客 guest 每人共 HI_GUEST_USD、登入者 user 每月 HI_MONTH_USER（只有 QQ 身分的共 HI_QQ_USD）、管理員 admin 不限；訪客另有全部合計的每日上限，
    訪客加登入者另有全站每月上限。每輪依回傳的 usage 算美元記進 hi_usage；開始前、每次續呼叫前、每次上網查詞前都先預留估計的花費，
    已花＋預留不能超過任何一個上限（同一句 SQL 檢查並寫入），所以同時開很多輪也衝不過去；快不夠時縮小輸出上限。
    網頁讀進多少事先不知道，所以串流中邊收邊估，超過預留就停。訪客與同一人多帳號的認法在 hi-who.js。
@@ -57,6 +57,7 @@ const SEARCH_USD = 0.01, SEARCH_TOK = 8000;   // 網路搜尋每次（每千次 
 /* 一次呼叫最多搜幾次、讀幾頁、一頁最多幾個 token。訪客的額度小，一次搜尋就是十分之一，所以少給；
    選二、三年生時連搜尋的預留都放不下，就不給上網工具（站上資料的工具照常） */
 const WEB = { search: 4, fetch: 4, page: 20000 }, WEB_GUEST = { search: 1, fetch: 1, page: 8000 };
+const REREAD = 3;                      // 每用一次伺服器工具，模型就把整段提示從快取再讀一次；預留幾次，超過的由串流中的估算擋
 const WEB_HOLD = 40000;                // 上網的內容最多預留幾個 token；真的讀得更多時由串流中的估算擋
 const CALL_MS = 60e3, MAX_RESULT = 60 * 1024;   // 瀏覽器端工具：等多久、結果多大
 const YEAR = 365 * 86400e3, KEEP = 30 * 86400e3;   // 網路內容的期限；hi_cache 留多久
@@ -173,8 +174,8 @@ function schema(db) {
     _schema = Promise.all([
       mk(`CREATE TABLE IF NOT EXISTS hi_chats (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, title TEXT NOT NULL DEFAULT '',
         created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, busy_at INTEGER NOT NULL DEFAULT 0,
-        sys TEXT, container TEXT, ctx INTEGER NOT NULL DEFAULT 0, unbind INTEGER NOT NULL DEFAULT 0, char TEXT, grade INTEGER, ip TEXT)`)
-        .then(() => addCols(db, 'hi_chats', ['char TEXT', 'grade INTEGER', 'ip TEXT'])),
+        sys TEXT, container TEXT, ctx INTEGER NOT NULL DEFAULT 0, unbind INTEGER NOT NULL DEFAULT 0, char TEXT, grade INTEGER, ip TEXT, ctx0 INTEGER NOT NULL DEFAULT 0)`)
+        .then(() => addCols(db, 'hi_chats', ['char TEXT', 'grade INTEGER', 'ip TEXT', 'ctx0 INTEGER NOT NULL DEFAULT 0'])),
       mk(`CREATE TABLE IF NOT EXISTS hi_msgs (id TEXT PRIMARY KEY, chat_id TEXT NOT NULL, user_id TEXT NOT NULL, seq INTEGER NOT NULL,
         role TEXT NOT NULL, at INTEGER NOT NULL, state TEXT NOT NULL, cost REAL NOT NULL DEFAULT 0,
         skip INTEGER NOT NULL DEFAULT 0, cut INTEGER NOT NULL DEFAULT 0)`),
@@ -182,7 +183,8 @@ function schema(db) {
         chat_id TEXT NOT NULL, user_id TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (msg_id, kind, n))`),
       mk(`CREATE TABLE IF NOT EXISTS hi_files (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, api_id TEXT NOT NULL, src TEXT NOT NULL,
         name TEXT NOT NULL, size INTEGER NOT NULL, type TEXT NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL,
-        chat_id TEXT, msg_id TEXT, del INTEGER NOT NULL DEFAULT 0)`),
+        chat_id TEXT, msg_id TEXT, del INTEGER NOT NULL DEFAULT 0, tok INTEGER NOT NULL DEFAULT 0)`)
+        .then(() => addCols(db, 'hi_files', ['tok INTEGER NOT NULL DEFAULT 0'])),
       mk(`CREATE TABLE IF NOT EXISTS hi_usage (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, chat_id TEXT NOT NULL, day TEXT NOT NULL,
         month TEXT NOT NULL, at INTEGER NOT NULL, usd REAL NOT NULL DEFAULT 0, hold REAL NOT NULL DEFAULT 0,
         tin INTEGER NOT NULL DEFAULT 0, tout INTEGER NOT NULL DEFAULT 0, cread INTEGER NOT NULL DEFAULT 0, cwrite INTEGER NOT NULL DEFAULT 0, searches INTEGER NOT NULL DEFAULT 0,
@@ -267,7 +269,7 @@ const lost = () => Object.assign(new HiErr(502, 'disconnected', '非常抱歉，
 /* ---------- 費用 ---------- */
 const twDay = (t = Date.now()) => new Date(t + TZ).toISOString().slice(0, 10);
 const num = (v, d) => (v != null && String(v).trim() !== '' && Number.isFinite(+v) && +v >= 0 ? +v : d);
-export const caps = env => ({ guest: num(env.HI_GUEST_USD, 0.1), guestDay: num(env.HI_GUEST_DAY_SITE, 3), user: num(env.HI_MONTH_USER, 3), site: num(env.HI_MONTH_SITE, 100) });
+export const caps = env => ({ guest: num(env.HI_GUEST_USD, 0.1), guestDay: num(env.HI_GUEST_DAY_SITE, 3), user: num(env.HI_MONTH_USER, 3), qq: num(env.HI_QQ_USD, 1), site: num(env.HI_MONTH_SITE, 100) });
 /* 台灣時間：下個月 1 日、明天 0 點 */
 const nextMonth = day => Date.UTC(+day.slice(0, 4), +day.slice(5, 7), 1) - TZ, nextDay = day => Date.parse(day + 'T00:00:00Z') - TZ + 86400e3;
 /* 單價。tokens 是整個提示的長度（太長加倍計價）。認不得的模型（fallback 換到的新型號）priceOf 會回 0，那樣上限就擋不住；改用最貴的價 */
@@ -307,6 +309,8 @@ function limits(env, w, day) {
       + (SELECT COALESCE(SUM(hold), 0) FROM hi_usage WHERE hold > 0 AND at > ? AND ${where} AND id <> ?))`, args: (old, id) => [k, id, old, ...args, id],
     used: '(COALESCE((SELECT usd FROM hi_total WHERE k = ?), 0) - COALESCE((SELECT usd FROM hi_usage WHERE id = ?), 0))', usedArgs: id => [k, id] });
   const site = total('cap_month', c.site, nextMonth(day), 'm:' + month, "kind <> 'admin' AND month = ?", [month]);
+  /* 只有 QQ 身分的帳號：同一個 QQ 在每個群的識別碼都不同，換群就能再註冊一個，所以給一份不重置的小額度，綁了 Discord 才算每月的 */
+  if (w.kind === 'user' && w.qq) return [rows('cap_qq', c.qq, null, `kind = 'user' AND user_id IN (${SAME_USER})`, [w.user, w.user]), site];
   if (w.kind === 'user') return [rows('cap_user', c.user, nextMonth(day), `kind = 'user' AND month = ? AND user_id IN (${SAME_USER})`, [month, w.user, w.user]), site];
   /* 同一個裝置或同一個網路位址，任一個用完就算用完 */
   return [rows('cap_guest', c.guest, null, "kind = 'guest' AND user_id = ?", [w.user]), rows('cap_guest', c.guest, null, "kind = 'guest' AND ip = ?", [w.ip]),
@@ -325,6 +329,7 @@ function capErr(b) {
   return new HiErr(429, b.code, {
     cap_guest: '試用額度用完了，登入後每月都有額度。同一個網路的訪客共用一份試用額度。',
     cap_guest_day: '今天開放給訪客的額度用完了。登入後可以繼續用，或明天再來。',
+    cap_qq: 'QQ 帳號的試用額度用完了，綁定 Discord 後每月都有額度。',
     cap_user: `這個月的額度用完了，${day}恢復。`,
     cap_month: `全站這個月的額度用完了，${day}恢復。`,
   }[b.code], more);
@@ -340,7 +345,7 @@ const webOf = tools => {
    加倍計價看的是整個提示，上網讀進來的也在同一次呼叫裡，所以一起算。 */
 function plan(env, grade, tokens, warm, web, left) {
   const g = GRADES[grade], p = rate(g.model, env, tokens + web.tokens);
-  let inUsd = ((tokens - warm) * p[2] + warm * p[3] + web.tokens * p[2]) / 1e6 + web.search * SEARCH_USD;
+  let inUsd = ((tokens - warm) * p[2] + warm * p[3] + web.tokens * p[2] + tokens * REREAD * p[3]) / 1e6 + web.search * SEARCH_USD;
   /* 夠長會先壓縮：多一次輸入與摘要輸出，另外計價。額度付不起壓縮時把輸出壓到門檻以下，gradeRequest 就不會壓縮 */
   const pack = tokens >= g.compactAt ? (tokens * p[2] + COMPACT_MIN_OUT * p[1]) / 1e6 : 0, fit = () => Math.min(g.max, Math.floor((left - inUsd) / p[1] * 1e6));
   inUsd += pack;
@@ -384,7 +389,7 @@ async function reserve(env, t, tokens) {
     if (p.out < MIN_OUT) {
       if (plan(env, t.grade, tokens, warm, web, room(B, 'free')).out >= MIN_OUT) break;   // 錢還夠，只是被其他進行中的回答預留住
       if (t.grade > 1 && plan(env, 1, tokens, 0, web, room(B, 'free')).out >= MIN_OUT) throw new HiErr(429, 'grade_too_big', `剩下的額度不夠用${GRADES[t.grade].label}，可以改用一年生。`, { grade: 1 });
-      if (tokens > FRESH && plan(env, 1, FRESH, 0, web, room(B, 'free')).out >= MIN_OUT) throw new HiErr(429, 'cap_chat', '這個對話太長，剩下的額度不夠接著問。開新對話還可以再問。');
+      if (tokens > FRESH && plan(env, 1, FRESH, 0, web, room(B, 'free')).out >= MIN_OUT) throw new HiErr(429, 'cap_chat', '這個對話（含附檔）太長，剩下的額度不夠接著問。開新對話還可以再問。');
       throw capErr(least(B, 'free'));
     }
     if (await claim(env, t, p.usd)) return p.out;
@@ -456,6 +461,7 @@ const EXT = {
 };
 'txt md markdown log srt ini toml yaml yml py js mjs cjs ts tsx jsx html htm css scss java kt c h cpp hpp cc cs go rs rb php swift sql sh bash ps1 bat r lua dart vue svelte tex'
   .split(' ').forEach(x => { EXT[x] = ['text/plain', 'doc']; });
+const DOC_TOK_MAX = 150000;   // PDF 與純文字超過這個長度就不直接給模型看，只放進程式環境讓它用程式讀
 const DOC_TEXT_MAX = 400 * 1024, IMAGE_MAX = 7 * 1024 * 1024;   // 再大就只放進程式環境：文字會塞爆上下文；圖片 base64 後上限 10 MB
 
 export const cleanName = s => {
@@ -485,9 +491,40 @@ const fileBlocks = (f, show = true) => [
 ];
 /* 超過 20 張圖（含前面重送的）時 API 對每張的尺寸限制變嚴，一張太大整個對話就再也送不出去 */
 const MAX_IMAGES = 20, isImage = b => b.type === 'image';
-const fileTokens = f => (f.kind === 'image' ? 5000 : f.kind === 'doc' ? Math.min(150000, Math.ceil(f.size / 3)) : 500);
+const IMAGE_TOK = 5000, DATA_TOK = 500;
 
 const apiHead = env => ({ 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': VERSION });
+
+/* 內容實際是幾個 token（免費）。檔案大小看不出來：600 頁的 PDF 壓縮後可能只有 200 KB，卻有 90 萬 token。
+   這個端點不收 file_id 與伺服器工具，所以只數內容本身。用不必開資料保留的模型數，三個年級的斷詞可能略有出入，多算一成 */
+async function countTokens(env, body) {
+  const r = await fetch(API + 'messages/count_tokens', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, apiHead(env)), body, signal: AbortSignal.timeout(30e3) });
+  if (!r.ok) throw apiErr(r.status, await r.json().catch(() => null));
+  const n = (await r.json()).input_tokens;
+  if (!(n > 0)) throw new HiErr(502, 'count', '');
+  return Math.ceil(n * 1.1);
+}
+const countBody = content => ({ model: GRADES[2].model, messages: [{ role: 'user', content }] });
+/* PDF 要用 base64 送。直接寫進位元組陣列：20 MB 的檔案先轉成字串再組 JSON，會超過 128 MB 的記憶體 */
+function pdfBody(u8) {
+  const [a, z] = JSON.stringify(countBody([{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: '@' } }])).split('@').map(x => enc.encode(x));
+  const T = enc.encode('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'), n = u8.length, out = new Uint8Array(a.length + Math.ceil(n / 3) * 4 + z.length).fill(61);   // 61 是補位用的「=」
+  out.set(a);
+  let o = a.length;
+  for (let i = 0; i < n; i += 3, o += 4) {
+    const v = u8[i] << 16 | (u8[i + 1] || 0) << 8 | (u8[i + 2] || 0);
+    out[o] = T[v >> 18]; out[o + 1] = T[v >> 12 & 63];
+    if (i + 1 < n) out[o + 2] = T[v >> 6 & 63];
+    if (i + 2 < n) out[o + 3] = T[v & 63];
+  }
+  out.set(z, o);
+  return out;
+}
+/* 一段文字：短的用位元組數估，長的實際數（數字與亂碼的 token 比估計多一倍）。數不到就當一個位元組一個，不會少算 */
+async function textTokens(env, text) {
+  const n = enc.encode(text).length;
+  return n < 8000 ? Math.ceil(n / 2) : countTokens(env, JSON.stringify(countBody(text))).catch(() => n);
+}
 
 /* ====================================================================
    Durable Object：一個對話一個，同時只跑一輪
@@ -503,6 +540,10 @@ export class HiChat {
     const p = new URL(req.url).pathname;
     const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
     try {
+      if (p === '/count') {   // 上傳時數 token。在這裡做是因為一般 Worker 的 CPU 時間不夠轉 base64
+        const u8 = new Uint8Array(await req.arrayBuffer()), pdf = req.headers.get('content-type') === 'application/pdf';
+        return json({ tok: await countTokens(await injectSecrets(this.env), pdf ? pdfBody(u8) : JSON.stringify(countBody(new TextDecoder().decode(u8)))) });
+      }
       const b = await req.json();
       if (p === '/result') return this.result(b);
       if (p === '/stream') return this.turn ? this.follow(this.turn) : new Response(null, { status: 204 });
@@ -531,7 +572,7 @@ export class HiChat {
     if (!chat) throw new HiErr(404, 'not_found', '找不到這個對話。');
 
     const last = await all(db, 'SELECT id, seq, role FROM hi_msgs WHERE chat_id = ? AND user_id = ? ORDER BY seq DESC LIMIT 2', b.chat, b.user);
-    let old = null, ask = null, files = [], size = enc.encode(b.text || '').length;
+    let old = null, ask = null, files = [];
     if (retry) {
       old = last[0] && last[0].role === 'assistant' ? last[0] : null;
       ask = old ? last[1] : last[0];
@@ -548,14 +589,14 @@ export class HiChat {
       ORDER BY m.seq, d.n`, b.chat, b.user, old ? old.id : ''));
     const hist = [];
     rows.forEach(r => {
-      if (retry && r.id === ask.id) size = enc.encode(JSON.stringify(r.data)).length;
       if ((!r.skip || r.id === ask.id) && !(old && r.id === old.id)) hist.push(...(r.data || []));
     });
 
     const { char, grade: was } = whoOf(chat), grade = b.grade || was, guest = b.kind === 'guest';   // 沒帶年級就沿用這個對話目前的
+    const base = retry ? chat.ctx0 : chat.ctx;   // 這則以前的長度。重做會丟掉舊回答（可能含壓縮摘要），所以要用當時的，不能用之後的
     const t = {
-      chat: b.chat, user: b.user, kind: b.kind, ip: b.ip, use: newId(), day: twDay(), usd: 0, hold: 0, side: 0, warm: 0, char, grade, max: GRADES[grade].max,
-      ask: ask.id, hist, raw: [], container: chat.container || '', unbind: !!chat.unbind, ctx: chat.ctx, t0: Date.now(),
+      base, chat: b.chat, user: b.user, kind: b.kind, qq: b.qq, ip: b.ip, use: newId(), day: twDay(), usd: 0, hold: 0, side: 0, warm: 0, char, grade, max: GRADES[grade].max,
+      ask: ask.id, hist, raw: [], container: chat.container || '', unbind: !!chat.unbind, ctx: base, t0: Date.now(),
       view: { id: newId(), role: 'assistant', at: Date.now(), parts: [], files: [], sources: [], state: 'done', cost: 0, grade, model: GRADES[grade].model },
       steps: new Map(), subs: new Set(), ac: new AbortController(), why: '', title: '', think: 0,
       calls: new Map(), terms: 0, ages: new Map(),
@@ -571,11 +612,11 @@ export class HiChat {
       mine = hist.pop();
       mine = { role: 'user', content: mine.content.map(x => (x.type === 'text' && x.text.startsWith('<context>') ? context : x)) };
     } else mine = { role: 'user', content: [...files.flatMap(f => fileBlocks(f, show)), context, ...(b.text ? [{ type: 'text', text: b.text }] : [])] };
+    /* base 已經含提示與工具（約 1.2～1.6 萬 token）。沒有紀錄時連前面的歷史一起估 */
+    const size = await textTokens(env, mine.content.filter(x => x.type === 'text').map(x => x.text).join('\n')) + (base ? 0 : Math.ceil(enc.encode(JSON.stringify(hist)).length / 2));
     hist.push(mine);
-    /* 上一次的長度已經含提示與工具（約 1.2～1.6 萬 token）。沒有紀錄時（新對話，或上一輪當掉）整段歷史重新估 */
-    if (!t.ctx) size = enc.encode(JSON.stringify(hist)).length;
     if (t.kind === 'user') await noteIds(env, t.user);
-    t.out = await reserve(env, t, Math.max(t.ctx, 16000) + 4000 + Math.ceil(size / 2) + files.reduce((s, f) => s + fileTokens(f), 0));   // 額度不夠在這裡就擋下，使用者的訊息還沒寫進去
+    t.out = await reserve(env, t, Math.max(base, 16000) + 4000 + size + files.reduce((s, f) => s + f.tok, 0));   // 額度不夠在這裡就擋下，使用者的訊息還沒寫進去
 
     try {
       const st = [], nowMs = Date.now();
@@ -596,8 +637,8 @@ export class HiChat {
         files.forEach(f => st.push(db.prepare('UPDATE hi_files SET chat_id = ?, msg_id = ? WHERE id = ? AND user_id = ?').bind(b.chat, ask.id, f.id, b.user)));
       }
       t.seq = ask.seq + 1;
-      st.push(db.prepare("UPDATE hi_chats SET busy_at = ?, updated_at = ?, grade = ?, sys = COALESCE(sys, ?), title = CASE WHEN title = '' THEN ? ELSE title END WHERE id = ? AND user_id = ?")
-        .bind(nowMs, nowMs, grade, JSON.stringify(t.sys), t.title, b.chat, b.user));
+      st.push(db.prepare("UPDATE hi_chats SET busy_at = ?, updated_at = ?, ctx0 = ?, grade = ?, sys = COALESCE(sys, ?), title = CASE WHEN title = '' THEN ? ELSE title END WHERE id = ? AND user_id = ?")
+        .bind(nowMs, nowMs, base, grade, JSON.stringify(t.sys), t.title, b.chat, b.user));
       await db.batch(st);
       await this.saveJob(t);
       await this.store.setAlarm(Date.now() + BEAT_MS);
@@ -624,7 +665,7 @@ export class HiChat {
   /* 當掉時收尾用的紀錄。內容過大就只留文字的前段（storage 單值上限 2 MB） */
   saveJob(t) {
     const parts = JSON.stringify(t.view.parts).length < CHUNK ? t.view.parts : [];
-    return this.store.put('job', { chat: t.chat, user: t.user, use: t.use, seq: t.seq, view: Object.assign({}, t.view, { parts }) });
+    return this.store.put('job', { chat: t.chat, user: t.user, use: t.use, seq: t.seq, tokens: t.tokens, view: Object.assign({}, t.view, { parts }) });
   }
 
   /* ---------- 廣播 ---------- */
@@ -863,7 +904,7 @@ export class HiChat {
       db.prepare("INSERT OR REPLACE INTO hi_msgs (id, chat_id, user_id, seq, role, at, state, cost, cut) VALUES (?, ?, ?, ?, 'assistant', ?, ?, ?, ?)")
         .bind(v.id, t.chat, t.user, t.seq, v.at, state, v.cost, cut),
       db.prepare('UPDATE hi_msgs SET skip = ? WHERE id = ? AND user_id = ?').bind(skip ? 1 : 0, t.ask, t.user),
-      db.prepare('UPDATE hi_chats SET busy_at = 0, updated_at = ?, container = ?, ctx = ?, unbind = ? WHERE id = ? AND user_id = ?').bind(now, t.container || null, t.ctx, t.unbind ? 1 : 0, t.chat, t.user),
+      db.prepare('UPDATE hi_chats SET busy_at = 0, updated_at = ?, container = ?, ctx = ?, unbind = ? WHERE id = ? AND user_id = ?').bind(now, t.container || null, skip ? t.base : t.ctx, t.unbind ? 1 : 0, t.chat, t.user),
       db.prepare('UPDATE hi_usage SET at = ?, usd = ?, hold = 0, tin = ?, tout = ?, cread = ?, cwrite = ?, searches = ? WHERE id = ? AND user_id = ?')
         .bind(now, t.usd, s.tin || 0, s.tout || 0, s.cread || 0, s.cwrite || 0, s.searches || 0, t.use, t.user),
     ]));
@@ -938,7 +979,8 @@ export class HiChat {
     if (bytes.length > MAX_BODY) throw Object.assign(new HiErr(413, 'too_long', '這個對話太長了，請開新對話。'), { bad: true });
 
     let seen = false, sent = false, last = Date.now();
-    const st = { blocks: [], json: {}, usage: {}, model: body.model, stop: '', chars: 0, thought: 0, read: 0, next: 0, ended: false };   // chars、thought、read：收到的字、思考、網頁各約幾個 token
+    const st = { blocks: [], json: {}, usage: {}, model: body.model, stop: '', chars: 0, thought: 0, read: 0, first: 0, again: 0, wrote: 0, next: 0, ended: false,
+      pack: t.tokens >= GRADES[t.grade].compactAt && body.max_tokens >= COMPACT_MIN_OUT, sum: 0 };   // chars、thought、read：收到的字、思考、網頁各約幾個 token；first：開頭的提示長度；again、wrote：重讀幾次、重讀時已經寫了多少；pack：可能會壓縮，sum：摘要約幾個 token
     const watch = setInterval(() => {
       const why = Date.now() - last > IDLE_MS ? 'idle' : Date.now() - t.t0 > TURN_MS ? 'long' : '';
       if (why && !t.why) { t.why = why; t.ac.abort(); }
@@ -983,36 +1025,48 @@ export class HiChat {
       const part = st.blocks.filter(b => b && (b.ok || b.b.type === 'text')).map(b => b.b);
       if (seen && part.length) { t.raw.push({ role: 'assistant', content: part }); await this.keepFiles(t, part); }
       if (seen || Object.keys(st.usage).length) this.charge(t, st);
-      else if (sent && t.ac.signal.aborted) this.spend(t, usageCost({ cache_creation_input_tokens: t.tokens }, body.model, env));   // 還沒回應就停止：輸入照預估算，不然可以一直送了就停、不扣額度
+      else {
+        t.ctx = t.tokens;   // 這則會留在歷史裡，下一則要算進去
+        if (sent && t.ac.signal.aborted) { st.usage = { cache_creation_input_tokens: t.tokens }; this.spend(t, usageCost(this.tally(t, st), body.model, env)); }   // 還沒回應就停止：輸入照預估算，不然可以一直送了就停、不扣額度
+      }
       throw err;
     } finally { clearInterval(watch); }
     this.charge(t, st);
     return { content: st.blocks.filter(Boolean).map(b => b.b), stop: st.stop };
   }
 
-  /* 還沒收到最終用量時的估計：已收到的字、思考估計值、搜尋次數與讀進來的網頁大小，寧可多算 */
-  tally(st) {
+  /* 還沒收到最終用量時的估計：已收到的字、思考估計值、搜尋次數與讀進來的網頁大小，寧可多算。
+     最上層的用量不含壓縮，中途停下就看不到那一筆，所以另外補：輸入是壓縮前的整段歷史，輸出是摘要（還沒收到就當作寫滿） */
+  tally(t, st, next = 0) {   // next：再寫這麼多字、再重讀一次
     const u = Object.assign({}, st.usage);
     if (st.stop) return u;
     const got = st.blocks.filter(Boolean).map(x => x.b);
     delete u.iterations;
-    u.output_tokens = Math.max(+u.output_tokens || 0, Math.ceil(st.chars) + st.thought);
+    u.output_tokens = Math.max(+u.output_tokens || 0, Math.ceil(st.chars) + st.thought) + next;
     u.server_tool_use = { web_search_requests: got.filter(b => b.type === 'server_tool_use' && b.name === 'web_search').length };
-    u.cache_creation_input_tokens = (+u.cache_creation_input_tokens || 0) + st.read;
+    const n = k => +u[k] || 0;
+    u.cache_read_input_tokens = n('cache_read_input_tokens') + (st.again + (next ? 1 : 0)) * (st.first + st.read + Math.ceil(st.wrote));
+    u.cache_creation_input_tokens = n('cache_creation_input_tokens') + st.read + Math.ceil(st.wrote);
+    if (got.some(b => b.type === 'compaction') || (st.pack && !got.length)) u.iterations = [{ type: 'compaction', cache_creation_input_tokens: t.tokens, output_tokens: st.sum || COMPACT_MIN_OUT }, Object.assign({ type: 'message' }, u)];
     return u;
   }
   charge(t, st) {
-    const c = usageCost(this.tally(st), st.model, this.env);
+    const c = usageCost(this.tally(t, st), st.model, this.env);
     t.view.model = st.model;   // 被安全檢查擋下時會換模型，記實際回答的那個
-    if (c.ctx) t.ctx = c.ctx;
-    t.warm = c.warm;
+    /* 下一次要送的長度。用過伺服器工具時，用量是每一步的加總，會比歷史長好幾倍，所以改從開頭的提示長度算。
+       中途停下而沒有摘要：歷史只會變長，不能比這則以前短 */
+    const len = st.first + st.read + (+st.usage.output_tokens || 0);
+    if (st.stop) t.ctx = st.again ? Math.min(c.ctx, len) : c.ctx || t.ctx;
+    else t.ctx = st.sum ? st.first + st.read + c.tout : Math.max(st.pack ? t.tokens : t.base, st.first + st.read + c.tout);
+    t.warm = Math.min(c.warm, st.first + st.read);
     this.spend(t, c);
   }
-  /* 串流中估到的花費超過預留就停：網頁讀得比預期多、快取沒命中、換成比較貴的模型 */
+  /* 串流中估到的花費超過預留就停：網頁讀得比預期多、快取沒命中、工具用得多、換成比較貴的模型 */
   guard(t, st) {
-    if (t.kind === 'admin' || st.stop || t.why || st.chars + st.thought + st.read < st.next) return;
-    st.next = st.chars + st.thought + st.read + 100;
-    const u = this.tally(st); u.output_tokens += 200;   // 下一次檢查以前還會再寫的
+    const size = st.chars + st.thought + st.read + st.sum + st.again * 100;
+    if (t.kind === 'admin' || st.stop || t.why || size < st.next) return;
+    st.next = size + 100;
+    const u = this.tally(t, st, 200);   // 下一次檢查以前還會再寫的
     if (usageCost(u, st.model, this.env).usd > t.hold) { t.why = 'cap'; t.ac.abort(); }
   }
   spend(t, c) {
@@ -1028,6 +1082,7 @@ export class HiChat {
       if (m.model) st.model = m.model;
       if (m.container && m.container.id) t.container = m.container.id;
       mergeUsage(st, m.usage);
+      st.first = ['input_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens'].reduce((n, k) => n + (+st.usage[k] || 0), 0);
     } else if (ev.type === 'content_block_start') {
       const nb = ev.content_block;
       st.blocks[ev.index] = { b: nb, ok: false };
@@ -1037,6 +1092,7 @@ export class HiChat {
       else if (nb.type === 'fallback' && nb.to && nb.to.model) st.model = nb.to.model;
       else if (TOOL_RESULT(nb)) {
         this.stepDone(t, nb.tool_use_id); noteAges(t, nb);
+        st.again++; st.wrote = st.chars + st.thought;
         st.read += Math.min(WEB.page, Math.ceil(enc.encode(JSON.stringify(nb)).length / 3));
         const c = nb.content;
         if (nb.type === 'web_fetch_tool_result' && c && c.type === 'web_fetch_result') this.source(t, c.url, c.content && c.content.title);
@@ -1048,7 +1104,7 @@ export class HiChat {
       else if (d.type === 'signature_delta') b.signature = (b.signature || '') + d.signature;
       else if (d.type === 'input_json_delta') { st.json[ev.index] = (st.json[ev.index] || '') + d.partial_json; st.chars += toks(d.partial_json); }
       else if (d.type === 'citations_delta') { if (!Array.isArray(b.citations)) b.citations = []; b.citations.push(d.citation); this.source(t, d.citation.url, d.citation.title); }
-      else if (d.type === 'compaction_delta') { for (const k of Object.keys(d)) if (k !== 'type') b[k] = d[k]; }
+      else if (d.type === 'compaction_delta') { for (const k of Object.keys(d)) if (k !== 'type') b[k] = d[k]; st.sum += Math.ceil(toks(d.content || '')); }
     } else if (ev.type === 'content_block_stop' && b) {
       if (ev.incomplete) { delete st.blocks[ev.index]; return; }
       if (st.json[ev.index]) { try { b.input = JSON.parse(st.json[ev.index]); } catch (e) { b.input = {}; } }
@@ -1149,7 +1205,7 @@ export class HiChat {
         db.prepare("INSERT INTO hi_msgs (id, chat_id, user_id, seq, role, at, state, cost) SELECT ?1, ?2, ?3, ?4, 'assistant', ?5, 'error', COALESCE((SELECT usd + hold FROM hi_usage WHERE id = ?6), 0)")
           .bind(v.id, j.chat, j.user, j.seq, v.at, j.use),
         db.prepare('UPDATE hi_usage SET usd = usd + hold, hold = 0 WHERE id = ? AND user_id = ?').bind(j.use, j.user),
-        db.prepare('UPDATE hi_chats SET busy_at = 0 WHERE id = ? AND user_id = ?').bind(j.chat, j.user),
+        db.prepare('UPDATE hi_chats SET busy_at = 0, ctx = ? WHERE id = ? AND user_id = ?').bind(j.tokens || 0, j.chat, j.user),
       ]);
     }
     await this.store.delete('job');
@@ -1272,7 +1328,7 @@ async function whoIs(req, env, getUser, h) {
   if (u) {
     if (canUse(env, u)) {
       if (g && g.off) h['set-cookie'] = await guestCookie(env, g.id);   // 已經恢復的帳號
-      return { id: u.id, kind: u.is_admin ? 'admin' : 'user', name: u.name || '', guest: g && g.id };
+      return { id: u.id, kind: u.is_admin ? 'admin' : 'user', qq: !u.google_sub && !u.discord_id, name: u.name || '', guest: g && g.id };
     }
     /* 停權：在這個瀏覽器做記號，登出後也不能改用訪客的額度 */
     if (u.status === 'rejected' && isOpen(env) && env.SESSION_SECRET && !(g && g.off)) h['set-cookie'] = await guestCookie(env, g ? g.id : GUEST + newId(), true);
@@ -1300,12 +1356,12 @@ async function meOf(env, u) {
     return Object.assign(o, { spent_month: r4(mine.v), site_month: r4(site ? site.v : 0) });
   }
   if (u.kind === 'user') await noteIds(env, u.id);
-  const B = await budget(env, { kind: u.kind, user: u.id, ip: u.ip }, day), low = least(B, 'free'), mine = Math.min(...B.filter(b => b.code === 'cap_' + u.kind).map(b => b.free));
+  const B = await budget(env, { kind: u.kind, qq: u.qq, user: u.id, ip: u.ip }, day), low = least(B, 'free'), mine = Math.min(...B.filter(b => b.code === (u.qq && u.kind === 'user' ? 'cap_qq' : 'cap_' + u.kind)).map(b => b.free));
   const web = g => webOf(toolset([], u.kind !== 'guest' ? WEB : g === 1 ? WEB_GUEST : null)), fit = [1, 2, 3].filter(g => plan(env, g, FRESH, 0, web(g), low.free).out >= MIN_OUT);
   /* 連一年生都放不下的零頭不算剩下的：不然會顯示還剩一成多卻不能問 */
-  const one1 = plan(env, 1, FRESH, 0, web(1), Infinity), dust = one1.usd - (one1.out - MIN_OUT) * rate(GRADES[1].model, env, 0)[1] / 1e6, cap = u.kind === 'guest' ? c.guest : c.user;
+  const one1 = plan(env, 1, FRESH, 0, web(1), Infinity), dust = one1.usd - (one1.out - MIN_OUT) * rate(GRADES[1].model, env, 0)[1] / 1e6, cap = u.kind === 'guest' ? c.guest : u.qq ? c.qq : c.user;
   const e = fit.length ? null : capErr(low);
-  return Object.assign(o, { left_pct: Math.max(0, Math.min(100, Math.ceil((mine - dust) / Math.max(1e-9, cap - dust) * 100 - 1e-6))) || 0, reset_at: u.kind === 'user' ? nextMonth(day) : null,
+  return Object.assign(o, { left_pct: Math.max(0, Math.min(100, Math.ceil((mine - dust) / Math.max(1e-9, cap - dust) * 100 - 1e-6))) || 0, reset_at: u.kind === 'user' && !u.qq ? nextMonth(day) : null,
     block: e && e.code, block_message: e && e.text, block_reset: e ? low.reset : null, fit });
 }
 
@@ -1377,7 +1433,7 @@ async function route(req, env, url, getUser, h) {
   const chat = await one(db, 'SELECT id, title, busy_at, char, grade FROM hi_chats WHERE id = ? AND user_id = ?', id, u.id);
   if (!chat) return none();
   const go = (path, body) => env.HI_CHAT.get(env.HI_CHAT.idFromName(id), { locationHint: 'wnam' })
-    .fetch(new Request('https://hi' + path, { method: 'POST', body: JSON.stringify(Object.assign({ chat: id, user: u.id, kind: u.kind, ip: u.ip }, body)) }));
+    .fetch(new Request('https://hi' + path, { method: 'POST', body: JSON.stringify(Object.assign({ chat: id, user: u.id, kind: u.kind, qq: !!u.qq, ip: u.ip }, body)) }));
   /* DO 的回應補上 CORS 標頭；串流的本體直接轉出去，不經過這裡的 CPU */
   const pass = async r => new Response(r.status === 204 ? null : r.body, { status: r.status, headers: Object.assign({}, h, { 'content-type': r.headers.get('content-type') || h['content-type'], 'cache-control': 'no-store, no-transform' }) });
 
@@ -1440,12 +1496,19 @@ async function upload(req, env, u) {
   let [type, kind] = def;
   if ((kind === 'image' && u8.length > IMAGE_MAX) || (type === 'text/plain' && (u8.length > DOC_TEXT_MAX || !utf8(u8)))) kind = 'data';
 
+  let tok = kind === 'image' ? IMAGE_TOK : DATA_TOK;
+  if (kind === 'doc') {   // 數不出來（加密、損壞、暫時連不上）或太長：不直接給模型看，免得花費估不準
+    tok = await env.HI_CHAT.get(env.HI_CHAT.idFromName('count:' + u.id), { locationHint: 'wnam' }).fetch(new Request('https://hi/count', { method: 'POST', headers: { 'content-type': type }, body: u8 }))
+      .then(async r => (r.ok ? (await r.json()).tok : Infinity)).catch(() => Infinity);
+    if (!(tok <= DOC_TOK_MAX)) { kind = 'data'; tok = DATA_TOK; }
+  }
+
   const fd = new FormData();
   fd.append('file', new Blob([u8], { type }), name);
   const r = await api(API + 'files', { method: 'POST', headers: apiHead(env), body: fd, signal: AbortSignal.timeout(90e3) });
   if (!r.ok) { const e = apiErr(r.status, await r.json().catch(() => null)); throw new HiErr(502, e.code, e.code === 'bad_request' ? 'AI 不收這個檔案，請換一個。' : e.text); }
   const f = { id: newId(), api_id: (await r.json()).id, name, size: u8.length, type };
-  await run(db, "INSERT INTO hi_files (id, user_id, api_id, src, name, size, type, kind, at) VALUES (?, ?, ?, 'up', ?, ?, ?, ?, ?)", f.id, u.id, f.api_id, name, f.size, type, kind, Date.now());
+  await run(db, "INSERT INTO hi_files (id, user_id, api_id, src, name, size, type, kind, at, tok) VALUES (?, ?, ?, 'up', ?, ?, ?, ?, ?, ?)", f.id, u.id, f.api_id, name, f.size, type, kind, Date.now(), tok);
   /* 上傳了卻沒送出的檔案沒有對話可以跟著刪：趁下次上傳時清掉一天前的 */
   const old = await all(db, "SELECT id, api_id FROM hi_files WHERE user_id = ? AND src = 'up' AND chat_id IS NULL AND at < ? LIMIT 5", u.id, Date.now() - 86400e3);
   await Promise.all(old.map(o => dropFile(env, api, o, u.id)));

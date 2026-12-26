@@ -70,10 +70,10 @@ const merge = ms => { const out = []; for (const m of ms) { const l = out[out.le
 
 /* 假 Claude：api.script(body, n) 回傳這次要串流的內容：
    { status, type, message, details, headers } 直接失敗；或
-   { blocks: [...], stop, usage, model, container, delay }，區塊寫法見 expand() */
+   { blocks: [...], stop, usage, start（開頭回報的用量，沒給就同 usage）, model, container, delay }，區塊寫法見 expand() */
 export function fakeClaude() {
   const api = { calls: [], files: new Map(), containers: new Set(), script: () => ({ blocks: [{ text: 'ok' }] }), n: 0, violations: [], deleted: [], strict: true,
-    blocked: new Set(), terms: [], term: () => ({ meanings: [] }), story: () => null, site: [], siteDown: false };
+    blocked: new Set(), terms: [], term: () => ({ meanings: [] }), story: () => null, site: [], siteDown: false, counts: [], count: s => Math.ceil(s.length / 2) };
   let fid = 0, cid = 0;
   api.addFile = (name, data, type, out) => { const id = 'file_' + (++fid); api.files.set(id, { id, name, data: Buffer.from(data), type, out: !!out }); return id; };
 
@@ -159,7 +159,7 @@ export function fakeClaude() {
         const kill = x => { if (!dead) { dead = true; try { c.error(x); } catch (q) {} } };
         if (signal) signal.addEventListener('abort', () => kill(Object.assign(new Error('aborted'), { name: 'AbortError' })));
         const u = r.usage || { input_tokens: 1000, output_tokens: 200 };
-        send({ type: 'message_start', message: { id: 'msg_x', role: 'assistant', model: r.model || body.model, content: [], usage: { ...u, output_tokens: 1 } } });
+        send({ type: 'message_start', message: { id: 'msg_x', role: 'assistant', model: r.model || body.model, content: [], usage: { ...(r.start || u), output_tokens: 1 } } });
         send({ type: 'ping' });
         const sent = []; let i = 0;
         for (const b0 of expand(r.blocks || [], body.model)) {
@@ -196,6 +196,13 @@ export function fakeClaude() {
     }
     if (/^storage\./.test(u.hostname)) { const d = api.story(u.pathname); return d ? new Response(JSON.stringify(d)) : new Response('', { status: 404 }); }
     if (u.hostname !== 'api.anthropic.com') throw new Error('不該連到 ' + u.hostname);
+    if (u.pathname === '/v1/messages/count_tokens') {   // 官方：不收伺服器工具與 file_id，PDF 要 base64
+      const body = JSON.parse(typeof init.body === 'string' ? init.body : new TextDecoder().decode(init.body)), c = body.messages[0].content, d = typeof c === 'string' ? null : c[0].source;
+      api.counts.push(body);
+      if (body.tools || (d && !/^(base64|text)$/.test(d.type))) { api.violations.push('count_tokens'); return err(400, 'invalid_request_error', 'not supported'); }
+      const n = api.count(d ? d.data : c, d);
+      return n ? new Response(JSON.stringify({ input_tokens: n })) : err(400, 'invalid_request_error', 'The PDF specified was not valid.');
+    }
     if (u.pathname === '/v1/messages') {
       const text = typeof init.body === 'string' ? init.body : new TextDecoder().decode(init.body), body = JSON.parse(text);
       if (!body.stream) {   // 查詞的小請求：回一段 JSON

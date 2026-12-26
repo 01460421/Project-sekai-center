@@ -19,7 +19,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = async f => { for (let i = 0; i < 400; i++) { if (await f()) return true; await sleep(5); } return false; };
 const logs = []; console.error = (...a) => logs.push(a.join(' '));
 
-const ADMIN = { id: 'adm', name: '站長', is_admin: 1, status: 'approved' }, BOB = { id: 'bob', name: 'Bob', is_admin: 0, status: 'approved' }, NEW = { id: 'new', name: 'N', is_admin: 0, status: 'pending' };
+const ADMIN = { id: 'adm', name: '站長', is_admin: 1, status: 'approved' }, BOB = { id: 'bob', name: 'Bob', google_sub: 'GB', is_admin: 0, status: 'approved' }, NEW = { id: 'new', name: 'N', google_sub: 'GN', is_admin: 0, status: 'pending' };
 let env, sq, api, dos;
 function reset(vars = {}) {
   _resetHi(); _resetWho(); _resetData(); _resetStory();
@@ -259,7 +259,7 @@ console.log('停止');
   /* 送出了但還沒有任何回應就停 */
   const s3 = await newChat(); let hit = false; api.script = () => { hit = true; return new Promise(() => {}); }; const real = api.fetch; globalThis.fetch = (u, i) => Promise.race([real(u, i), new Promise((_, no) => i && i.signal && i.signal.addEventListener('abort', () => no(new Error('aborted'))))]);
   const p3 = send(s3, '長'.repeat(50000)); await until(() => hit); await call(ADMIN, 'POST', `/hi/chats/${s3}/stop`, {}); globalThis.fetch = api.fetch;
-  const c3 = (await p3).done; ok(c3.state === 'stopped' && c3.cost > 0.3, '還沒回應就停：輸入照預估算，不能一直送了就停而不扣額度', c3);
+  const c3 = (await p3).done; ok(c3.state === 'stopped' && c3.cost > 0.23, '還沒回應就停：輸入照預估算，不能一直送了就停而不扣額度', c3);
   api.script = () => ({ blocks: [{ hang: true }] });
   const q = send(id, '卡住'); await until(() => dos.inst(id).turn); await call(ADMIN, 'POST', `/hi/chats/${id}/stop`, {});
   ok((await q).done.state === 'stopped', '還沒有任何內容就停也可以');
@@ -351,7 +351,7 @@ console.log('訪客額度：想辦法超過 0.1 美元');
 {
   const CAP = 0.1 + 1e-9;
   /* 一直問到不能問 */
-  reset(OPEN); let g = browser('1.1.1.1'); api.script = greedy; let id = await g.open(), n = 0, r;
+  reset(OPEN); let g = browser('1.1.1.1'); api.script = b => { const r = greedy(b); r.usage.cache_creation_input_tokens = 13000; return r; }; let id = await g.open(), n = 0, r;
   const drain = async g => { for (let i = 0; i < 60; i++) { r = await g.send(await g.open(), 'x'); if (!r.done) return; n++; } };
   while (n < 60 && (r = await g.send(id, '再來')).done) n++;
   ok(r.json.error === 'cap_chat' && /新對話/.test(r.json.message), '長對話放不下、新對話還可以：說清楚', r.json); const kept = n; await drain(g);
@@ -401,6 +401,50 @@ console.log('訪客額度：想辦法超過 0.1 美元');
   ok(r.status === 429 && r.json.error === 'grade_too_big' && r.json.grade === 1 && /一年生/.test(r.json.message) && (await g.send(id, 'x', { grade: 1 })).done, '三年生放不下：grade_too_big，帶 grade:1 重送就可以', r.json);
 }
 
+console.log('額度：附檔、壓縮、重讀');
+{
+  const PDF = Buffer.from('%PDF-1.4 小檔案'), day = 5e-6, slow = u => async b => { await sleep(20); return { blocks: [{ text: 'x' }], usage: { input_tokens: 0, cache_creation_input_tokens: u, output_tokens: b.max_tokens } }; };
+  /* 小檔案、大量文字：照實際的 token 數預留，三輪同時也不超過 */
+  reset(OPEN); const u = addUser('u', { google_sub: 'GU' }); await call(u, 'GET', '/hi/me'); api.count = () => 120000;
+  const ids = [], fs = []; for (let i = 0; i < 3; i++) { ids.push(await newChat(u)); fs.push((await up('a.pdf', PDF, u))[1].id); }
+  const c0 = api.counts[0].messages[0].content[0];
+  ok(Buffer.from(c0.source.data, 'base64').equals(PDF) && c0.source.media_type === 'application/pdf' && !api.violations.length, '上傳 PDF 時就數 token，內容原樣送去數', c0);
+  api.script = slow(150000); pay('user', 'u', 0.5);
+  const rs = await Promise.all(ids.map((c, i) => send(c, 's', { files: [fs[i]] }, u))); let s = spent("kind='user'");
+  ok(s.v <= 3 + 1e-9 && s.h === 0 && rs.some(r => r.done) && api.calls.every(c => c.body.messages[0].content[0].type === 'document'), `三輪同時附大 PDF：共 ${s.v.toFixed(3)}，沒超過 3`, [s, rs.map(r => r.json || r.done.state)]);
+  for (const [name, n] of [['太長', 900000], ['數不出來', 0]]) {
+    api.count = () => n; const id = await newChat(), [st, f] = await up('b.pdf', PDF); api.script = () => ({ blocks: [{ text: 'ok' }] }); await send(id, 's', { files: [f.id] });
+    ok(st === 200 && api.calls[api.calls.length - 1].body.messages[0].content.map(b => b.type).join() === 'container_upload,text,text', `PDF ${name}：只放進程式環境`, n);
+  }
+  /* 失敗的那則還在歷史裡，下一則要算進它的附檔 */
+  reset(OPEN); addUser('u', { google_sub: 'GU' }); api.count = () => 120000; let id = await newChat(u); const [, f] = await up('a.pdf', PDF, u);
+  seq({ status: 400, type: 'x', message: 'no_retry credit balance' }, { blocks: [{ text: 'ok' }] }); await send(id, 's', { files: [f.id] }, u);
+  let hold = 0; api.script = () => { hold = sq.prepare('SELECT hold FROM hi_usage WHERE hold > 0').get().hold; return { blocks: [{ text: 'ok' }] }; };
+  await send(id, '再問', {}, u); const h1 = hold; ok(h1 > 150000 * day, '上一則沒送成，它的附檔下一則仍算進預留', h1);
+  /* 長的亂碼：照實際數的算 */
+  api.count = () => 90000; id = await newChat(u); await send(id, '7'.repeat(100000), {}, u); ok(hold > 119000 * day && api.counts.length === 2, '很長的訊息先數 token', hold);
+
+  /* 壓縮完就停、再重做：每次都要付壓縮的錢，重做時長度也要還原 */
+  for (const [name, sc] of [['壓縮完停', { blocks: [{ compact: 'S'.repeat(9000) }, { text: 'x'.repeat(200) }, { hang: true }], usage: { input_tokens: 4000, output_tokens: 1 } }], ['壓縮中停', { blocks: [{ hang: true }], usage: { input_tokens: 4000, output_tokens: 1 } }]]) {
+    reset(OPEN); addUser('u', { google_sub: 'GU' }); id = await newChat(u, 2); api.script = () => ({ blocks: [{ text: 'ok' }], usage: { input_tokens: 0, cache_creation_input_tokens: 148000, output_tokens: 100 } }); await send(id, 'a', {}, u);
+    api.script = b => (b.max_tokens >= 16000 ? sc : { ...sc, blocks: sc.blocks.slice(-1), usage: { input_tokens: 0, cache_creation_input_tokens: 148000, output_tokens: 1 } }); let n = 0, r, min = 9;   // 輸出不到 16000 就不會壓縮
+    for (; n < 20; n++) {
+      const b = spent('1').v, k = api.calls.length, p = n ? retry(id, {}, u) : send(id, 'b', {}, u);
+      await until(() => api.calls.length > k || dos.inst(id).turn === null && spent('1').h === 0 && n > 2); await sleep(30); await call(u, 'POST', `/hi/chats/${id}/stop`, {}); r = await p;
+      if (!r.done) break; if (api.calls[api.calls.length - 1].body.max_tokens >= 16000) min = Math.min(min, spent('1').v - b);
+    }
+    s = spent('1'); ok(min > 0.375 && min < 9 && n < 8 && s.v <= 3 + 1e-9 && s.h === 0, `${name}再重做：每次至少扣 ${min.toFixed(3)}，${n} 次後擋下，共 ${s.v.toFixed(3)}`, [r.json, s]);
+  }
+
+  /* 一次呼叫裡跑很多次程式，每次都重讀整段提示 */
+  reset(OPEN); addUser('u', { google_sub: 'GU' }); id = await newChat(u, 2); api.script = () => ({ blocks: [{ text: 'ok' }], usage: { input_tokens: 0, cache_creation_input_tokens: 140000, output_tokens: 10 } }); await send(id, 'a', {}, u); pay('user', 'u', 1.9);
+  api.script = () => ({ blocks: [...Array(60)].map((_, i) => ({ code: 'e' + i, wait: 1 })).concat({ text: 'x' }), usage: { input_tokens: 0, cache_creation_input_tokens: 140000, output_tokens: 1 } });
+  const r = await send(id, 'b', {}, u); s = spent("kind='user'"); ok(r.done.state === 'max' && s.v > 2.8 && s.v <= 3, `重讀太多次：串流中就停，共 ${s.v.toFixed(3)}`, [r.done.state, s]);
+  /* 用量是每一步的加總，歷史沒有那麼長 */
+  reset(OPEN); addUser('u', { google_sub: 'GU' }); id = await newChat(u); api.script = () => ({ blocks: [{ code: 'a' }, { text: 'x' }], start: { input_tokens: 0, cache_creation_input_tokens: 20000 }, usage: { input_tokens: 0, cache_creation_input_tokens: 20000, cache_read_input_tokens: 180000, output_tokens: 100 } });
+  await send(id, 'a', {}, u); const ctx = sq.prepare('SELECT ctx FROM hi_chats').get().ctx; ok(ctx > 20000 && ctx < 21000, '用過工具後，對話長度不會被當成好幾倍', ctx);
+}
+
 console.log('訪客合計每日上限、對話數量、每分鐘次數');
 {
   reset(OPEN); api.script = greedy; await browser('0.0.0.1').me(); pay('guest', 'guest:old', 2.95, { ip: 'zz' });
@@ -417,6 +461,18 @@ console.log('訪客合計每日上限、對話數量、每分鐘次數');
   for (let i = 0; i < 5; i++) { const r = await sse(g.call('POST', `/hi/chats/${id}/send`, { text: 'x' })); codes.push(r.done ? 'ok' : r.json.error); }
   ok(codes.join() === 'ok,ok,ok,ok,too_fast', '訪客一分鐘 4 次', codes); ok((await g.send(id, 'x')).done, '　　一分鐘後可以再問');
   const b = await newChat(BOB, 1); let k = 0; while (k < 30 && (await sse(call(BOB, 'POST', `/hi/chats/${b}/send`, { text: 'x' }))).done) k++; ok(k === 10, '登入者一分鐘 10 次', k);
+}
+
+console.log('只有 QQ 身分的帳號');
+{
+  reset(OPEN); const u = addUser('q1'), id = await newChat(u, 1); let me = (await J(call(u, 'GET', '/hi/me')))[1];
+  ok(me.kind === 'user' && me.left_pct === 100 && me.reset_at === null && me.upload, '共一份額度，不重置', me);
+  pay('user', 'q1', 0.999); let q = await send(id, 'x', { grade: 1 }, u); ok(q.status === 429 && q.json.error === 'cap_qq' && /綁定 Discord/.test(q.json.message), '用到 1 美元：cap_qq', q.json);
+  me = (await J(call(u, 'GET', '/hi/me')))[1]; ok(me.left_pct === 0 && me.block === 'cap_qq' && me.block_reset === null, '　　/hi/me 也說明原因', me);
+  sq.prepare("UPDATE hi_usage SET day = '2020-01-31', month = '2020-01'").run(); ok((await send(id, 'x', { grade: 1 }, u)).json.error === 'cap_qq', '下個月不會恢復');
+  sq.prepare("UPDATE hi_usage SET day = ?, month = ?").run(new Date(Date.now() + 288e5).toISOString().slice(0, 10), new Date(Date.now() + 288e5).toISOString().slice(0, 7));
+  sq.prepare("UPDATE users SET discord_id = 'DQ' WHERE id = 'q1'").run(); u.discord_id = 'DQ'; me = (await J(call(u, 'GET', '/hi/me')))[1];
+  ok((await send(id, 'x', { grade: 1 }, u)).done && me.left_pct > 60 && me.left_pct < 70 && me.reset_at > Date.now(), '綁定 Discord 後改每月 3 美元，已花的照算', me);
 }
 
 console.log('登入者每月額度');
@@ -520,7 +576,7 @@ console.log('檔案');
   ok(['hi_chats', 'hi_msgs', 'hi_data'].every(t => sq.prepare(`SELECT COUNT(*) n FROM ${t} WHERE user_id = 'adm'`).get().n === 0) && sq.prepare('SELECT SUM(usd) v FROM hi_usage').get().v > 0, '對話內容全刪，花費紀錄留著（刪對話不能洗掉額度）');
   ok((await call(ADMIN, 'GET', '/hi/chats/' + id)).status === 404, '刪掉後 404');
 
-  const id3 = await newChat(); for (let i = 0; i < 90; i++) sq.prepare("INSERT INTO hi_files VALUES (?, 'adm', ?, 'ai', 'x', 1, 't', 'out', 0, ?, 'm', 0)").run('f' + i, api.addFile('x', 'x', 't', true), id3);
+  const id3 = await newChat(); for (let i = 0; i < 90; i++) sq.prepare("INSERT INTO hi_files (id, user_id, api_id, src, name, size, type, kind, at, chat_id, msg_id) VALUES (?, 'adm', ?, 'ai', 'x', 1, 't', 'out', 0, ?, 'm')").run('f' + i, api.addFile('x', 'x', 't', true), id3);
   await call(ADMIN, 'DELETE', '/hi/chats/' + id3); let rings = 0; while (dos.storeOf(id3).m.has('purge') && rings++ < 9) await dos.ring(id3);
   ok(api.files.size === 0 && rings === 3, '檔案很多時分批刪', [api.files.size, rings]);
   const id4 = await newChat(); api.script = () => ({ blocks: [{ hang: true }] }); const p = send(id4, 'x'); await until(() => dos.inst(id4).turn);
