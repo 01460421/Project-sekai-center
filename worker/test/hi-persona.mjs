@@ -43,10 +43,18 @@ ok(at(R[0]) < P.LONG_PROMPT.over && at(R[2]) === 150000, 'Haiku 在加價門檻�
 const low = P.gradeRequest(3, { out: 5000, unbind: true });
 ok(low.max_tokens === 5000 && at(low) > 500000 && low.thinking.block_binding.prefix_mismatch_behavior === 'drop_block', '額度快用完時先不壓縮；unbind 會丟掉對不上的思考');
 ok(P.gradeRequest(1, { out: 999999 }).max_tokens === P.GRADES[1].max, 'out 不會超過該年級上限');
-ok(P.holdRates(1, 100000)[0] === 0.1 && P.holdRates(1, 100001)[1] === 2.5 && P.holdRates(3, 500000)[0] === 4, '預留單價：Haiku 超過 10 萬 token 是 5 倍，其他不變');
 ok(P.isChar('akito') && !P.isChar('constructor') && !P.isChar(1) && P.isGrade(1) && !P.isGrade('1') && !P.isGrade(4), '輸入檢查');
 const pub = P.publicChars();
 ok(pub.chars.length === 26 && !/tone|facts|decline|claude-/.test(JSON.stringify(pub)) && pub.grades.length === 3, 'GET /hi/chars 不含語氣、事實與模型 id', Object.keys(pub.chars[0]));
+
+console.log('範例問題');
+{
+  const c = CHARS.akito, keep = c.ask_at, T = Date.UTC(2027, 0, 1), asks = now => P.publicChars(now).chars[10].asks;
+  c.ask_at = { 0: T / 1000, 1: 0 };
+  ok(!asks(T - 1).includes(c.asks[0]) && asks(T).includes(c.asks[0]) && !asks(T).includes(c.asks[1]) && asks(T - 1).length === 4 && new Set(asks(T - 1)).size === 4 && asks(T - 1).includes(c.asks[2]), '台服還沒開放的先不給，時間到才出現；不知道時間的不給；補滿四題', asks(T - 1));
+  if (keep) c.ask_at = keep; else delete c.ask_at;
+  ok(!/ask_at/.test(JSON.stringify(P.publicChars())), '開放時間不輸出');
+}
 
 console.log('產生器');
 const TOOL = fileURLToPath(new URL('../../tools/build-hi-chars.py', import.meta.url)), dir = mkdtempSync(join(tmpdir(), 'hichars-')), out = join(dir, 'out.js');
@@ -58,6 +66,11 @@ ok(g.code === 0 && g.js.includes('"乙"') && !g.js.includes('event_21_08'), '合
 ok(gen({}).code === 1 && !gen({}).js, '沒湊齊 26 位不寫檔');
 g = gen({ facts: base.facts.concat({ text: '未來的事', src: 'event_9999_01' }) }, '--partial');
 ok(g.code === 0 && !g.js.includes('未來的事') && g.log.includes('未來的事'), '台服還沒開放的事實不收，並印出來', g.log);
+g = gen({ asks: ['1', { text: '未來那次比賽怎麼樣？', src: 'event_9999_01' }, { text: '以前的事？', src: 'event_21_08' }, '4'] }, '--partial');
+ok(g.code === 0 && g.js.includes('"ask_at": {"1": 0}') && g.js.includes('未來那次比賽') && !g.js.includes('event_'), '範例問題的出處還沒開放：記下是第幾題', g.log);
+const names = f => [...readFileSync(new URL('../../data/' + f, import.meta.url), 'utf8').split('export const ST_EVENTS')[1].split('\n')[0].matchAll(/\[(\d+), ?"([^"]{4,14})", ?"event_/g)], tw = new Set(names('stories-index.js').map(m => m[1])), jpOnly = names('stories-index-jp.js').find(m => !tw.has(m[1]))[2];
+g = gen({ asks: ['聊聊「' + jpOnly + '」', '2', '3', '4'] }, '--partial');
+ok(g.code === 0 && g.js.includes('"ask_at": {"0":'), '範例問題直接寫到還沒開放的活動名稱也抓得到', [jpOnly, g.log]);
 for (const [n, o] of [['表情符號', { hello: '嗨\u{1F600}' }], ['太長', { hello: '字'.repeat(40) }], ['代稱不符', { id: 12 }], ['缺欄位', { decline: '' }], ['沒有出處', { facts: base.facts.concat({ text: '丁' }) }], ['網址', { view: 'https://x.test' }]]) { g = gen(o, '--partial'); ok(g.code === 1 && !g.js, '擋下：' + n, g.log); }
 rmSync(dir, { recursive: true, force: true });
 

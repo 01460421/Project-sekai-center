@@ -58,6 +58,6 @@ const csp = (/http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(page)
 const inl = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => "'sha256-" + crypto.createHash('sha256').update(m[1]).digest('base64') + "'");
 for (const h of inl) if (!csp.includes(h)) { bad++; console.log('FAIL hi.html 的 CSP script-src 要放 ' + h); }
 if (/script-src[^;]*unsafe-inline/.test(csp) || !/script-src/.test(csp)) { bad++; console.log('FAIL hi.html 的 CSP script-src 不能放行任意內嵌程式'); }
-if (!/<meta name="robots" content="noindex/.test(page) || /\/hi(?:\.html)?</.test(fs.readFileSync('sitemap.xml', 'utf8'))) { bad++; console.log('FAIL hi 不能被收錄'); }
+if (!/<meta name="robots" content="noindex/.test(page) || /\/(?:hi(?:\.html)?|prosekai)</.test(fs.readFileSync('sitemap.xml', 'utf8'))) { bad++; console.log('FAIL hi 不能被收錄'); }
 console.log((bad ? 'FAIL ' : 'ok   ') + 'hi：Markdown 渲染與 CSP');
 process.exit(bad ? 1 : 0);

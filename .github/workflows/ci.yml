@@ -25,6 +25,10 @@ jobs:
         run: node tests/himd.mjs
       - name: hi 的工具與頁面對照（js/hitools.js）跟頁面表、網址參數、js/ai.js 的工具、Worker 的資料表對帳
         run: node tests/hitools.mjs
+      - name: PRO SEK"AI" 的 26 位角色色（對比、css/hichar.css 與 js/hichar.js 一致）
+        run: node tests/hichar.mjs
+      - name: PRO SEK"AI" 播歌的曲目比對（別名、合唱、未上線、找不到）
+        run: node tests/himusic.mjs
       - name: 活動分布「角色」檢視的天數與次數（js/charlast.js：固定算例＋兩服資料）
         run: node tests/charlast.mjs
       - name: 天井期望（50%／75%／90%／天井）與存石規劃「已抽」的算例

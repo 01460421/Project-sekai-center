@@ -1,35 +1,31 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW" data-auto-theme data-vs="21">
+<html lang="zh-Hant-TW" data-auto-theme data-char="miku">
 <head>
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow">
-<!-- 這頁會顯示 AI 的回答與網頁內容：就算渲染器有漏洞，也只能跑本站的程式、只能連自己的 Worker、圖片與下載只放行站上素材頁在用的兩個主機。
+<!-- 這頁會顯示 AI 的回答與網頁內容：就算渲染器有漏洞，也只能跑本站的程式、只能連自己的 Worker、圖片、音檔與下載只放行站上素材頁在用的兩個主機。
      內嵌的那段深淺色 script 用雜湊放行，改了要換（tests/himd.mjs 會抓）。127.0.0.1 是本機測試用的 ?api=（js/hi.js 只在本機認） -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4eBOmhQJHB4u9HMc+oijA3KC+cJElAxIuypO7llWCA4='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: https://games.project-sekai-center.com https://storage.sekai.best https://storage.pjsk.moe http://127.0.0.1:*; connect-src 'self' https://games.project-sekai-center.com https://storage.sekai.best https://storage.pjsk.moe http://127.0.0.1:*; frame-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-kepRd9wIXKFQo79r2bJtk4giwLi9FKuydh6Tueo8c2Q='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: https://games.project-sekai-center.com https://storage.sekai.best https://storage.pjsk.moe http://127.0.0.1:*; media-src 'self' blob: https://storage.sekai.best https://storage.pjsk.moe; connect-src 'self' https://games.project-sekai-center.com https://storage.sekai.best https://storage.pjsk.moe http://127.0.0.1:*; frame-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#060d1f" media="(prefers-color-scheme: dark)">
-<title>hi</title>
+<title>PRO SEK"AI"</title>
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="./favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <link rel="stylesheet" href="./css/tokens.css?v=0d94460a0f">
-<script>(function(d,w){try{var s=w.localStorage,t=s.getItem('sekai-theme')||s.getItem('sekai-app-theme'),v=s.getItem('hi-vs');if(t==='dark'||t==='light')d.classList.add('theme-'+t);if(/^2[1-6]$/.test(v))d.setAttribute('data-vs',v);if(s.getItem('hi-side')==='0')d.classList.add('slim');if(!s.getItem('hi-ok'))d.classList.add('cold')}catch(e){}if(/^#c=/.test(location.hash))d.classList.add('at');if(!w.CSSViewTransitionRule)d.classList.add('fade')})(document.documentElement,window)</script>
+<link rel="stylesheet" href="./css/hichar.css?v=fe9b536dca">
+<script>(function(d,w){try{var s=w.localStorage,h=location.hash,t=s.getItem('sekai-theme')||s.getItem('sekai-app-theme'),l='ichika saki honami shiho minori haruka airi shizuku kohane an akito toya tsukasa emu nene rui kanade mafuyu ena mizuki miku rin len luka meiko kaito'.split(' '),n=(w.sessionStorage.getItem('hi-now')||'').split('|'),k=n[0]&&h==='#c='+n[0]?n[1]:s.getItem('hi-char')||l[/\d+/.exec(s.getItem('sekai-oshi')||'')-1];if(l.indexOf(k)>=0)d.setAttribute('data-char',k);if(t==='dark'||t==='light')d.classList.add('theme-'+t);if(s.getItem('hi-side')==='0')d.classList.add('slim');if(!s.getItem('hi-ok'))d.classList.add('cold')}catch(e){}if(/^#c=/.test(location.hash))d.classList.add('at');if(!w.CSSViewTransitionRule)d.classList.add('fade')})(document.documentElement,window)</script>
 <style>
 /* 扁平：單一底色、1px 細線、留白；沒有陰影、漸層、模糊。字級只有 12／14／16／22。
    <html> 的狀態：at＝對話中（沒有＝空白，輸入框在正中）、gate＝登入或沒權限、cold＝還不知道能不能用、slim＝電腦收起清單、fade＝沒有跨頁轉場的瀏覽器。
-   主色跟著選的歌手（data-vs）：--c 是角色色（只當底色與圖形，上面的圖示用 --on）、--ac 是文字用的深一階（淺色底 4.5:1 以上）或提亮版（深色）。
+   主色跟著角色（data-char）：--c 角色色（只當底色與圖形，上面的圖示用 --on）、--ac 文字用的版本、--u 團體色（三角形）。
+   顏色、頭像與選擇器的樣式在 css/hichar.css，音樂面板與播放列的在 js/himusic.js。
    相容舊 iPad Safari：不用 inset、dvh、:has 當唯一寫法。 */
-:root{--bg:var(--navy-0);--soft:var(--navy-75);--ac:var(--ct);--focus:var(--ac)}
-[data-vs="21"]{--c:#33ccbb;--ct:#14756a;--cd:#33ccbb;--on:#06231f;--sd:url(/img/gx/sd_21.webp);--ch:"未"}
-[data-vs="22"]{--c:#ffcc11;--ct:#8a5f00;--cd:#ffcc11;--on:#2b2000;--sd:url(/img/gx/sd_22.webp);--ch:"鈴"}
-[data-vs="23"]{--c:#ffee11;--ct:#6f6600;--cd:#ffee11;--on:#2a2600;--sd:url(/img/gx/sd_23.webp);--ch:"連"}
-[data-vs="24"]{--c:#ffbbcc;--ct:#ad3f66;--cd:#ffbbcc;--on:#3a0f1c;--sd:url(/img/gx/sd_24.webp);--ch:"流"}
-[data-vs="25"]{--c:#d43c3c;--ct:#b92b2b;--cd:#f08080;--on:#ffffff;--sd:url(/img/gx/sd_25.webp);--ch:"M"}
-[data-vs="26"]{--c:#3366cc;--ct:#2f5fc0;--cd:#84a5ec;--on:#ffffff;--sd:url(/img/gx/sd_26.webp);--ch:"K"}
-:root.theme-dark{--soft:var(--line-grid);--ac:var(--cd);--focus:var(--ac)}
-@media (prefers-color-scheme:dark){:root:not(.theme-light){--soft:var(--line-grid);--ac:var(--cd);--focus:var(--ac)}}
+:root{--bg:var(--navy-0);--soft:var(--navy-75);--focus:var(--ac)}
+:root.theme-dark{--soft:var(--line-grid)}
+@media (prefers-color-scheme:dark){:root:not(.theme-light){--soft:var(--line-grid)}}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden}
 html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -64,21 +60,17 @@ aside{width:260px;flex:none;display:flex;flex-direction:column;background:var(--
 .row .go{flex:1;min-width:0;min-height:40px;padding:0 4px 0 10px;text-align:left;font-size:14px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row.on{background:var(--soft)}.row.on .go{color:var(--text-strong)}
 .row .ib{width:40px;height:40px;color:var(--text-subtle)}.row .ib svg.i{width:18px;height:18px}
-.row .tri{margin-left:10px}
+.row .hc-ava{--s:24px;margin-left:10px}
 .row input{flex:1;min-width:0;height:36px;margin:2px;padding:0 8px;border:1px solid var(--ac);border-radius:8px;background:var(--bg);font-size:14px;outline:0}
 .row.ask{flex-wrap:wrap;padding:8px 10px 10px;gap:8px;background:var(--soft);font-size:14px;line-height:1.5}.row.ask span{flex:1 0 100%;color:var(--text-strong);overflow-wrap:anywhere}.row.ask .ib{margin-left:auto;height:36px}
 .foot{flex:none;border-top:1px solid var(--line);padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
-.vs{display:flex;justify-content:space-between}
-.vs button{width:40px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;position:relative}
-.vs [aria-pressed=true]::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:2px;border-radius:1px;background:var(--ac)}
-.vs .ava{opacity:.55}.vs [aria-pressed=true] .ava,.vs button:focus-visible .ava{opacity:1}
-.who{display:flex;justify-content:space-between;gap:12px;padding:10px 10px 0;font-size:12px;line-height:16px;color:var(--text-subtle)}.who span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#use{font-variant-numeric:tabular-nums;white-space:nowrap}
+.who{display:flex;justify-content:space-between;gap:12px;padding:0 10px;font-size:12px;line-height:16px;color:var(--text-subtle)}.who span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#use{font-variant-numeric:tabular-nums;white-space:nowrap}
 .scrim{display:none}
 
 main{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
 header{display:flex;align-items:center;height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 6px 0;flex:none}
-header h1{flex:1;min-width:0;padding:0 8px;font-size:14px;font-weight:600;color:var(--text-strong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
-header .sp{width:44px;flex:none}
+#pick{min-width:0;margin-right:auto}   /* 角色與年級：這頁唯一的「標題」；對話名稱在清單與分頁標題 */
+.pro{padding:0 10px;font-size:14px;line-height:20px;font-weight:700;color:var(--text-strong);white-space:nowrap}.pro b{color:var(--ac)}
 .log{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 16px 32px}
 .in{max-width:720px;margin:0 auto}
 .dock{position:relative;flex:none;padding:0 16px;z-index:2}
@@ -88,11 +80,11 @@ header .sp{width:44px;flex:none}
 /* 空白：頭像、一句話、輸入框在正中，範例放下面；送出後 js 把輸入框移到底部（html.at） */
 .hero{display:flex;flex-direction:column;align-items:center;margin-top:auto;padding-bottom:24px;flex:none}
 .hero h2,.mid h2{font-size:22px;line-height:32px;font-weight:700;color:var(--text-strong);margin-top:16px;text-align:center}
-.eg{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:752px;width:100%;margin:16px auto auto;padding:0 16px;flex:none}
+.eg{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:8px;min-height:88px;max-width:752px;width:100%;margin:16px auto auto;padding:0 16px;flex:none}
 .eg button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:20px;color:var(--text)}
-html:not(.at) main{overflow-y:auto}html:not(.at) .log,html:not(.at) header h1,html:not(.at) #new2,.at .hero,.at .eg,.cold .hero,.cold .dock,.cold .eg,.cold .fine,.gate .dock,.gate .fine,.gate #new2,.gate .foot,.gate .act{display:none}
-html:not(.at) header h1+*{margin-left:auto}
-.kb .hero .ava,.kb .eg{display:none}.kb .hero h2{margin-top:0}
+html:not(.at) main{overflow-y:auto}html:not(.at) .log,html:not(.at) #new2,.at:not(.gate) .pro,.at .hero,.at .eg,.cold .hero,.cold .dock,.cold .eg,.cold .fine,.cold #pick,.gate #pick,.gate .dock,.gate .fine,.gate #new2,.gate .foot,.gate .act{display:none}
+.cold .pro,.gate .pro{margin-left:auto}
+.kb .hero .hc-ava,.kb .eg{display:none}.kb .hero h2{margin-top:0}
 .gate .in{height:100%}
 .mid{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 0}
 .mid h2{margin-bottom:24px}
@@ -102,33 +94,15 @@ html:not(.at) header h1+*{margin-left:auto}
 .login form{display:flex;flex-direction:column;gap:10px;margin-top:4px}
 .mid .err{color:var(--danger-text);font-size:14px}
 
-/* 頭像：站上現成的 Q 版圖，只用 transform 動。圓底在後、圖的底邊跟著圓弧裁掉、頭頂可以跳出圓外 */
-.ava{--s:32px;position:relative;display:inline-block;width:var(--s);height:var(--s);flex:none;-webkit-clip-path:inset(-40% -10% 0 -10% round 0 0 60% 60%/0 0 36% 36%);clip-path:inset(-40% -10% 0 -10% round 0 0 60% 60%/0 0 36% 36%)}
-.ava::before{content:"";position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%;background:var(--c);opacity:.24}
-.ava i{position:absolute;left:-25%;right:-25%;bottom:-2%;height:108%;background:var(--sd) center bottom/contain no-repeat;transform-origin:50% 100%}
-.nosd .ava i{background:none;height:100%;bottom:0;font:700 calc(var(--s)*.44)/var(--s) var(--font-sans);color:var(--ac);text-align:center}.nosd .ava i::before{content:var(--ch)}
-.ava.big{--s:96px;cursor:pointer}.a .ava{cursor:pointer}
-.ava.on i{animation:av-idle 3.6s ease-in-out infinite}
-.ava.on[data-s=read] i{animation:av-read 2.6s ease-in-out infinite}
-.ava.on[data-s=look] i{animation:av-look 2.2s ease-in-out infinite}
-.ava.on[data-s=talk] i{animation:av-talk .9s ease-in-out infinite}
-.ava.on[data-s=done] i,.ava.hop i{animation:av-hop .6s cubic-bezier(.3,0,.3,1)}
-.ava.on[data-s=err] i{animation:av-bow .5s ease-out forwards}
-.ava.off i,.away .ava i,.away .tri i{animation-play-state:paused!important}
-@keyframes av-idle{0%,100%{transform:none}50%{transform:scale(1.012,1.035)}}
-@keyframes av-read{0%,12%,88%,100%{transform:none}30%,70%{transform:rotate(-10deg)}}
-@keyframes av-look{0%,100%{transform:none}18%,38%{transform:translateX(-7%) rotate(-5deg)}62%,82%{transform:translateX(7%) rotate(5deg)}}
-@keyframes av-talk{0%,100%{transform:none}45%{transform:translateY(5%) scale(1.02,.96)}}
-@keyframes av-hop{0%,100%{transform:none}18%{transform:scale(1.07,.88)}50%{transform:translateY(-24%) scale(.98,1.04)}80%{transform:scale(1.05,.93)}}
-@keyframes av-bow{to{transform:rotate(9deg) translateY(12%)}}
+.hero .hc-ava{--s:96px;cursor:pointer}.a .hc-ava{cursor:pointer}
+.away .hc-ava>i,.away .tri i{animation-play-state:paused!important}
+.sw .hc-pop{top:50%}   /* 送出時散開的三角形：從按鈕正中 */
 
-/* 三角形：等待時三個輪流亮；送出時從按鈕散開 */
+/* 三角形：等待時三個輪流亮 */
 .tri{display:inline-flex;gap:2px;flex:none}
-.tri i{width:8px;height:7px;background:var(--ac);-webkit-clip-path:polygon(50% 0,100% 100%,0 100%);clip-path:polygon(50% 0,100% 100%,0 100%);opacity:.25;animation:tri 1.2s linear infinite}
+.tri i{width:8px;height:7px;background:var(--u);-webkit-clip-path:polygon(50% 0,100% 100%,0 100%);clip-path:polygon(50% 0,100% 100%,0 100%);opacity:.25;animation:tri 1.2s linear infinite}
 .tri i:nth-child(2){transform:rotate(180deg);animation-delay:.2s}.tri i:nth-child(3){animation-delay:.4s}
 @keyframes tri{0%,60%,100%{opacity:.25}20%,35%{opacity:1}}
-.pop{position:absolute;left:50%;top:50%;width:9px;height:8px;margin:-4px;background:var(--c);-webkit-clip-path:polygon(50% 0,100% 100%,0 100%);clip-path:polygon(50% 0,100% 100%,0 100%);pointer-events:none;animation:pop .34s cubic-bezier(.1,.7,.3,1) forwards}
-@keyframes pop{0%{transform:rotate(var(--r)) translateY(-14px) scale(.6)}40%{opacity:1}100%{transform:rotate(var(--r)) translateY(-44px) rotate(90deg) scale(1);opacity:0}}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 
 /* 訊息 */
@@ -145,7 +119,7 @@ html:not(.at) header h1+*{margin-left:auto}
 .steps ul{list-style:none;padding:2px 0 4px}.steps li{padding:3px 0;overflow-wrap:anywhere}
 
 /* 回答：公告式排版。## 與「■」同一種小標；「・」與一般項目符號同一種清單 */
-.md{color:var(--text);overflow-wrap:anywhere;word-break:break-word}.md+.md,.md+.team,.team+.md{margin-top:20px}
+.md{color:var(--text);overflow-wrap:anywhere;word-break:break-word}.md+.md,.md+.team,.team+.md,.md+.mus,.mus+.md{margin-top:20px}
 .md>.b+.b,.md blockquote>*+*,.md li>*+p,.md li>p+*{margin-top:14px}
 .md h2,.md h3,.md h4,.md h5{color:var(--text-strong);font-size:16px;line-height:26px;font-weight:700}.md h2{font-size:22px;line-height:32px}
 .md h3{position:relative;padding-left:20px}.md h3::before{content:"";position:absolute;left:0;top:7px;width:12px;height:12px;background:var(--ac)}
@@ -206,13 +180,10 @@ html:not(.at) header h1+*{margin-left:auto}
 
 /* 輸入框 */
 .box{position:relative;border:1px solid var(--line-strong);border-radius:20px;background:var(--bg);view-transition-name:hi-box}
-.box:focus-within{border-color:var(--ac);outline:1px solid var(--ac);outline-offset:0}
+.box:focus-within{border-color:var(--ac);outline:2px solid var(--ac);outline-offset:-1px}
 .box textarea{display:block;width:100%;min-height:48px;max-height:200px;padding:13px 18px 4px;border:0;background:none;resize:none;outline:0;font-size:16px;line-height:26px;color:var(--text-strong);overflow-y:auto}
 .box textarea::placeholder{color:var(--text-subtle);opacity:1}
 .bar{display:flex;align-items:center;gap:2px;padding:0 6px 6px}
-.bar select{height:40px;padding:0 24px 0 10px;border:0;border-radius:10px;font-size:14px;color:var(--text-muted);-webkit-appearance:none;appearance:none;cursor:pointer;background:transparent}
-.bar option{background:var(--surface);color:var(--text)}
-.sel{position:relative;display:inline-flex;align-items:center}.sel svg.i{position:absolute;right:6px;width:14px;height:14px;color:var(--text-subtle);pointer-events:none}
 .sw{position:relative;margin:2px 2px 2px auto}
 .send{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--c);color:var(--on);position:relative}.send::after{content:"";position:absolute;top:-4px;right:-4px;bottom:-4px;left:-4px}
 .send:disabled{background:var(--soft);color:var(--text-subtle)}.send svg .fill{fill:currentColor;stroke:none}
@@ -222,10 +193,10 @@ html:not(.at) header h1+*{margin-left:auto}
 .down{position:absolute;left:50%;top:-52px;margin-left:-20px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line-strong);background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--text-strong)}
 .drop{position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;display:flex;align-items:center;justify-content:center;background:var(--bg);opacity:.96;border:2px dashed var(--ac);font-size:16px;font-weight:700;color:var(--text-strong);pointer-events:none}
 
-@media (hover:hover){.ib:hover,.home:hover,.act button:hover,.find:hover,.row:not(.ask):hover,.md .code-h button:hover,.bar select:hover,.eg button:hover,.res .sh button:hover{background:var(--soft)}.ib:hover,.home:hover{color:var(--text-strong)}
-.src a:hover span,.gi .p:hover+.r span,.five a:hover b{text-decoration:underline}a.fc:hover,.btn:not(.pri):hover{border-color:var(--line-strong)}.send:hover:not(:disabled),.btn.pri:hover{opacity:.86}.vs button:hover .ava{opacity:1}
+@media (hover:hover){.ib:hover,.home:hover,.act button:hover,.find:hover,.row:not(.ask):hover,.md .code-h button:hover,.eg button:hover,.res .sh button:hover{background:var(--soft)}.ib:hover,.home:hover{color:var(--text-strong)}
+.src a:hover span,.gi .p:hover+.r span,.five a:hover b{text-decoration:underline}a.fc:hover,.btn:not(.pri):hover{border-color:var(--line-strong)}.send:hover:not(:disabled),.btn.pri:hover{opacity:.86}
 .row .more,.a:not(:last-child) .end{opacity:0}.row:hover .more,.row .more:focus-visible,.row.on .more,.a:hover .end,.a .end:focus-within{opacity:1!important}}
-@media (min-width:860px){html:not(.slim) header .off,html:not(.slim) header .sp,html:not(.slim) #new2{display:none}.slim aside{display:none}header{padding-left:12px;padding-right:12px}html:not(.slim) header h1{text-align:left;padding-left:12px}.act button,.find,.find input{height:40px}}
+@media (min-width:860px){html:not(.slim) header .off,html:not(.slim) #new2{display:none}.slim aside{display:none}header{padding-left:12px;padding-right:12px}.act button,.find,.find input{height:40px}}
 @media (max-width:859px){
 aside{position:absolute;top:0;bottom:0;left:0;z-index:30;width:300px;max-width:84%;transform:translateX(-102%);visibility:hidden;transition:transform .22s cubic-bezier(.32,.72,.24,1),visibility 0s .22s}
 .open aside{transform:none;visibility:visible;transition:transform .22s cubic-bezier(.32,.72,.24,1)}
@@ -233,7 +204,8 @@ aside{position:absolute;top:0;bottom:0;left:0;z-index:30;width:300px;max-width:8
 .row,.row .go{min-height:44px}
 .scrim{display:block;position:absolute;top:0;right:0;bottom:0;left:0;z-index:29;background:#030819;opacity:0;pointer-events:none;transition:opacity .22s}.open .scrim{opacity:.4;pointer-events:auto}}
 @media (max-width:600px){.gr{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}.gi .p{height:104px}.five{gap:6px}.src a small i{display:none}}
-@media (max-height:480px){.hero .ava{display:none}.hero h2{margin-top:0}}
+@media (max-width:359px){html:not(.gate) .pro{display:none}}
+@media (max-height:480px){.hero .hc-ava{display:none}.hero h2{margin-top:0}}
 
 /* 進場與返回：本站入口與這個輸入框同名（hi-box），支援跨頁 View Transitions 的瀏覽器會把入口放大成輸入框；其餘淡入 */
 @view-transition{navigation:auto}
@@ -241,7 +213,7 @@ aside{position:absolute;top:0;bottom:0;left:0;z-index:30;width:300px;max-width:8
 ::view-transition-old(hi-box),::view-transition-new(hi-box){height:100%;width:100%;object-fit:none;object-position:-1px -1px;animation-duration:.2s}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.3s}
 .fade body{animation:fade .2s ease-out}@keyframes fade{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.pop{display:none}.tri i{opacity:.7}}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.tri i{opacity:.7}}
 @media print{html,body{height:auto;overflow:visible}.app{position:static;height:auto;display:block}aside,header,.dock,.end,.fine{display:none!important}.log{overflow:visible}}
 </style>
 </head>
@@ -251,33 +223,34 @@ aside{position:absolute;top:0;bottom:0;left:0;z-index:30;width:300px;max-width:8
     <div class="brand"><a class="home" href="/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>資源中心</span></a><button type="button" class="ib" id="close" aria-label="收合清單" title="收合清單"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.500 5v14"/></svg></button></div>
     <div class="act"><button type="button" id="new1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3.500L19 8.500 15.500 5 5 15.500zM13.500 7l3.500 3.500"/></svg><span>新對話</span></button><label class="find"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15.500 15.500L20 20"/></svg><input type="search" id="find" placeholder="搜尋對話" aria-label="搜尋對話" autocomplete="off"></label></div>
     <nav class="list" id="list" aria-label="對話"></nav>
-    <div class="foot"><div class="vs" id="vs" role="group" aria-label="換頭像"></div><div class="who" translate="no"><span id="name"></span><span id="use" title="今日用量"></span></div></div>
+    <div class="foot"><div class="who" translate="no"><span id="name"></span><span id="use" title="今日用量"></span></div></div>
   </aside>
   <div class="scrim" id="scrim"></div>
   <main id="main">
-    <header><a class="ib off home2" href="/" aria-label="回資源中心" title="回資源中心"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><button type="button" class="ib off" id="menu" aria-label="對話清單" title="對話清單" aria-expanded="false" aria-controls="side"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.500 5v14"/></svg></button><h1 id="title" translate="no">hi</h1><span class="sp"></span><button type="button" class="ib" id="new2" aria-label="新對話" title="新對話"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3.500L19 8.500 15.500 5 5 15.500zM13.500 7l3.500 3.500"/></svg></button></header>
+    <header><a class="ib off home2" href="/" aria-label="回資源中心" title="回資源中心"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><button type="button" class="ib off" id="menu" aria-label="對話清單" title="對話清單" aria-expanded="false" aria-controls="side"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.500 5v14"/></svg></button><h1 class="sr" id="title" translate="no">PRO SEK"AI"</h1><span id="pick"></span><span class="pro" translate="no">PRO SEK<b>“AI”</b></span><button type="button" class="ib" id="new2" aria-label="新對話" title="新對話"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3.500L19 8.500 15.500 5 5 15.500zM13.500 7l3.500 3.500"/></svg></button></header>
     <div class="log" id="log"><div class="in" id="msgs"></div></div>
-    <div class="hero" id="hero"><span class="ava big on" aria-hidden="true"><i></i></span><h2>想問什麼？</h2></div>
+    <div class="hero"><span id="ava"></span><h2 id="hello"></h2></div>
     <div class="dock" id="dock"><div class="in">
       <button type="button" class="down" id="down" aria-label="回到最新" title="回到最新" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
       <div class="warn" id="warn" role="alert" hidden><span id="warnT"></span><button type="button" class="ib" id="warnX" aria-label="關閉"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div id="mu"></div>
       <div class="box">
         <div class="up" id="up" hidden></div>
-        <textarea id="text" rows="1" aria-label="輸入訊息" placeholder="問世界計畫的任何問題" maxlength="100000"></textarea>
+        <textarea id="text" rows="1" aria-label="輸入訊息" maxlength="100000"></textarea>
         <div class="bar">
           <button type="button" class="ib" id="add" aria-label="附加檔案" title="附加檔案"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.500-8.500a3.300 3.300 0 0 1 4.700 4.700L9.800 17a1.700 1.700 0 0 1-2.400-2.400l7.600-7.600"/></svg></button><input type="file" id="file" multiple hidden>
-          <span class="sel"><select id="effort" aria-label="速度"><option value="low">快速</option><option value="medium">標準</option><option value="high">深入</option></select><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></span>
           <span class="sw" id="sw"><button type="button" class="send" id="send" aria-label="送出" disabled></button></span>
         </div>
       </div>
     </div></div>
-    <div class="eg" id="eg"><button type="button">現在榜線到哪了？</button><button type="button">給我這期最佳配隊</button><button type="button">體力怎麼用才划算？</button><button type="button">把這期重點做成 Excel</button></div>
-    <p class="fine">hi 是玩家自製的 AI，不是官方，回答可能有誤</p>
+    <div class="eg" id="eg"></div>
+    <p class="fine">PRO SEK"AI" 是玩家自製的 AI，不是官方，回答可能有誤</p>
   </main>
 </div>
 <div class="drop" id="drop" hidden>放開就會附上</div>
 <div class="sr" id="say" role="status" aria-live="polite"></div>
+<link rel="modulepreload" href="./js/hichar.js?v=e6ca4041f8">
 <script src="./js/himd.js?v=3224eaa99a" defer></script>
-<script src="./js/hi.js?v=b3083144b1" defer></script>
+<script type="module" src="./js/hi.js?v=c87e3838c2"></script>
 </body>
 </html>

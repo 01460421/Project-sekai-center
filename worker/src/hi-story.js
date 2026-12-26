@@ -1,7 +1,6 @@
 /* PRO SEK"AI" 的 read_story：找台服劇情目錄、讀一話的台詞（壓成短摘錄）。
 
-   對外介面：
-   - STORY_TOOL：工具定義，格式同 js/hitools.js 的 HI_TOOLS。
+   工具定義在 js/hitools.js（read_story）。對外介面：
    - readStory(env, input)：回可以直接 JSON.stringify 給模型的物件。參數不對或讀不到丟 Say（訊息給模型看），站上目錄讀不到丟一般錯誤。
    - _resetStory()：測試用，清快取。
 
@@ -29,23 +28,6 @@ const JP = -1;                     // at 的特別值：只有日服有
 const KIND = { event: '活動劇情', unit: '主線劇情', card: '卡片劇情', talk: '區域對話', self: '個人劇情', special: '特別劇情' };
 const UNIT = { light_sound: ['ln', 'Leo/need', '雷歐'], idol: ['mmj', 'MORE MORE JUMP！', 'モモジャン 桃跳'], street: ['vbs', 'Vivid BAD SQUAD', 'ビビバス'], theme_park: ['wxs', 'Wonderlands×Showtime', 'ws ワンダショ 奇幻'],
   school_refusal: ['n25', '25點，Nightcord見。', '25時 niigo ニーゴ'], piapro: ['vs', '虛擬歌手', 'virtual singer'] };
-
-export const STORY_TOOL = {
-  name: 'read_story', where: 'worker', pages: ['story'],
-  description: '查遊戲劇情與台詞：活動、主線、卡片、個人、特別劇情與區域對話。聊自己的經歷、和別人的關係、某段劇情之前先用這支。不給 ref＝找目錄（關鍵字、角色），結果的 ref 再拿來讀那一話的台詞。只問劇情大綱時，找目錄就有，不必讀台詞。標示未開放的要先問使用者能不能劇透。',
-  input_schema: {
-    type: 'object', additionalProperties: false,
-    properties: {
-      q: { type: 'string', description: '關鍵字：活動名、卡名、話名、大綱用詞，空白分開要全部符合。省略＝最新的在前' },
-      char: { type: 'string', description: '只看有這位角色的，代稱或中文名，如 akito；多位用空白分開' },
-      kind: { type: 'string', enum: Object.keys(KIND), description: 'event 活動、unit 主線、card 卡片、talk 區域對話、self 個人、special 特別；省略＝talk 以外都找' },
-      ref: { type: 'string', description: '要讀的那一話，用目錄給的，如 event:188:3；只給 event:188 會列出全部話名' },
-      find: { type: 'string', description: '搭配 ref：只要含這個詞或這位說話者的台詞與前後一句' },
-      from: { type: 'integer', description: '搭配 ref：從第幾句開始，接著讀用 next_from' },
-      spoiler_ok: { type: 'boolean', description: '使用者已經同意看台服還沒開放的劇情才給 true' },
-    },
-  },
-};
 
 /* ---------- 目錄 ---------- */
 let idx = null, idxP = null;

@@ -256,6 +256,7 @@ for (const mobile of [false, true]) {
       if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
       if (!signed) return J({ error: 'not_signed_in', message: '請先登入。' }, 401);
       if (u === '/hi/me') return J({ ok: true, name: 't', admin: true, spent_today: 0.42, cap_today: 5 });
+      if (u === '/hi/chars') return J({ chars: [{ key: 'miku', hello: '嗨', asks: ['一', '二', '三', '四'] }] });
       if (u === '/hi/chats') return J(req.method() === 'POST' ? { id: 'c1' } : { chats: [] });
       return r.fulfill({ status: 200, headers: cors, contentType: 'text/event-stream', body: sse });
     });
@@ -267,8 +268,8 @@ for (const mobile of [false, true]) {
       await page.waitForSelector('.login a[href*="/auth/discord?r=%2Fhi"]', { timeout: 15000 });
       signed = true; await page.reload(); await page.waitForSelector('.eg button', { timeout: 15000 });
       await page.fill('#text', '測試'); await page.click('#send'); await page.waitForSelector('.a .end', { timeout: 15000 });
-      const r = await page.evaluate(() => ({ table: document.querySelectorAll('.a td').length, img: document.querySelectorAll('.a img').length, use: document.querySelector('#use').textContent, over: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 }));
-      why = errors[0] || (r.table !== 2 ? '表格沒畫出來' : r.img ? '回答裡的 HTML 變成標籤' : r.use !== 'US$0.42／5' ? '用量顯示 ' + r.use : r.over ? '橫向溢出' : ''); ok = !why;
+      const r = await page.evaluate(() => ({ table: document.querySelectorAll('.a td').length, img: document.querySelectorAll('.a img').length, use: document.querySelector('#use').textContent, hello: document.querySelector('#hello').textContent, over: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 }));
+      why = errors[0] || (r.table !== 2 ? '表格沒畫出來' : r.img ? '回答裡的 HTML 變成標籤' : r.hello !== '嗨' ? '招呼沒換成角色的' : r.use !== 'US$0.42／5' ? '用量顯示 ' + r.use : r.over ? '橫向溢出' : ''); ok = !why;
     } catch (e) { why = e.message.slice(0, 120); }
     console.log((ok ? 'ok  ' : 'FAIL') + ' ' + (mobile ? 'mobile ' : 'desktop') + ' hi' + (why ? ' — ' + why : ''));
     if (!ok) fail++;

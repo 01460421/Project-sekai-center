@@ -7,25 +7,11 @@
    musicPart(r) → 訊息裡的 PART { t:'music', action, full, tracks:[{ id, vocal_id, title, singers, type, chars, cover, bpm, fil, tw }] }
                   前端 js/himusic.js：剛收到用 run(part)，畫卡片用 renderCard(part)
    musicText(r) → 給模型的 tool_result 文字（只有歌名、演唱者、版本與說明，沒有網址）
-   MUSIC_TOOL   → 工具定義 */
+   MUSIC_TOOL   → 工具定義（唯一來源是 js/hitools.js，這裡轉出去給 tests/himusic.mjs） */
 import { norm, romaji, loose, sim } from '../../js/songsearch.js';
+import { HI_TOOLS } from '../../js/hitools.js';
 
-export const MUSIC_TOOL = {
-  name: 'play_music',
-  description: '在聊天室播放遊戲歌曲。預設播官方精華約 30 秒，使用者說「整首」「完整版」才給 full。只說「放你的歌」時不必給 song 和 char，會從你自己的 Another Vocal 選。要某人唱的給 char；合唱給多位。回傳實際選到的曲目，exact 是 false 代表不是使用者要的那個版本，要照 note 說清楚。next、pause、stop 控制正在播的。',
-  input_schema: {
-    type: 'object',
-    properties: {
-      action: { type: 'string', enum: ['play', 'queue', 'next', 'pause', 'stop'], description: 'play 立刻播；queue 接在後面' },
-      song: { type: 'string', description: '歌名、譯名、暱稱或歌曲 id' },
-      char: { type: 'array', items: { type: 'string' }, description: '演唱角色的代稱或名字，例如 ["akito","an"]' },
-      vocal: { type: 'string', enum: ['another', 'sekai', 'virtual', 'any'], description: '版本；沒指定就不要給' },
-      count: { type: 'integer', minimum: 1, maximum: 20, description: '沒指定歌名時要幾首，預設 1' },
-      full: { type: 'boolean', description: '播完整版' }
-    },
-    required: ['action']
-  }
-};
+export const MUSIC_TOOL = HI_TOOLS.find(t => t.name === 'play_music');
 
 const HOUR = 3600e3, MAX = 20;
 /* 代稱、台服名、日文名、常見叫法（第一個是代稱） */

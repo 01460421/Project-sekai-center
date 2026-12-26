@@ -6,6 +6,7 @@
 
    要加一張表：在 TABLES 加一列（說明、欄位、rows）。要加一種素材：在 KINDS 加一列。 */
 import { norm, romaji, loose, sim, FUZZ_MIN } from '../../js/songsearch.js';
+import { musicDb } from './hi-music.js';
 
 const TZ = 8 * 3600e3, HOUR = 3600e3;
 const MAX_SRC = 3e6;             // 快取的原始檔總字數；解析後大約是它的數倍
@@ -105,6 +106,14 @@ async function load(env, file, ...names) {
   let sum = 0; cache.forEach(c => { sum += c.size; });
   for (const [k, c] of cache) { if (sum <= MAX_SRC || k === file) break; cache.delete(k); sum -= c.size; }
   return v;
+}
+
+/* 播歌用的曲目（play_music）。整理一次要算每首歌名的羅馬拼音，資料沒換就沿用 */
+let music = null;
+export async function musicData(env) {
+  const [a, b] = await Promise.all([load(env, 'data/hi-vocals.js', 'HI_VOCALS', 'HI_OUTSIDE'), load(env, 'data/song-alias.js', 'SONG_ALIAS')]);
+  if (!music || music.v !== a.HI_VOCALS || music.al !== b.SONG_ALIAS) music = { v: a.HI_VOCALS, al: b.SONG_ALIAS, db: musicDb(a.HI_VOCALS, a.HI_OUTSIDE, b.SONG_ALIAS) };
+  return music.db;
 }
 
 /* ---------- 名稱對照 ---------- */

@@ -1733,7 +1733,7 @@ class Component extends DCLogic {
     const pick = x => x && { id: x.id, title: x.title, composer: x.composer, abn: x.abn, abnV: x.abnV, abnS: x.abnS, jkt: x.jkt, url: x.url };
     return {
       u: location.pathname + location.search, y: Math.round(window.scrollY || 0), t: Date.now(),
-      pl: s.playerOn && q && q.length ? { q: q.slice(0, 300).map(pick), i: this._qIdx || 0, pos: a ? Math.floor(a.currentTime || 0) : 0 } : null
+      pl: s.playerOn && q && q.length ? { q: q.slice(0, 300).map(pick), i: this._qIdx || 0, pos: a ? Math.floor(a.currentTime || 0) : 0, on: s.playAbn ? 1 : 0, abn: a ? a._abn : '', full: s.plFull ? 1 : 0 } : null   // on、abn、full：PRO SEK"AI"（js/himusic.js）從同一秒接著播
     };
   }
   _snapRestore() {
@@ -4426,9 +4426,9 @@ class Component extends DCLogic {
     return d;
   }
 
-  /* hi（hi.html，獨立的 AI 聊天頁）：目前只有管理員能用（worker 的 HI_ACCESS），入口也只給他們看。轉場與預載在 js/hientry.js，看得到入口才載 */
-  hiHref() { return this._pathMode() ? '/hi' : '/hi.html'; }
-  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=125ff07b1a').catch(e => { this._hiP = null; throw e; })); }
+  /* PRO SEK"AI"（hi.html，獨立的 AI 聊天頁）：目前只有管理員能用（worker 的 HI_ACCESS），入口也只給他們看。轉場與預載在 js/hientry.js，看得到入口才載 */
+  hiHref() { return this._pathMode() ? '/prosekai' : '/hi.html'; }
+  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=3d8bdc8e98').catch(e => { this._hiP = null; throw e; })); }
   goHi() { const u = this.hiHref(); this.hiMod().then(m => m.open(u), () => { location.href = u; }); }
 
   /* 開站就問一次「我是誰」。失敗不擋任何既有功能 —— 整站在沒登入時本來就能用。 */
@@ -4444,7 +4444,7 @@ class Component extends DCLogic {
       this.setState({ me: d && d.user ? d.user : null, meErr: '' });
       if (this.state.page === 'account' && d && d.user) this.loadMailSet(1);
       if (this.state.page === 'admin' && d && d.user && d.user.is_admin) { this.loadAdmin(); this.loadDash(); }   // 直接開後台時，等身分確認後才抓
-      if (d && d.user && d.user.is_admin) this._idle(() => this.hiMod().then(m => m.mount(this.hiHref())).catch(() => {}));   // hi 聊天頁的入口（側欄底、更多、⌘K）
+      if (d && d.user && d.user.is_admin) this._idle(() => this.hiMod().then(m => m.mount(this.hiHref(), this)).catch(() => {}));   // PRO SEK"AI" 的入口（側欄底、更多、⌘K）
       /* 把後端存著的申請內容帶回表單,並在完全沒填過時用本機綁定的 Player ID 補上 ——
          多數人早就在其他頁綁過了,不該叫他再打一次十九位數字。
          只在欄位還是空的時候補,否則使用者清空欄位會被一直塞回去。 */
@@ -7288,7 +7288,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=df5fa06317').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=679ccc1a15').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=63e9e8bc8f').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=679ccc1a15').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {

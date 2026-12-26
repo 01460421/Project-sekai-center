@@ -27,7 +27,8 @@
    與本站播放器：進場讀 sessionStorage 的 sekai-snap.pl（要有 on:1，app.js 的 _snapOf 要加三個欄位），從同一秒接著播完整版；
    離開時寫回 sekai-snap 與 hi-music，本站端由 js/himusicback.js 接。 */
 
-const DATA = () => import('/data/hi-vocals.js?v=64a8a47758');
+/* 資料檔的戳記查 data/stamps.js（js/hi.js 先載好；沒有就每小時換一次），每天重建資料不必改這支 */
+const DATA = () => import('/data/hi-vocals.js?v=' + ((window.SC_DATA_V || {})['hi-vocals.js'] || 't' + Math.floor(Date.now() / 36e5)));
 const GUARD = () => import('/js/playguard.js?v=a1743c3366');
 const SEARCH = () => import('/js/songsearch.js?v=860456b68e');
 const HOUR = 3600000, CLIP = 30, VOL = .88, XF = .5, FADE = .8, SHOW = 60;

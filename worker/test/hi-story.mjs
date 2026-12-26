@@ -1,7 +1,7 @@
 /* hi-story.js（read_story）的測試：目錄用 repo 裡真的 data/*.js，劇本是假的，不碰網路。
    跑法：node worker/test/hi-story.mjs　　加 --live 會另外到素材站讀幾話真的劇本 */
 import { readFileSync } from 'node:fs';
-import { readStory, condense, STORY_TOOL, _resetStory } from '../src/hi-story.js';
+import { readStory, condense, _resetStory } from '../src/hi-story.js';
 import { Say, readConst } from '../src/hi-data.js';
 
 let fail = 0;
@@ -113,7 +113,6 @@ _resetStory(); const e = await err(go({ kind: 'unit' })); ok(e && !(e instanceof
 env.SITE_BASE = 'https://project-sekai-center.com';
 now = NOW + 2 * 864e5; _resetStory();
 ok((await go({ q: FUT[1], kind: 'event' })).found[0].outline, '開放時間到了就不再鎖');
-ok(STORY_TOOL.input_schema.additionalProperties === false && STORY_TOOL.where === 'worker', '工具定義格式');
 
 if (process.argv.includes('--live')) {
   console.log('真的素材站'); now = NOW; live = true; _resetStory();

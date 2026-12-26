@@ -4193,7 +4193,7 @@
       }
     },
     {
-      "src": "/hi",
+      "src": "/prosekai",
       "dest": "/hi.html",
       "headers": {
         "cache-control": "public, max-age=0, must-revalidate",
@@ -4202,6 +4202,13 @@
         "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noindex, nofollow, noai, noimageai"
+      }
+    },
+    {
+      "src": "/hi",
+      "status": 308,
+      "headers": {
+        "Location": "/prosekai"
       }
     },
     {

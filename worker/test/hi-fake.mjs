@@ -1,7 +1,7 @@
 /* hi.js 測試用的假環境：D1（node:sqlite）、Durable Object、假的 Claude API。
    假 API 會照官方規則檢查歷史，不合法就回 400：思考區塊之前的內容被改過、工具呼叫沒有結果、空文字、
    伺服器工具沒等到結果就混進文字、beta 標頭沒帶、檔案或沙盒不存在、網域清單含擋爬蟲的網站、
-   沒搜尋就用延後載入的工具。網站自己的資料檔直接讀 repo 裡的。測試因此抓得到「平常沒事、第二輪才壞」的錯。 */
+   沒搜尋就用延後載入的工具、Haiku 帶了 fallbacks。網站自己的資料檔直接讀 repo 裡的，劇本用 api.story 給的。測試因此抓得到「平常沒事、第二輪才壞」的錯。 */
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -73,7 +73,7 @@ const merge = ms => { const out = []; for (const m of ms) { const l = out[out.le
    { blocks: [...], stop, usage, model, container, delay }，區塊寫法見 expand() */
 export function fakeClaude() {
   const api = { calls: [], files: new Map(), containers: new Set(), script: () => ({ blocks: [{ text: 'ok' }] }), n: 0, violations: [], deleted: [], strict: true,
-    blocked: new Set(), terms: [], term: () => ({ meanings: [] }), site: [], siteDown: false };
+    blocked: new Set(), terms: [], term: () => ({ meanings: [] }), story: () => null, site: [], siteDown: false };
   let fid = 0, cid = 0;
   api.addFile = (name, data, type, out) => { const id = 'file_' + (++fid); api.files.set(id, { id, name, data: Buffer.from(data), type, out: !!out }); return id; };
 
@@ -93,6 +93,7 @@ export function fakeClaude() {
     if (body.temperature !== undefined || body.top_p !== undefined || body.tool_choice) return bad('removed parameter');
     if (!/^(adaptive)$/.test(body.thinking.type)) return bad('thinking');
     if (body.thinking.block_binding && !beta.includes('thinking-binding-controls-2026-08-01')) return bad('block_binding needs beta');
+    if (body.fallbacks && /haiku/.test(body.model)) return bad('fallbacks is not supported on this model');
     if (body.fallbacks && !beta.includes('server-side-fallback-2026-07-01')) return bad('fallbacks needs beta');
     if (body.context_management && !beta.includes('compact-2026-01-12')) return bad('compact needs beta');
     if (body.container && !api.containers.has(body.container)) return err(400, 'invalid_request_error', 'container: Container expired or not found');
@@ -129,7 +130,7 @@ export function fakeClaude() {
   }
 
   /* 簡寫 → 真正的內容區塊 */
-  function expand(list) {
+  function expand(list, model) {
     const out = [], id = p => p + '_' + (++api.n);
     for (const x of list) {
       if (x.think !== undefined) out.push({ type: 'thinking', thinking: '', _est: x.think || 50 });
@@ -140,7 +141,7 @@ export function fakeClaude() {
       else if (x.find) { const i = id('srvtoolu'); out.push({ type: 'server_tool_use', id: i, name: 'tool_search_tool_regex', input: { pattern: x.find.join('|') } }, { type: 'tool_search_tool_result', tool_use_id: i, content: { type: 'tool_search_tool_search_result', tool_references: x.find.map(n => ({ type: 'tool_reference', tool_name: n })) } }); }
       else if (x.result) out.push({ type: 'web_search_tool_result', tool_use_id: x.result, content: [] });
       else if (x.tool) out.push({ type: 'tool_use', id: id('toolu'), name: x.tool, input: x.input || {}, ...(x.caller ? { caller: { type: 'code_execution_20260120', tool_id: x.caller } } : {}), _raw: x.raw });
-      else if (x.fallback) out.push({ type: 'fallback', from: { model: 'claude-opus-5-6' }, to: { model: x.fallback }, trigger: { type: 'refusal', category: 'cyber' } });
+      else if (x.fallback) out.push({ type: 'fallback', from: { model }, to: { model: x.fallback }, trigger: { type: 'refusal', category: 'cyber' } });
       else if (x.compact !== undefined) out.push({ type: 'compaction', content: x.compact });
       else out.push(x);   // cut／err／hang／wait
     }
@@ -161,7 +162,7 @@ export function fakeClaude() {
         send({ type: 'message_start', message: { id: 'msg_x', role: 'assistant', model: r.model || body.model, content: [], usage: { ...u, output_tokens: 1 } } });
         send({ type: 'ping' });
         const sent = []; let i = 0;
-        for (const b0 of expand(r.blocks || [])) {
+        for (const b0 of expand(r.blocks || [], body.model)) {
           if (dead) return;
           if (b0.wait) { await sleep(b0.wait); continue; }
           if (b0.cut) { await sleep(20); dead = true; return b0.cut === 'close' ? c.close() : c.error(new TypeError('terminated')); }   // 等前面的先被讀走：error() 會清掉還沒讀的
@@ -193,10 +194,11 @@ export function fakeClaude() {
       api.site.push(u.pathname);
       try { return new Response(readFileSync(new URL('../..' + u.pathname, import.meta.url))); } catch (e) { return new Response('', { status: 404 }); }
     }
+    if (/^storage\./.test(u.hostname)) { const d = api.story(u.pathname); return d ? new Response(JSON.stringify(d)) : new Response('', { status: 404 }); }
     if (u.hostname !== 'api.anthropic.com') throw new Error('不該連到 ' + u.hostname);
     if (u.pathname === '/v1/messages') {
       const text = typeof init.body === 'string' ? init.body : new TextDecoder().decode(init.body), body = JSON.parse(text);
-      if (/haiku/.test(body.model)) {   // 查詞的小請求：不串流，回一段 JSON
+      if (!body.stream) {   // 查詞的小請求：回一段 JSON
         api.terms.push({ text, body });
         if (init.signal && init.signal.aborted) throw new Error('aborted');
         const r = await api.term(body); if (r.status) return err(r.status, r.type, 'x');

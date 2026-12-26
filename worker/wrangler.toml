@@ -153,7 +153,7 @@ PAY_INSTRUCTIONS = ""
 # - 上限（美元，台灣時間）：管理員每人每日、一般帳號每人每日、全站每月。每輪開始前先預留，用完就擋。
 # - HI_OFF："1" 立刻全部關閉。
 # - HI_CALL_MS（選填，毫秒）：配隊這類要在使用者瀏覽器算的工具，等多久算失敗；沒設是 60 秒。
-# 不在這裡的：可上網的網站清單是 src/hi.js 的 WEB_DOMAINS；工具定義是 ../js/hitools.js；站上資料表是 src/hi-data.js。
+# 不在這裡的：三個年級各用哪個模型與強度是 src/hi-persona.js 的 GRADES；可上網的網站清單是 src/hi.js 的 WEB_DOMAINS；工具定義是 ../js/hitools.js；站上資料表是 src/hi-data.js。
 # 部署會把 ../js/hitools.js、../js/songsearch.js 一起打包，所以這兩個檔改了也要重新部署。
 HI_ACCESS = "admin"
 HI_DAY_ADMIN = "5"

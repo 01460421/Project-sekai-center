@@ -4,6 +4,8 @@
 來源：每位角色一個 <代稱>.json（依官方劇本整理，含出處）。出處（facts[].src、evidence）只留在來源稿，不進輸出。
 檢查：欄位、筆數、長度、編號與代稱對不對得上、有沒有表情符號；任何一項不合就不寫檔、離開碼 1。
 劇透：facts 的出處如果是台服還沒開放的活動或卡片，那一條先不收（會印出來），等開放後重跑就會補上。
+      asks（範例問題）每條可以是文字，或 {"text", "src"}。出處還沒開放、或文字裡寫到還沒開放的活動名稱時照收，另記開放時間（ask_at），
+      由 hi-persona.js 的 publicChars 依現在時間過濾，時間到會自己出現。
 內容沒變就不寫檔。
 
 用法：python3 tools/build-hi-chars.py <來源資料夾> [--out 檔案] [--partial] [--check]
@@ -51,12 +53,13 @@ def const(path, name):
 
 
 def unreleased():
-    """回傳 出處文字 → 台服還沒開放的來源（空字串＝都開放了）"""
+    """回傳 文字 → 台服還沒開放的 (來源, 開放時間)；都開放了是 None。時間是 unix 秒，不知道是 0"""
     now = time.time()
     data = ROOT / 'data'
     ev = {e[0]: e[5] / 1000 for e in const(data / 'event-info.js', 'EVENT_INFO')['ev']}
     last = max(i for i, t in ev.items() if t <= now)
     sid_ev = {ep[2]: e[0] for f in ('stories-index-jp.js', 'stories-index.js') for e in const(data / f, 'ST_EVENTS') for ep in e[4]}
+    names = {e[1]: e[0] for f in ('stories-index-jp.js', 'stories-index.js') for e in const(data / f, 'ST_EVENTS')}
     cards = {ep[1]: int(k) for f in ('stories-index-jp.js', 'stories-index.js') for k, eps in const(data / f, 'ST_CARDS').items() for ep in eps}
     src = (data / 'cards-extra.js').read_text(encoding='utf-8')
     rel = {int(a): int(b) for a, b in re.findall(r'(?:^|[{,\n])\s*"?(\d+)"?\s*:\s*\[\s*\d+\s*,\s*(\d+)', src)}
@@ -69,13 +72,16 @@ def unreleased():
     def check(text):
         for m in re.findall(r'event_(\d{1,4})_\d', text):
             if late_ev(int(m)):
-                return 'event_' + m
+                return 'event_' + m, int(ev.get(int(m), 0))
         for sid in re.findall(r'[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+', text):
             if sid in sid_ev and late_ev(sid_ev[sid]):
-                return sid
+                return sid, int(ev.get(sid_ev[sid], 0))
             if sid in cards and rel.get(cards[sid], now + 1) > now:
-                return sid
-        return ''
+                return sid, rel.get(cards[sid], 0)
+        for n, i in names.items():
+            if n in text and late_ev(i):
+                return n, int(ev.get(i, 0))
+        return None
     return check
 
 
@@ -93,8 +99,17 @@ def card(raw, i, late, errs, notes):
             bad(f'{k} 太長（{len(v)}／{top}）')
         else:
             out[k] = v.strip()
+    asks, ask_at = raw.get('asks'), {}
+    if isinstance(asks, list):
+        srcs = [str(x.get('src') or '') if isinstance(x, dict) else '' for x in asks]
+        asks = [x.get('text') if isinstance(x, dict) else x for x in asks]
+        for n, (x, s) in enumerate(zip(asks, srcs)):
+            hit = late(f'{x} {s}')
+            if hit:
+                ask_at[n] = hit[1]
+                notes.append(f'{key}：台服還沒開放，範例問題先不顯示「{x}」（{hit[0]}）')
     for k, (lo, hi, top) in LISTS.items():
-        v = raw.get(k)
+        v = asks if k == 'asks' else raw.get(k)
         if not isinstance(v, list) or not all(isinstance(x, str) and x.strip() for x in v):
             bad(f'{k} 要是文字清單')
             continue
@@ -104,6 +119,8 @@ def card(raw, i, late, errs, notes):
             if len(x) > top:
                 bad(f'{k} 太長（{len(x)}／{top}）：{x}')
         out[k] = [x.strip() for x in v]
+    if ask_at:
+        out['ask_at'] = ask_at
     c = raw.get('calls')
     if not isinstance(c, dict) or not c or len(c) > MAX_CALLS or not all(isinstance(x, str) and len(a) + len(x) <= 60 for a, x in c.items()):
         bad('calls 的格式或長度不對')
@@ -122,7 +139,7 @@ def card(raw, i, late, errs, notes):
             elif len(t) > FACT_LEN:
                 bad(f'facts 太長（{len(t)}／{FACT_LEN}）：{t}')
             elif late(s):
-                notes.append(f'{key}：台服還沒開放，先不收「{t}」（{late(s)}）')
+                notes.append(f'{key}：台服還沒開放，先不收「{t}」（{late(s)[0]}）')
             else:
                 out['facts'].append(t.strip())
     text = json.dumps(out, ensure_ascii=False)
@@ -167,7 +184,8 @@ def main():
         print('\n'.join('✕ ' + e for e in errs) or '✕ 沒有任何設定卡', file=sys.stderr)
         return 1
     body = ('/* 由 tools/build-hi-chars.py 產生，勿手改。PRO SEK"AI" 的角色設定卡，用法見 hi-persona.js。\n'
-            '   first＝劇情開始時的年級（0＝虛擬歌手）；grades＝[升級前, 目前]；team＝ln mmj vbs wxs n25 vs；facts 只收台服已開放的劇情。 */\n'
+            '   first＝劇情開始時的年級（0＝虛擬歌手）；grades＝[升級前, 目前]；team＝ln mmj vbs wxs n25 vs；facts 只收台服已開放的劇情；\n'
+            '   ask_at＝{第幾個 asks: 台服開放的 unix 秒，0＝不知道}，沒有這欄就是都能問。 */\n'
             'export const CHARS = {\n' + ''.join(f"  {c['key']}: {json.dumps(c, ensure_ascii=False)},\n" for c in cards) + '};\n')
     out = pathlib.Path(a.out)
     same = out.exists() and out.read_text(encoding='utf-8') == body

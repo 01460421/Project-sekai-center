@@ -3,13 +3,13 @@
    對外介面：
    - DEFAULT_CHAR、DEFAULT_GRADE、OLD_CHAT：預設值；OLD_CHAT 是沒有 char／grade 的舊對話用的。
    - isChar(key)、isGrade(n)：檢查前端送來的值。
-   - publicChars()：GET /hi/chars 的內容。只有介面要用的欄位，不含語氣與事實。
+   - publicChars(now)：GET /hi/chars 的內容。只有介面要用的欄位，不含語氣與事實；範例問題濾掉台服還沒開放的劇情。
    - personaText(key)：system prompt 的角色段。同一個角色永遠回同一段文字；對話第一次送出時跟其他段一起凍結進 hi_chats.sys。
    - gradeNote(key, grade)：放進「當則使用者訊息」的 <context>，不放 system。
      同一個對話可以換年級，system 一改，之前的思考就對不上（400），快取也整段作廢。
    - GRADES[n]：模型與固定參數。gradeRequest(n, { out, unbind })：這個年級的請求欄位，直接併進 messages 請求。
    - BETAS、BETA_BINDING：anthropic-beta 標頭。
-   - PRICES、LONG_PROMPT、holdRates(n, tokens)：價格，與預留額度時用的單價。
+   - LONG_PROMPT：提示太長時加倍計價的模型（價格本身在 pricing.js）。
 
    角色資料在 hi-chars.js（tools/build-hi-chars.py 產生）。 */
 import { CHARS } from './hi-chars.js';
@@ -61,27 +61,18 @@ export function gradeRequest(n, { out, unbind } = {}) {
   }, g.fallback ? { fallbacks: 'default' } : {});
 }
 
-/* 每百萬 token 美元 [輸入, 輸出, 快取寫入 5 分鐘, 快取讀取]，欄位同 pricing.js。
-   Opus 5.6 $4／$20、快取讀 $0.20；Sonnet 5.6 $2／$10、快取讀 $0.10（models.md 的模型說明）；
-   Haiku 5.5 $0.10／$0.50，提示超過 100000 token 時 $0.50／$2.50（model-migration.md，Haiku 節開頭）。
-   快取寫入 1.25 倍、Haiku 快取讀 0.1 倍（同段；prompt-caching.md 的 Economics）。
-   Sonnet 5.5 是二年生被拒答時換到的模型，價錢一樣 */
-export const PRICES = {
-  'claude-haiku-5-5': [0.1, 0.5, 0.125, 0.01],
-  'claude-sonnet-5-6': [2, 10, 2.5, 0.1],
-  'claude-sonnet-5-5': [2, 10, 2.5, 0.1],
-  'claude-opus-5-6': [4, 20, 5, 0.2],
-};
+/* 價格在 pricing.js。Haiku 5.5 的提示超過 100000 token 時，整次以 5 倍計價（model-migration.md，Haiku 節開頭） */
 export const LONG_PROMPT = { model: 'claude-haiku-5-5', over: 100000, times: 5 };
-/* 預留額度用的單價：tokens 是估計的輸入量 */
-export const holdRates = (n, tokens) => {
-  const m = GRADES[n].model, x = m === LONG_PROMPT.model && tokens > LONG_PROMPT.over ? LONG_PROMPT.times : 1;
-  return PRICES[m].map(v => v * x);
-};
 
 /* ---------- 角色 ---------- */
-export const publicChars = () => ({
-  chars: Object.keys(CHARS).map(k => { const c = CHARS[k]; return { id: c.id, key: k, name: c.name, short: c.short, unit: c.unit, team: c.team, color: c.color, hello: c.hello, asks: c.asks }; }),
+/* 範例問題提到台服還沒開放的劇情時先不給（ask_at，建檔時標的），用這幾題補滿四題 */
+const FILL = ['放一首你唱的歌', '現在台服是什麼活動？', '這期活動加成是誰？', '最近有什麼新卡池？'];
+const asksOf = (c, now) => {
+  const open = c.asks.filter((_, i) => { const at = (c.ask_at || {})[i]; return at === undefined || (at > 0 && at * 1000 <= now); });
+  return open.concat(FILL.filter(q => !open.includes(q))).slice(0, 4);
+};
+export const publicChars = (now = Date.now()) => ({
+  chars: Object.keys(CHARS).map(k => { const c = CHARS[k]; return { id: c.id, key: k, name: c.name, short: c.short, unit: c.unit, team: c.team, color: c.color, hello: c.hello, asks: asksOf(c, now) }; }),
   grades: Object.keys(GRADES).map(n => ({ grade: +n, label: GRADES[n].label, say: GRADES[n].say })),
   default: { char: DEFAULT_CHAR, grade: DEFAULT_GRADE },
 });

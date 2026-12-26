@@ -133,6 +133,16 @@ export const HI_TOOLS = [
   F('search_anything', 'whatsnew home', '不確定是什麼名稱時一次搜歌曲、活動、卡片、卡池、教學，回最接近的候選。', { q: S('那個詞，原樣'), kinds: L('string', 'song、event、card、gacha、tutorial') }, ['q']),
   F('get_site_meta', 'credits', '本站的製作與致謝、資料來源與聯絡方式。', { kind: S('', ['credits']) }, ['kind']),
   F('list_my_watches', 'account notices', '使用者自己的偵測訂閱與最近通知（要登入）。'),
+
+  /* ---------- 後來加的（在 Worker 跑） ---------- */
+  W('read_story', 'story', '查遊戲劇情與台詞：活動、主線、卡片、個人、特別劇情與區域對話。聊自己的經歷、和別人的關係、某段劇情之前先用這支。不給 ref＝找目錄（關鍵字、角色），結果的 ref 再拿來讀那一話的台詞。只問劇情大綱時，找目錄就有，不必讀台詞。標示未開放的要先問使用者能不能劇透。',
+    { q: S('關鍵字：活動名、卡名、話名、大綱用詞，空白分開要全部符合。省略＝最新的在前'), char: S('只看有這位角色的，代稱或中文名，如 akito；多位用空白分開'),
+      kind: S('event 活動、unit 主線、card 卡片、talk 區域對話、self 個人、special 特別；省略＝talk 以外都找', ['event', 'unit', 'card', 'talk', 'self', 'special']),
+      ref: S('要讀的那一話，用目錄給的，如 event:188:3；只給 event:188 會列出全部話名'), find: S('搭配 ref：只要含這個詞或這位說話者的台詞與前後一句'),
+      from: I('搭配 ref：從第幾句開始，接著讀用 next_from'), spoiler_ok: B('使用者已經同意看台服還沒開放的劇情才給 true') }),
+  W('play_music', 'songs', '在聊天室播放遊戲歌曲。預設播官方精華約 30 秒，使用者說「整首」「完整版」才給 full。只說「放你的歌」時不必給 song 和 char，會從你自己的 Another Vocal 選。要某人唱的給 char；合唱給多位。回傳實際選到的曲目，exact 是 false 代表不是使用者要的那個版本，要照 note 說清楚。next、pause、stop 控制正在播的。',
+    { action: S('play 立刻播；queue 接在後面', ['play', 'queue', 'next', 'pause', 'stop']), song: S('歌名、譯名、暱稱或歌曲 id'), char: L('string', '演唱角色的代稱或名字，例如 ["akito","an"]'),
+      vocal: S('版本；沒指定就不要給', ['another', 'sekai', 'virtual', 'any']), count: I('沒指定歌名時要幾首 1～20，預設 1'), full: B('播完整版') }, ['action']),
 ];
 
 /* ---------- 頁面 ----------
