@@ -550,7 +550,7 @@ class Component extends DCLogic {
     admin: ['./js/pg-admin.min.js?v=2022cf76f2', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
     botadm: ['./js/pg-botadm.min.js?v=dc3bcb96ca', 'pgBotadmMembers', ['botadm'], ['botadm']],   // 機器人管理（伺服器清單、設定、管理動作、紀錄；權限由 /api/botadmin/* 決定）
     calc: ['./js/pg-calc.min.js?v=743b87812b', 'pgCalcMembers', ['calc'], ['calc']],
-    gachasim: ['./js/pg-gachasim.min.js?v=ffae3ce611', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
+    gachasim: ['./js/pg-gachasim.min.js?v=b7acbcd1d1', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
     quiz: ['./js/pg-quiz.min.js?v=90fa981040', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket', 'guessmusic']],
     teampower: ['./js/pg-teampower.min.js?v=863cd2966a', 'pgTeampowerMembers', ['teampower'], ['teampower']],
     sharezone: ['./js/pg-sharezone.min.js?v=12cd7fc3f4', 'pgSharezoneMembers', ['sharezone'], ['sharezone']],   // 分享專區：圖表清單與下載；計算與畫法在 js/sharecharts.js
@@ -654,8 +654,8 @@ class Component extends DCLogic {
     gachaPk: null, gachaPkErr: false,   // 卡池詳情的 PU 卡（data/gacha-pickups.js，開第一個卡池時才載）
     gsList: null, gsErr: '', gsGid: '', gsQ: '', gsV: 0,   // 抽卡模擬（原生頁；池子與統計放 this._gs，gsV 只用來觸發重繪）
     carMod: false, carModErr: '',   // 車隊程式（js/car.js）已載入／載入失敗的訊息
-    gcTarget: '0.004', gcCrystal: 30000, gcPulled: 0, gcVoucher: 0, gbMode: 'normal', gbHave: 0, gbPaid: 0, gbFree: 30000, gbTicket: 0,   // 抽卡期望・天井・招募點數（原生）
-    ...(() => { try { const o = JSON.parse(localStorage.getItem('sekai-gc-in')); if (o) return { gcSet: 1, gcTarget: String(o.gcTarget), gcCrystal: +o.gcCrystal || 0, gcPulled: +o.gcPulled || 0, gcVoucher: +o.gcVoucher || 0 }; } catch (e) {} return {}; })(),   // 上次的天井輸入，儲值分析也讀這份
+    gcTarget: '0.004', gcCrystal: 30000, gcPulled: 0, gcVoucher: 0, gcTicket: 0, gcFree: 0, gcPaid: 0, gbMode: 'normal', gbHave: 0, gbPaid: 0, gbFree: 30000, gbTicket: 0,   // 抽卡期望・天井・招募點數（原生）
+    ...(() => { try { const o = JSON.parse(localStorage.getItem('sekai-gc-in')); if (o) return { gcSet: 1, gcTarget: String(o.gcTarget), gcCrystal: +o.gcCrystal || 0, gcPulled: +o.gcPulled || 0, gcVoucher: +o.gcVoucher || 0, gcTicket: +o.gcTicket || 0, gcFree: +o.gcFree || 0, gcPaid: +o.gcPaid || 0 }; } catch (e) {} return {}; })(),   // 上次的天井輸入，儲值分析也讀這份
     calY: new Date().getFullYear(), calM: new Date().getMonth(), daySel: null,
     gq: '', gu: 'all', gt: '', gp: 1, gLive: '',   // gLive ''＝自動：沒有搜尋與篩選時只列開放中，有的話列全部（見 gLiveOf）
     krSong: 0, csSong: 0, csDiff: '', songs: [], songLoad: false, songErr: '', sq: '', su: 'all', sv: 'all', sp: 1, ssort: 'id', songView: 'list', avChar: (() => { try { return Math.max(0, Math.min(99, +localStorage.getItem('sekai-av-char') || 0)); } catch (e) { return 0; } })(), vocalPref: (() => { try { const v = localStorage.getItem('sekai-vocal-pref'); return v === 'sekai' || v === 'anvo' ? v : 'virtual'; } catch (e) { return 'virtual'; } })(),   // 音源版本記住（Another Vocal 的清單等用到才載）
@@ -3823,7 +3823,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=841f47b948';
+      el.src = './js/core.js?v=97524c2190';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -12345,7 +12345,7 @@ class Component extends DCLogic {
         if (d.k === 'gq' || d.k === 'gt') patch.gp = 1;
         if (/^(sq|ssort|sdf|slv0|slv1|sc0|sc1)$/.test(d.k)) patch.sp = 1;
         if (d.k === 'cq') patch.cp = 1;
-        if (/^gc(Crystal|Pulled|Voucher)$/.test(d.k)) patch.gcSet = 1;   // 輸入過才存（js/pg-gachasim.js 的 gcView）
+        if (/^gc(Crystal|Pulled|Voucher|Ticket|Free|Paid)$/.test(d.k)) patch.gcSet = 1;   // 輸入過才存（js/pg-gachasim.js 的 gcView）
         if (d.k === 'bcQ' || d.k === 'bcCh') patch.bcN = 8;
         if (d.k === 'artQ') patch.artPage = 1;
         if (d.k === 'tq') patch.tutMore = false;   // 換搜尋詞就回到收合,不然展開狀態會黏著
