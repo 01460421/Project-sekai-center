@@ -2,6 +2,7 @@
    從 js/app.js 搬出來（做法見 app.js 的 PM／loadPm）：抽卡機率與保底計算（gcView）、模擬器畫面與抽卡動作（gsView／gsGo），
    以及 templates/gacha-sim.html 的處理函式。卡池資料（loadGachaSim）仍由 app.js 在 go() 進頁時開始抓。
    載入後 Object.assign 到 App 實例上，方法裡的 this 就是 App。 */
+import { GC_GOALS, gcProb, gcNeed, gcAfford, gcTiers, gcCells, gcNote, gcCurve } from '/js/gcmath.js?v=037d321dc8';
 export function pgGachasimMembers() {
   return {
     gsView() {
@@ -83,15 +84,15 @@ export function pgGachasimMembers() {
       return out;
     },
     gcView() {
-      const s = this.state, tv = String(s.gcTarget || '0.004'), bday = tv === '0.03b', p = bday ? 0.03 : (parseFloat(tv) || 0.004), ceil = bday ? 100 : 300;
-      const crystal = Math.max(0, +s.gcCrystal || 0), pulled = Math.max(0, +s.gcPulled || 0), voucher = Math.max(0, +s.gcVoucher || 0);
-      if (s.gcSet) { try { localStorage.setItem('sekai-gc-in', JSON.stringify({ gcTarget: tv, gcCrystal: crystal, gcPulled: pulled, gcVoucher: voucher })); } catch (e) {} }   // 儲值分析「帶入抽卡模擬的天井缺口」讀這份
-      const afford = Math.floor(crystal / 300), pAff = 1 - Math.pow(1 - p, afford), eNo = 1 / p, eCeil = (1 - Math.pow(1 - p, ceil)) / p;
+      const s = this.state, tv = GC_GOALS[s.gcTarget] ? s.gcTarget : '0.004', G = GC_GOALS[tv], p = G.p, span = G.ceil || G.max, z = v => Math.max(0, +v || 0);
+      const crystal = z(s.gcCrystal), paidC = z(s.gcPaid), pulled = z(s.gcPulled), voucher = z(s.gcVoucher), ticket = z(s.gcTicket), freeN = z(s.gcFree);
+      const R = { crystal: G.paid ? paidC : crystal, pulled, pink: voucher, ticket, free: freeN };
+      if (s.gcSet) { try { localStorage.setItem('sekai-gc-in', JSON.stringify({ gcTarget: tv, gcCrystal: crystal, gcPulled: pulled, gcVoucher: voucher, gcTicket: ticket, gcFree: freeN, gcPaid: paidC })); } catch (e) {} }   // 儲值分析「帶入抽卡模擬的天井缺口」讀這份
+      const afford = gcAfford(G, R), pAff = gcProb(G, afford), eCeil = (1 - Math.pow(1 - p, span)) / p;
       /* 交換券每張抵 10 貼紙：一般池最多 10 張、生日池最多 5 張（master 的 gachaCeilExchangeSummaries：substituteLimit） */
-      const usable = Math.min(Math.floor(voucher), bday ? 5 : 10), need = Math.max(0, ceil - pulled - usable * 10), toCeil = need * 300;
-      const note = (bday ? '生日池天井 100 抽、最多用 5 張券；' : '') + '用 ' + usable + ' 張券（抵 ' + usable * 10 + ' 貼紙）後尚需 ' + need + ' 抽。';
-      const step = Math.max(1, Math.round(ceil / 60)), bars = [];
-      for (let n = 0; n <= ceil; n += step) { const v = (1 - Math.pow(1 - p, n)) * 100; bars.push({ h: v.toFixed(1), t: n + ' 抽：至少中 1 張 ' + v.toFixed(1) + '%' }); }
+      const { use: usable, need } = gcNeed(G, pulled, voucher), tiers = gcTiers(G, R);
+      const step = Math.max(1, Math.round(span / 60)), bars = [];
+      for (let n = 0; n <= span; n += step) { const v = gcProb(G, n) * 100; bars.push({ h: v.toFixed(1), t: n + ' 抽：至少中 1 張 ' + v.toFixed(1) + '%' }); }
       const bi = Math.min(bars.length - 1, Math.max(0, s.gcBarI == null ? bars.length - 1 : +s.gcBarI));
       bars.forEach((b, i) => { b.op = i === bi ? '1' : '.72'; });
       const chip = (k, lst, sel) => lst.map(([v, n]) => Object.assign(this._chip(v, n, sel), { k }));
@@ -107,13 +108,13 @@ export function pgGachasimMembers() {
           way: doneNow ? '—' : '付費 ' + nPaid + ' 抽（' + (nPaid * 300).toLocaleString() + ' 付費水晶）\n或免費 ' + nFree + ' 抽（' + (nFree * 300).toLocaleString() + ' 水晶）\n或 ' + nFree + ' 張券' };
       });
       return {
-        gcGoals: chip('gcTarget', [['0.004', '指定 PU ★4（0.4%）'], ['0.03', '任一 ★4 · 一般池（3%）'], ['0.06', '任一 ★4 · Fes 池（6%）'], ['0.03b', '生日限定卡（3%）'], ['0.002', '自選二段卡 · WL 支援池（0.2%）']], tv),
-        gcCrystal: crystal, gcPulled: pulled, gcVoucher: voucher, gcCeil: ceil,
+        gcGoals: chip('gcTarget', [['0.004', '指定 PU ★4（0.4%）'], ['0.03', '任一 ★4 · 一般池（3%）'], ['0.06', '任一 ★4 · Fes 池（6%）'], ['0.03b', '生日限定卡（3%）'], ['0.002', '自選二段卡 · WL 支援池（0.2%）'], ['0.03p', '任一 ★4 · 付費 10 連池（必出）']], tv),
+        gcCryK: G.paid ? 'gcPaid' : 'gcCrystal', gcCryN: G.paid ? '持有付費水晶' : '持有水晶', gcCrystal: R.crystal, gcPulled: pulled, gcVoucher: voucher, gcTicket: ticket, gcFree: freeN, gcCeil: span, gcHasCeil: !!G.ceil, gcCells: gcCells(G, tiers),
         // 曲線說明整句一個文字節點（以前天井數字是插值，切成三段，英日詞典對不上）
-        gcCurveNote: '曲線：抽數（0 → 天井 ' + ceil + '）對「至少中 1 張目標卡」的機率 P(N) = 1 − (1 − p)^N，拖曳滑桿看數值。指定 PU 就算抽滿 300 仍約三成摃龜，靠的是天井。',
-        gcAfford: afford.toLocaleString(), gcPAff: (pAff * 100).toFixed(1) + '%', gcENo: eNo.toFixed(0), gcENoCry: Math.round(eNo * 300).toLocaleString(), gcECeil: eCeil.toFixed(1),
-        gcStickers: pulled.toLocaleString(), gcVouchers: Math.floor(pulled / 10), gcToCeil: toCeil.toLocaleString(), gcNote: note, gcBars: bars, gcHalf: Math.round(ceil / 2) + ' 抽', gcBarPick: (bars[bi] || {}).t || '', gcBarI: bi, gcBarMax: bars.length - 1,
-        gcChartAria: '至少中 1 張的機率曲線：' + ceil + ' 抽時 ' + (bars[bars.length - 1] || {}).h + '%，' + Math.round(ceil / 2) + ' 抽時約 ' + ((1 - Math.pow(1 - p, Math.round(ceil / 2))) * 100).toFixed(1) + '%',
+        gcCurveNote: gcCurve(G),
+        gcAfford: afford.toLocaleString(), gcPAff: (pAff * 100).toFixed(1) + '%', gcECeil: eCeil.toFixed(1),
+        gcStickers: pulled.toLocaleString(), gcVouchers: Math.floor(pulled / 10), gcNote: gcNote(G, usable, need), gcBars: bars, gcHalf: Math.round(span / 2) + ' 抽', gcBarPick: (bars[bi] || {}).t || '', gcBarI: bi, gcBarMax: bars.length - 1,
+        gcChartAria: '至少中 1 張的機率曲線：' + span + ' 抽時 ' + (bars[bars.length - 1] || {}).h + '%，' + Math.round(span / 2) + ' 抽時約 ' + (gcProb(G, Math.round(span / 2)) * 100).toFixed(1) + '%',
         gbModes: chip('gbMode', [['normal', '常駐池（50／100 兩檔）'], ['rf', 'Recollection Festival 型（四檔含自選）'], ['fes', '限定自選池／夢幻選秀（自選含常駐）']], mode),
         gbHave: have, gbPaid: paid, gbFree: free, gbTicket: tk, gbHaveF: f1(have), gbGain: f1(gain), gbGainNote: '付費 ' + paidP + ' 抽＋免費 ' + freeP + ' 抽＋券 ' + tk + ' 張', gbTotal: f1(total), gbRows: rows
       };

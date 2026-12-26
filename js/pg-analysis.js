@@ -14,14 +14,14 @@ export function pgAnalysisMembers() {
       const f = v => { const m = Math.round(v / 1e4); return this.state.lang === 'en' || v < 1e6 || v >= 1e8 ? this.short(v) : m >= 1e4 ? this.short(1e8) : this._comma(m) + (this.state.lang === 'ja' ? '万' : '萬'); }, a = f(lo), b = f(hi), u = /[^\d.,]+$/;
       return ((a.match(u) || [''])[0] === (b.match(u) || [''])[0] ? a.replace(u, '') : a) + '～' + b;
     },
-    /* 榜線時間軸折線圖：回傳 SVG path 與座標軸標記 */
-    histChart(evId, rank) {
-      const list = this.snapList(evId).map(s => {
+    /* 榜線時間軸折線圖：橫軸開跑到結算，row（borderAnalysis 的那一段）有預測時接上虛線與區間 */
+    histChart(ck, rank, row) {
+      const list = this.snapList(ck.id).map(s => {
         const f = (s[1] || []).find(x => x[0] === rank);
         return f ? [s[0], f[1]] : null;
       }).filter(Boolean);
       if (list.length < 2) return null;
-      return this.mkChart(list, { key: 'border' });
+      return this.mkChart(list, { key: 'border', span: [ck.st, ck.en, ck.now], fc: row && { score: row.score, at: +new Date(this.state.liveStaleAt || ck.now), proj: row.proj, lo: row.lo, hi: row.hi } });
     },
     /* 生涯紀錄：查完捲到結果（手機的統計卡以前剛好被底部導覽列蓋住，看起來像沒反應） */
     hisRun(uid) {
@@ -64,12 +64,13 @@ export function pgAnalysisMembers() {
           // 只有分析頁用得到（ana* 全在 isAnalysis 之下）；以前每一頁、每次重繪都把 18 個段位 × 1,700 筆快照算一遍，佔掉 renderVals 的三分之二
           const B = s.page === 'analysis' ? this.borderAnalysis() : null;
           /* 資料還沒到：說明文字先放模型版的固定敘述、表格先撐住高度，資料到了內容換掉但版面不跳 */
-          if (!B) return { anaReady: false, anaWait: true, anaBorderRows: [], anaTblMin: '70vh', anaMeta: '等待即時排名資料…', anaMethod: '預測來自回測過的模型：以台灣時刻、距結算時數與開跑時數的速率剖面推進度，再依進度集成 24h／6h 實測、歷史先驗與上一段位（小字為 P10～P90 區間）', anaBias: this.accBiasText(), anaHasMe: false, anaLeft: '—', anaFrac: '—', anaBMore: false };
+          if (!B) return { anaReady: false, anaWait: true, anaPadB: this.SRV === 'jp' ? '51px' : '85px', anaBorderRows: [], anaTblMin: '70vh', anaMeta: '等待即時排名資料…', anaMethod: '預測來自回測過的模型：以台灣時刻、距結算時數與開跑時數的速率剖面推進度，再依進度集成 24h／6h 實測、歷史先驗與上一段位（小字為 P10～P90 區間）', anaBias: this.accBiasText(), anaHasMe: false, anaLeft: '—', anaFrac: '—', anaBMore: false };
           // 手機預設只列 T100~T5000(一般玩家關心的區間),T1萬以上收進「顯示全部段位」
           const anaFold = s.mobile && !s.anaMoreB;
           const ck = B.clock;
           const hm = h => h >= 24 ? (Math.floor(h / 24) + ' 天 ' + Math.round(h % 24) + ' 小時') : (h >= 1 ? h.toFixed(1) + ' 小時' : Math.round(h * 60) + ' 分');
           return {
+            anaPadB: this.SRV !== 'jp' && ck.leftH > 0 ? '85px' : '51px',   // 走勢圖佔位的下方留白：進行中的圖多「現在」與圖例兩行
             anaReady: true, anaWait: false, anaTblMin: '0',
             anaLeft: ck.leftH > 0 ? this.dur(ck.leftH * 36e5) : '已結算', anaFrac: Math.round(ck.frac * 100) + '%',
             // 結算後不寫「已過 100% · 剩 已結束」
@@ -86,19 +87,19 @@ export function pgAnalysisMembers() {
             anaBias: (B.useModel ? this.accBiasText() : '外推法在末段普遍低估：以 #175 回測，活動走到六成之後，線性外推對 T5000 約低估 2～6%、T1000 約 10～13%、T100 約 14～22%，請把預測當下限看。'),
             ...(() => {
               const rk = +s.anaTier || 100;
-              const c = this.histChart(ck.id, rk);
+              const c = this.histChart(ck, rk, B.rows.find(r => r.rank === rk));
               // 收合時 chips 同步縮,但已選中的段位即使在 T1萬以上也要留著,不然選取狀態會憑空消失
               const chips = B.rows.filter(r => !anaFold || r.rank <= 5000 || r.rank === rk)
                 .map(r => { const on = r.rank === rk; const st = chip(on, 'var(--cta)');
                 return Object.assign({ v: String(r.rank), n: this.tier(r.rank), on: on ? 'true' : 'false' }, st, { fg: on ? '#fff' : 'var(--text)' }); });
-              if (!c) return { anaChartOk: false, anaChartNo: true, anaTierChips: chips,
+              if (!c) return { anaChartOk: false, anaChartNo: true, anaTierChips: chips, anaFc: null,
                 anaChartTitle: this.tier(rk) + ' 榜線走勢', anaChartN: '尚無資料',
                 anaChartW: 640, anaChartH: 190, anaChartLine: '', anaChartArea: '', anaChartTicks: [],
                 anaChartFirst: '—', anaChartLast: '—', anaChartGain: '—',
                 anaChartPct: '', anaChartAxis: '', anaChartGHi: 0, anaChartGLo: 0, anaChartGX1: 0, anaChartGX2: 0,
                 anaChartMsg: '這一段還沒有足夠的時間軸資料（至少要 2 筆快照）。公用紀錄由伺服器每 30 分鐘寫一次，開著頁面也會自己累積。' };
               return {
-                anaChartOk: true, anaChartNo: false, anaChartMsg: '', anaTierChips: chips,
+                anaChartOk: true, anaChartNo: false, anaChartMsg: '', anaTierChips: chips, anaFc: c,
                 anaChartW: c.W, anaChartH: c.H, anaChartLine: c.line, anaChartArea: c.area,
                 anaChartTicks: c.ticks, anaChartN: c.n + ' 筆 · 橫跨 ' + c.spanLabel,
                 anaChartFirst: c.first, anaChartLast: c.last, anaChartGain: c.gain,
@@ -110,10 +111,12 @@ export function pgAnalysisMembers() {
             anaMyScore: B.myScore != null ? this.n(B.myScore) : '—',
             anaMySpeed: B.mySpeed != null ? this.short(B.mySpeed, '/h') : '—',
             anaBMore: anaFold && B.rows.some(r => r.rank > 5000),
+            anaSpdLab: !!s.mobile && B.rows.some(r => this.bdSpeedT(r.rank)),
             anaBorderRows: (B.rankRows || []).concat(B.rows.filter(r => !anaFold || r.rank <= 5000)).map(r => ({
               rank: r.isRankLine ? ('第 ' + r.pos + ' 名') : (this.tier(r.rank)),
               score: this.short(r.score),
               speed: r.measured ? (r.speed > 0 && r.speed < 1e4 && this.state.lang !== 'en' ? '0.' + Math.floor(r.speed / 1e3) + (this.state.lang === 'ja' ? '万' : '萬') + '/h' : this.short(r.speed, '/h')) : '—',   // 整欄同一種單位（1 萬以下寫 0.6萬/h，不跟 6,678/h 混著）；0 寫「—」
+              spd: s.mobile && !r.isRankLine ? this.bdSpeedT(r.rank) : '',
               src: r.method === 'model' ? '模型' : r.measured ? ('實測 ' + r.spanH.toFixed(1) + 'h') : '線性',
               srcBg: r.method === 'model' ? 'color-mix(in oklab,var(--cta) 18%,transparent)' : r.measured ? 'color-mix(in oklab,var(--accent) 16%,transparent)' : 'var(--card-2)',
               srcFg: r.method === 'model' ? 'var(--cta)' : r.measured ? 'var(--accent-deep)' : 'var(--text-3)',

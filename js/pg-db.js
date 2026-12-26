@@ -795,7 +795,7 @@ export function pgDbMembers() {
         .then(m => m.stFindRun.call(this, rows, q), () => this.setState({ stFindRetry: true, stFindRes: null,
           stFindBusy: navigator.onLine === false ? '目前沒有網路連線（離線），連上網路後按「重試」。' : '台詞搜尋的程式檔載入失敗（可能是網站剛更新），按「重試」或重新整理頁面。' }));
     },
-    Q_SUP: { '限定': [2, 3, 4, 5, 6], limited: [2, 3, 4, 5, 6], '常駐': [0], normal: [0], fes: [3, 4], 'フェス': [3, 4], '彩fes': [3], 'bfes': [4], '花fes': [4], '期間限定': [2], '聯動': [6], collab: [6], '團限': [5], '團體限定': [5] },
+    Q_SUP: { '限定': [2, 3, 4, 5, 6], limited: [2, 3, 4, 5, 6], '常駐': [0], normal: [0], fes: [3, 4], 'フェス': [3, 4], '彩fes': [3], 'bfes': [4], '花fes': [4], '期間限定': [2], '期間限定+wl': [2, 5], '聯動': [6], collab: [6], '團限': [5], '團體限定': [5] },
     // 團名跟歌曲頁、練歌房統一用同一套短名（全名在 UNITS[k].full）
     OST_UNIT: [['ln', 'Leo/need', '#4455dd'], ['mmj', 'MMJ', '#88dd44'], ['vbs', 'VBS', '#ee1166'], ['wxs', 'WxS', '#ff9900'], ['n25', '25時', '#884499'], ['vs', 'VS', '#33ccbb'], ['mix', '混合活動', '#7a86a8']],
     Q_ATTR: { '紅': 3, red: 3, cute: 3, '可愛': 3, '藍': 0, blue: 0, cool: 0, '帥氣': 0, '綠': 4, green: 4, pure: 4, '純真': 4, '黃': 1, yellow: 1, happy: 1, '快樂': 1, '紫': 2, purple: 2, mysterious: 2, '神秘': 2 },
