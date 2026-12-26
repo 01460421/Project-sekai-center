@@ -22897,5 +22897,10 @@
 "Haruki 專區：選擇資源依稀有度顯示顏色": "Haruki zone: resource picker colored by rarity",
 "今日資源的「選擇資源」清單，紅字是最稀有、紫字是稀有，與地圖下方列表相同": "In the resource picker, red marks the rarest and purple marks rare items, matching the list below the map",
 "深色主題的紅字與紫字改用較亮的顏色": "Red and purple text is brighter in the dark theme",
-"今日資源的「選擇資源」清單，紅字是最稀有、紫字是稀有，與地圖下方列表相同。深色主題的紅字與紫字改用較亮的顏色。": "In the resource picker, red marks the rarest and purple marks rare items, matching the list below the map. Red and purple text is brighter in the dark theme."
+"今日資源的「選擇資源」清單，紅字是最稀有、紫字是稀有，與地圖下方列表相同。深色主題的紅字與紫字改用較亮的顏色。": "In the resource picker, red marks the rarest and purple marks rare items, matching the list below the map. Red and purple text is brighter in the dark theme.",
+"預測（示意）": "Forecast (illustrative)",
+"P10～P90 區間": "P10–P90 range",
+"近 3h 平均時速": "3h avg speed",
+"預測 {0}": "Forecast {0}",
+"{0}　預測 {1}": "{0}　Forecast {1}"
 }
