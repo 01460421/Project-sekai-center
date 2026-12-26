@@ -279,6 +279,7 @@ function pageIx() {
     out.push({ kind: 'page', id: p, n, sub, p: [F(n)].concat(trs(n)), k: [F(p)].concat(fam && fam !== n ? [F(fam)].concat(trs(fam)) : [], ((EN_KW[p] || '') + '|' + (JA_KW[p] || '')).split('|').filter(Boolean).map(F)), s: [F(sub)].concat(trs(sub)) });
   });
   IX.pgL = L;
+  out.push({ kind: 'act', id: 'hi', n: 'PRO SEK"AI"', sub: 'AI 聊天', p: ['PRO SEK"AI"', 'prosekai', 'pro sek ai'].map(F), k: ['ai', '聊天', 'chat', '問答', '機器人'].map(F), s: [] });
   (A.EXTRA_LINKS || []).forEach(([id, n]) => { if (id === 'x_standby') return; const d = (A.EXTRA_DESC || {})[id] || ''; out.push({ kind: 'extra', id, n, sub: d, p: [F(n)], k: [F(id.slice(2))], s: [F(d)] }); });
   EXTRA.forEach(([n, sub, kw, act]) => out.push({ kind: 'act', id: act, n, sub, p: [F(n)], k: kw.split(' ').map(F), s: [F(sub)] }));
   return (IX.pg = out);
@@ -436,6 +437,7 @@ function clickData(attr) {   // gx.js／report.js 用 document 層級的 click �
 }
 function act(id) {
   const A = APP; A.setState({ cmdk: false });
+  if (id === 'hi') { A.goHi(); return; }
   if (id === 'radio' || id === 'lib') { setTimeout(() => { try { window.dispatchEvent(new CustomEvent('sc-amp-open', { detail: { p: 'lib' } })); } catch (e) {} }, 60); return; }
   setTimeout(() => clickData(id === 'oshi' ? 'data-oshi' : 'data-report'), 60);
 }

@@ -19,6 +19,7 @@ import { corsHeaders, originIsSite } from './cors.js';
 import { currentUser } from './auth.js';
 import { bridgeHeaders, bridgeVerify, b64urlJson, cleanSecret } from './bridge.js';
 import { clientIp } from './accounts.js';
+import { keepIds } from './hi-who.js';
 import {
   qqOfUser, qqOwner, passwordByUsername, getUser, failCount, addFail, useBridgeNonce,
   qqCodeByCode, claimQQCode, awaitQQCode, swapQQCode, finishQQCode, deleteQQCode, createQQCode, createQQUser, linkQQ,
@@ -522,6 +523,7 @@ async function qqBind(req, env, url) {
   if (b.action === 'unlink') {
     const owner = await qqOwner(env.DB, g, m);
     if (!owner) return res({ ok: true, text: '这个 QQ 目前没有绑定任何网页账号。' });
+    await keepIds(env, owner.user_id);
     await unlinkQQMember(env.DB, g, m);
     try { await bumpSessionVer(env.DB, owner.user_id); } catch (e) { console.error('unlink bump', e && e.message); }
     return res({ ok: true, text: '已解除这个 QQ 与网页账号的绑定，该网页账号已在所有装置登出。' });

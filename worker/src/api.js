@@ -9,6 +9,7 @@
 
 import { allowOrigin, corsHeaders, preflight } from './cors.js';
 import { issueSession } from './auth.js';
+import { keepIds } from './hi-who.js';
 import { chatClaude, validateChat } from './admin.js';
 import { chatGemini, hasGemini, geminiModel, runLanes, lanesReport } from './gemini.js';
 import { summarize, priceOf } from './pricing.js';
@@ -448,6 +449,7 @@ export async function handleApi(req, env, url, user) {
       if (!lm.google && !lm.hasPassword) {
         return out({ error: 'last_login_method', message: '這是你唯一的登入方式，請先設定帳號密碼再解除 Discord 綁定。' }, 400);
       }
+      await keepIds(env, user.id);   // 解綁再用同一個身分登入會是新帳號：先記下來，AI 額度才不會重來
       await unlinkDiscord(env.DB, user.id);
       return await withNewSession(env, await bumpSessionVer(env.DB, user.id),
         async fresh => out({ ok: true, user: Object.assign(shapeUser(fresh), await loginMethods(env, fresh)) }));
@@ -462,6 +464,7 @@ export async function handleApi(req, env, url, user) {
       const b = await readJson(req); if (b.bad || b.tooBig) return out({ error: 'bad_json' }, 400);
       const g = str((b.value || {}).g, 128);
       if (!g) return out({ error: 'bad_group' }, 400);
+      await keepIds(env, user.id);
       await unlinkQQ(env.DB, user.id, g);
       return await withNewSession(env, await bumpSessionVer(env.DB, user.id),
         async () => out({ ok: true, qq: (await qqOfUser(env.DB, user.id)).map(r => ({ g: r.group_openid, n: r.name || '' })) }));
