@@ -22897,5 +22897,17 @@
 "Haruki 專區：選擇資源依稀有度顯示顏色": "Haruki zone: resource picker colored by rarity",
 "今日資源的「選擇資源」清單，紅字是最稀有、紫字是稀有，與地圖下方列表相同": "In the resource picker, red marks the rarest and purple marks rare items, matching the list below the map",
 "深色主題的紅字與紫字改用較亮的顏色": "Red and purple text is brighter in the dark theme",
-"今日資源的「選擇資源」清單，紅字是最稀有、紫字是稀有，與地圖下方列表相同。深色主題的紅字與紫字改用較亮的顏色。": "In the resource picker, red marks the rarest and purple marks rare items, matching the list below the map. Red and purple text is brighter in the dark theme."
+"今日資源的「選擇資源」清單，紅字是最稀有、紫字是稀有，與地圖下方列表相同。深色主題的紅字與紫字改用較亮的顏色。": "In the resource picker, red marks the rarest and purple marks rare items, matching the list below the map. Red and purple text is brighter in the dark theme.",
+"卡池與活動的時間分布甘特圖，以及 26 位角色距上次限定、Fes 新卡的天數": "Timeline of gachas and events, plus days since each of the 26 characters' last limited or Fes card",
+"日服卡池與活動的時間分布，以及各角色距上次限定的天數": "Timeline of JP gachas and events, plus days since each character's last limited card",
+"卡片圖鑑的「期間限定」包含第三輪起的 World Link 卡。": "\"Limited-time\" in the card gallery includes World Link cards from round 3 onward.",
+"含 WL": "Include WL",
+"限定新卡": "Limited",
+"期間限定+WL": "Limited-time+WL",
+"累計 {0} 次": "{0} total",
+"日期與天數為台服時間。": "Dates and day counts use TW server time.",
+"日期與天數為日服時間。": "Dates and day counts use JP server time.",
+"距上次彩FES、BLOOMFES 限定新卡的天數；復刻不算。點一列看卡片。": "Days since the last new Colorful Fes or Bloom Fes card; reruns don't count. Tap a row to see the cards.",
+"距上次限定新卡的天數；含 World Link，不含 Fes、聯動與生日，復刻不算。點一列看卡片。": "Days since the last new limited card. Includes World Link; excludes Fes, collab and birthday cards; reruns don't count. Tap a row to see the cards.",
+"距上次限定新卡的天數；不含 World Link、Fes、聯動與生日，復刻不算。點一列看卡片。": "Days since the last new limited card. Excludes World Link, Fes, collab and birthday cards; reruns don't count. Tap a row to see the cards."
 }
