@@ -166,6 +166,8 @@ if (want('jp')) {
   const f = await mod('data/schedule-forecast.js');
   const F = f.SCHED_FORECAST || {};
   ok(F.built > 1.5e12 && F.rule && F.rule.active, 'schedule-forecast：有 built 與規則', F.rule);
+  const cg = (F.gaNow || []).concat(F.gaFuture || []).filter(g => g[2] === 'ceil');
+  ok(cg.length && cg.every(g => ['L', 'N', 'B', '-', ''].includes(g[16])) && cg.filter(g => g[9] === 'tw').every(g => g[16]) && cg.some(g => g[16] === 'L') && cg.some(g => g[16] === 'N'), 'schedule-forecast：天井池都標了交換券種類，台服已公布的不能空著', cg.filter(g => g[9] === 'tw' && !g[16]).map(g => g[0]));
   const tx = (await mod('data/tw-extra.js')).TW_EXTRA;
   ok(Array.isArray(tx) && tx.every(x => x.id && x.n && /\+08:00$/.test(x.s) && /\+08:00$/.test(x.e) && Date.parse(x.e) > Date.parse(x.s) && (x.songs || []).every(z => z[0] > 0 && /\+08:00$/.test(z[1]))), 'tw-extra：每筆台服限定項目都有 id、名稱、+08:00 的起訖時間', tx);
   const tp = (await mod('data/tw-pending.js')).TW_PENDING || {};
