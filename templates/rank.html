@@ -104,23 +104,29 @@
             </sc-for>
           </div>
           <sc-if value="{{ wlChartOk }}">
+            <sc-if value="{{ wlFc.nowOn }}"><div aria-hidden="true" style="position:relative;height:16px;font-size:11px;font-weight:700;color:var(--text-2)"><span style="position:absolute;left:{{ wlFc.nowP }};transform:translateX(-{{ wlFc.nowP }})">現在</span></div></sc-if>
             <svg data-chart="wl" viewBox="0 0 {{ wlChartW }} {{ wlChartH }}" style="width:100%;height:auto;display:block;overflow:visible;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">
               <defs><linearGradient id="wlFill" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="var(--accent)" stop-opacity=".26"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
               </linearGradient></defs>
               <line x1="{{ wlChartGX1 }}" y1="{{ wlChartGHi }}" x2="{{ wlChartGX2 }}" y2="{{ wlChartGHi }}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"></line>
               <line x1="{{ wlChartGX1 }}" y1="{{ wlChartGLo }}" x2="{{ wlChartGX2 }}" y2="{{ wlChartGLo }}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"></line>
+              <path d="{{ wlFc.fan }}" fill="var(--accent)" fill-opacity=".14"></path>
+              <path d="{{ wlFc.nowX }}" stroke="var(--text-3)" stroke-width="1"></path>
+              <path d="{{ wlFc.fcLine }}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 5" stroke-linecap="round"></path>
               <path d="{{ wlChartArea }}" fill="url(#wlFill)"></path>
               <path d="{{ wlChartLine }}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"></path>
               <line class="cx-line" style="opacity:0;transition:opacity .12s" x1="0" y1="0" x2="0" y2="0" stroke="var(--accent-deep)" stroke-width="1" stroke-dasharray="2 3"></line>
               <circle class="cx-dot" style="opacity:0;transition:opacity .12s" cx="0" cy="0" r="4" fill="var(--card)" stroke="var(--accent)" stroke-width="2.4"></circle>
             </svg>
             <div class="cx-ticks" aria-hidden="true"><sc-for list="{{ wlChartTicks }}" as="t" hint-placeholder-count="3"><span>{{ t.l }}</span></sc-for></div>
+            <sc-if value="{{ wlFc.fcOn }}"><div style="display:flex;gap:4px 14px;flex-wrap:wrap;font-size:11px;color:var(--text-2);margin-top:6px"><span><i aria-hidden="true" style="display:inline-block;width:16px;border-top:2px solid var(--accent);vertical-align:3px;margin-right:5px"></i>實際</span><span><i aria-hidden="true" style="display:inline-block;width:16px;border-top:2px dashed var(--accent);vertical-align:3px;margin-right:5px"></i>預測（示意）</span><sc-if value="{{ wlFc.fanOn }}"><span><i aria-hidden="true" style="display:inline-block;width:16px;height:9px;background:var(--accent);opacity:.25;vertical-align:-1px;margin-right:5px"></i>P10～P90 區間</span></sc-if></div></sc-if>
             <div data-readout="wl" style="min-height:17px;user-select:none;-webkit-user-select:none;font-size:12px;font-weight:700;color:var(--accent-deep);font-family:var(--font-num);opacity:0;transition:opacity .12s;margin-top:6px">—</div>
             <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-2);margin-top:8px">
               <span>起 <b class="u-cf6">{{ wlChartFirst }}</b></span>
               <span>迄 <b class="u-cf6">{{ wlChartLast }}</b></span>
               <span>期間增加 <b style="color:var(--accent-deep);font-family:var(--font-num)">{{ wlChartGain }}</b></span>
+              <sc-if value="{{ wlFc.fcOn }}"><span>預測終線 <b class="u-cf6">{{ wlFc.fcV }}</b> <span class="u-c10">{{ wlFc.fcRng }}</span></span></sc-if>
               <span class="u-c10">{{ wlChartAxis }}</span>
               <span style="color:var(--accent-deep);font-weight:800">{{ wlChartPct }}</span>
             </div>
@@ -139,7 +145,7 @@
     <sc-if value="{{ rankSettleNote }}"><div class="rk-settle" role="status">{{ rankSettleNote }}</div></sc-if>
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow:hidden">
       <div class="rk-grid" style="display:grid;grid-template-columns:{{ rankCols }};gap:{{ rankGap }};padding:11px {{ rankPad }};background:var(--card-2);font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.7px">
-        <span>#</span><span>玩家<sc-if value="{{ rankActLeg }}"> <span title="15 分鐘內有成績" aria-hidden="true" style="font-weight:600;letter-spacing:0;color:#34c77b">●</span><span style="font-weight:600;letter-spacing:0"> 15 分鐘內有成績</span></sc-if></span><span class="u-t4">{{ rankScoreLabel }}</span><sc-if value="{{ rankNotBorder }}"><span class="u-t4">{{ rankExtraLabel }}</span></sc-if>
+        <span>#</span><span>玩家<sc-if value="{{ rankActLeg }}"> <span title="15 分鐘內有成績" aria-hidden="true" style="font-weight:600;letter-spacing:0;color:#34c77b">●</span><span style="font-weight:600;letter-spacing:0"> 15 分鐘內有成績</span></sc-if></span><span class="u-t4">{{ rankScoreLabel }}<sc-if value="{{ rankSpdLab }}"><small style="display:block;font-size:11px;font-weight:600;letter-spacing:0">近 3h 平均時速</small></sc-if></span><sc-if value="{{ rankNotBorder }}"><span class="u-t4">{{ rankExtraLabel }}</span></sc-if>
         <sc-if value="{{ rankWideCols }}"><span class="u-t4">近 1 小時場數</span><span class="u-t4">最後更新</span></sc-if>
       </div>
       <sc-for list="{{ boardRows }}" as="r" hint-placeholder-count="10">
@@ -155,7 +161,7 @@
               <sc-if value="{{ r.hasSub }}"><span class="cv-sub">{{ r.subLine }}</span></sc-if>
             </span>
           </span>
-          <span style="text-align:right;font-family:var(--font-num);font-size:14px;font-weight:800;color:var(--ink)">{{ r.score }}</span>
+          <span style="text-align:right;font-family:var(--font-num);font-size:14px;font-weight:800;color:var(--ink)">{{ r.score }}<sc-if value="{{ r.spd }}"><small style="display:block;font-size:11px;font-weight:600;color:var(--text-3);white-space:nowrap">{{ r.spd }}</small></sc-if></span>
           <sc-if value="{{ rankNotBorder }}"><span style="text-align:right;font-family:var(--font-num);font-size:12px;color:var(--text-3)">{{ r.extra }}</span></sc-if>
           <sc-if value="{{ rankWideCols }}">
             <span style="text-align:right;font-family:var(--font-num);font-size:12px;color:var(--text-3)">{{ r.rounds }}<sc-if value="{{ r.avg }}"><small style="display:block;font-size:11px;white-space:nowrap">{{ r.avg }}</small></sc-if></span>

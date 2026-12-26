@@ -17,6 +17,8 @@ jobs:
         run: node tools/validate-data.mjs
       - name: 效能預算（首屏檔案 gzip 大小不能超過 tests/budget.mjs 的上限）
         run: node tests/budget.mjs
+      - name: 榜線預測的次序、走勢圖的預測虛線與區間、近 3 小時平均時速
+        run: node tests/border-order.mjs
       - name: 英日翻譯缺漏不能變多（基準在 tests/i18n-gap.mjs；要先裝 acorn，--missing 自己會裝）
         run: node tests/i18n-gap.mjs
       - name: 活動分布「角色」檢視的天數與次數（js/charlast.js：固定算例＋兩服資料）

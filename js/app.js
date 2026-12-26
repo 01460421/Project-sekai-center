@@ -545,7 +545,7 @@ class Component extends DCLogic {
     db: ['./js/pg-db.min.js?v=109fd944f9', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
     bot: ['./js/pg-bot.min.js?v=ab76de0b8b', 'pgBotMembers', ['bot'], ['bot']],
     wlsup: ['./js/pg-wlsup.min.js?v=73d2a9a8b9', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
-    analysis: ['./js/pg-analysis.min.js?v=d10983766e', 'pgAnalysisMembers', ['analysis'], ['analysis']],
+    analysis: ['./js/pg-analysis.min.js?v=d9c1f6571f', 'pgAnalysisMembers', ['analysis'], ['analysis']],
     borderdb: ['./js/pg-borderdb.min.js?v=6905006c4e', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
     admin: ['./js/pg-admin.min.js?v=2022cf76f2', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
     botadm: ['./js/pg-botadm.min.js?v=dc3bcb96ca', 'pgBotadmMembers', ['botadm'], ['botadm']],   // 機器人管理（伺服器清單、設定、管理動作、紀錄；權限由 /api/botadmin/* 決定）
@@ -2966,7 +2966,7 @@ class Component extends DCLogic {
     const s = this.state, k = s.page + '|' + s.ctab + (s.calcAdv ? 1 : 0) + '|' + s.rankTab + '|' + (s.detail ? 1 : 0);
     if (k === this._histK) return;
     this._histK = k;
-    if (this._histWanted(s)) this.loadBorderHistory();
+    if (this._histWanted(s)) this.loadBorderHistory(); else this.loadSnapRecent();
   }
   async loadLive() {
     const t0 = this._liveAt = Date.now();
@@ -2987,6 +2987,7 @@ class Component extends DCLogic {
       // 公用快照要等 live 出來才知道期數。切頁時 live 常常還沒回,那次的
       // loadBorderHistory 會因為拿不到 ev.id 直接放棄,所以這裡補一次;
       // 它自己有 _histFor 去重,重複呼叫不會多打。只有用得到的頁才抓（約 500 KB，以前 28 頁都抓）。
+      this.loadSnapRecent();
       if (this._histWanted()) this.loadBorderHistory();
       else if (brd && brd._settle) setTimeout(() => this.loadBorderHistory(), 0);   // 結算後空檔要靠公用時序補各段（等 live 寫進 state 才知道期數）
     } catch (e) {
@@ -3107,6 +3108,26 @@ class Component extends DCLogic {
       if (d && Array.isArray(d.samples)) { this._snapCache = null; this._histFixId = null; this._wlFixKey = null;
         this.setState({ hist: d }, () => { const b = this.state.borders; if (b && b._settle) this.setState({ borders: this.settleFill(b, this.state.live) }); }); }
     } catch (e) { fail(); }
+  }
+  /* 手機「分段榜線」的時速小字：只要近 4.5 小時的快照（約 6 KB），不為了它抓整期時序（約 620 KB）；日服沒有公用時序。
+     手上的公用快照（這裡抓的或整期時序）最後一筆在 30 分鐘內、或每一段都還算得出時速就不抓；分頁在背景放幾小時後兩者都不成立，會再抓一次。每次至少隔 2 分鐘 */
+  async loadSnapRecent() {
+    const s = this.state, id = this.eventOf(s.live).id, ck = this.eventClock(), R = this._snapRec, now = Date.now();
+    if (!s.mobile || s.page !== 'rank' || s.rankTab !== 'border' || this.SRV === 'jp' || !ck || !ck.leftH) return;
+    const old = R && R.id === id ? R.v : [], hs = (s.hist && s.hist.eventId === id && s.hist.samples) || [];
+    if (R && R.id === id && now - R.at < 120000) return;
+    const last = Math.max(old.length ? old[old.length - 1][0] : 0, hs.length ? hs[hs.length - 1][0] * 1000 : 0);
+    if (last && (now - last < 1800000 || this.bordersOf(s.borders).every(b => this.bdSpeed(id, b.rank, ck.en, ck.now) != null))) return;
+    const rec = this._snapRec = { id, at: now, v: old };   // 抓到新的才換掉，失敗就留著舊的
+    try {
+      const d = await this.fetchT(this.GAMES_API + '/snaps?lite=1&ev=' + encodeURIComponent(id) + '&since=' + Math.floor(now / 1000 - 16200), {}, 15000).then(r => r.ok ? r.json() : null);
+      // T100 用同一筆的前百第 100 名（榜線端點那一格常缺）
+      const h = this.mergeSnaps({}, ((d && d.snaps) || []).map(x => x[2] && x[2][99] != null ? [x[0], [[100, x[2][99]]].concat((x[1] || []).filter(y => y[0] !== 100))] : x));
+      const v = this.fixMono(this.histT100(h), h.tiers.length).map(x => [x[0] * 1000, h.tiers.map((r, i) => [r, x[i + 1]])]);
+      if (!v.length) return;
+      rec.v = v;
+      this.setState({ snapRecAt: now });
+    } catch (e) {}
   }
   /* 把 Worker 的快照 [秒, [[名次,分數]…], [前百分數…], [[章,角色,開始,結算,[[名次,分數]…]]…]] 接到 data/history 的格式後面：
      規則跟 tools/record-border.py 的 add_sample 一樣（既有段位順序不動、新段位往後加、距上一筆不足 4 分鐘就略過） */
@@ -3264,14 +3285,14 @@ class Component extends DCLogic {
     return this._wlFix;
   }
   /* 把 WL 某段位的時序轉成 mkChart 吃的 [[ms,值]],直接重用主榜那套繪圖 */
-  wlChart(chapter, rank) {
+  wlChart(chapter, rank, opt) {
     const w = this.wlSnap(chapter);
     if (!w || !Array.isArray(w.samples)) return null;
     const i = (w.tiers || []).indexOf(+rank);
     if (i < 0) return null;
     const list = w.samples.map(s => [s[0] * 1000, s[i + 1]]).filter(x => x[1] != null);
     if (list.length < 2) return null;
-    return this.mkChart(list, { key: 'wl' });
+    return this.mkChart(list, Object.assign({ key: 'wl' }, opt));
   }
   /* WL 某段位的實測時速。原本 WL 預測只能線性外推(當時還沒存 WL 快照),
      現在公用快照已含 wl 欄位,能量到真速度就用真的。
@@ -3377,16 +3398,26 @@ class Component extends DCLogic {
     if (list.length < 2) return null;
     return this.mkChart(list, { key: 'rankpos' });
   }
-  /* 由 [[毫秒, 值], ...] 產生折線圖所需的 path 與座標標記 */
+  /* 由 [[毫秒, 值], ...] 產生折線圖所需的 path 與座標標記。
+     opt.span=[開始, 結算, 現在]：橫軸改成整段期間；還沒結算時多給「現在」的位置（nowX／nowP）。
+     opt.fc={ score, at, proj, lo, hi }：還沒結算才用。先把目前分數（at 時刻）接在快照後面，再從那一點直線連到結算時的預測終線（fcLine），
+     lo／hi 都有時多一塊區間扇形（fan）。測試 tests/border-order.mjs */
   mkChart(list, opt) {
+    const sp = (opt && opt.span) || null, live = !!sp && sp[2] < sp[1];
+    if (sp && !live) { const k = list.filter(x => x[0] <= sp[1]), z = list[list.length - 1]; if (k.length && k.length < list.length) list = k.concat([[sp[1], z[1]]]); }   // 結算後還在記的快照：只留最後的分數，畫在結算那一刻
+    const n0 = list.length;
+    const fc = live && opt.fc && opt.fc.proj > 0 && isFinite(opt.fc.proj) ? opt.fc : null;
+    if (fc) { const z = list[n0 - 1], at = Math.min(fc.at || sp[2], sp[2]); if (at > z[0] && fc.score >= z[1]) list = list.concat([[at, fc.score]]); }
     const inv = !!(opt && opt.invert), fmt = (opt && opt.fmt) || (v => this.n(v));
     const key = (opt && opt.key) || 'c';
     const W = (opt && opt.w) || 640, H = 170, PL = 8, PR = 8, PT = 10, PB = 22;   // opt.w：窄螢幕用較窄的畫布，刻度字才不會跟著圖一起縮小（js/recap.js）
-    const t0 = list[0][0], t1 = list[list.length - 1][0];
+    const end = list[list.length - 1], d0 = list[0][0], d1 = end[0];
+    const t0 = sp ? Math.min(sp[0], d0) : d0, t1 = sp ? Math.max(sp[1], d1) : d1;
+    const fv = v => Math.max(v, end[1]), band = !!fc && fc.lo != null && fc.hi != null;   // 榜線只增不減：預測與區間不畫到最後一點下面
     // Y 軸貼著資料的實際範圍，不從 0 起 —— 榜線動輒上千萬，
     // 從 0 畫的話一整期的變化只有幾像素，等於看不出東西。
     // 代價是視覺差距被放大，所以下面一定要把軸的起訖值標出來。
-    const vs = list.map(x => x[1]);
+    const vs = list.map(x => x[1]).concat(fc ? [fv(fc.proj)] : [], band ? [fv(fc.hi)] : []);
     const lo = Math.min(...vs), hi = Math.max(...vs);
     const pad = (hi - lo) * 0.12 || Math.max(1, hi * 0.02);
     const v0 = lo - pad, v1 = hi + pad;
@@ -3397,11 +3428,17 @@ class Component extends DCLogic {
     if (!this._charts) this._charts = {};
     this._charts[key] = { W, H, PB, inv,
       pts: list.map((x, i) => ({ x: pts[i][0], y: pts[i][1], t: x[0], v: x[1], label: fmt(x[1]) })) };
+    const xy = (t, v) => X(t).toFixed(1) + ' ' + Y(v).toFixed(1);
+    if (fc) this._charts[key].pts.push({ x: X(sp[1]), y: Y(fv(fc.proj)), t: sp[1], v: fc.proj, label: '預測 ' + this.short(fc.proj) });   // 拖到右側讀得到預測終線
     const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
     const md = ms => { const d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-    const spanH = (t1 - t0) / 3600000;
+    const spanH = (d1 - d0) / 3600000;
     return {
       W, H, line,
+      nowOn: live, nowX: live ? 'M' + X(sp[2]).toFixed(1) + ' ' + PT + ' V' + (H - PB) : '', nowP: live ? (X(sp[2]) / W * 100).toFixed(1) + '%' : '0%',
+      fcOn: !!fc, fanOn: band, fcLine: fc ? 'M' + xy(d1, end[1]) + ' L' + xy(sp[1], fv(fc.proj)) : '',
+      fan: band ? 'M' + xy(d1, end[1]) + ' L' + xy(sp[1], fv(fc.hi)) + ' L' + xy(sp[1], fv(fc.lo)) + ' Z' : '',
+      fcV: fc ? this.short(fc.proj) : '', fcRng: !band ? '' : this.anaRng ? this.anaRng(fc.lo, fc.hi) : this.short(fc.lo) + '～' + this.short(fc.hi),
       area: line + ' L' + pts[pts.length - 1][0].toFixed(1) + ' ' + (H - PB) + ' L' + pts[0][0].toFixed(1) + ' ' + (H - PB) + ' Z',
       ticks: [0, 0.5, 1].map(f => ({ x: PL + f * (W - PL - PR), l: md(t0 + (t1 - t0) * f), a: f === 0 ? 'start' : f === 1 ? 'end' : 'middle' })),   // 頭尾靠邊對齊，不要超出圖框
       first: fmt(list[0][1]), last: fmt(list[list.length - 1][1]),
@@ -3416,7 +3453,7 @@ class Component extends DCLogic {
         return (d > 0 ? '+' : '') + d.toFixed(d >= 10 || d <= -10 ? 0 : 1) + '%'; })(),
       gHi: Y(hi).toFixed(1), gLo: Y(lo).toFixed(1),
       gX2: W - PR, gX1: PL,
-      n: list.length,
+      n: n0,
       spanLabel: spanH >= 24 ? (spanH / 24).toFixed(1) + ' 天' : spanH.toFixed(1) + ' 小時'
     };
   }
@@ -6678,6 +6715,27 @@ class Component extends DCLogic {
   }
   calPresetOf() { const k = o => Object.keys(o).sort().join(), c = k(this.state.calOff || {}); return ['all', 'gacha', 'event'].find(v => k(this.calPreset(v)) === c) || ''; }
   calOn(label) { return !(this.state.calOff || {})[label]; }
+  /* 手機的分段榜線與分析中心小字：這一段近 3 小時平均每小時增加多少。只用實測快照，下列情形回 null（畫面不顯示）：
+     已結算、最後一筆是 2 小時前、離 3 小時前最近的那一筆跨距不在 1.8～4.5 小時、沒有增加。測試 tests/border-order.mjs */
+  bdSpeed(evId, rank, end, now) {
+    if (now >= end) return null;
+    const H = 3600000, R = this._snapRec; let l = this.snapList(evId), a = null, b = null;
+    if (R && R.id === evId && R.v.length) l = R.v.concat(l).sort((x, y) => x[0] - y[0]);   // 近 4.5 小時的公用快照＋整期時序與本機快照
+    for (let i = l.length - 1; i >= 0; i--) {
+      const f = (l[i][1] || []).find(x => x[0] === rank), t = l[i][0];
+      if (!f || f[1] == null) continue;
+      if (!b) { if (now - t > 2 * H) return null; b = [t, f[1]]; continue; }
+      const h = (b[0] - t) / H;
+      if (h > 4.5) break;
+      if (h >= 1.8 && (!a || Math.abs(h - 3) < Math.abs(a[0] - 3))) a = [h, f[1]];
+    }
+    return a && b[1] > a[1] ? (b[1] - a[1]) / a[0] : null;
+  }
+  /* 「+3.2萬/h」；1 千～1 萬寫成 0.6萬，跟同一欄其他列同單位。沒有值回空字串 */
+  bdSpeedT(rank) {
+    const ck = this.eventClock(), v = ck ? this.bdSpeed(ck.id, rank, ck.en, ck.now) : null, L = this.state.lang;
+    return !v ? '' : '+' + (v >= 1e3 && v < 1e4 && L !== 'en' ? '0.' + Math.floor(v / 1e3) + (L === 'ja' ? '万' : '萬') + '/h' : this.short(v, '/h'));
+  }
   /* 指定時窗的實測時速：拿離「現在－N 小時」最近的快照當基準；跨距不到六成就不算 */
   snapSpeedWin(evId, rank, hours) {
     const l = this.snapList(evId); if (l.length < 2) return null;
@@ -10323,6 +10381,7 @@ class Component extends DCLogic {
       active: !!(r.lastPlayed && (rkNow - new Date(r.lastPlayed).getTime()) < 15 * 60000),
       rounds: (r.stats && r.stats.h1 && r.stats.h1.count != null) ? r.stats.h1.count + ' 場' : '—',
       seen: r.lastPlayed ? this.ago(r.lastPlayed) : '—',
+      spd: tab === 'border' && s.mobile && !r.wait && !r.snapAt ? this.bdSpeedT(r.rank) : '',
       // 手機版欄位放不下，改成名字下方的小字；分段榜線改寫這一段的資料時間（伺服器時區）
       subLine: tab === 'border' ? (r.wait ? '等待官方公布' : r.snapAt ? '結算前快照 {0}'.replace('{0}', this.srvT(r.snapAt)) : liveEnded && annMs && now >= annMs && !(s.borders && s.borders._settle) ? '官方終線 · {0} 公布'.replace('{0}', this.srvT(annMs))
         : (s.liveStaleAt || this._liveAt) ? '資料時間 {0}'.replace('{0}', this.srvT(s.liveStaleAt || this._liveAt)) + (s.liveStaleAt ? '（來源暫停更新）' : '') : '') : [h1 && h1.count > 0 ? h1.count + ' 場/時' : '', h1 && h1.count > 0 && h1.average != null ? '均 ' + this.short(h1.average) : '', r.lastPlayed ? this.ago(r.lastPlayed).replace('分鐘前', '分前') : ''].filter(Boolean).join(' · '),   // 手機寫短句，尾端的「幾分前」才不會被截；這 1 小時沒跑的只寫最後更新
@@ -11651,13 +11710,18 @@ class Component extends DCLogic {
             const leftH = Math.max(0, (pick.end - now) / 3600000);
             const bs = (s.mobile && !s.wlMoreB) ? pick.borders.slice(0, 6) : pick.borders;
             const useModel = !!(this._bmParams && typeof BorderModel !== 'undefined' && !pick.done && leftH > 0 && pick.start && pick.end);
-            return bs.map(b => {
+            // 一段的預測：卡片與下面的走勢圖共用（_wlEst 只在這次繪製用）
+            const est = this._wlEst = b => {
               const sp = this.wlSpeed(pick.chapter, b.rank);
-              let projV = sp ? b.score + sp.rate * leftH : b.score / frac, tag = sp ? '實測' : '線性', rng = '';
+              let projV = sp ? b.score + sp.rate * leftH : b.score / frac, tag = sp ? '實測' : '線性', lo = null, hi = null;
               if (useModel) {
                 const m = this.bmPredict({ family: 'wl', spec: 'T' + b.rank, start: pick.start, end: pick.end, now, series: this.bmSeriesWl(pick.chapter, b.rank), score: b.score, prior: null, anchor: null });
-                if (m && m.final >= b.score) { projV = m.final; tag = '模型'; rng = this.short(m.lo) + '～' + this.short(m.hi); }
+                if (m && m.final >= b.score) { projV = m.final; tag = '模型'; lo = m.lo; hi = m.hi; }
               }
+              return { sp, proj: projV, tag, lo, hi };
+            };
+            return bs.map(b => {
+              const { sp, proj: projV, tag, lo, hi } = est(b), rng = lo != null ? this.short(lo) + '～' + this.short(hi) : '';
               return {
                 rank: this.tier(b.rank), score: this.short(b.score), name: b.name,
                 proj: pick.done ? '—' : this.short(projV), rng: pick.done ? '' : rng,
@@ -11675,18 +11739,19 @@ class Component extends DCLogic {
             // WL 走勢圖:段位選擇沿用榜線分析那套 chips,圖本身重用 mkChart
             const rk = +s.wlTier || 100;
             const tiers = (this.wlSnap(pick.chapter) || {}).tiers || [];
-            const c = tiers.length ? this.wlChart(pick.chapter, rk) : null;
+            const wb = pick.live && pick.borders.find(b => b.rank === rk), we = wb && wb.score > 0 ? this._wlEst(wb) : null;
+            const c = tiers.length ? this.wlChart(pick.chapter, rk, { span: [pick.start, pick.end, Date.now()], fc: we && { score: wb.score, at: +new Date(s.liveStaleAt || Date.now()), proj: we.proj, lo: we.lo, hi: we.hi } }) : null;
             const chips = tiers.map(t => {
               const on = t === rk, st = chip(on, 'var(--cta)');
               return Object.assign({ v: String(t), n: this.tier(t) }, st, { fg: on ? '#fff' : 'var(--text)' });
             });
             if (!c) return { wlChartOk: false, wlChartNo: true, wlChartHas: !!tiers.length, wlTierChips: chips,
               wlChartTitle: this.tier(rk) + ' 章節走勢', wlChartN: '尚無資料',
-              wlChartW: 640, wlChartH: 190, wlChartLine: '', wlChartArea: '', wlChartTicks: [],
+              wlFc: null, wlChartW: 640, wlChartH: 190, wlChartLine: '', wlChartArea: '', wlChartTicks: [],
               wlChartFirst: '—', wlChartLast: '—', wlChartGain: '—', wlChartPct: '', wlChartAxis: '',
               wlChartGHi: 0, wlChartGLo: 0, wlChartGX1: 0, wlChartGX2: 0,
               wlChartMsg: tiers.length ? '這一段還沒有足夠的時間軸資料（至少要 2 筆快照）。' : '本章尚未累積公用快照，開跑後就會有走勢圖。' };
-            return { wlChartOk: true, wlChartNo: false, wlChartHas: true, wlTierChips: chips,
+            return { wlChartOk: true, wlChartNo: false, wlChartHas: true, wlTierChips: chips, wlFc: c,
               wlChartW: c.W, wlChartH: c.H, wlChartLine: c.line, wlChartArea: c.area,
               wlChartTicks: c.ticks, wlChartN: c.n + ' 筆 · 橫跨 ' + c.spanLabel,
               wlChartFirst: c.first, wlChartLast: c.last, wlChartGain: c.gain,
@@ -11816,6 +11881,7 @@ class Component extends DCLogic {
       rankStatus: (s.liveErr && navigator.onLine === false) ? '目前離線：顯示的是上次載入的排名' : (s.liveErr || (s.liveLoad ? '載入排名資料…' : '目前沒有排名資料')),
       rankGap: '12px', rankPad: s.mobile ? '12px' : '16px', rankAv: s.mobile ? '28px' : '34px',   // 手機把間距、內距、頭像都收一點，名字欄多出約 30px
       rankScoreLabel: s.rankTab === 'wl' ? '章節 P' : s.rankTab === 'live' ? '活動 P' : '分數',
+      rankSpdLab: s.page === 'rank' && rankRows.some(r => r.spd),   // 手機分段榜線有時速小字時，表頭寫明口徑
       rankExtraLabel: '1 小時均速', rankNotBorder: s.rankTab !== 'border', rankActLeg: s.rankTab !== 'border' && this.SRV !== 'jp',
       rankMvNote: s.rankTab === 'live' && this.SRV !== 'jp' && this._rkMv ? '名次下的 ↑↓ 是跟追蹤器 1 小時前（{0}）的前百快照比；「新進」＝當時不在前 100 名。場均＝近 1 小時每場平均活動 P。'.replace('{0}', this.srvT(this._rkMv.at)) : '',
       rankJpNote: this.SRV === 'jp' && s.rankTab !== 'border' ? '日服追蹤器不提供近 1 小時場數與最後上分時間，日服模式不列這兩欄。頭像是玩家代表卡的角色；前排多半帶同一張強卡，所以頭像常常一樣。' : '',   // 分段榜線只有段位、玩家、分數三欄（以前多三欄永遠是「—」）
