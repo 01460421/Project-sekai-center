@@ -21,7 +21,7 @@
           <sc-if value="{{ acNoPic }}"><span class="ui-num" aria-hidden="true" style="width:48px;height:48px;font-size:20px">{{ acInitial }}</span></sc-if>
           <div style="flex:1;min-width:150px">
             <div style="font-size:16px;font-weight:800;color:var(--ink)">{{ acName }}<span style="font-size:11px;font-weight:700;color:var(--accent-deep);margin-left:8px">{{ acRole }}</span></div>
-            <div class="u-fc5">{{ acEmail }}</div>
+            <div class="u-fc5" data-hi-private>{{ acEmail }}</div>
           </div>
           <a href="{{ acLogoutUrl }}" style="padding:8px 17px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;text-decoration:none">登出</a>
         </div>
@@ -154,7 +154,7 @@
           <sc-for list="{{ acIds }}" as="x">
             <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--r-md);background:{{ x.bg }}">
               <span style="flex:none;width:62px;font-size:12px;font-weight:800;color:var(--text-2)">{{ x.k }}</span>
-              <span style="min-width:0;flex:1;font-size:13px;font-weight:700;color:{{ x.fg }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ x.v }}</span>
+              <span data-hi-private style="min-width:0;flex:1;font-size:13px;font-weight:700;color:{{ x.fg }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ x.v }}</span>
               <sc-if value="{{ x.canUnlink }}"><button type="button" onClick="{{ onQQUnlink }}" data-g="{{ x.g }}" class="car-mini" style="flex:none">解除</button></sc-if>
             </div>
           </sc-for>
@@ -164,7 +164,7 @@
           <button type="button" onClick="{{ onQQLink }}" style="padding:9px 18px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer">加綁 QQ</button>
           <button class="ui-btn-p" type="button" onClick="{{ onGo }}" data-p="car">開啟私車排班</button>
         </div>
-        <div style="border-top:1px solid var(--border);padding-top:13px">
+        <div data-hi-private style="border-top:1px solid var(--border);padding-top:13px">
           <details class="mt-fold" open="{{ isDesktop }}"><summary><span>{{ pwTitle }}</span></summary>
           <div class="mt-dkonly" style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:3px">{{ pwTitle }}</div>
           <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:9px">{{ pwDesc }}</div>
@@ -293,7 +293,7 @@
 
       <!-- AI 點數（beta） -->
       <sc-if value="{{ crShow }}">
-        <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:20px 22px;background:var(--card);box-shadow:var(--sh-sm);margin-bottom:13px">
+        <div data-hi-private style="border:1px solid var(--border);border-radius:var(--r-lg);padding:20px 22px;background:var(--card);box-shadow:var(--sh-sm);margin-bottom:13px">
           <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:5px">
             <div style="font-size:14px;font-weight:800;color:var(--ink)">AI 點數</div>
             <span style="padding:2px 8px;border-radius:var(--r-pill);background:color-mix(in oklab,var(--accent) 18%,transparent);color:var(--accent-deep);font-size:11px;font-weight:800;letter-spacing:.5px">BETA</span>

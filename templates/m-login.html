@@ -1,6 +1,6 @@
 <!-- 登入卡（私車排班／我的帳號 未登入時共用）：從殼層 app.html 搬出來（首屏用不到），打開時才畫；js/gx.js 開站閒下來後先抓好。
      值與處理函式照舊在 js/app.js 的 renderVals。 -->
-<div style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);max-width:520px;margin:10px auto 0">
+<div data-hi-private style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);max-width:520px;margin:10px auto 0">
   <div class="car-card" style="padding:26px 26px 20px">
     <div style="font-size:20px;font-weight:800;color:var(--ink);margin-bottom:6px">{{ lgTitle }}</div>
     <div style="font-size:13px;color:var(--text-2);line-height:1.8;margin-bottom:18px">{{ lgDesc }}</div>

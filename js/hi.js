@@ -5,6 +5,8 @@
    - 回答一律經 js/himd.js 跳脫後才進 innerHTML；其他文字都用 textContent。
    - 角色與年級（年級＝模型）：主題、頭像、選擇器在 js/hichar.js；招呼與範例由 GET /hi/chars 給。換角色＝開新對話，換年級留在原對話。
    - 播歌：音符面板、播放列、歌曲卡片都在 js/himusic.js，這裡只接上。
+   - page_read、page_act、open_feedback 不進橋接：只有送出這則訊息的分頁（TAB）會收到。前兩支在小窗裡轉給母頁（js/hipage.js），全頁回說明；後一支打開「給站長」（js/hifb.js）。
+   - 小窗（dk）：本站右下角把這頁放進 iframe（/prosekai?dock=1）。清單一律用抽屜、換對話不加歷史、登入由母頁整頁導走，其餘跟全頁同一份。
    - 介面字串的翻譯沿用 js/i18n.js（DOM 上換字）；使用者與 AI 的內容掛 translate="no"，裡面的介面字（複製鈕、步驟）先用 T() 翻好再放。
    相容舊 iPad Safari：不用 .at()、??=、lookbehind、<dialog> 之類；沒有 ReadableStream 就等整段收完再畫。 */
 import * as H from '/js/hichar.js?v=e6ca4041f8';
@@ -21,10 +23,14 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   var EXT_TXT = /^(csv|tsv|json|xml|txt|md|markdown|log|srt|ini|toml|ya?ml|py|js|mjs|cjs|ts|tsx|jsx|html?|css|scss|java|kt|c|h|cpp|hpp|cc|cs|go|rs|rb|php|swift|sql|sh|bash|ps1|bat|r|lua|dart|vue|svelte|tex)$/;   // 跟 worker/src/hi.js 的 EXT 一致
   $('file').accept = 'image/png,image/jpeg,image/webp,image/gif,.pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.tsv,.json,.xml,.yaml,.yml,.log,.html,.css,.js,.ts,.tsx,.jsx,.py,.java,.c,.cpp,.h,.cs,.go,.rs,.rb,.php,.swift,.kt,.sh,.sql,.tex,.srt';
 
-  var ROOT = document.documentElement, WIDE = window.matchMedia ? matchMedia('(min-width:860px)') : { matches: true };
+  var ROOT = document.documentElement, DK = ROOT.classList.contains('dk'), WIDE = DK ? { matches: false } : window.matchMedia ? matchMedia('(min-width:860px)') : { matches: true };
   var SITE = 'https://project-sekai-center.com', ASSET = /^https:\/\/storage\.(?:sekai\.best|pjsk\.moe)$/;   // 檔案與圖片只認本站與站上素材頁在用的兩個主機（跟 hi.html 的 CSP 一致）
   var BRAND = 'PRO SEK"AI"';
   var me = null, chats = [], cur = '', live = null, files = [], sending = false, stick = true, blobs = {}, openSeq = 0;
+
+  /* 這次開頁的代號，只放記憶體（放 sessionStorage 的話，複製分頁會拿到同一個）：後端靠它只叫送出的那個分頁操作頁面 */
+  var TAB = ''; try { crypto.getRandomValues(new Uint8Array(16)).forEach(function (b) { TAB += (b + 256).toString(16).slice(1); }); } catch (e) {}
+  var dock = null, dockP = null, shown = !DK, later = '';   // dock：跟母頁講話（js/hipage.js）；shown：小窗開著；later：母頁帶來、還沒放進輸入框的字
 
   /* ---------- 小工具 ---------- */
   var I18 = null;
@@ -41,7 +47,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   function ic(k) {
     var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', k === 'stop' ? 'rect' : 'path');
     s.setAttribute('class', 'i'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
-    if (k === 'stop') { ['x', 'y'].forEach(function (a) { p.setAttribute(a, 7); }); ['width', 'height'].forEach(function (a) { p.setAttribute(a, 10); }); p.setAttribute('rx', 2); p.setAttribute('class', 'fill'); } else p.setAttribute('d', ICON[k]);
+    if (k === 'stop') { ['x', 'y'].forEach(function (a) { p.setAttribute(a, 7); }); ['width', 'height'].forEach(function (a) { p.setAttribute(a, 10); }); p.setAttribute('rx', 2); p.setAttribute('class', 'fill'); } else p.setAttribute('d', ICON[k] || k);
     if (k === 'more') p.setAttribute('stroke-width', 3);
     s.appendChild(p); return s;
   }
@@ -70,40 +76,47 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     o = Object.assign({ credentials: 'include' }, o);
     try { return await fetch(API + path, o); } catch (e) { if (e && e.name === 'AbortError') throw e; throw netErr(); }
   }
-  async function bad(r) { var d = null; try { d = await r.json(); } catch (e) {} var er = fail(r.status, d); if (r.status === 401 || er.code === 'no_access') gate(er); return er; }
+  async function bad(r, path) { var d = null; try { d = await r.json(); } catch (e) {} var er = fail(r.status, d); if ((path || '/hi/').indexOf('/hi/') === 0 && (r.status === 401 || er.code === 'no_access')) gate(er); return er; }
   async function api(path, method, body, headers) {
     var o = { method: method || 'GET', headers: headers || {} }, tm = 0;
     if (window.AbortController) { var c = new AbortController(); o.signal = c.signal; tm = setTimeout(function () { c.abort(); }, headers ? 180000 : 25000); }
     if (body !== undefined) { if (headers) o.body = body; else { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); } }
     try {
       var r = await raw(path, o);
-      if (!r.ok) throw await bad(r);
+      if (!r.ok) throw await bad(r, path);
       return r.status === 204 ? null : await r.json();
     } catch (e) { throw e && e.status !== undefined ? e : netErr(); } finally { clearTimeout(tm); }
   }
 
   /* ---------- 登入、沒權限、連不上 ---------- */
   function login() { gate({ status: 401, guest: true }); }   // 訪客自己要登入：還能回去繼續用
+  function authUrl(p, back) { return API + '/auth/' + p + '?r=' + encodeURIComponent(back || location.pathname + (LOCAL ? location.search : '') + location.hash); }
+  function auth(p, back) {   // Discord、Google 不給內嵌：小窗由母頁整頁導走
+    if (DK) { store('sessionStorage', 'hi-dock-open', '1'); toDock('auth', { p: p }); } else location.href = authUrl(p, back);
+  }
+  function authBtn(p, cls, t) { return DK ? h('button', { type: 'button', 'class': cls, on: { click: function () { auth(p); } } }, t) : h('a', { 'class': cls, href: authUrl(p) }, t); }
+  function quick(cls) { return DK && h('button', { type: 'button', 'class': cls, on: { click: function () { toDock('quick', { q: $('text').value.trim().slice(0, 300) }); } } }, '快速回答（不用 AI）'); }
   function gate(er) {
     stopView(); me = null; flag('at', true); flag('gate', true); drawer(false);
     var box = h('div', { 'class': 'mid' });
     if (er.status === 401) {
-      var back = encodeURIComponent(location.pathname + (LOCAL ? location.search : '') + location.hash), msg = h('p', { 'class': 'err', role: 'alert' });
+      var msg = h('p', { 'class': 'err', role: 'alert' });
       var u = h('input', { type: 'text', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', maxlength: 20, placeholder: '帳號', 'aria-label': '帳號' });
       var p = h('input', { type: 'password', autocomplete: 'current-password', maxlength: 64, placeholder: '密碼', 'aria-label': '密碼' });
       box.appendChild(h('h2', null, er.guest ? '登入' : '登入後開始'));
       box.appendChild(h('div', { 'class': 'login' },
-        h('a', { 'class': 'btn pri', href: API + '/auth/discord?r=' + back }, '用 Discord 登入'), h('a', { 'class': 'btn', href: API + '/auth/google?r=' + back }, '用 Google 登入'),
+        authBtn('discord', 'btn pri', '用 Discord 登入'), authBtn('google', 'btn', '用 Google 登入'),
         h('details', null, h('summary', null, '用帳號密碼'), h('form', { on: { submit: async function (e) {
           e.preventDefault(); msg.textContent = '';
           try {
             var r = await raw('/auth/password/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: u.value.trim().toLowerCase(), password: p.value }) }), d = null;
             if (!r.ok) { try { d = await r.json(); } catch (x) {} throw r.status === 429 ? new Error('嘗試次數太多，請 15 分鐘後再試') : fail(r.status, d); }
-            p.value = ''; boot();
+            p.value = ''; toDock('me'); boot();
           } catch (x) { msg.textContent = x.message; }
         } } }, u, p, h('button', { type: 'submit', 'class': 'btn' }, '登入'), msg)), er.guest && h('button', { type: 'button', 'class': 'more1', on: { click: boot } }, '先不登入')));
     } else if (er.code === 'no_access') box.appendChild(h('h2', null, '這個帳號目前無法使用'));
     else { box.appendChild(h('h2', null, er.message)); box.appendChild(h('button', { type: 'button', 'class': 'btn', on: { click: boot } }, '重試')); }
+    if (DK) box.appendChild(quick('more1'));
     clear($('msgs')).appendChild(box); title(''); clear($('list'));
   }
   /* 額度：訪客與登入者只看剩幾成，管理員沒有上限、看花費。用完了就在輸入框上方說明何時恢復，舊對話照樣能看 */
@@ -158,7 +171,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     function normal() {
       clear(r); r.className = 'row' + (on ? ' on' : '');
       r.appendChild(h('span', { 'class': 'hc-ava', 'data-char': H.getChar(c.char).code, 'data-s': 'still', 'aria-hidden': 'true' }, h('i')));
-      r.appendChild(h('button', { type: 'button', 'class': 'go', translate: 'no', title: name, 'aria-current': on ? 'page' : null, on: { click: function () { drawer(false); if (c.id !== cur) go(c.id); } } }, name));
+      r.appendChild(h('button', { type: 'button', 'class': 'go', translate: 'no', title: name, 'aria-current': on ? 'page' : null, on: { click: function () { drawer(false); if (fbUp) fbUp.close(true); if (c.id !== cur) go(c.id); } } }, name));
       if (c.busy || (live && live.chat === c.id)) r.appendChild(h('span', { role: 'img', 'aria-label': '回答中' }, tri()));
       r.appendChild(h('button', { type: 'button', 'class': 'ib more', 'aria-label': '改名或刪除', on: { click: menu } }, ic('more')));
     }
@@ -213,7 +226,11 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   /* ---------- 換對話 ---------- */
   function idOf() { var m = /^#c=([\w-]{1,64})$/.exec(location.hash); return m ? m[1] : ''; }
   var depth = (history.state && history.state.n) || 0;   // 這頁自己往歷史裡加了幾筆，返回本站時要一次跳過
-  function go(id) { if (idOf() !== id) history.pushState({ n: ++depth }, '', id ? '#c=' + id : location.pathname + location.search); show(id); }
+  function go(id) {   // 小窗不加歷史：iframe 的歷史會混進整個分頁，返回手勢就關不掉小窗
+    if (idOf() !== id) history[DK ? 'replaceState' : 'pushState']({ n: DK ? 0 : ++depth }, '', id ? '#c=' + id : location.pathname + location.search); show(id);
+  }
+  function aim() { if (!TOUCH && shown && !(fbUp && fbUp.isOpen)) $('text').focus(); }   // 小窗關著時不搶焦點
+  function keepId() { if (DK) store('sessionStorage', 'hi-dock-c', cur); }   // 母頁換頁重開小窗時接著看這個對話
   function draftKey() { return 'hi-draft:' + (cur || 'new'); }
   function stopView() {   // 只是不看了，後端照樣跑完
     if (live) { var id = live.chat; live.off = true; if (live.ctrl) live.ctrl.abort(); live = null; chats.forEach(function (c) { if (c.id === id) c.busy = true; }); poll(); }
@@ -221,12 +238,12 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   }
   async function show(id) {
     var seq = ++openSeq, box = $('msgs');
-    stopView(); warn(''); cur = id; stick = true; $('down').hidden = true;
+    stopView(); warn(''); cur = id; keepId(); stick = true; $('down').hidden = true;
     $('text').value = store('sessionStorage', draftKey()); grow();
     var c = chats.filter(function (x) { return x.id === id; })[0];
     if (!id) cast({ char: who.char, grade: pref.grade }); else if (c) cast(c);
     title(c && c.title); drawList(); clear(box);
-    if (!id) { at(false); wake(hero); if (!TOUCH) $('text').focus(); return; }
+    if (!id) { at(false); wake(hero); aim(); return; }
     at(true);
     var w = h('div', { 'class': 'st' }, tri(), h('span', null, '載入中')), tm = setTimeout(function () { box.appendChild(w); }, 250);
     try {
@@ -234,7 +251,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       if (seq !== openSeq) return;
       clearTimeout(tm); clear(box); title(d.title); cast(d); draw(d);
       if (d.busy) follow(); else { button(); if (!box.firstChild) { at(false); wake(hero); } }   // 建了對話但第一句沒送成
-      if (!TOUCH) $('text').focus();
+      aim();
     } catch (e) {
       clearTimeout(tm); if (seq !== openSeq || !me) return;
       if (e.status === 404) { go(''); warn('找不到這個對話'); return; }
@@ -274,9 +291,16 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   }
   function scene() {   // 空白畫面：這位角色的招呼與話題
     var x = H.getChar(who.char), E = clear($('eg'));
-    $('hello').textContent = T(x.hello); x.asks.forEach(function (q) { E.appendChild(h('button', { type: 'button' }, T(q))); });
+    $('hello').textContent = T(x.hello); here(); x.asks.forEach(function (q) { E.appendChild(h('button', { type: 'button' }, T(q))); });
     $('text').placeholder = F(T('問 {0} 任何世界計畫的事'), latin() ? x.code[0].toUpperCase() + x.code.slice(1) : x.code);   // 「Ask an anything」看起來像文法錯
     if (!STILL.matches && E.animate) [$('hello'), E].forEach(function (e) { e.animate([{ opacity: 0 }, { opacity: 1 }], 250); });
+  }
+  /* 小窗：最前面放跟目前這一頁有關的範例，看得出它能讀、能操作這一頁。按了只放進輸入框 */
+  function here() {
+    if (!DK) return;
+    var E = $('eg'), p = dock && dock.env ? dock.env.page : '', l = ['這一頁怎麼用']; if (p === 'car') l.unshift('我接下來的班'); else if (/^(songs|cards|cardlib|art|gacha|rate|bonuscards|borderdb|fixtures|costumes|materials|tut|qa|calendar)$/.test(p)) l.push('幫我在這一頁篩選'); else if (p === 'calc') l.push('幫我在這一頁計算');
+    Array.prototype.slice.call(E.querySelectorAll('.here')).forEach(function (b) { E.removeChild(b); });
+    l.reverse().forEach(function (q) { E.insertBefore(h('button', { type: 'button', 'class': 'here' }, T(q)), E.firstChild); });
   }
   /* 招呼與話題。記一份在本機：下次一開就有，不必等。這些只有中文，英日介面用 js/hichar.js 通用的那組（詞典有） */
   function useChars(d) { if (d && d.chars && !latin()) { H.setCharData(d.chars); scene(); } }
@@ -299,8 +323,8 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   /* ---------- 播歌 ---------- */
   var M = null, music = null;
   function loadMusic() {
-    return music || (music = Promise.all([import('/js/himusic.js?v=f0799a0946'), stamps()]).then(function (got) {
-      M = got[0].createMusic({ mount: $('mu'), getChar: function () { return H.getChar(who.char).id; }, api: { tr: T, say: say }, onBeat: function (b) { beat = b; var s = awake.el.getAttribute('data-s'); if (s === 'idle' || s === 'nod') rest(awake); } });
+    return music || (music = Promise.all([import('/js/himusic.js?v=10c055d715'), stamps()]).then(function (got) {
+      M = got[0].createMusic({ mount: $('mu'), getChar: function () { return H.getChar(who.char).id; }, api: { tr: T, say: say, incoming: !DK, onPlay: function (on) { if (DK) toDock('music', { on: on }); } }, onBeat: function (b) { beat = b; var s = awake.el.getAttribute('data-s'); if (s === 'idle' || s === 'nod') rest(awake); } });
       $('add').parentNode.insertBefore(M.button, $('file').nextSibling);
       if (window.MutationObserver) new MutationObserver(function () { if (stick) bottom(); }).observe($('mu'), { childList: true });   // 播放列出現會把訊息往上推
       return M;
@@ -420,7 +444,8 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     return g;
   }
   var STEP = { search: '搜尋', fetch: '讀網頁', code: '執行程式', site: '查站上資料' }, DOING = { search: '搜尋中', fetch: '讀取網頁中', code: '計算中', site: '查詢站上資料中' };
-  function stepText(s, on) { var n = T((on ? DOING : STEP)[s.k] || '處理中'); return s.label && s.label !== STEP[s.k] ? n + '：' + s.label : n; }
+  var SELF = { '讀目前頁面': 1, '操作頁面': 1, '讀車隊資料': 1, '打開給站長的表單': 1 };   // 本身就說得清楚的步驟，前面不加「查站上資料」（worker/src/hi.js 的 stepOf）
+  function stepText(s, on) { if (Object.prototype.hasOwnProperty.call(SELF, s.label)) return T(s.label); var n = T((on ? DOING : STEP)[s.k] || '處理中'); return s.label && s.label !== STEP[s.k] ? n + '：' + T(s.label) : n; }
   function paint(v) {
     var g = groups(v.m.parts), B = v.body, i;
     for (i = 0; i < g.length; i++) {
@@ -520,7 +545,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       if (!cur) {
         var c = await api('/hi/chats', 'POST', who);
         if (seq !== openSeq) { sending = false; button(); return; }
-        cur = c.id; chats.unshift({ id: cur, title: '', updated_at: Date.now(), busy: false, char: who.char, grade: who.grade }); store('sessionStorage', 'hi-now', cur + '|' + who.char);
+        cur = c.id; keepId(); chats.unshift({ id: cur, title: '', updated_at: Date.now(), busy: false, char: who.char, grade: who.grade }); store('sessionStorage', 'hi-now', cur + '|' + who.char);
         history.replaceState({ n: depth }, '', '#c=' + cur);
       }
     } catch (e) { sending = false; if (me) back(e); return; }
@@ -528,7 +553,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     at(true); H.burst($('sw')); store('localStorage', 'hi-seen', '1'); $('seen').hidden = true;
     uEl = userEl({ role: 'user', parts: [{ t: 'text', text: text }], files: ids }); $('msgs').appendChild(uEl);
     v = newLive(); sending = false; stick = true; bottom(); drawList(); button();
-    var id = cur, body = JSON.stringify({ text: text, files: ids.map(function (f) { return f.id; }), grade: who.grade });
+    var id = cur, body = pack({ text: text, files: ids.map(function (f) { return f.id; }), grade: who.grade });
     await stream(v, function (sig) { return raw('/hi/chats/' + id + '/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, signal: sig }); }, async function (e) {
       if (e.code === 'network' || e.status >= 502) {   // 不知道後端收到沒：去看一眼，收到了就接著看，沒收到才放回去
         for (var k = 0; k < 3; k++) {
@@ -538,6 +563,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       back(e);
     });
   }
+  function pack(b) { b.tab = TAB; var e = dock && dock.env; if (e && e.page) b.page = { id: e.page, srv: e.srv }; return JSON.stringify(b); }   // 哪個分頁送的、小窗下面是哪一頁
   function reload(d) { stopView(); clear($('msgs')); title(d.title); draw(d); if (d.busy) follow(); else button(); loadMe().catch(function () {}); }
   function follow() { var v = newLive(), id = cur; v.late = true; if (stick) bottom(); drawList(); resume(v, id); }
 
@@ -558,14 +584,20 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       window.addEventListener('message', on); document.body.appendChild(f);
     }));
   }
+  /* 不進橋接的三支：操作頁面的交給母頁，全頁沒有母頁；給站長只打開表單、放草稿 */
+  var HERE = {
+    open_feedback: async function (d) { var x = await fb(); drawer(false); x = await x.draft(d.input, shown); return { output: JSON.stringify(x), is_error: !!x.error }; },
+    page_read: async function (d) { if (!DK) return { output: JSON.stringify({ error: '要在本站右下角的小窗裡用。請使用者回到本站任一頁，打開小窗再問一次', code: 'not_dock' }), is_error: true }; return (await dockP).run(d); }
+  };
+  HERE.page_act = HERE.page_read;
   async function runCall(chat, d) {
     var c = calls[d.id], out;
     if (c) { if (c.body) post(c); return; }
     c = calls[d.id] = { chat: chat };
     try {
-      var b = await bridge();
-      if (b.tools.indexOf(d.name) < 0) throw new Error('沒有這個工具');   // 清單來自 js/hitools.js，跟後端同一份
-      out = await new Promise(function (ok, no) {
+      var own = HERE.hasOwnProperty(d.name) && HERE[d.name], b = own ? null : await bridge();
+      if (b && b.tools.indexOf(d.name) < 0) throw new Error('沒有這個工具');   // 清單來自 js/hitools.js，跟後端同一份
+      out = own ? await own(d) : await new Promise(function (ok, no) {
         c.done = ok; setTimeout(function () { no(new Error('計算逾時，請縮小範圍再試')); }, 58000);
         b.win.postMessage({ hi: 1, type: 'run', id: d.id, name: d.name, input: d.input || {} }, location.origin);
       });
@@ -610,7 +642,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     while (!v.off && (navigator.onLine === false || document.hidden)) await wait(500);   // 沒網路或在背景：等回來再接，不空打
     if (!v.off) resume(v, v.chat);
   }
-  function resume(v, id) { return stream(v, function (sig) { return raw('/hi/chats/' + id + '/stream', { signal: sig }); }); }
+  function resume(v, id) { return stream(v, function (sig) { return raw('/hi/chats/' + id + '/stream?tab=' + TAB, { signal: sig }); }); }
   // 已經沒有進行中的回答：以存檔為準重畫
   async function settle(v) {
     v.over = true;   // 舊的那條連線到此為止
@@ -670,7 +702,8 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   }
   async function stop() {
     var v = live; if (!v) return; v.stopping = true; button();
-    try { await api('/hi/chats/' + v.chat + '/stop', 'POST', {}); } catch (e) { v.stopping = false; warn(e.message); button(); return; }
+    var p = api('/hi/chats/' + v.chat + '/stop', 'POST', {}); if (dock) dock.cancel();   // 確認卡一起收掉
+    try { await p; } catch (e) { v.stopping = false; warn(e.message); button(); return; }
     setTimeout(function () { if (v.off || v.over) return; settle(v); if (v.ctrl) v.ctrl.abort(); }, 6000);   // 正常會收到 done；沒收到就看存檔
   }
   function redo(v) {
@@ -680,7 +713,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     if (last && (st === 'error' || st === 'stopped' || st === 'max' || st === 'refused')) {
       warn(''); v.el.parentNode.removeChild(v.el); stick = true;
       var n = newLive(); bottom(); drawList();
-      stream(n, function (sig) { return raw('/hi/chats/' + id + '/retry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ grade: who.grade }), signal: sig }); }, function (e) {
+      stream(n, function (sig) { return raw('/hi/chats/' + id + '/retry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: pack({ grade: who.grade }), signal: sig }); }, function (e) {
         if (live === n) live = null; if (n.el.parentNode) n.el.parentNode.replaceChild(v.el, n.el); button(); drawList(); refuse(e, function () { redo(v); }, q && q._m ? plain(q._m) : '');
       });
       return;
@@ -766,11 +799,13 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     lastTop = top; $('down').hidden = stick || gap < 160;
   }, { passive: true });
   function fit() {
+    if (DK) { if (stick) bottom(); return; }   // 小窗的高度由母頁決定
     var v = window.visualViewport; if (!v || v.scale > 1.01) return;
     var a = $('app'); a.style.setProperty('--h', v.height + 'px'); a.style.top = v.offsetTop + 'px'; a.classList.toggle('kb', window.innerHeight - v.height > 120);
     if (stick) bottom();
   }
   if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
+  if (DK) window.addEventListener('resize', fit);
   $('text').addEventListener('input', edited);
   $('text').addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.shiftKey) return;   // 229：輸入法選字的 Enter（Safari 的 isComposing 已經是 false）
@@ -784,15 +819,23 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   });
   $('send').addEventListener('click', function () { if (live) stop(); else submit(); });
   $('add').addEventListener('click', function () { if (canFile()) $('file').click(); });
-  $('joinB').addEventListener('click', login); $('limB').addEventListener('click', function () { if (me && me.block === 'cap_qq') location.href = API + '/auth/discord?r=' + encodeURIComponent('/prosekai'); else login(); });   // 已登入時走 Discord 授權就是綁定
+  $('joinB').addEventListener('click', login); $('limB').addEventListener('click', function () { if (me && me.block === 'cap_qq') auth('discord', '/prosekai'); else login(); });   // 已登入時走 Discord 授權就是綁定
   $('seen').hidden = !!store('localStorage', 'hi-seen');
   $('file').addEventListener('change', function (e) { addFiles(e.target.files); e.target.value = ''; if (!TOUCH) $('text').focus(); });
   $('down').addEventListener('click', function () { stick = true; bottom(); if (!TOUCH) $('text').focus({ preventScroll: true }); });   // 觸控聚焦會叫出鍵盤，蓋住剛要看的回答
   $('warnX').addEventListener('click', function () { warn(''); });
-  ['new1', 'new2'].forEach(function (k) { $(k).addEventListener('click', function () { drawer(false); if (!me) return; if (cur) go(''); $('text').focus(); }); });
+  ['new1', 'new2'].forEach(function (k) { $(k).addEventListener('click', function () { drawer(false); if (fbUp) fbUp.close(true); if (!me) return; if (cur) go(''); $('text').focus(); }); });
   $('menu').addEventListener('click', function () { side(true); if (me) loadChats().catch(function () {}); });
   $('close').addEventListener('click', function () { side(false); }); $('scrim').addEventListener('click', function () { drawer(false); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') drawer(false); });
+  document.addEventListener('keydown', function (e) {   // 從最上面那層開始關，都沒有才關小窗
+    if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented) return;
+    if ($('app').classList.contains('open')) drawer(false); else if (fbUp && fbUp.isOpen) fbUp.back(); else if (DK && document.querySelector('.mu-pan')) M.closePanel(true); else if (DK) toDock('esc');
+  });
+  $('fbB').addEventListener('click', function () { openFb(true); }); $('fbS').addEventListener('click', function () { openFb(true); });
+  if (DK) {
+    $('x').addEventListener('click', function () { toDock('close'); }); $('big').addEventListener('click', function () { toDock('expand', { chat: cur }); });
+    $('lim').insertBefore(quick('btn sm'), $('limB')); $('eg').parentNode.insertBefore(quick('more1 qk'), $('eg').nextSibling); var qk = quick(''); qk.insertBefore(ic('M13 3L5 13h6l-1 8 8-10h-6z'), qk.firstChild); $('new1').parentNode.insertBefore(qk, $('new1').nextSibling);
+  }
   $('find').addEventListener('input', drawList);
   $('eg').addEventListener('click', function (e) { if (e.target.tagName !== 'BUTTON') return; $('text').value = e.target.textContent; edited(); $('text').focus(); });
   /* 回資源中心：回到進來前的那一頁與捲動位置，不是重開首頁；找不到（直接開這一頁）才照連結走 */
@@ -812,14 +855,49 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   // 手機切到背景時連線常被系統掐掉卻不報錯；也可能卡住不動。太久沒收到任何東西（後端有心跳）就重接
   function alive() { if (live && !live.again && live.ctrl && !document.hidden && Date.now() - live.last > STALL) { live.last = Date.now(); live.ctrl.abort(); } }
   setInterval(alive, 5000);
-  document.addEventListener('visibilitychange', function () { flag('away', document.hidden); if (document.hidden) return; if (live && Date.now() - live.last > 20000) live.last = 0; alive(); if (me) loadChats().catch(function () {}); });
+  document.addEventListener('visibilitychange', function () { away(); if (document.hidden) return; if (live && Date.now() - live.last > 20000) live.last = 0; alive(); if (me) loadChats().catch(function () {}); });
+
+  /* ---------- 給站長（js/hifb.js）：不經過 AI，不送 /hi ---------- */
+  var fbP = null, fbUp = null;
+  function fb() {
+    return fbP || (fbP = import('/js/hifb.js?v=d888984fe0').then(function (m) {
+      return (fbUp = m.create({
+        mount: $('main'), h: h, T: T, api: api, icon: ic, dock: DK, touch: TOUCH, say: say, login: function (p) { auth(p, location.pathname + (LOCAL ? location.search : '') + location.hash); }, password: function () { fbUp.close(true); login(); },
+        where: function () { return (dock && dock.env && dock.env.name) || BRAND; }, jp: function () { return !!(dock && dock.env && dock.env.srv === 'jp'); }, onClose: function () { $($('fbB').offsetWidth ? 'fbB' : 'fbS').focus(); }, quit: function () { toDock('close'); },
+        onUnread: function (n, seen) { news(n); if (seen || (dock && dock.env && dock.env.unread !== n)) toDock('fb', { n: n, seen: seen }); }
+      }));
+    }, function (e) { fbP = null; throw e; }));
+  }
+  function openFb(focus) { fb().then(function (x) { drawer(false); x.open(focus); }, function () { warn('「給站長」載入失敗，請重新整理'); }); }
+  function news(n) { flag('news', n > 0); $('fbB').setAttribute('aria-label', n > 0 ? '給站長（有新回覆）' : '給站長'); }
+  function fbPoll() { if (!DK && !document.hidden && me && me.kind !== 'guest') fb().then(function (x) { if (!x.isOpen) x.refresh(); }, function () {}); }   // 小窗的紅點由母頁給
+
+  /* ---------- 小窗 ---------- */
+  function toDock(type, d) { if (dockP) dockP.then(function (x) { x.post(type, d); }, function () {}); }
+  function away() { flag('away', document.hidden || !shown); }   // 看不到時頭像停下來；回答照常收
+  function put(t) { if (fbUp) fbUp.close(true); if (!/\S/.test($('text').value)) { $('text').value = t; edited(); } $('text').focus(); }
+  if (DK) dockP = import('/js/hipage.js?v=a06aeb625c').then(function (m) {
+    dock = m.connect({
+      env: function (e, was) {
+        flag('theme-dark', e.theme === 'dark'); flag('theme-light', e.theme === 'light'); news(e.unread); if (!was || was.page !== e.page) here();
+        ready = ready.then(function () { if (e.lang !== (I18 ? I18.currentLang() : 'zh-TW')) return lang(e.lang).then(function () { scene(); drawList(); }); });
+        if (was && was.me !== e.me) { if (fbUp) fbUp.refresh(); if (e.me !== (me && me.kind !== 'guest' ? 1 : 0)) boot(); }   // 在母頁登入或登出
+      },
+      open: function (view, focus) { shown = true; away(); if (view === 'fb') openFb(focus); else if (focus) { if (fbUp && fbUp.isOpen) fbUp.open(true); else $('text').focus(); } if (stick) bottom(); },
+      hide: function () { shown = false; away(); },
+      ask: function (t) { if (me) put(t); else later = t; },
+      kb: function (on) { $('app').classList.toggle('kb', on); if (stick) bottom(); },
+      music: function () { if (M) M.pause(); }
+    });
+    dock.post('ready', { v: 1 }); return dock;
+  });
 
   /* ---------- 開始 ---------- */
   var stampsP = null;
   function stamps() { return stampsP || (stampsP = new Promise(function (ok) { var s = h('script', { src: './data/stamps.js' }); s.onload = s.onerror = ok; document.head.appendChild(s); })); }   // 資料檔的版本表
-  async function lang() {   // 語言跟主站同一個設定（?lang= 或 sekai-lang）；繁中不用載任何東西
-    var l = ''; try { l = new URLSearchParams(location.search).get('lang') || ''; } catch (e) {} l = l || store('localStorage', 'sekai-lang');
-    var f = { en: 'i18n-en.js', ja: 'i18n-ja.js', 'zh-CN': 'i18n-zh-hans.js' }[l]; if (!f) return;
+  async function lang(to) {   // 語言跟主站同一個設定（?lang= 或 sekai-lang）；繁中不用載任何東西。to：母頁換了語言
+    var l = to || ''; if (!l) try { l = new URLSearchParams(location.search).get('lang') || ''; } catch (e) {} l = l || store('localStorage', 'sekai-lang');
+    var f = { en: 'i18n-en.js', ja: 'i18n-ja.js', 'zh-CN': 'i18n-zh-hans.js' }[l]; if (!f) { if (I18) await I18.applyLang('zh-TW'); return; }
     try {
       var got = await Promise.all([import('/js/i18n.js?v=b6e3140e7d'), stamps()
         .then(function () { return import('/data/' + f + '?v=' + ((window.SC_DATA_V || {})[f] || 't' + Math.floor(Date.now() / 36e5))); })]);
@@ -829,7 +907,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   /* 首頁介紹卡問的那一句（js/app.js 的 hiAsk）：只認 30 秒內寫的，讀了就刪，重新整理與返回都不會再送一次。
      先當成草稿放進輸入框：額度用完、連不上、要登入時字都還在 */
   var asked = '', kept = '', t0 = Date.now();   // kept：原本就有還沒送的新對話草稿，等這句送出再放回去，不蓋掉
-  try { var qs = JSON.parse(store('sessionStorage', 'hi-ask') || 'null'), age = qs ? Date.now() - qs.at : -1; store('sessionStorage', 'hi-ask', ''); if (qs && typeof qs.t === 'string' && age >= 0 && age < 30000 && !idOf()) asked = qs.t.slice(0, 2000); } catch (e) {}
+  if (!DK) try { var qs = JSON.parse(store('sessionStorage', 'hi-ask') || 'null'), age = qs ? Date.now() - qs.at : -1; store('sessionStorage', 'hi-ask', ''); if (qs && typeof qs.t === 'string' && age >= 0 && age < 30000 && !idOf()) asked = qs.t.slice(0, 2000); } catch (e) {}
   if (asked) { kept = store('sessionStorage', 'hi-draft:new') || ''; store('sessionStorage', 'hi-draft:new', asked); $('text').value = asked; }
   var ready = lang();
   async function boot() {
@@ -838,8 +916,11 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     if (!store('localStorage', 'hi-grade')) pref.grade = me.default_grade || GRADE;   // 訪客預設一年生：同樣的額度能問比較多題
     flag('gate', false); fit(); grow();
     loadChats().catch(function (e) { if (me) warn(e.message); });
-    show(idOf()); if (asked && !cur) { asked = ''; setTimeout(function () { if (!cur) submit(); }, STILL.matches ? 0 : Math.max(0, 500 - (Date.now() - t0))); }   // 等進場的放大（0.36 秒）播完再送：送出會把輸入框移到底部，兩個動作疊在一起會先往上再往下跳
+    show(idOf()); if (later) { put(later); later = ''; }
+    if (asked && !cur) { asked = ''; setTimeout(function () { if (!cur) submit(); }, STILL.matches ? 0 : Math.max(0, 500 - (Date.now() - t0))); }   // 等進場的放大（0.36 秒）播完再送：送出會把輸入框移到底部，兩個動作疊在一起會先往上再往下跳
     loadMusic();   // 本站正在播的歌要接著播，所以不等第一次按音符鈕
   }
+  if (store('sessionStorage', 'hi-fb-open')) { store('sessionStorage', 'hi-fb-open', ''); openFb(false); }   // 為了送出去登入，回來接著寫
+  setTimeout(fbPoll, 3000); setInterval(fbPoll, 90000);
   boot();
 })();

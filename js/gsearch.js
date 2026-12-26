@@ -651,7 +651,7 @@ function notFound(Q) {
   const out = [
     { tag: '新手', tagBg: '#2fbf8f', main: '新手入門', sub: '怎麼變強、該抽哪種池、每天該做什麼，用白話講一次', run: NB('') },
     { tag: '教學', tagBg: '#b8e561', main: '到教學大全搜「' + q + '」', sub: '教學大全', run: () => A.go('tut', { patch: { tq: q, tcat: 'all' } }) },
-    { tag: '小幫手', tagBg: '#6b7894', main: '問小幫手「' + q + '」', sub: '登入後可以用', run: () => A._cmdAsk() }
+    { tag: '快速回答', tagBg: '#6b7894', main: '用快速回答查「' + q + '」', sub: '不用登入，不使用 AI 額度', run: () => A._cmdAsk() }
   ].concat(['event', 'gacha', 'songs'].map(id => ({ tag: '熱門', tagBg: '#d9822b', main: P(id)[0], sub: P(id)[1], run: () => A.go(id) })));
   out[0]._gh = '找不到符合的結果，可以先看這些'; out[0]._gn = 0;
   return out;

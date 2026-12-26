@@ -9,7 +9,7 @@
 
    只跑 js/hitools.js 裡 where:'browser' 的工具；它們都是唯讀的，另外把這一頁的 localStorage／sessionStorage 寫入整個關掉，
    工具就算順手存東西也動不到使用者的設定。站上既有 AI 助手的行為不變：要修的地方都只改這一頁裡的實例。 */
-import { HI_TOOLS } from '/js/hitools.js?v=6191f18b46';
+import { HI_TOOLS } from '/js/hitools.js?v=670296a063';
 
 if (!document.body) document.documentElement.appendChild(document.createElement('body'));   // app.html 停在 <head>，有些工具會用到 body
 const TOOLS = {};
@@ -34,7 +34,7 @@ class Headless {
 }
 /* 主程式用行內 <script> 建：裡面的 import('./js/…') 要照文件的 <base> 解析，用 new Function 會變成相對於這支檔案 */
 let mk = null;
-const make = () => mk || (mk = fetch('/js/app.min.js?v=05b6a10fd0').then(r => { if (!r.ok) throw new Error('主程式載入失敗（' + r.status + '）'); return r.text(); }).then(src => {
+const make = () => mk || (mk = fetch('/js/app.min.js?v=5fcc549822').then(r => { if (!r.ok) throw new Error('主程式載入失敗（' + r.status + '）'); return r.text(); }).then(src => {
   const s = document.createElement('script');
   s.textContent = 'window.__hiApp=function(DCLogic){' + src + '\nreturn Component}';
   document.head.appendChild(s); s.remove();
@@ -258,6 +258,7 @@ async function run(name, input) {
   const bad = check(TOOLS[name].input_schema, input, ''); if (bad) return { out: { error: bad } };
   srv = input.server === 'jp' && name !== 'get_dolls' ? 'jp' : 'tw';
   const A = await app(srv);
+  if (name === 'car_read') return { out: await (await import('/js/hicar.js?v=f0960c3d31')).run(A, input) };   // 車隊不是 aiRun 的工具，自己一支（只送 GET）
   A.setState({ energy: 5 });   // 沒指定火數時，活動 P 一律用每局 5 火（25 倍）算
   if (PID_TOOLS.includes(name) && !input.uid && !A.state.pid) return { out: { error: '使用者還沒在站上綁定' + (srv === 'jp' ? '日服' : '') + '玩家 ID', links: need([['設定：綁定玩家 ID', SITE + '/me/account/settings' + (srv === 'jp' ? '?srv=jp' : '')]]) } };
   const base = i => A.aiRun(name, Object.assign({}, i));

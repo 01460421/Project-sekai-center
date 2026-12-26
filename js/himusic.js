@@ -2,7 +2,7 @@
    const M = createMusic({ mount, getChar, api, onBeat })
      mount    放播放列的空元素（輸入框正上方）。沒在播時是空的、不佔位
      getChar  () => 目前角色 id（1～26）
-     api      可省：{ tr(字串)=>翻譯, say(字串) 給讀屏播報, incoming:false 不接本站播放器 }
+     api      可省：{ tr(字串)=>翻譯, say(字串) 給讀屏播報, incoming:false 不接本站播放器、離開時也不交回去（小窗跟本站同一頁，不是換頁）, onPlay(布林) 開始與停下時各叫一次 }
      onBeat   可省：({ bpm, ms }) 或 (null)。這位角色正在唱自己的歌時給「每下點頭幾毫秒」，停下、換成別人的歌、
               分頁隱藏或減少動態時給 null。只在變化時呼叫，拿去設 CSS 的 animation-duration 就好
    M.button            音符鈕（<button class="ib">），放進輸入框左下；按了開關面板並解鎖音訊
@@ -29,7 +29,7 @@
 
 /* 資料檔的戳記查 data/stamps.js（js/hi.js 先載好；沒有就每小時換一次），每天重建資料不必改這支 */
 const DATA = () => import('/data/hi-vocals.js?v=' + ((window.SC_DATA_V || {})['hi-vocals.js'] || 't' + Math.floor(Date.now() / 36e5)));
-const GUARD = () => import('/js/playguard.js?v=a1743c3366');
+const GUARD = () => import('/js/playguard.js?v=a33dc58450');
 const SFX = () => import('/js/soundfx.js?v=73d61b726e');   // 環繞音效、EQ：跟本站播放器同一份設定，打開面板或已經開著才載
 const SEARCH = () => import('/js/songsearch.js?v=860456b68e');
 const HOUR = 3600000, CLIP = 30, VOL = .88, XF = .5, FADE = .8, SHOW = 60;
@@ -346,9 +346,11 @@ export function createMusic(o) {
     const on = !!E._cur && E._cur.t.abn === r.__abn && !!E._audio, play = on && !!E.state.playAbn;
     r.classList.toggle('on', on); setIcon(r.lastChild, play ? 'pause' : 'play'); r.setAttribute('aria-label', f(play ? '暫停 {0}，{1}' : '播放 {0}，{1}', r.__t.title, r.__t.singers.join('、')));
   }
+  let wasOn = false;
   function paint() {
     if (dead) return;
     const it = E._cur, a = E._audio, play = !!E.state.playAbn, show = !!it && !!a && !(quiet && !play);
+    if (play !== wasOn) { wasOn = play; if (api.onPlay) api.onPlay(play); }
     if (a && a._pgGave && !play) msg = tr('網路不穩，已先暫停');
     if (show) {
       if (barAbn !== it.t.abn) { barAbn = it.t.abn; const c = cover(it.t, 'mu-cv'); if (bCv) bar.replaceChild(c, bCv); else bar.insertBefore(c, bar.firstChild); bCv = c; line.style.transform = 'scaleX(0)'; }
@@ -490,7 +492,8 @@ export function createMusic(o) {
     destroy() { E._playerStop(); closePanel(); bar.remove(); dead = true; removeEventListener('pagehide', give); removeEventListener('resize', place); document.removeEventListener('visibilitychange', nod); },
     _e: E, _els: els
   };
-  addEventListener('pagehide', give); addEventListener('resize', place); document.addEventListener('visibilitychange', nod);
+  if (api.incoming !== false) addEventListener('pagehide', give);
+  addEventListener('resize', place); document.addEventListener('visibilitychange', nod);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', place);
   if (api.incoming !== false) take();
   return M;
