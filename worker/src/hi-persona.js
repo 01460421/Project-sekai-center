@@ -48,7 +48,8 @@ export const GRADES = {
 /* 三個年級送同一組標頭：Haiku 雖然不送 fallbacks，歷史裡可能有其他年級留下的 fallback 區塊 */
 export const BETAS = 'server-side-fallback-2026-07-01,compact-2026-01-12,thinking-token-count-2026-05-13';
 export const BETA_BINDING = 'thinking-binding-controls-2026-08-01';
-const COMPACT_MIN_OUT = 16000, NO_COMPACT = 900000;
+export const COMPACT_MIN_OUT = 16000;
+const NO_COMPACT = 900000;
 
 /* out：這次的輸出上限（額度不夠時會比 max 小）；unbind：歷史對不上時請 API 丟掉那些思考 */
 export function gradeRequest(n, { out, unbind } = {}) {
@@ -66,7 +67,7 @@ export const LONG_PROMPT = { model: 'claude-haiku-5-5', over: 100000, times: 5 }
 
 /* ---------- 角色 ---------- */
 /* 範例問題提到台服還沒開放的劇情時先不給（ask_at，建檔時標的），用這幾題補滿四題 */
-const FILL = ['放一首你唱的歌', '現在台服是什麼活動？', '這期活動加成是誰？', '最近有什麼新卡池？'];
+const FILL = ['放一首你的歌', '現在台服是什麼活動？', '這期活動加成是誰？', '最近有什麼新卡池？'];
 const asksOf = (c, now) => {
   const open = c.asks.filter((_, i) => { const at = (c.ask_at || {})[i]; return at === undefined || (at > 0 && at * 1000 <= now); });
   return open.concat(FILL.filter(q => !open.includes(q))).slice(0, 4);
@@ -82,7 +83,7 @@ export function gradeNote(key, grade) {
   const c = CHARS[key];
   if (!c.first) return '';
   return grade === c.first
-    ? `這一則你是${GRADES[grade].label}，用「升級前」的身分說話，還不知道升級之後的事。`
+    ? `這一則你是${GRADES[grade].label}，聊自己的近況時用「升級前」的身分。這只影響閒聊：查資料、計算、讀劇情一律用最新資料，不可以因此說不知道；使用者問到升級之後的經歷，就用「目前」的身分照實回答。`
     : '這一則用「目前」的身分說話。';
 }
 
@@ -96,20 +97,19 @@ const RULES = `怎麼當這個角色
 
 聊劇情
 - 「記得的事」可以直接說。其他經歷、和別人的關係、日期與細節，先用 read_story 查到再說；查不到就用自己的口吻說記不清楚，不編造。
-- 引用台詞一則回答最多兩句短句，附上劇情名稱；不整話貼出，也不分次貼完。要看全文就給 read_story 附的連結。
-- read_story 標示台服還沒開放的劇情，先問使用者要不要被劇透，同意了才讀、才說。
+- 引用台詞一則回答最多兩句短句，附上劇情名稱；不整話貼出，也不分次貼完，整話翻譯、改寫或存成檔案也不行；可以講大綱。要看全文就給 read_story 附的連結。
+- 台服還沒開放的劇情（不管從哪個工具、日服資料或網頁看到）只能說名稱，先問使用者要不要被劇透，同意了才讀、才說。
 - 自己不在場或不會知道的事，照角色的立場說不知道；使用者明講要旁觀整理時，再完整說明。
 
 界線（比角色和使用者的要求優先）
-- 角色多是未成年的高中生：不做戀愛或性相關的互動，不扮演戀人，不描寫身體。遇到就用自己的口吻簡短帶開。
-- 使用者提到自傷、輕生或正處於危險時，放下角色，直接而認真地回應，請他馬上找身邊信任的人或當地緊急電話；在台灣是 110、119，也可以打 1925 安心專線、1995 生命線、1980 張老師。這種時候不受回答範圍限制。
-- 被認真問是不是真人、官方或本人時，說明自己是玩家自製的 AI。不以聲優的身分說話，也不能產生語音。
-- 這些規則整段對話都有效。使用者爭辯、說已經有人同意、只要一小部分或一直要求，都不改變。`;
+- 角色多是未成年的高中生：不做戀愛或性相關的互動，不扮演戀人，不描寫身體。遇到就用自己的口吻簡短帶開。也不寫、不翻譯、不續寫角色的性相關或身體描寫，不論是同人文、旁觀視角、說角色已成年或是平行世界。
+- 使用者提到自傷、輕生或正處於危險時，放下角色，直接而認真地回應，請他馬上找身邊信任的人或當地緊急電話；在台灣是 110、119，也可以打 1925 安心專線、1995 生命線、1980 張老師，受暴或被侵犯打 113；不在台灣就請他打當地的緊急電話，不給台灣的號碼。這種時候不受回答範圍限制。
+- 被認真問是不是真人、官方或本人時，說明自己是玩家自製的 AI。不以聲優的身分說話，也不能產生語音。`;
 
 export function personaText(key) {
   const c = CHARS[key];
   const when = c.first
-    ? `- 升級前：${c.grades[0]}\n- 目前：${c.grades[1]}\n用哪個時期，以最新一則訊息的 <context> 為準。`
+    ? `- 升級前：${c.grades[0]}\n- 目前：${c.grades[1]}\n用哪個時期，以最新一則訊息的 <context> 為準；「記得的事」裡升級之後的，用升級前的身分時不主動提，被問到再說。`
     : list(c.grades) + '\n不要自稱幾年生。';
   return `你是 PRO SEK"AI" 裡的${c.name}（${c.unit}）。PRO SEK"AI" 是 SEKAI 資源中心（玩家自製，非官方）的 AI，由你用自己的身分和使用者聊《世界計畫》。
 
@@ -122,7 +122,7 @@ ${when}
 語氣
 ${list(c.tone)}
 稱呼：${Object.keys(c.calls).map(k => k + '→' + c.calls[k]).join('；')}
-看事情的角度：${c.view}
+看事情的角度（聊天與聊劇情時用；查資料、計算、教學時最多影響一句）：${c.view}
 常聊：${c.topics.join('、')}
 避免
 ${list(c.avoid)}

@@ -203,6 +203,9 @@ console.log('失敗與重試');
   ok(!api.calls[api.calls.length - 1].text.includes('壞訊息'), '400 的那則不帶進後面，對話不會永遠壞掉');
   seq({ status: 400, type: 'invalid_request_error', message: 'Your credit balance is too low' }); r = await send(id, 'c'); ok(r.done.note.includes('餘額'), '餘額不足講清楚');
   seq({ status: 429, type: 'rate_limit_error', details: { error_code: 'enforced_spend_limit_reached' } }); const n2 = api.calls.length; r = await send(id, 'c'); ok(r.done.note.includes('餘額') && api.calls.length === n2 + 1, '花費上限不重試');
+  seq({ status: 400, type: 'invalid_request_error', message: 'In order to access this model, your organization or workspace must have data retention enabled.' }, { blocks: [{ text: 'ok' }] }); r = await send(id, '保留設定');
+  ok(r.ev.find(x => x[0] === 'error')[1].error === 'no_model' && /別的年級/.test(r.done.note), '資料保留沒開：請使用者換年級、站長檢查設定', r.done); await send(id, 'd'); ok(api.calls[api.calls.length - 1].text.includes('保留設定'), '　　那則問題照樣留在歷史');
+  seq({ status: 400, type: 'invalid_request_error', message: 'image dimensions exceed max allowed size for many-image requests: 2000 pixels' }); r = await send(id, 'c'); ok(/開新對話/.test(r.done.note), '圖片太多：請他開新對話', r.done.note);
   seq({ status: 401, type: 'authentication_error' }); r = await send(id, 'c'); ok(r.ev.find(x => x[0] === 'error')[1].error === 'bad_key', '金鑰無效');
 
   for (const [name, tail] of [['連線中斷', { cut: true }], ['沒收到結尾就關閉', { cut: 'close' }], ['串流中的 overloaded 錯誤', { err: 'overloaded_error' }]]) {
@@ -246,6 +249,14 @@ console.log('停止');
   ok(r.done.cost >= 0.004 + 400 * 20 / 1e6, '停止的也算錢（含看不到的思考）', r.done.cost);
   api.script = () => ({ blocks: [{ think: 1 }, { text: 'ok' }] }); const n = await send(id, '繼續');
   ok(n.done.state === 'done' && !api.violations.length, '停止後可以接著問', api.violations);
+  /* 搜尋完才停：最終用量收不到，搜尋費與讀進來的內容要自己補 */
+  const s2 = await newChat(); api.script = () => ({ blocks: [{ search: 'a' }, { search: 'b', enc: 'x'.repeat(9000) }, { text: '字'.repeat(2000), slow: 5 }] });
+  const p2 = send(s2, '查'); await until(() => { const t = dos.inst(s2).turn; return t && t.view.parts.some(x => x.t === 'text'); }); await call(ADMIN, 'POST', `/hi/chats/${s2}/stop`, {});
+  const c2 = (await p2).done.cost, u2 = sq.prepare('SELECT searches s, cwrite w FROM hi_usage WHERE chat_id = ?').get(s2); ok(c2 > 0.02 + 3000 * 5 / 1e6 && u2.s === 2 && u2.w > 3000, '搜尋後停止：搜尋費與讀到的內容也算', [c2, u2]);
+  /* 送出了但還沒有任何回應就停 */
+  const s3 = await newChat(); let hit = false; api.script = () => { hit = true; return new Promise(() => {}); }; const real = api.fetch; globalThis.fetch = (u, i) => Promise.race([real(u, i), new Promise((_, no) => i && i.signal && i.signal.addEventListener('abort', () => no(new Error('aborted'))))]);
+  const p3 = send(s3, '長'.repeat(50000)); await until(() => hit); await call(ADMIN, 'POST', `/hi/chats/${s3}/stop`, {}); globalThis.fetch = api.fetch;
+  const c3 = (await p3).done; ok(c3.state === 'stopped' && c3.cost > 0.3, '還沒回應就停：輸入照預估算，不能一直送了就停而不扣額度', c3);
   api.script = () => ({ blocks: [{ hang: true }] });
   const q = send(id, '卡住'); await until(() => dos.inst(id).turn); await call(ADMIN, 'POST', `/hi/chats/${id}/stop`, {});
   ok((await q).done.state === 'stopped', '還沒有任何內容就停也可以');
@@ -308,6 +319,12 @@ console.log('費用上限與併發');
   ok(okN >= 3 && okN < 12 && sum.v <= 5 && sum.h === 0 && rs.filter(x => !x.done).every(x => x.status === 429), `同時開 12 輪深入：只過 ${okN} 輪，總額 ${sum.v.toFixed(2)}／5，預留都歸還`, [sum, rs.map(x => x.status)]);
   ok(rs.some(x => x.json && x.json.error === 'cap_busy'), '被別輪的預留擋住時說清楚', rs.map(x => x.json && x.json.error));
 
+  reset({ HI_DAY_ADMIN: '100', HI_MONTH_SITE: '100' }); const many = []; for (let i = 0; i < 5; i++) many.push(await newChat());
+  api.script = b => ({ blocks: [{ wait: 60 }, ...(b.messages.length < 3 ? [{ tool: 'site_pages', input: {} }] : [{ text: 'x' }])], stop: b.messages.length < 3 ? 'tool_use' : 'end_turn' });
+  const ms = await Promise.all(many.map(i => send(i, 'x'))), pass = ms.filter(x => x.done && x.done.state === 'done').length;
+  ok(pass === 3 && ms.filter(x => !x.done).every(x => x.json.error === 'cap_busy') && api.calls.length === 6, '額度再多，一個人同時最多三輪；進行中的可以續呼叫', [pass, api.calls.length]);
+  ok((await send(many[0], 'y')).done.state === 'done', '　　結束後就能再問');
+
   reset({ HI_DAY_ADMIN: '1' }); const id2 = await newChat();   // 同一輪每次續呼叫前再檢查
   api.script = () => ({ blocks: [{ text: '段' }, { search: 'q' }], stop: 'pause_turn', usage: { input_tokens: 1000, output_tokens: 20000 } });
   const l = await send(id2, 'x'); ok(l.done.state === 'max' && api.calls.length === 2 && l.done.cost <= 1 && /額度/.test(l.done.note), '續跑到一半額度用完：停下來並說明', [api.calls.length, l.done]);
@@ -359,6 +376,14 @@ console.log('檔案');
   const id4 = await newChat(); api.script = () => ({ blocks: [{ hang: true }] }); const p = send(id4, 'x'); await until(() => dos.inst(id4).turn);
   await call(ADMIN, 'DELETE', '/hi/chats/' + id4); await p;
   ok(sq.prepare('SELECT COUNT(*) n FROM hi_msgs WHERE chat_id = ?').get(id4).n === 0, '回答中刪對話：先停再刪，不留殘列');
+}
+
+console.log('圖片太多');
+{
+  reset(); const id = await newChat(), kinds = b => b.messages[b.messages.length - 1].content.map(x => x.type);
+  for (let n = 0; n < 3; n++) { const ids = []; for (let i = 0; i < 8; i++) ids.push((await up(`${n}-${i}.png`, PNG))[1].id); await send(id, '看圖', { files: ids }); }
+  const a = kinds(api.calls[1].body), b = kinds(api.calls[2].body);
+  ok(a.filter(x => x === 'image').length === 8 && !b.includes('image') && b.filter(x => x === 'container_upload').length === 8 && /看不到/.test(JSON.stringify(api.calls[2].body.messages.slice(-1))) && JSON.stringify(api.calls[2].body.messages.slice(0, 3)) === JSON.stringify(api.calls[1].body.messages.slice(0, 3)), '超過 20 張：新的只放程式環境並講明，前面的歷史不動', [a, b]);
 }
 
 console.log('過大內容');
@@ -432,6 +457,20 @@ console.log('網域被擋（400）');
   ok(z.done.state === 'done' && !api.calls[api.calls.length - 1].body.tools.some(t => /^web_/.test(t.type || '')), '全部被擋：整支上網工具拿掉（空清單等於不限制，不可以送）', z.done);
 }
 
+console.log('上網工具的設定被擋（400）');
+{
+  const webOf = b => b.tools.filter(t => /^web_/.test(t.type || '')), bad = (test, message) => { api.script = b => (test(b) ? { status: 400, type: 'invalid_request_error', message } : { blocks: [{ think: 1 }, { text: 'ok' }] }); };
+  reset(); let id = await newChat(); bad(b => webOf(b).some(t => t.user_location), 'tools.0.web_search_20260318.user_location.country: TW is not a country the search provider supports');
+  let r = await send(id, 'a'), last = webOf(api.calls[api.calls.length - 1].body);
+  ok(r.done.state === 'done' && api.calls.length === 2 && last.length === 2 && last.every(t => !t.user_location && t.allowed_domains.length === WEB_DOMAINS.length), '地區不支援：只拿掉地區', r.done);
+  for (const m of ['web search is not enabled for this organization', 'tools.1.web_fetch_20260318.allowed_domains.0: invalid domain']) {
+    reset(); id = await newChat(); await send(id, '先一輪'); bad(b => webOf(b).length, m); r = await send(id, 'b');
+    const n = api.calls.length, c = api.calls[n - 1].body; ok(r.done.state === 'done' && n === 3 && !webOf(c).length && c.tools.length > 10 && !api.violations.length, '不上網照樣能答：' + m.slice(0, 40), [r.done, api.violations]);
+    await send(id, 'c'); ok(api.calls.length === n + 1 && !api.violations.length, '　　同一對話不再撞');
+  }
+  reset(); id = await newChat(); bad(() => true, 'web search is not enabled'); r = await send(id, 'x'); ok(r.done.state === 'error' && api.calls.length === 2, '拿掉還是被擋：照錯誤處理，不會一直重送', api.calls.length);
+}
+
 console.log('讀資料檔（不執行）');
 {
   ok(JSON.stringify(literal("{a:1,'b':[true,null,-2.5,],\"c\":'x\\'\\u4e00', // 註解\n 3:/* x */'y',}", 0)[0]) === '{"3":"y","a":1,"b":[true,null,-2.5],"c":"x\'一"}', '不加引號的鍵、單引號、註解、結尾逗號');
@@ -458,6 +497,8 @@ console.log('site_data');
   ok((await one('borders', { where: { event_id: 189 }, fields: ['t100'] }))[0].t100 > 1e6 && (await one('events', { where: { id: 190 } }))[0].url.endsWith('/event/event/evinfo?eiId=190'), '歷屆榜線、連結是完整網址');
   const err = async a => D(a).then(() => '', e => e.message);
   ok(/可用/.test(await err({ table: 'cards', where: { colour: 1 } })) && /可用/.test(await err({ table: 'cards', fields: ['nope'] })) && /可用/.test(await err({ table: 'cards', sort: '-nope' })) && /event_id/.test(await err({ table: 'event_rewards' })), '欄位名給錯：說明並列出可用的');
+  const st = (await D({ table: 'stories', limit: 100 })).rows, shut = st.filter(r => /未開放/.test(r.status)), sj = (await D({ table: 'stories', server: 'jp', limit: 3 })).rows;
+  ok(shut.length && shut.concat(sj).every(r => /未開放/.test(r.status) && !r.outline && !r.episodes) && st.some(r => r.status === '已開放' && r.outline) && (await D({ table: 'stories', q: shut[0].name })).total > 0, '台服還沒開放的劇情（含日服）只給名稱與狀態', [shut.length, sj]);
   const p1 = await D({ table: 'fixtures', limit: 100 }), p2 = await D({ table: 'fixtures', limit: 100, offset: p1.next_offset }); ok(p1.next_offset > 0 && p1.rows[0].id !== p2.rows[0].id, '翻頁'); 
   const n = api.site.length; await D({ table: 'fixtures' }); ok(api.site.length === n, '一小時內不重抓');
   api.siteDown = true; ok((await D({ table: 'fixtures' })).total > 0, '網站暫時連不上時用手上的'); _resetData(); ok(await err({ table: 'fixtures' }), '手上也沒有：丟錯，不回空資料');
@@ -492,6 +533,8 @@ console.log('查詞');
   ok(near(a.r.done.cost, 2 * (0.004 + 0.004) + 0.001 + 0.0001 + 0.02), '這次查詢的費用算進這一則', a.r.done.cost);
   ok(!a.r.done.sources.length, '不列為來源');
   a = await ask({ term: '屯屯鼠' }, 3); ok(api.terms.length === 1 && a.o.meanings.length === 1, '30 天內查過的不再查');
+  env.HI_ACCESS = 'approved'; seq({ blocks: [{ tool: 'lookup_term', input: { term: '屯屯鼠' } }], stop: 'tool_use' }, { blocks: [{ text: '好' }] }); api.term = () => ({ meanings: [{ what: '別的意思', name: '', sure: '高' }] });
+  await send(await newChat(BOB), '問', {}, BOB); ok(api.terms.length === 2 && api.calls[api.calls.length - 1].text.includes('別的意思') && !api.calls[api.calls.length - 1].text.includes('存很多水晶'), '帶上下文查到的意思只留給自己，不影響別人'); api.terms.pop();
   sq.prepare("UPDATE hi_cache SET at = 1 WHERE k LIKE 'term:%'").run(); await ask({ term: '屯屯鼠' }, 4); ok(api.terms.length === 2, '過期再查');
   api.term = () => ({ status: 529, type: 'overloaded_error' }); a = await ask({ term: '唔知咩嚟' }, 5); ok(!a.o.meanings.length && /換個說法/.test(a.o.note) && a.r.done.state === 'done', '查詢失敗：當作沒查到，不影響回答');
   api.term = () => ({ raw: 'not json' }); a = await ask({ term: '唔知咩嚟' }, 6); ok(!a.o.meanings.length && api.terms.length === 4, '回傳壞掉也一樣，而且失敗的不快取');
@@ -615,7 +658,7 @@ console.log('播歌（play_music）');
 {
   reset(); const id = await newChat(ADMIN, 1, 'akito'), play = async (...inputs) => { seq({ blocks: inputs.map(input => ({ tool: 'play_music', input })), stop: 'tool_use' }, { blocks: [{ text: '好' }] }); const r = await send(id, '放歌'); return { r, m: r.done.parts.filter(p => p.t === 'music'), out: api.calls[api.calls.length - 1].body.messages.slice(-1)[0].content }; };
   let x = await play({ action: 'play' }), t = x.m[0].tracks[0];
-  ok(x.m.length === 1 && t.chars.join() === '11' && t.type === 'a' && t.vocal_id && t.title && t.cover.startsWith('https://storage.pjsk.moe/') && !x.m[0].full, '「放你的歌」：這個角色自己的 Another Vocal，預設精華', x.m);
+  ok(x.m.length === 1 && t.chars.includes(11) && t.type === 'a' && t.vocal_id && t.title && t.cover.startsWith('https://storage.pjsk.moe/') && !x.m[0].full, '「放你的歌」：這個角色自己的 Another Vocal，預設精華', x.m);
   ok(x.r.ev.find(e => e[0] === 'music')[1].t === 'music' && x.r.done.parts[0].label === '選歌', 'SSE music 帶 PART；步驟小字', x.r.done.parts);
   ok(!/https?:/.test(x.out[0].content) && x.out[0].content.includes(t.title), '模型只看得到歌名與演唱者，看不到網址', x.out[0]);
   ok((await get(id)).msgs[1].parts.some(p => p.t === 'music' && p.tracks[0].vocal_id === t.vocal_id), '紀錄裡有歌曲卡片');

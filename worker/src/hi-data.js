@@ -260,9 +260,14 @@ async function exchanges(env, { now }) {
   }));
   return out;
 }
-async function stories(env, { jp }) {
-  const s = await load(env, `data/stories-index${sfx(jp)}.js`, 'ST_EVENTS');
-  return s.ST_EVENTS.map(r => ({ event_id: r[0], name: r[1], outline: r[3], episodes: (r[4] || []).map(e => e[0] + '. ' + e[1]), url: '/db/story?stTab=event&stEvent=' + r[0] }));
+/* 台服還沒開放的（日服先行也算）只給名稱，跟 read_story 一樣；要看內容走 read_story 的 spoiler_ok */
+async function stories(env, { jp, now }) {
+  const [s, i] = await Promise.all([load(env, `data/stories-index${sfx(jp)}.js`, 'ST_EVENTS'), load(env, 'data/event-info.js', 'EVENT_INFO')]), at = {}; let last = 0;
+  i.EVENT_INFO.ev.forEach(r => { at[r[0]] = r[5]; if (r[5] <= now && r[0] > last) last = r[0]; });
+  return s.ST_EVENTS.map(r => {
+    const open = r[0] in at ? at[r[0]] <= now : r[0] <= last;
+    return Object.assign({ event_id: r[0], name: r[1], status: open ? '已開放' : '台服未開放，內容用 read_story 並先問要不要劇透' }, open ? { outline: r[3], episodes: (r[4] || []).map(e => e[0] + '. ' + e[1]) } : {}, { url: '/db/story?stTab=event&stEvent=' + r[0] });
+  });
 }
 async function wl3(env, { now }) {
   const [w, { ch }] = await Promise.all([load(env, 'data/wl3-zone.js', 'WL3Z'), base(env, false)]), W = w.WL3Z;
@@ -306,7 +311,7 @@ const TABLES = {
   costumes: { rows: costumes, about: '台服 3D 服裝：來源、可穿角色、部位、相關卡', q: ['name', 'from', 'chars', 'parts', 'designer'], who: 'chars', sort: '-date' },
   fixtures: { rows: fixtures, about: '豆森家具：分類、標籤、尺寸、製作素材', q: ['name', 'genre', 'sub', 'tags', 'materials', 'desc'], sort: 'id' },
   exchanges: { rows: exchanges, about: '台服兌換所的每個項目：得到 get、花費 cost、上限、期間', q: ['shop', 'get', 'cost'], sort: '-start' },
-  stories: { rows: stories, about: '活動劇情的大綱與各話標題（沒有全文）', q: ['name', 'outline', 'episodes'], sort: '-event_id', brief: ['event_id', 'name', 'outline', 'episodes', 'url'] },
+  stories: { rows: stories, about: '活動劇情的大綱與各話標題（沒有全文）', q: ['name', 'outline', 'episodes'], sort: '-event_id', brief: ['event_id', 'name', 'status', 'outline', 'episodes', 'url'] },
   wl3: { rows: wl3, about: 'World Link 3 每一章：角色、日服與台服時間、日服終線、限定卡', q: ['event', 'char', 'limited_cards'], sort: 'event_id' },
   tutorials: { rows: tutorials, about: '教學問答：名詞、養成、車隊、衝榜、練習', q: ['question', 'answer', 'category'] },
   updates: { rows: updates, about: '本站更新紀錄', q: ['title', 'text'], sort: '-date' },

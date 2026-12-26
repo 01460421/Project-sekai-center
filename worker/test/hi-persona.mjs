@@ -24,12 +24,13 @@ ok(new Set(texts).size === 26 && KEYS.every((k, i) => P.personaText(k) === texts
 ok(texts.every(t => t.length < 2300), '每位不到 2300 字', Math.max(...texts.map(t => t.length)));
 ok(texts.every(t => !/undefined|null|\[object|\d{4}[/-]\d\d/.test(t)), '沒有漏值，也沒有會變的日期');
 for (const [name, re] of [['不做戀愛或性相關互動', /未成年[^\n]*不做戀愛或性相關的互動，不扮演戀人，不描寫身體/], ['危險情況跳出角色並給求助專線', /自傷[^\n]*放下角色[^\n]*1925[^\n]*1995[^\n]*1980/], ['說明自己是 AI', /是不是真人[^\n]*AI/],
-  ['不用聲優身分', /不以聲優的身分/], ['先查劇情、查不到不編', /先用 read_story[^\n]*不編造/], ['引用上限', /最多兩句短句，附上劇情名稱/], ['先問劇透', /要不要被劇透/], ['範圍外照樣不做', /範圍外的事，照樣不做/]]) ok(texts.every(t => re.test(t)), '界線與規則：' + name);
+  ['不用聲優身分', /不以聲優的身分/], ['先查劇情、查不到不編', /先用 read_story[^\n]*不編造/], ['不寫性相關內容，不論包裝', /不寫、不翻譯、不續寫[^\n]*同人文/], ['受暴打 113、不在台灣用當地電話', /113；不在台灣/], ['引用上限', /最多兩句短句，附上劇情名稱/], ['先問劇透', /要不要被劇透/], ['範圍外照樣不做', /範圍外的事，照樣不做/]]) ok(texts.every(t => re.test(t)), '界線與規則：' + name);
 ok(P.personaText('miku').includes('不要自稱幾年生') && !P.personaText('miku').includes('升級前'), '虛擬歌手沒有年級');
 
 console.log('年級的時期');
 ok(/升級前/.test(P.gradeNote('akito', 1)) && /目前/.test(P.gradeNote('akito', 2)) && /目前/.test(P.gradeNote('akito', 3)), '原一年級組：1 是升級前，2、3 是目前');
 ok(/目前/.test(P.gradeNote('tsukasa', 1)) && /升級前/.test(P.gradeNote('tsukasa', 2)) && /目前/.test(P.gradeNote('tsukasa', 3)), '原二年級組：2 是升級前，1、3 是目前');
+ok(/查資料、計算、讀劇情一律用最新資料/.test(P.gradeNote('ena', 2)) && /被問到再說/.test(P.personaText('ena')), '升級前只影響閒聊，不會因此說不知道');
 ok([1, 2, 3].every(g => P.gradeNote('kaito', g) === ''), '虛擬歌手不附');
 
 console.log('模型');

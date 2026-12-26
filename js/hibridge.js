@@ -34,7 +34,7 @@ class Headless {
 }
 /* 主程式用行內 <script> 建：裡面的 import('./js/…') 要照文件的 <base> 解析，用 new Function 會變成相對於這支檔案 */
 let mk = null;
-const make = () => mk || (mk = fetch('/js/app.min.js?v=e0c812f56b').then(r => { if (!r.ok) throw new Error('主程式載入失敗（' + r.status + '）'); return r.text(); }).then(src => {
+const make = () => mk || (mk = fetch('/js/app.min.js?v=271a08d5a2').then(r => { if (!r.ok) throw new Error('主程式載入失敗（' + r.status + '）'); return r.text(); }).then(src => {
   const s = document.createElement('script');
   s.textContent = 'window.__hiApp=function(DCLogic){' + src + '\nreturn Component}';
   document.head.appendChild(s); s.remove();
@@ -92,7 +92,16 @@ async function withDeck(A, input, fn) {
   cutoff = Math.max(Date.now(), +new Date((ev && (ev.end || ev.aggregate || ev.closed_at)) || 0) || 0);
   E.RunStudio._cards = E.RunStudio._evCards = null;   // 上一次可能是別的時間點過濾出來的
   if (input.only_my_cards) { try { ownLv = JSON.parse(localStorage.getItem(A.LV_KEY) || '{}') || {}; } catch (e) { ownLv = {}; } }
-  try { return await fn(list); } finally { cutoff = 0; ownLv = null; onlyEv = 0; }
+  try { return dated(await fn(list), list, input); } finally { cutoff = 0; ownLv = null; onlyEv = 0; }
+}
+/* 沒指定期數時，兩期之間工具會拿剛結束的那期來算，結果看起來跟當期一樣；標明是哪個時間點的隊伍。沒有的期數也要講是期數不對，不是角色不夠 */
+function dated(r, list, input) {
+  const id = r.event ? r.event.id : input.event_id, ev = list.find(x => +x.id === +id);
+  if (!ev) { if (r.error && id && list.length) r.error = '台服活動清單裡沒有第 ' + id + ' 期，也取不到它的加成資料，請確認期數'; return r; }
+  const at = v => new Date(v).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), end = ev.aggregate_at || ev.closed_at;
+  if (end && +new Date(end) < Date.now()) r.event_note = '這期已在 ' + at(end) + ' 結算' + (input.event_id ? '' : '，目前沒有進行中的活動');
+  else if (+new Date(ev.start_at) > Date.now()) r.event_note = '這期要到 ' + at(ev.start_at) + ' 才開始';
+  return r;
 }
 /* 收集率、缺卡、卡庫：頁面都把未上線的卡排除在外（cards-extra 的釋出日），工具讀的 rateCards 沒有 */
 async function cards(A) {
@@ -241,7 +250,7 @@ async function teamOf(A, name, r) {
   return { title: (ev ? '第 ' + ev.id + ' 期' + (ev.name ? '「' + ev.name + '」' : ' ') : '') + { optimize_deck: '活動 P 最高的隊伍', best_bonus_deck: '加成最高的隊伍', calc_team_power: '隊伍綜合力', wl_team_advice: 'World Link 五色隊伍' }[name],
     cards: out,
     total: { bonus: t.team_bonus_pct != null ? t.team_bonus_pct : r.total_bonus_pct != null ? r.total_bonus_pct : null, power: t.team_power || r.total_power || null, skill: t.team_multiplier || null, ep: t.event_points_per_game || null },
-    note: [r.owned_note, r.assumptions].filter(Boolean).join('。') };
+    note: [r.event_note, r.owned_note, r.assumptions].filter(Boolean).join('。') };
 }
 
 const PID_TOOLS = ['get_my_status', 'get_my_cards', 'analyze_player', 'get_player_games', 'get_player_profile', 'get_player_career'];

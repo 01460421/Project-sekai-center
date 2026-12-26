@@ -13,7 +13,7 @@ import { HI_TOOLS } from '../../js/hitools.js';
 
 export const MUSIC_TOOL = HI_TOOLS.find(t => t.name === 'play_music');
 
-const HOUR = 3600e3, MAX = 20;
+const HOUR = 3600e3, MAX = 20, SAME = .95;   // SAME：到這個分數才算就是那首歌；只對到一部分（WITH → With a One Two）是猜的，要講清楚
 /* 代稱、台服名、日文名、常見叫法（第一個是代稱） */
 const WHO = ['', 'ichika|星乃一歌|一歌|星乃', 'saki|天馬咲希|咲希', 'honami|望月穗波|望月穂波|穗波|穂波', 'shiho|日野森志步|日野森志歩|志步|志歩', 'minori|花里實乃理|花里みのり|實乃理|みのり|实乃理', 'haruka|桐谷遙|桐谷遥|遙|遥',
   'airi|桃井愛莉|愛莉|爱莉', 'shizuku|日野森雫|雫', 'kohane|小豆澤心羽|小豆沢こはね|心羽|こはね', 'an|白石杏|杏', 'akito|東雲彰人|彰人|东云彰人', 'toya|青柳冬彌|青柳冬弥|冬彌|冬弥|touya', 'tsukasa|天馬司|司|天马司',
@@ -55,7 +55,7 @@ function find(x, db) {
   return who[k] || db.out[k] || 0;
 }
 
-/* 歌名 → 最像的幾首（分數高到低）。完全相同 > 開頭 > 包含 > 羅馬拼音 > 打錯字 */
+/* 歌名 → 最像的幾首（分數高到低）。完全相同 > 羅馬拼音或編號相同 > 開頭 > 包含 > 羅馬拼音包含 > 打錯字 */
 export function findSongs(db, q) {
   const s = String(q == null ? '' : q).trim().replace(/^[《「『]|[》」』]$/g, ''), k = key(s); if (!k) return [];
   const m = /^(?:#|id[:：]?\s*)?(\d{1,5})$/i.exec(s), r = /^[a-z0-9 .,'!?-]+$/i.test(s) ? loose(s.toLowerCase()) : loose(romaji(s)), out = [];
@@ -64,9 +64,9 @@ export function findSongs(db, q) {
     if (x.keys.includes(k)) p = 1;
     else if (k.length > 1 && x.keys.some(n => n.startsWith(k))) p = .9;
     else if (k.length > 1 && x.keys.some(n => n.includes(k))) p = .85;
-    else if (r.length > 3 && x.rom.includes(r)) p = .84;
+    else if (r.length > 3 && x.rom.includes(r)) p = SAME;   // 用羅馬拼音打整首歌名（roki＝ロキ）
     else if (r.length > 3 && x.rom.some(n => n.includes(r))) p = .8;
-    else if (m && x.id === +m[1]) p = .95;
+    else if (m && x.id === +m[1]) p = SAME;
     if (p) out.push({ x, p });
   });
   if (!out.length && k.length > 2) db.songs.forEach(x => { const p = Math.max(...x.raw.map(n => sim(s, n).s)); if (p >= .62) out.push({ x, p: p * .8 }); });
@@ -99,11 +99,11 @@ export function pickMusic(db, input, ctx) {
     const fits = v => live(v) && (!type || v.type === type) && (!ids || (w.unit && !want.length ? v.chars.some(i => w.unit.ids.includes(i)) : has(v, want)));
     const x = (same.find(h => h.x.vocals.some(fits)) || same.find(h => h.x.vocals.some(live)) || same[0]).x;   // 同名的歌：挑有要的版本的那首
     const all = x.vocals.filter(live), ok = all.filter(fits), more = hit.filter(h => h.x !== x && h.p >= .8).slice(0, 3).map(h => '《' + h.x.title + '》');
-    const guess = (hit[0].p < .8 ? '沒有完全同名的歌，選了最像的《' + x.title + '》。' : '') + (more.length && hit[0].p < 1 ? '也可能是' + more.join('、') + '。' : '');
+    const guess = (hit[0].p < SAME ? '沒有完全同名的歌，選了最像的《' + x.title + '》。' : '') + (more.length && hit[0].p < 1 ? '也可能是' + more.join('、') + '。' : '');
     if (!all.length) { const t = Math.min(...x.vocals.map(v => v.at)); return done([], false, '《' + x.title + '》台服還沒上線' + (isFinite(t) ? '（' + day(t) + '）' : '')); }
     if (ok.length) {
       const mine = !ids && ok.filter(v => v.chars.includes(self) && v.type !== 'f'), v = mine && mine.length ? best(mine, [self]) : ids && want.length ? best(ok, want) : ok.find(z => z.type === (type || 's')) || ok[0];
-      return done([[x, v]], hit[0].p >= .8, guess);
+      return done([[x, v]], hit[0].p >= SAME, guess);
     }
     /* 沒有要的版本：先放寬版本、再放寬到其中一位、同團，最後才是 SEKAI／VIRTUAL SINGER */
     const soon = x.vocals.filter(v => !live(v) && (!type || v.type === type) && want.length && has(v, want))[0], us = want.map(unitOf);

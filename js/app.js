@@ -4428,7 +4428,7 @@ class Component extends DCLogic {
 
   /* PRO SEK"AI"（hi.html，獨立的 AI 聊天頁）：目前只有管理員能用（worker 的 HI_ACCESS），入口也只給他們看。轉場與預載在 js/hientry.js，看得到入口才載 */
   hiHref() { return this._pathMode() ? '/prosekai' : '/hi.html'; }
-  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=3d8bdc8e98').catch(e => { this._hiP = null; throw e; })); }
+  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=899dc4c122').catch(e => { this._hiP = null; throw e; })); }
   goHi() { const u = this.hiHref(); this.hiMod().then(m => m.open(u), () => { location.href = u; }); }
 
   /* 開站就問一次「我是誰」。失敗不擋任何既有功能 —— 整站在沒登入時本來就能用。 */
@@ -11935,7 +11935,7 @@ class Component extends DCLogic {
       /* 資源 */
       resGroups: [
         { label: '官方資源', items: [
-          { name: 'Project SEKAI 台服官網', url: 'https://project-sekai.com/tw/', sub: '台灣官方網站' },
+          { name: 'Project SEKAI 台服官網', url: 'https://www.tw-pjsekai.com/', sub: '台灣官方網站' },
           { name: '@pjsekai_tw', url: 'https://twitter.com/pjsekai_tw', sub: '官方 Twitter/X' },
           { name: 'Facebook 粉絲頁', url: 'https://www.facebook.com/pjsekaitw', sub: '官方 Facebook' },
           { name: '日服官網', url: 'https://pjsekai.sega.jp/', sub: '日本官方（先行資訊）' }

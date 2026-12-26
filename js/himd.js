@@ -13,8 +13,13 @@
   /* ---------- 區塊 ---------- */
   var FENCE = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)[^`]*$/, HEAD = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/, HR = /^ {0,3}(?:(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,})$/;
   var QUOTE = /^ {0,3}> ?/, ITEM = /^(\s*)([-*+]|\d{1,9}[.)])(\s+)(?=\S)/, DELIM = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
-  var MARK = /^\s*(?:\*\*)?\s*[■◆]\s*(\S.*?)\s*(?:\*\*)?\s*$/, DOT = /^([ \t\u3000]*)・\s*(?=\S)/;
-  function marked(l) { var m = MARK.exec(l); return m && m[1].length <= 40 ? m[1] : ''; }   // 太長的是整段話剛好用 ■ 開頭，照段落排
+  var MARK = /^\s*(\*\*)?\s*[■◆]\s*(\S.*)$/, DOT = /^([ \t\u3000]*)・\s*(?=\S)/;
+  // 「**■標題**」「■**標題**」都有人寫：粗體記號成對拿掉，小標本來就是粗的。太長的是整段話剛好用 ■ 開頭，照段落排
+  function marked(l) {
+    var m = MARK.exec(l), t = m ? m[2].trim() : '';
+    if (m) t = m[1] ? t.replace('**', '').trim() : t.replace(/^\*\*([^*]+)\*\*$/, '$1');
+    return t.length <= 40 ? t : '';
+  }
   var blank = function (l) { return !/\S/.test(l); };
   function mathOpen(l) { return /^\s*\$\$/.test(l) ? '$$' : /^\s*\\\[/.test(l) ? '\\]' : ''; }
   function isTable(a, i) { return i + 1 < a.length && a[i].indexOf('|') >= 0 && a[i + 1].indexOf('|') >= 0 && DELIM.test(a[i + 1]) && cells(a[i]).length === cells(a[i + 1]).length; }
@@ -111,24 +116,29 @@
   }
 
   /* ---------- 行內 ---------- */
-  var URL_OK = /^(?:https?:\/\/[^\s]+|mailto:[^\s]+)$/i;
+  var URL_OK = /^(?:https?:\/\/[^\s\u0000]+|mailto:[^\s\u0000]+)$/i;
   function link(url, inner) { return '<a href="' + esc(url) + '" title="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>'; }
   function inline(src) {
-    var keep = [];   // 已經組好的片段先收起來，用 \0n\0 佔位，後面的規則就碰不到（split 已經把原文的 \0 拿掉）
-    function put(h) { keep.push(h); return '\u0000' + (keep.length - 1) + '\u0000'; }
+    var keep = [], was = [];   // 已經組好的片段先收起來，用 \0n\0 佔位，後面的規則就碰不到（split 已經把原文的 \0 拿掉）
+    function put(h, text) { keep.push(h); was.push(text); return '\u0000' + (keep.length - 1) + '\u0000'; }
+    // 網址裡的 $…$、反引號、\_ 會先被前面的規則收走：換回原文，不然標籤會跑進 href
+    function back(u) { for (var g = 0; g < 4 && u.indexOf('\u0000') >= 0; g++) u = u.replace(/\u0000(\d+)\u0000/g, function (_, i) { return was[+i]; }); return u; }
     var s = String(src).replace(/\u0000/g, '');
-    s = s.replace(/(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/g, function (_, q, c) { return put('<code>' + esc(c.replace(/^ (.+) $/, '$1')) + '</code>'); });
-    s = s.replace(/\$\$([^$]+)\$\$|\\\((.+?)\\\)/g, function (_, a, b) { return put('<span class="tex">' + tex(a || b) + '</span>'); });
+    s = s.replace(/(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/g, function (all, q, c) { return put('<code>' + esc(c.replace(/^ (.+) $/, '$1')) + '</code>', all); });
+    s = s.replace(/\$\$([^$]+)\$\$|\\\((.+?)\\\)/g, function (all, a, b) { return put('<span class="tex">' + tex(a || b) + '</span>', all); });
     // 單個 $ 也可能是錢（$5 到 $10）：裡面要像算式才當數學
-    s = s.replace(/\$([^\s$](?:[^$\n]*[^\s$])?)\$(?!\d)/g, function (all, a) { return /[\\^_=]/.test(a) || /^[A-Za-z]$/.test(a) ? put('<span class="tex">' + tex(a) + '</span>') : all; });
+    s = s.replace(/\$([^\s$](?:[^$\n]*[^\s$])?)\$(?!\d)/g, function (all, a) { return /[\\^_=]/.test(a) || /^[A-Za-z]$/.test(a) ? put('<span class="tex">' + tex(a) + '</span>', all) : all; });
     // 沒包在 $ 裡的常見指令也換掉，不然讀者看到的是一串反斜線
-    s = s.replace(/\\(?:[dt]?frac\{[^{}]*\}\{[^{}]*\}|(?:lfloor|rfloor|lceil|rceil|times|div|cdot|leq?|geq?|neq?|approx|pm|infty)(?![A-Za-z]))/g, function (c) { return put(tex(c)); });
-    s = s.replace(/\\([!-\/:-@\[-`{-~])/g, function (_, c) { return put(esc(c)); });
+    s = s.replace(/\\(?:[dt]?frac\{[^{}]*\}\{[^{}]*\}|(?:lfloor|rfloor|lceil|rceil|times|div|cdot|leq?|geq?|neq?|approx|pm|infty)(?![A-Za-z]))/g, function (c) { return put(tex(c), c); });
+    s = s.replace(/\\([!-\/:-@\[-`{-~])/g, function (_, c) { return put(esc(c), c); });
     s = s.replace(/(!?)\[([^\[\]]*)\]\(\s*<?([^\s<>()]*(?:\([^\s<>()]*\)[^\s<>()]*)*)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g, function (_, img, text, url) {
-      text = emph(esc(text || url));
+      url = back(url); text = emph(esc(text || url));
       return put(URL_OK.test(url) ? link(url, text) : text);
     });
-    s = s.replace(/<?(https?:\/\/[^\s<>"'`\u0000，。、；：！？（）「」『』【】《》]+)>?/gi, function (all, url) {
+    // 沒加記號的網址遇到中日文、★、全形符號就結束（「…/db/cards查看」）；真的含中文的要用 <網址> 或 [文字](網址)
+    s = s.replace(/<(https?:\/\/[^\s<>"'`\u0000]+)>|https?:\/\/[!#-&(-;=?-_a-~]+/gi, function (all, url) {
+      if (url) return put(link(url, esc(url)));
+      url = all;
       var cut = /[.,;:!?*_~|\]]+$/.exec(url), tail = '';
       if (cut) { tail = cut[0]; url = url.slice(0, -tail.length); }
       while (/\)$/.test(url) && url.split(')').length > url.split('(').length) { url = url.slice(0, -1); tail = ')' + tail; }

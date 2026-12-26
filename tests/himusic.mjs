@@ -39,6 +39,7 @@ ok('「和」「司」在名字裡不會被拆壞', R({ char: ['天馬司'] }).t
 r = R({ char: ['akito', 'kanade'] }); ok('沒有合唱過：給接近的並說明', r.ok && !r.exact && /沒有東雲彰人、宵崎奏/.test(r.note), r);
 r = R({ song: 'ロキ', char: ['len', 'kaito'] }); ok('指定歌名＋合唱', r.exact && r.tracks[0].vocal_id === 'an_0002_01', r);
 ok('別名：roki、譯名、讀音、打錯字、《》', ['ROKI', '《ロキ》', 'ろき'].every(q => R({ song: q }).tracks[0].id === 2) && R({ song: '告诉你的世界' }).tracks[0].id === 1 && R({ song: 'tell yuor world' }).tracks[0].id === 1, ['ROKI', '《ロキ》', 'ろき', '告诉你的世界', 'tell yuor world'].map(q => (R({ song: q }).tracks[0] || {}).title));
+ok('只對到名稱的一部分：照播但說明不是同名的歌', ['WITH', 'アイドル', 'one'].every(song => { const z = R({ song }); return z.ok && !z.exact && /沒有完全同名/.test(z.note); }) && R({ song: 'roki' }).exact);
 r = R({ song: 'Ready Steady' }); ok('《Ready Steady》你唱的版本：優先自己', r.ok && r.exact && r.tracks[0].chars.includes(11), r);
 r = R({ song: 'ロキ', char: ['akito'] }); ok('這首他沒唱：說明＋最接近的＋列出現有版本', r.ok && !r.exact && /沒有東雲彰人的版本/.test(r.note) && /現有版本/.test(r.note), r);
 r = R({ song: 'ロキ', vocal: 'virtual' }); ok('指定版本', r.exact && r.tracks[0].type === 'v', r);

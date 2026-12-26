@@ -29,6 +29,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   /* ---------- 小工具 ---------- */
   var I18 = null;
   function T(s) { try { return I18 ? I18.tr(s) : s; } catch (e) { return s; } }
+  function latin() { return /^(en|ja)$/.test(I18 ? I18.currentLang() : ''); }
   function F(s) { var a = arguments; return s.replace(/\{(\d)\}/g, function (_, i) { return a[+i + 1]; }); }   // 整句一個字串，js/i18n.js 才能整句翻
   function h(tag, at) {
     var e = document.createElement(tag), k;
@@ -179,6 +180,8 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     a.classList.toggle('open', on); $('menu').setAttribute('aria-expanded', on);
     if (on) { $('main').setAttribute('inert', ''); $('close').focus(); } else { $('main').removeAttribute('inert'); if (was) $('menu').focus(); }
   }
+  // 平板開著面板轉橫：變成固定側欄，要把主畫面的 inert 解開，不然整頁按不動（舊 Safari 只有 addListener）
+  if (WIDE.addListener) WIDE.addListener(function () { drawer(false); });
   function side(on) {   // 清單鈕：手機開關面板，電腦收合側欄（記在本機）
     if (!WIDE.matches) { drawer(on); return; }
     flag('slim', !on); store('localStorage', 'hi-side', on ? '' : '0'); $(on ? 'close' : 'menu').focus();
@@ -236,7 +239,10 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   var pick = H.createCharPicker({ mount: $('pick'), value: who, t: T, onChange: function (v) {
     pref = { char: v.char, grade: v.grade }; store('localStorage', 'hi-char', v.char); store('localStorage', 'hi-grade', String(v.grade));
     if (!v.charChanged) { who.grade = v.grade; chats.forEach(function (c) { if (c.id === cur) c.grade = v.grade; }); return; }
-    if (cur) { who.char = v.char; go(''); } else cast(v);   // 設定卡在系統提示裡，換人就是另一個對話
+    if (!cur) { cast(v); return; }
+    var typed = $('text').value;   // 設定卡在系統提示裡，換人就是另一個對話；還沒送的字跟著過去（附檔本來就留在輸入框）
+    if (typed && !store('sessionStorage', 'hi-draft:new')) { store('sessionStorage', 'hi-draft:new', typed); store('sessionStorage', draftKey(), ''); }
+    who.char = v.char; go('');
   } });
   function cast(c) {   // 沒有角色的是最早期的對話：當作 miku、三年生
     var x = H.getChar(c.char || 'miku'), moved = x.code !== hero.el.getAttribute('data-char') || !$('hello').firstChild;
@@ -248,11 +254,11 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   function scene() {   // 空白畫面：這位角色的招呼與話題
     var x = H.getChar(who.char), E = clear($('eg'));
     $('hello').textContent = T(x.hello); x.asks.forEach(function (q) { E.appendChild(h('button', { type: 'button' }, T(q))); });
-    $('text').placeholder = F(T('問 {0} 任何世界計畫的事'), x.code);
+    $('text').placeholder = F(T('問 {0} 任何世界計畫的事'), latin() ? x.code[0].toUpperCase() + x.code.slice(1) : x.code);   // 「Ask an anything」看起來像文法錯
     if (!STILL.matches && E.animate) [$('hello'), E].forEach(function (e) { e.animate([{ opacity: 0 }, { opacity: 1 }], 250); });
   }
   /* 招呼與話題。記一份在本機：下次一開就有，不必等。這些只有中文，英日介面用 js/hichar.js 通用的那組（詞典有） */
-  function useChars(d) { if (d && d.chars && !/^(en|ja)$/.test(I18 ? I18.currentLang() : '')) { H.setCharData(d.chars); scene(); } }
+  function useChars(d) { if (d && d.chars && !latin()) { H.setCharData(d.chars); scene(); } }
   function loadChars() {
     var old = store('localStorage', 'hi-chars'), got = api('/hi/chars').then(function (d) { var s = JSON.stringify(d); if (s !== old) { useChars(d); store('localStorage', 'hi-chars', s); } }, function () {});
     try { if (old) { useChars(JSON.parse(old)); return null; } } catch (e) {}
@@ -361,12 +367,12 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     [['加成', t.bonus, pct], ['綜合力', t.power, num], ['技能', t.skill, function (n) { return n < 10 ? '×' + n : pct(n); }], ['活動 P', t.ep, num]].forEach(function (x) { if (x[1] != null && x[1] !== '') dl.appendChild(h('div', null, h('dt', null, T(x[0])), h('dd', null, x[2](x[1])))); });
     (p.cards || []).slice(0, 5).forEach(function (c) {
       var im = safe(c.img), sd = c.ch_id > 0 && c.ch_id < 27 ? pic('/img/gx/sd_' + +c.ch_id + '.webp', '') : null, bday = !(c.rarity > 0), st = h('span', { 'class': 'rr', role: 'img', 'aria-label': bday ? T('生日卡') : '★' + c.rarity });
-      for (var i = 0; i < (bday ? 1 : Math.min(4, c.rarity)); i++) st.appendChild(h('img', { src: '/img/ui/rar-' + (bday ? 'bday' : 'star') + '.svg', alt: '' }));
+      for (var i = 0; i < (bday ? 1 : Math.min(4, c.rarity)); i++) st.appendChild(h('img', { src: '/img/gx/rar_' + (bday ? 'bday' : c.trained && c.rarity > 2 ? 'star_t' : 'star') + '.webp', alt: '' }));
       L.appendChild(h('li', { 'class': c.leader ? 'ld' : null }, h('a', { href: '/db/cards?pick=card:' + encodeURIComponent(c.id), target: '_blank', rel: 'noopener', title: (c.ch || '') + (c.name ? '［' + c.name + '］' : '') },
-        h('span', { 'class': 'p' }, im ? pic(im, '', sd) : sd, /^(cool|cute|happy|mysterious|pure)$/.test(c.attr) && h('img', { 'class': 'at-i', src: '/img/attr/' + c.attr + '.webp', alt: c.attr }), st, c.leader && h('em', null, T('隊長'))),
-        h('b', null, c.ch || ''), h('span', { 'class': 't' }, c.name || ''), c.bonus != null && h('span', { 'class': 't bo' }, (c.bonus >= 0 ? '+' : '') + pct(c.bonus)), c.skill != null && kv('技能', pct(c.skill)), c.mr != null && kv('專精', c.mr))));
+        h('span', { 'class': 'p' }, im ? pic(im, '', sd) : sd, /^(cool|cute|happy|mysterious|pure)$/.test(c.attr) && h('img', { 'class': 'at-i', src: '/img/attr/' + c.attr + '.webp', alt: c.attr }), st, c.leader && h('em', { title: T('隊長') }, latin() ? 'L' : T('隊長'))),
+        h('b', null, c.ch || ''), h('span', { 'class': 't' }, c.name || ''), c.bonus != null && h('span', { 'class': 't bo' }, (c.bonus >= 0 ? '+' : '') + pct(c.bonus)), c.skill != null && kv('技能', pct(c.skill)), c.mr != null && kv(latin() ? 'MR' : '專精', c.mr))));
     });
-    return h('section', { 'class': 'team', translate: 'no', 'aria-label': p.title || T('隊伍') }, p.title && h('h3', null, p.title), dl.firstChild && dl, L, p.note && h('p', { 'class': 'nt' }, p.note));
+    return h('section', { 'class': 'team', translate: 'no', 'aria-label': T(p.title || '隊伍') }, p.title && h('h3', null, T(p.title)), dl.firstChild && dl, L, p.note && h('p', { 'class': 'nt' }, T(p.note)));
   }
   function filesEl(list, mine) { return h.apply(null, ['div', { 'class': 'fs' }].concat(list.map(function (f) { return fileEl(f, mine); }))); }
   function plain(m) { return (m.parts || []).filter(function (p) { return p.t === 'text'; }).map(function (p) { return p.text; }).join('\n\n').trim(); }
@@ -663,14 +669,14 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   }
 
   /* ---------- 附檔 ---------- */
-  function shrink(f) {   // 手機照片常超過模型收圖的上限，太大的先在本機縮小；縮不了就照原檔送
+  function shrink(f) {   // 手機照片超過模型看得到的解析度（長邊 2576），圖一多還會整個對話送不出去：先在本機縮小；縮不了就照原檔送
     return new Promise(function (ok) {
       if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { ok(f); return; }
       var u = URL.createObjectURL(f), im = new Image(), end = function (x) { URL.revokeObjectURL(u); ok(x); };
       im.onerror = function () { end(f); };
       im.onload = function () {
         var W = im.naturalWidth, H = im.naturalHeight, k = Math.min(1, 2576 / Math.max(W, H));
-        if (f.size < 4.5e6 && Math.max(W, H) < 7900) { end(f); return; }
+        if (f.size < 4.5e6 && k === 1) { end(f); return; }
         try {
           var c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
           var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
@@ -753,7 +759,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   $('send').addEventListener('click', function () { if (live) stop(); else submit(); });
   $('add').addEventListener('click', function () { $('file').click(); });
   $('file').addEventListener('change', function (e) { addFiles(e.target.files); e.target.value = ''; if (!TOUCH) $('text').focus(); });
-  $('down').addEventListener('click', function () { stick = true; bottom(); $('text').focus({ preventScroll: true }); });
+  $('down').addEventListener('click', function () { stick = true; bottom(); if (!TOUCH) $('text').focus({ preventScroll: true }); });   // 觸控聚焦會叫出鍵盤，蓋住剛要看的回答
   $('warnX').addEventListener('click', function () { warn(''); });
   ['new1', 'new2'].forEach(function (k) { $(k).addEventListener('click', function () { drawer(false); if (!me) return; if (cur) go(''); $('text').focus(); }); });
   $('menu').addEventListener('click', function () { side(true); if (me) loadChats().catch(function () {}); });
