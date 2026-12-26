@@ -32,7 +32,7 @@
 import { originIsSite, corsHeaders, preflight } from './cors.js';
 import { newId } from './db.js';
 import { priceOf } from './pricing.js';
-import { aiFetch, aiNear } from './relay.js';
+import { aiFetch } from './relay.js';
 import { injectSecrets } from './secrets.js';
 import { GUEST, SAME_USER, readGuest, guestCookie, ipHash, noteIds } from './hi-who.js';
 import { siteData, siteFiles, siteTerm, musicData, Say } from './hi-data.js';
@@ -194,7 +194,7 @@ function schema(db) {
         kind TEXT NOT NULL DEFAULT 'user', ip TEXT, t0 INTEGER NOT NULL DEFAULT 0)`)
         .then(() => addCols(db, 'hi_usage', ["kind TEXT NOT NULL DEFAULT 'user'", 'ip TEXT', 't0 INTEGER NOT NULL DEFAULT 0'])),
       mk('CREATE TABLE IF NOT EXISTS hi_total (k TEXT PRIMARY KEY, usd REAL NOT NULL)'),
-      mk('CREATE TABLE IF NOT EXISTS hi_fail (at INTEGER NOT NULL, code TEXT NOT NULL, status INTEGER, type TEXT, trail TEXT, grade INTEGER)'),   // 連 AI 失敗或繞路的紀錄：只有代碼與路徑，沒有內容、沒有是誰
+      mk('CREATE TABLE IF NOT EXISTS hi_fail (at INTEGER NOT NULL, code TEXT NOT NULL, status INTEGER, type TEXT, trail TEXT, grade INTEGER)'),   // 連 AI 失敗的紀錄：只有代碼，沒有內容、沒有是誰
       mk('CREATE TABLE IF NOT EXISTS hi_cache (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)'),
     ]).then(() => Promise.all([
       mk('CREATE INDEX IF NOT EXISTS hi_chats_user ON hi_chats(user_id, updated_at)'),
@@ -257,8 +257,9 @@ function apiErr(status, body) {
   if (/credit balance|billing/i.test(msg) || type === 'billing_error' || code === 'enforced_spend_limit_reached') return mk('no_credit', 'AI 帳戶的餘額用完了，請站長儲值後再試。');
   /* 三年生的模型要求組織開 30 天資料保留，沒開的話內容正確也一律 400 */
   if (/data retention/i.test(msg)) return mk('no_model', '這個年級目前不能用，請改選別的年級，並請站長檢查 AI 帳號的資料保留設定。');
-  /* 403 而且不是金鑰權限的格式＝連線地區被擋（香港機房），中繼也都沒過 */
-  if (status === 403 && type !== 'permission_error') return mk('blocked', '非常抱歉，這次連不到 AI。請再試一次。', { retry: true });   // 還沒開始就被拒，不計費
+  /* 403 forbidden＝使用者的連線地區不在 Anthropic 的供應範圍（看的是使用者的網路位置，不是機房；實測失敗的全是 HK）。
+     這是供應商的地區限制：不繞路、不重試，把話說清楚就好 */
+  if (status === 403 && type !== 'permission_error') return mk('region', '你目前的連線地區不支援這個 AI。如果有開 VPN，請關掉再試。');
   if (type === 'authentication_error' || type === 'permission_error' || status === 401 || status === 403) return mk('bad_key', 'AI 金鑰無效或沒有權限，請站長檢查設定。');
   if (type === 'rate_limit_error' || status === 429) return mk('rate_limited', '非常抱歉，AI 目前用量太大。請過一分鐘再重試。', { retry: true });
   if (type === 'overloaded_error' || status === 529) return mk('overloaded', '非常抱歉，AI 目前太忙。請稍後重試。', { retry: true });
@@ -506,7 +507,7 @@ const apiHead = env => ({ 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version
 /* 內容實際是幾個 token（免費）。檔案大小看不出來：600 頁的 PDF 壓縮後可能只有 200 KB，卻有 90 萬 token。
    這個端點不收 file_id 與伺服器工具，所以只數內容本身。用不必開資料保留的模型數，三個年級的斷詞可能略有出入，多算一成 */
 async function countTokens(env, body) {
-  const r = await aiNear(env, {}, API + 'messages/count_tokens', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, apiHead(env)), body, signal: AbortSignal.timeout(30e3) });
+  const r = await fetch(API + 'messages/count_tokens', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, apiHead(env)), body, signal: AbortSignal.timeout(30e3) });
   if (!r.ok) throw apiErr(r.status, await r.json().catch(() => null));
   const n = (await r.json()).input_tokens;
   if (!(n > 0)) throw new HiErr(502, 'count', '');
@@ -813,7 +814,7 @@ export class HiChat {
   }
   async webTerm(t, word, context) {
     const str = { type: 'string' }, item = { type: 'object', properties: { what: str, name: str, sure: { type: 'string', enum: ['高', '中', '低'] } }, required: ['what', 'name', 'sure'], additionalProperties: false };
-    const send = () => aiNear(this.env, this, API + 'messages', {
+    const send = () => fetch(API + 'messages', {
       method: 'POST', signal: AbortSignal.any([t.ac.signal, AbortSignal.timeout(30e3)]),
       headers: Object.assign({ 'content-type': 'application/json' }, apiHead(this.env)),
       body: JSON.stringify({
@@ -930,11 +931,11 @@ export class HiChat {
     await this.store.delete('job');
   }
 
-  /* 排錯紀錄：代碼、狀態碼、經過哪些路。絕不放對話內容、錯誤原文或使用者；留 14 天 */
+  /* 排錯紀錄：代碼、狀態碼。絕不放對話內容、錯誤原文或使用者；留 14 天 */
   failLog(t, code, status, type) {
     const db = this.env.DB, now = Date.now();
     this.ctx.waitUntil(db.batch([
-      db.prepare('INSERT INTO hi_fail (at, code, status, type, trail, grade) VALUES (?, ?, ?, ?, ?, ?)').bind(now, code, status || 0, String(type || '').slice(0, 40), (this.trail || []).join(' ').slice(0, 400), t.grade || 0),
+      db.prepare('INSERT INTO hi_fail (at, code, status, type, trail, grade) VALUES (?, ?, ?, ?, ?, ?)').bind(now, code, status || 0, String(type || '').slice(0, 40), '', t.grade || 0),
       db.prepare('DELETE FROM hi_fail WHERE at < ?').bind(now - 14 * 86400e3),
     ]).catch(() => {}));
   }
@@ -1021,11 +1022,10 @@ export class HiChat {
     try {
       if (t.ac.signal.aborted) throw new HiErr(499, 'stopped', '');
       sent = true;
-      const r = await aiNear(this.env, this, API + 'messages', {
+      const r = await fetch(API + 'messages', {
         method: 'POST', body: bytes, signal: t.ac.signal,
         headers: Object.assign({ 'content-type': 'application/json', 'anthropic-beta': BETAS + (t.unbind ? ',' + BETA_BINDING : '') }, apiHead(env)),
       });
-      if (r.ok && this.trail.length) this.failLog(t, 'ok', r.status, '');
       if (!r.ok) {
         const e = apiErr(r.status, await r.json().catch(() => null)); this.failLog(t, e.code, r.status, e.kind);
         e.after = (+r.headers.get('retry-after') || 0) * 1000;
@@ -1166,7 +1166,7 @@ export class HiChat {
       for (const f of list) {
         if (!f || !/^file_[A-Za-z0-9_-]+$/.test(f.file_id || '') || t.view.files.filter(x => !x.url).length >= 20) continue;
         try {
-          const r = await aiNear(this.env, this, API + 'files/' + f.file_id, { headers: apiHead(this.env), signal: AbortSignal.timeout(15e3) });
+          const r = await fetch(API + 'files/' + f.file_id, { headers: apiHead(this.env), signal: AbortSignal.timeout(15e3) });
           if (!r.ok) throw new Error('meta ' + r.status);
           const m = await r.json(), name = cleanName(m.filename);
           const row = { id: newId(), name, size: +m.size_bytes || 0, type: String(m.mime_type || (EXT[extOf(name)] || ['application/octet-stream'])[0]) };
