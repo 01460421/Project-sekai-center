@@ -4429,14 +4429,21 @@ class Component extends DCLogic {
 
   /* PRO SEK"AI"（hi.html，獨立的 AI 聊天頁）：入口人人看得到。轉場、預載與播放器交接在 js/hientry.js，滑過、聚焦或點入口才載，開站不多抓東西 */
   hiHref() { return this._pathMode() ? '/prosekai' : '/hi.html'; }
-  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=2a7857d5ed').catch(e => { this._hiP = null; throw e; })); }
+  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=bff67a40dc').catch(e => { this._hiP = null; throw e; })); }
   hiUp() { return this.hiMod().then(m => { m.mount(this.hiHref(), this); this._hiOk = true; return m; }); }
   hiNear(e) {
-    const a = !this._hiOk && e.target && e.target.closest && e.target.closest('a[data-hi]'); if (!a) return;
-    if (e.type !== 'click') { this.hiUp().catch(() => {}); return; }
+    const a = !this._hiOk && e.target && e.target.closest && e.target.closest('[data-hi]'); if (!a) return;
+    if (e.type !== 'click' || !a.href) { this.hiUp().catch(() => {}); return; }
     if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault(); this.goHi(a);   // 還沒載到就點了：載好再走，轉場與播放器才接得上
   }
+  /* 首頁介紹卡送出：要問的字放 sessionStorage（不放網址，才不會留在歷史、也不能從別的網站帶進來），聊天頁讀完就刪（js/hi.js）。空白＝只進聊天頁 */
+  hiAsk(e, t) {
+    const b = e.currentTarget.closest('.hic').querySelector('.hic-box'); t = String(t == null ? b.firstChild.value : t).trim();
+    try { if (t) sessionStorage.setItem('hi-ask', JSON.stringify({ t, at: Date.now() })); else sessionStorage.removeItem('hi-ask'); } catch (er) {}
+    this.goHi(b);
+  }
+  hiSd() { let o = 0; try { o = +localStorage.getItem('sekai-oshi'); } catch (e) {} return '/img/gx/sd_' + (o >= 1 && o <= 26 ? o | 0 : 21) + '.webp'; }   // 推角，沒設就是 miku
   goHi(a) { const u = this.hiHref(); Promise.race([this.hiUp(), new Promise((ok, no) => setTimeout(no, 1200))]).then(m => m.open(u, a), () => { location.href = u; }); }
 
   /* 開站就問一次「我是誰」。失敗不擋任何既有功能 —— 整站在沒登入時本來就能用。 */
@@ -4939,13 +4946,15 @@ class Component extends DCLogic {
 
   /* ---------- 自訂版面 ---------- */
   // 預設順序：今日摘要排在摸魚表推廣卡前面（推廣卡在手機上比當期資訊還搶眼）；使用者自訂過的順序照舊
-  HOME_BLOCKS = [['hero', '進行中的活動'], ['phase', '現在該做什麼'], ['digest', '今日摘要'], ['moyu', '摸魚表'], ['me', '我的排名、遊戲通知、主要卡池'], ['studio', '當期跑榜最佳化小窗'], ['gacha', '近期卡池'], ['bday', '即將生日'], ['newsongs', '最新歌曲'], ['newcards', '最新卡片'], ['units', '依團體看卡池'], ['quick', '快速前往']];
+  HOME_BLOCKS = [['hero', '進行中的活動'], ['hi', 'PRO SEK“AI”'], ['phase', '現在該做什麼'], ['digest', '今日摘要'], ['moyu', '摸魚表'], ['me', '我的排名、遊戲通知、主要卡池'], ['studio', '當期跑榜最佳化小窗'], ['gacha', '近期卡池'], ['bday', '即將生日'], ['newsongs', '最新歌曲'], ['newcards', '最新卡片'], ['units', '依團體看卡池'], ['quick', '快速前往']];
   layoutOf(scope) { const L = (this.state.layout || {})[scope] || {}; return { order: Array.isArray(L.order) ? L.order : [], hidden: Array.isArray(L.hidden) ? L.hidden : [] }; }
   /* 依使用者設定重排：沒排到的照原本順序接在後面（新功能上線時才不會消失）。 */
   layoutApply(ids, scope) {
     const L = this.layoutOf(scope);
     const rank = {}; L.order.forEach((id, i) => { rank[id] = i; });
-    return ids.slice().sort((a, b) => ((rank[a] == null ? 999 : rank[a]) - (rank[b] == null ? 999 : rank[b])));
+    const out = ids.slice().sort((a, b) => ((rank[a] == null ? 999 : rank[a]) - (rank[b] == null ? 999 : rank[b])));
+    if (scope === 'home' && L.order.length && rank.hi == null) { out.splice(out.indexOf('hi'), 1); out.splice(out.indexOf('hero') + 1, 0, 'hi'); }   // PRO SEK“AI” 卡是後來加的：舊的自訂順序放在活動卡正下方。寫在這裡，畫面與上下移動看到的順序才一致
+    return out;
   }
   layoutSave(next) {
     this.setState({ layout: next });
@@ -10037,10 +10046,10 @@ class Component extends DCLogic {
     if (!v.isHome || !on) return v;
     const ids = this.HOME_BLOCKS.map(b => b[0]), show = v.homeShow || {}, ord = v.homeOrd || {};
     const vis = ids.filter(id => show[id]).sort((a, b) => ord[a] - ord[b]);
-    const main = show.hero ? 'hero' : vis[0], open = !!s.homeMore, hs = {}, ho = {}, ql = v.quickLinks || [];
-    const keep = id => id === main || (id === 'phase' && s.homeMode === 'new');   // 「我是新手」：「今天可以做的 3 件事」緊接在主要資訊區下面，不收合
+    const main = show.hero ? 'hero' : vis.filter(id => id !== 'hi')[0], open = !!s.homeMore, hs = {}, ho = {}, ql = v.quickLinks || [];
+    const keep = id => id === main || (id === 'hi' && ord.hi <= ord.hero + 1) /* 介紹卡：手機也直接看得到；自己移到下面的就照樣收合 */ || (id === 'phase' && s.homeMode === 'new');   // 「我是新手」：「今天可以做的 3 件事」緊接在主要資訊區下面，不收合
     ids.forEach(id => { hs[id] = !!show[id] && (keep(id) || open); ho[id] = id === main ? 0 : keep(id) ? 1 : 3 + vis.indexOf(id); });
-    ho.promo = show.phase && keep('phase') && main !== 'phase' ? 2 : 0;   // 新手模式：宣傳卡排在 3 件事後面（樣式不動）
+    ho.promo = show.phase && keep('phase') && main !== 'phase' ? 2 : hs.hi && keep('hi') ? 1 : 0;   // 新手模式：宣傳卡排在 3 件事後面（樣式不動）
     if (ql.length <= 3) hs.quick = false;   // 前 3 個已經在捷徑列，「快速前往」只列其餘的
     const n = vis.filter(id => !keep(id) && (id !== 'quick' || ql.length > 3)).length;
     return Object.assign(v, { homeShow: hs, homeOrd: ho, cmpHome: true, cmpShort: ql.slice(0, 3), quickLinks: ql.slice(3), cmpHasMore: n > 0,
@@ -11450,12 +11459,12 @@ class Component extends DCLogic {
       ...(() => {
         const ids = this.HOME_BLOCKS.map(b => b[0]);
         const ord = this.layoutApply(ids, 'home'), hid = this.layoutOf('home').hidden;
-        // 「現在該做什麼」是後來加的：舊的自訂順序沒有它時，放在活動卡正下方，不要掉到最尾巴
-        if (!this.layoutOf('home').order.includes('phase')) { const i = ord.indexOf('phase'); if (i >= 0) { ord.splice(i, 1); ord.splice(ord.indexOf('hero') + 1, 0, 'phase'); } }
+        // 「現在該做什麼」是後來加的：舊的自訂順序沒有它時，放在活動卡（與緊接著的 PRO SEK“AI” 卡）下方，不要掉到最尾巴
+        if (!this.layoutOf('home').order.includes('phase')) { const i = ord.indexOf('phase'); if (i >= 0) { ord.splice(i, 1); const h = ord.indexOf('hero') + 1; ord.splice(ord[h] === 'hi' ? h + 1 : h, 0, 'phase'); } }
         // 「摸魚表」入口也是後來加的：舊的自訂順序沒有它時，放在「今日摘要」下面（推廣卡別排在當期資訊前面）
         if (!this.layoutOf('home').order.includes('moyu')) { const i = ord.indexOf('moyu'); if (i >= 0) { ord.splice(i, 1); ord.splice(ord.indexOf('digest') + 1, 0, 'moyu'); } }
         const homeOrd = {}, homeShow = {};
-        ids.forEach(id => { homeOrd[id] = ord.indexOf(id); homeShow[id] = hid.indexOf(id) < 0; }); homeOrd.promo = homeOrd.hero;
+        ids.forEach(id => { homeOrd[id] = ord.indexOf(id); homeShow[id] = hid.indexOf(id) < 0; }); homeOrd.promo = homeOrd.hi === homeOrd.hero + 1 ? homeOrd.hi : homeOrd.hero;   // 介紹卡緊接在活動卡下面，宣傳卡再下一個
         // 手機預設不放 480px 高的跑榜小窗；使用者在自訂首頁按「顯示」才記進 mobileShow
         if (s.mobile && !(((s.layout || {}).home || {}).mobileShow || []).includes('studio')) homeShow.studio = false;
         if (s.homeMode === 'new') { homeShow.moyu = false; homeShow.studio = false; }
@@ -11477,7 +11486,7 @@ class Component extends DCLogic {
           noticeCount: fresh.length > 9 ? '9+' : fresh.length, noticeTitle: fresh.length ? fresh[0].t : '', noticeDate: fresh.length ? fresh[0].d : '',
           noticeMore: fresh.length > 1 ? '＋' + (fresh.length - 1) + ' 項' : '',
           /* 自訂首頁面板 */
-          homeCfgOpen: !!s.homeCfg, parkShow: s.parkShow !== false,   // 首頁普羅公園宣傳卡（按叉關掉才藏）
+          homeCfgOpen: !!s.homeCfg, hiSd: this.hiSd(), parkShow: s.parkShow !== false,   // 首頁普羅公園宣傳卡（按叉關掉才藏）
           /* 以前第三個分頁「資料設定」放的是全站設定（ID、主題、顯示版本、備份），已經搬到獨立的「設定」頁 */
           cfgTabs: [['layout', '版面'], ['info', '資訊顯示']].map(([v, n]) => Object.assign({ v, n }, chip((s.homeCfgTab || 'layout') === v))),
           cfgIsLayout: (s.homeCfgTab || 'layout') !== 'info', cfgIsInfo: s.homeCfgTab === 'info',
@@ -12559,6 +12568,9 @@ class Component extends DCLogic {
       onNoticeGo: () => { this.markLogSeen(); this.go('updates'); },
       onNoticeDismiss: e => { e.stopPropagation(); this.markLogSeen(); },
       onHomeCfg: () => this.setState(st => ({ homeCfg: !st.homeCfg })),
+      onHiKey: e => { if (e.key !== 'Enter' || e.keyCode === 229 || (e.nativeEvent || e).isComposing) return; e.preventDefault(); this.hiAsk(e); },   // 229：輸入法選字的 Enter（Safari 的 isComposing 已經是 false）
+      onHiGo: e => this.hiAsk(e), onHiEg: e => this.hiAsk(e, e.currentTarget.textContent),
+      onHiHide: () => { this.layoutToggle('home', 'hi'); this._toast('已收起，在「自訂首頁」可以再打開'); },
       onParkHide: () => { this.teleTrack('ck', { m: 'park-close' }); try { localStorage.setItem('sekai-park-hide', '1'); } catch (e) {} this.setState({ parkShow: false }); },
       onParkJoin: () => { this.teleTrack('ck', { m: 'park-discord' }); this._teleFlush(); },   // 不擋連結：照樣開新分頁，送出點擊紀錄
       onDigestMore: e => this._moreFocus(e, '[data-digest]', { digestAll: true }),

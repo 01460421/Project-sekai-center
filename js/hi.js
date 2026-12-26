@@ -524,7 +524,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
         history.replaceState({ n: depth }, '', '#c=' + cur);
       }
     } catch (e) { sending = false; if (me) back(e); return; }
-    if (keep) { files = []; drawFiles(); $('text').value = ''; store('sessionStorage', 'hi-draft:' + (from || 'new'), ''); grow(); }
+    if (keep) { files = []; drawFiles(); $('text').value = ''; store('sessionStorage', 'hi-draft:' + (from || 'new'), from ? '' : kept); if (!from) kept = ''; grow(); }
     at(true); H.burst($('sw')); store('localStorage', 'hi-seen', '1'); $('seen').hidden = true;
     uEl = userEl({ role: 'user', parts: [{ t: 'text', text: text }], files: ids }); $('msgs').appendChild(uEl);
     v = newLive(); sending = false; stick = true; bottom(); drawList(); button();
@@ -826,6 +826,11 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       await got[0].applyLang(l, got[1].I18N); I18 = got[0];
     } catch (e) {}   // 翻譯載不到就用繁中，不擋聊天
   }
+  /* 首頁介紹卡問的那一句（js/app.js 的 hiAsk）：只認 30 秒內寫的，讀了就刪，重新整理與返回都不會再送一次。
+     先當成草稿放進輸入框：額度用完、連不上、要登入時字都還在 */
+  var asked = '', kept = '', t0 = Date.now();   // kept：原本就有還沒送的新對話草稿，等這句送出再放回去，不蓋掉
+  try { var qs = JSON.parse(store('sessionStorage', 'hi-ask') || 'null'), age = qs ? Date.now() - qs.at : -1; store('sessionStorage', 'hi-ask', ''); if (qs && typeof qs.t === 'string' && age >= 0 && age < 30000 && !idOf()) asked = qs.t.slice(0, 2000); } catch (e) {}
+  if (asked) { kept = store('sessionStorage', 'hi-draft:new') || ''; store('sessionStorage', 'hi-draft:new', asked); $('text').value = asked; }
   var ready = lang();
   async function boot() {
     try { await Promise.all([loadMe(), ready.then(loadChars)]); } catch (e) { await ready; if (e.status !== 401 && e.code !== 'no_access') gate(e); return; }
@@ -833,7 +838,8 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     if (!store('localStorage', 'hi-grade')) pref.grade = me.default_grade || GRADE;   // 訪客預設一年生：同樣的額度能問比較多題
     flag('gate', false); fit(); grow();
     loadChats().catch(function (e) { if (me) warn(e.message); });
-    show(idOf()); loadMusic();   // 本站正在播的歌要接著播，所以不等第一次按音符鈕
+    show(idOf()); if (asked && !cur) { asked = ''; setTimeout(function () { if (!cur) submit(); }, STILL.matches ? 0 : Math.max(0, 500 - (Date.now() - t0))); }   // 等進場的放大（0.36 秒）播完再送：送出會把輸入框移到底部，兩個動作疊在一起會先往上再往下跳
+    loadMusic();   // 本站正在播的歌要接著播，所以不等第一次按音符鈕
   }
   boot();
 })();

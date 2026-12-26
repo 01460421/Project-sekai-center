@@ -9,8 +9,8 @@ const CSS = '@view-transition{navigation:auto}'
   + '::view-transition-old(hi-box),::view-transition-new(hi-box){height:100%;width:100%;object-fit:none;object-position:-1px -1px;animation-duration:.2s}'
   + '::view-transition-old(root),::view-transition-new(root){animation-duration:.3s}'
   + 'html.hi-out body{opacity:0;transition:opacity .2s ease-out}';
-const HOT = ['/js/hi.js?v=5ec5cdfc15', '/js/himd.js?v=65f4cbb809', '/js/hichar.js?v=e6ca4041f8', '/css/hichar.css?v=fe9b536dca'];
-let named = null, on = false;
+const HOT = ['/js/hi.js?v=bd2d380c43', '/js/himd.js?v=65f4cbb809', '/js/hichar.js?v=e6ca4041f8', '/css/hichar.css?v=fe9b536dca'];
+let named = null, on = false, tm = 0;
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function leave(el) {
@@ -19,12 +19,13 @@ function leave(el) {
   let s = document.getElementById('hi-vt'); if (!s) { s = document.createElement('style'); s.id = 'hi-vt'; document.head.appendChild(s); }
   s.textContent = CSS;
   if (!('onpagereveal' in window)) { document.documentElement.classList.add('hi-out'); setTimeout(back, 8000); }   // 換頁被取消（按了停止）也不會一直是空白
-  else if (el) { named = el; el.style.viewTransitionName = 'hi-box'; }
+  else if (el) { clearTimeout(tm); if (named) named.style.viewTransitionName = ''; named = el;   // 側欄入口與首頁介紹卡都能進：同名的只能有一個，重複的話瀏覽器會整個取消轉場
+    el.style.viewTransitionName = 'hi-box'; }
 }
 /* 從返回快取回來：反向轉場播完再把名字與樣式拿掉 */
 function back() {
   document.documentElement.classList.remove('hi-out');
-  setTimeout(() => {
+  tm = setTimeout(() => {
     if (named) { named.style.viewTransitionName = ''; named = null; }
     const s = document.getElementById('hi-vt'); if (s) s.remove();
     try { sessionStorage.removeItem('hi-from'); } catch (e) {}
@@ -39,6 +40,6 @@ export function mount(url, app) {
     const a = e.target.closest && e.target.closest('a[data-hi]');
     if (a && !e.defaultPrevented && !e.button && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) leave(a);
   });
-  addEventListener('pageshow', e => { if (e.persisted) back(); });
+  addEventListener('pageshow', e => { if (!e.persisted) return; const i = document.querySelector('.hic-box input'); if (i) i.value = ''; back(); });
   [url].concat(HOT).forEach(u => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.appendChild(l); });   // 先抓好 hi 的頁面與程式，進場時不會等
 }
