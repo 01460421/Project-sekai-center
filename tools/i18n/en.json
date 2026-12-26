@@ -22941,5 +22941,9 @@
 "存石規劃：粉券與綠券分開計算": "Crystal planner: pink and green tickets counted separately",
 "持有的交換券分成粉券（限定招募貼紙交換券）與綠券（招募貼紙交換券）兩欄，每一池只扣能用的那一種": "Exchange tickets are split into pink (limited recruitment) and green (regular recruitment); each banner only uses the type it accepts",
 "券種照遊戲資料判斷；兩種都收或還沒公布的池可以自己選": "Ticket types follow game data; banners that accept both or are unannounced let you choose",
-"持有的交換券分成粉券（限定招募貼紙交換券）與綠券（招募貼紙交換券）兩欄，每一池只扣能用的那一種。券種照遊戲資料判斷；兩種都收或還沒公布的池可以自己選。": "Exchange tickets are split into pink (limited recruitment) and green (regular recruitment); each banner only uses the type it accepts. Ticket types follow game data; banners that accept both or are unannounced let you choose."
+"持有的交換券分成粉券（限定招募貼紙交換券）與綠券（招募貼紙交換券）兩欄，每一池只扣能用的那一種。券種照遊戲資料判斷；兩種都收或還沒公布的池可以自己選。": "Exchange tickets are split into pink (limited recruitment) and green (regular recruitment); each banner only uses the type it accepts. Ticket types follow game data; banners that accept both or are unannounced let you choose.",
+"最佳配隊不再排進還沒上線的卡": "Best-team results no longer include unreleased cards",
+"組卡優化、首頁最佳隊伍與 WL 後排只使用活動結算前已上線的卡": "The team optimizer, the home page team and WL support lineups only use cards released before the event ends",
+"AI 助手回答開放中的卡池時不再漏列": "The AI assistant no longer misses currently open banners",
+"組卡優化、首頁最佳隊伍與 WL 後排只使用活動結算前已上線的卡。AI 助手回答開放中的卡池時不再漏列。": "The team optimizer, the home page team and WL support lineups only use cards released before the event ends. The AI assistant no longer misses currently open banners."
 }

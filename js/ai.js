@@ -47,9 +47,9 @@ export function aiMembers() {
       input_schema: { type: 'object', properties: {
         tiers: { type: 'array', items: { type: 'integer' }, description: '段位如 [100,1000,5000]，不給回全部' } } } },
     { name: 'get_gacha_schedule',
-      description: '卡池排程：期間、類型、PU 角色、伴生活動。規劃「該抽哪些池」時用。',
+      description: '卡池排程：期間、類型、PU 角色、伴生活動。規劃「該抽哪些池」、問「現在有哪些卡池」時用；open_now＝現在開放中。',
       input_schema: { type: 'object', properties: {
-        from: { type: 'string', description: '起始日 YYYY/MM/DD，預設今天' },
+        from: { type: 'string', description: '起始日 YYYY/MM/DD，預設今天；期間與範圍有重疊的池都會列' },
         to: { type: 'string', description: '結束日 YYYY/MM/DD，預設起始日 +90 天' },
         type: { type: 'string', description: '類型須完全相符：「FES池」「普通限定池」「常駐池」' } } } },
     { name: 'get_history_borders',
@@ -729,18 +729,23 @@ export function aiMembers() {
       }
       case 'get_gacha_schedule': {
         const pdt = x => { const d = this.pd(x); return d ? d.getTime() : null; };
-        const from = a.from ? pdt(a.from) : Date.now() - 86400000;
+        const from = a.from ? pdt(a.from) : Date.now();
         const to = a.to ? pdt(a.to) : from + 90 * 86400000;
         /* 日期寫成 2026-08-01 之類時 pd() 解不出來（null／NaN），下面的比較全部變 false 或全部變 true：
            不是整張表不篩就是回 0 筆，模型會照著講「這段期間沒有卡池」。解不出來就明講。 */
         if (!Number.isFinite(from) || !Number.isFinite(to)) return { error: 'from／to 日期格式要是 YYYY/MM/DD' };
-        const list = (this.state.gachas || []).filter(g => {
+        /* 卡池表沒載到時以前回 0 筆，模型會照著說「沒有卡池」：等它載完，還是空的就明講 */
+        if (!(this.state.gachas || []).length) { try { await this.loadGachas(); } catch (e) {} for (let i = 0; i < 40 && !this.state.gachas.length && !this.state.gachaErr; i++) await new Promise(r => setTimeout(r, 150)); }
+        if (!this.state.gachas.length) return { error: '卡池資料沒有載到，請稍後再試' };
+        const all = this.state.gachas.filter(g => {
           const st = pdt(g.s); if (st == null) return false;
-          if (st < from || st > to) return false;
+          const en = pdt(g.e);
+          if (st > to || (en == null ? st : en + 86400000) <= from) return false;   // 期間有重疊就列：以前只比開始日，已經開跑、還在開放的池全部漏掉
           if (a.type && g.t !== a.type) return false;
           return true;
-        }).slice(0, 60);
-        return { count: list.length, gachas: list.map(g => ({
+        }), list = all.slice(0, 60), nowT = Date.now();
+        return { count: all.length, shown: list.length, note: all.length > list.length ? '只列前 60 筆，縮小日期範圍可看其餘' : null, gachas: list.map(g => ({
+          open_now: pdt(g.s) <= nowT && (pdt(g.e) == null || nowT < pdt(g.e) + 86400000),
           name: g.n, type: g.t, start: g.s, end: g.e, pickup: g.ch || null,
           unit: g.u || null, event_id: g.eid || null, event_type: g.et || null, note: g.note || null })) };
       }
@@ -3236,11 +3241,11 @@ export function aiMembers() {
         let src;
         if (!isJP) {
           const [cards, evCards] = await Promise.all([MasterDB.get('cards.json'), MasterDB.get('eventCards.json')]);
-          src = { deck: EventCalc._deck, cards, evCards, type: EventCalc._types[evId], ev: EventScan.evInfo(evId), isJP: false };
+          src = { deck: EventCalc._deck, cards: RunStudio._usable(cards, EventScan.evInfo(evId), false), evCards, type: EventCalc._types[evId], ev: EventScan.evInfo(evId), isJP: false };   // 未上線的卡不列
         } else {
           const jp = await RunStudio._loadJP();   // 日服 cards／eventDeckBonuses／eventCards，純資料不碰 DOM
           if (!jp || !jp.cards) return { error: '日服 master data 載入失敗' };
-          src = { deck: jp.deck || [], cards: jp.cards, evCards: jp.evCards || [], type: null,
+          src = { deck: jp.deck || [], cards: RunStudio._usable(jp.cards, (RunStudio._jpEv || {})[evId], true, evId, jp.evCards), evCards: jp.evCards || [], type: null,
                   ev: (RunStudio._jpEv || {})[evId] || null, isJP: true };
         }
 
