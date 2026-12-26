@@ -420,7 +420,7 @@ export function boot(app) {
   const em = import(new URL('/js/errmsg.js?v=c0ec202bcf', location.origin).href).then(m => { m.mount(app); return m; });
   em.catch(() => {});
   later(() => import(new URL('/js/haptics.js?v=0de3cb50b2', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 震動回饋：語意化（選取／開關／成功／錯誤…）、節流、設定頁「震動回饋」；app._haptic 改由它接手
-  import(new URL('/js/amp.js?v=fb2fc91238', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
+  import(new URL('/js/amp.js?v=0f3dfa317a', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
   later(() => import(new URL('/js/gloss.js?v=71a8052007', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 術語後面的小問號（點了跳出一句話解釋，不換頁）
   import(new URL('/js/guide.js?v=0f62c1c80f', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新手導引：卡池「該抽哪個」、角色詳情的推薦卡與劇情入口、首頁「你上次看到這裡」
   import(new URL('/js/uxfix.js?v=201103b75c', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 介面細節：計算中心數字欄範圍提示、設定頁分類跳轉標出目前區段、不存在網址的提示、後台限管理員、頁首小圖示載不到時換站徽
@@ -457,7 +457,7 @@ export function boot(app) {
   petSync();
   later(() => import(new URL('/js/report.js?v=4b3c3bea5c', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 站內「回報問題」：表單、診斷資訊收集、後台「使用者回報」分頁
   later(() => import(new URL('/js/siteann.js?v=265f330c21', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 站內公告橫幅（依伺服器、語言）＋後台「站內公告」分頁
-  import(new URL('/js/tips.js?v=05756d428e', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
+  import(new URL('/js/tips.js?v=ccdbc610cf', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
   import(new URL('/js/rate.js?v=2ff546c899', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站滿意度評分：常來的人才自動問一次（js/overlay.js 排隊、低優先）、快速開關「給網站評分」、後台「滿意度」分頁
   import(new URL('/js/a11y.js?v=8908968445', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 無障礙：換頁後焦點移到頁名 h1＋aria-live 念頁名、側欄方向鍵移動（一個 Tab 停點）、區塊標題標成第 2 層標題
   import(new URL('/js/tabbar.js?v=f64095f114', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 分頁籤不再橫滑：全部列出（手機格子＋「目前：○○ 切換」收合條）、圖示、分組（.subtabs、後台分頁、data-tabbar）

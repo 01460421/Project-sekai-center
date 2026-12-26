@@ -34,7 +34,7 @@ class Headless {
 }
 /* 主程式用行內 <script> 建：裡面的 import('./js/…') 要照文件的 <base> 解析，用 new Function 會變成相對於這支檔案 */
 let mk = null;
-const make = () => mk || (mk = fetch('/js/app.min.js?v=8c1516eaa8').then(r => { if (!r.ok) throw new Error('主程式載入失敗（' + r.status + '）'); return r.text(); }).then(src => {
+const make = () => mk || (mk = fetch('/js/app.min.js?v=24ecc5a3d7').then(r => { if (!r.ok) throw new Error('主程式載入失敗（' + r.status + '）'); return r.text(); }).then(src => {
   const s = document.createElement('script');
   s.textContent = 'window.__hiApp=function(DCLogic){' + src + '\nreturn Component}';
   document.head.appendChild(s); s.remove();

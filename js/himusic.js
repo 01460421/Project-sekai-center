@@ -30,6 +30,7 @@
 /* 資料檔的戳記查 data/stamps.js（js/hi.js 先載好；沒有就每小時換一次），每天重建資料不必改這支 */
 const DATA = () => import('/data/hi-vocals.js?v=' + ((window.SC_DATA_V || {})['hi-vocals.js'] || 't' + Math.floor(Date.now() / 36e5)));
 const GUARD = () => import('/js/playguard.js?v=a1743c3366');
+const SFX = () => import('/js/soundfx.js?v=73d61b726e');   // 環繞音效、EQ：跟本站播放器同一份設定，打開面板或已經開著才載
 const SEARCH = () => import('/js/songsearch.js?v=860456b68e');
 const HOUR = 3600000, CLIP = 30, VOL = .88, XF = .5, FADE = .8, SHOW = 60;
 const NAMES = ['', '星乃一歌', '天馬咲希', '望月穗波', '日野森志步', '花里實乃理', '桐谷遙', '桃井愛莉', '日野森雫', '小豆澤心羽', '白石杏', '東雲彰人', '青柳冬彌', '天馬司', '鳳笑夢', '草薙寧寧', '神代類',
@@ -88,6 +89,7 @@ const jacket = t => 'thumbnail/music_jacket/' + (/^jacket_s_\w+$/.test(t.jkt || 
 const NS = 'http://www.w3.org/2000/svg';
 const PATH = { play: ['M8 5.5v13l10.500-6.500z', 1], pause: ['M7.500 5.500h3.200v13H7.500zM13.300 5.500h3.200v13h-3.200z', 1], next: ['M6 6v12l9-6zM16.500 6h2v12h-2z', 1], x: ['M6 6l12 12M18 6L6 18'],
   note: ['M9 17.500V6l10-2v11.500M9 17.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM19 15.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z'], mix: ['M4 7h3c5 0 5 10 10 10h3M4 17h3c1.500 0 2.500-.8 3.300-2M13.700 9c.8-1.200 1.800-2 3.300-2h3M17.500 4.500L20 7l-2.500 2.500M17.500 14.500L20 17l-2.500 2.500'],
+  fx: ['M6 4v7M6 15v5M12 4v3M12 11v9M18 4v9M18 17v3M3.500 13h5M9.500 9h5M15.500 15h5'],
   find: ['M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L20 20'] };
 function icon(k) {
   const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
@@ -303,6 +305,9 @@ export function createMusic(o) {
   }
   function guard() { if (guarded) return; guarded = true; GUARD().then(m => m.init(E, { tr }), () => { guarded = false; }); }
 
+  let fxP = null; const fx = () => fxP || (fxP = SFX().then(m => { m.bind(E, { tr, toast: say }); return m; }, e => { fxP = null; throw e; }));
+  try { const c = JSON.parse(localStorage.getItem('sekai-sfx') || 'null'); if (c && (c.s || c.e)) fx().catch(() => {}); } catch (e) {}
+
   /* ---- 鎖定畫面 ---- */
   let msKey = '', art = '';
   function session() {
@@ -380,15 +385,15 @@ export function createMusic(o) {
   function openPanel() {
     q = ''; tab = 'a'; more = 0; pan = el('div', 'mu-pan'); scrim = phone() ? el('div', 'mu-scrim') : null;
     pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', tr('音樂')); if (scrim) { pan.setAttribute('aria-modal', 'true'); scrim.onclick = () => closePanel(true); document.body.appendChild(scrim); }
-    const rnd = el('button', 'mu-rnd'), x = el('button'), h = el('h2'), tabs = el('div', 'mu-tabs'), fd = el('label', 'mu-find'), inp = el('input');
-    h.tabIndex = -1; rnd.appendChild(icon('mix')); rnd.appendChild(el('span', '', tr('隨機播放'))); setIcon(x, 'x'); label(x, tr('關閉'));
+    const rnd = el('button', 'mu-rnd'), x = el('button'), ef = el('button'), h = el('h2'), tabs = el('div', 'mu-tabs'), fd = el('label', 'mu-find'), inp = el('input');
+    h.tabIndex = -1; rnd.appendChild(icon('mix')); rnd.appendChild(el('span', '', tr('隨機播放'))); setIcon(x, 'x'); label(x, tr('關閉')); setIcon(ef, 'fx'); label(ef, tr('音效')); ef.setAttribute('aria-haspopup', 'dialog'); ef.onclick = () => { M.unlock(); fx().then(m => m.openPanel(ef), () => say(tr('音效載不到'))); };
     x.onclick = () => closePanel(true); rnd.onclick = () => { if (!DB) return; const l = rows(); if (l.length) M.play(l, { shuffle: true }); M.unlock(); };
     TABS.forEach(t => { const b = el('button', '', tr(t[1])); b.onclick = () => { tab = t[0]; more = 0; fill(true); }; b.__t = t[0]; tabs.appendChild(b); });
     inp.type = 'search'; inp.placeholder = tr('搜尋所有歌'); inp.setAttribute('aria-label', tr('搜尋所有歌')); inp.autocomplete = 'off'; inp.enterKeyHint = 'search'; inp.oninput = () => { q = inp.value.trim(); more = 0; fill(true); };
     inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) inp.blur(); };
     inp.onfocus = () => { if (!S) SEARCH().then(m => m.ready().then(() => { S = m; if (q) fill(true); }), () => {}); };
     fd.appendChild(icon('find')); fd.appendChild(inp);
-    pan.appendChild(el('div', 'mu-h', '', [h, rnd, x])); pan.appendChild(tabs); pan.appendChild(fd); pan.appendChild(el('div', 'mu-list'));
+    pan.appendChild(el('div', 'mu-h', '', [h, rnd, ef, x])); pan.appendChild(tabs); pan.appendChild(fd); pan.appendChild(el('div', 'mu-list'));
     pan.onkeydown = e => {
       if (e.key === 'Escape') { e.stopPropagation(); closePanel(true); return; }
       if (e.key !== 'Tab' || !scrim) return;
@@ -400,7 +405,7 @@ export function createMusic(o) {
     else prep();
     setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
   }
-  const outside = e => { if (pan && !pan.contains(e.target) && !button.contains(e.target) && !mount.contains(e.target) && e.target !== scrim) closePanel(); };
+  const outside = e => { if (pan && !(e.target.closest && e.target.closest('.sfx,.sfx-bk')) && !pan.contains(e.target) && !button.contains(e.target) && !mount.contains(e.target) && e.target !== scrim) closePanel(); };
   function closePanel(back) {
     if (!pan) return; pan.remove(); if (scrim) scrim.remove(); pan = scrim = null; warm = [];
     document.removeEventListener('pointerdown', outside, true); button.setAttribute('aria-expanded', 'false'); if (back) button.focus({ preventScroll: true });
