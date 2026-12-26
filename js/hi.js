@@ -299,7 +299,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   /* ---------- 播歌 ---------- */
   var M = null, music = null;
   function loadMusic() {
-    return music || (music = Promise.all([import('/js/himusic.js?v=970f1fc7d3'), stamps()]).then(function (got) {
+    return music || (music = Promise.all([import('/js/himusic.js?v=f0799a0946'), stamps()]).then(function (got) {
       M = got[0].createMusic({ mount: $('mu'), getChar: function () { return H.getChar(who.char).id; }, api: { tr: T, say: say }, onBeat: function (b) { beat = b; var s = awake.el.getAttribute('data-s'); if (s === 'idle' || s === 'nod') rest(awake); } });
       $('add').parentNode.insertBefore(M.button, $('file').nextSibling);
       if (window.MutationObserver) new MutationObserver(function () { if (stick) bottom(); }).observe($('mu'), { childList: true });   // 播放列出現會把訊息往上推
