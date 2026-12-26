@@ -5926,9 +5926,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 let g = null; try { g = JSON.parse(localStorage.getItem('sekai-gc-in') || 'null'); } catch (e) {}
                 const msg = t => this.gcMsg(t);
                 if (!g || typeof g !== 'object') { msg('尚未在抽卡模擬輸入資料'); return; }
+                if (g.gcTarget === '0.03p') { msg('抽卡模擬選的是付費 10 連池，沒有天井'); return; }
                 const num = k => Math.max(0, Math.floor(+g[k] || 0));
                 const crystal = num('gcCrystal'), pulled = num('gcPulled'), bday = g.gcTarget === '0.03b';   // 生日池天井 100 抽、交換券最多 5 張（一般池 300 抽、10 張）
-                const left = Math.max(0, (bday ? 100 : 300) - pulled - Math.min(num('gcVoucher'), bday ? 5 : 10) * 10);
+                const left = Math.max(0, (bday ? 100 : 300) - pulled - Math.min(num('gcVoucher'), bday ? 5 : 10) * 10 - num('gcTicket'));
                 if (!left) { msg('抽卡模擬的資料已達天井'); return; }
                 const m = document.getElementById('saMode'), v = document.getElementById('saVal'), h = document.getElementById('saHeld');
                 if (m) m.value = 'jewel'; if (v) v.value = left * this.PULL; if (h) h.value = crystal;
