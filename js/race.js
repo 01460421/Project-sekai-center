@@ -9,6 +9,7 @@
    · 活動總覽：這期加成角色／屬性的持卡缺口
    · 車隊頁：車隊試算（每位成員的綜合力、加成、實效值 → 整車每局 P、時速、要排幾班）、班表匯出 CSV／貼進試算表、唯讀範例班表
    時間一律用伺服器時區（台服 UTC+8、日服 UTC+9），裝置時區不同時括號附本地時間（同 js/app.js 的 srvT／srvTL）。 */
+import '/js/rar.js?v=237d8eb4f5';   // 稀有度圖示（window.SekaiRar）
 
 let APP = null;
 const tr = x => { try { return APP && APP._introTr ? APP._introTr(x) : x; } catch (e) { return x; } };
@@ -571,7 +572,7 @@ function updOwn(el) {
   if (!own.length) { out.innerHTML = `<div class="rc-note">${esc(tr('還沒有持卡紀錄：到「收集率」勾選，或用玩家 ID 匯入。'))}</div><div class="rc-row"><button type="button" class="rc-btn" data-a="go">${esc(tr('去收集率'))}</button></div>`; return; }
   const bt = bestTeam(own, B), AZ = APP.ATTR_ZH || {};
   out.innerHTML = `<div class="rc-tw"><table class="rc-t"><thead><tr><th>${esc(tr('卡片'))}</th><th>${esc(tr('角色'))}</th><th>${esc(tr('屬性'))}</th><th>${esc(tr('加成'))}</th></tr></thead><tbody>
-    ${bt.team.map(x => `<tr><td class="rc-l">${esc(x.c[7])}<small>${x.c[2] === 9 ? esc(tr('生日')) : '★' + x.c[2]}</small></td><td class="rc-l">${esc(APP.chS(x.c[1]) || APP.charName(x.c[1]))}${x.ch ? '' : `<small>${esc(tr('非加成角色'))}</small>`}</td><td class="rc-l">${esc(AZ[ATTRS[x.c[3]]] || '')}${x.at ? '' : `<small>${esc(tr('非加成屬性'))}</small>`}</td><td>+${x.v}%</td></tr>`).join('')}
+    ${bt.team.map(x => `<tr><td class="rc-l">${esc(x.c[7])}<small>${window.SekaiRar.html(x.c[2])}</small></td><td class="rc-l">${esc(APP.chS(x.c[1]) || APP.charName(x.c[1]))}${x.ch ? '' : `<small>${esc(tr('非加成角色'))}</small>`}</td><td class="rc-l">${esc(AZ[ATTRS[x.c[3]]] || '')}${x.at ? '' : `<small>${esc(tr('非加成屬性'))}</small>`}</td><td>+${x.v}%</td></tr>`).join('')}
   </tbody></table></div>
   <div class="rc-row"><button type="button" class="rc-btn pri" data-a="apply" data-v="${bt.sum}">${esc(fill('帶入摸魚表（加成 {0}%）', bt.sum))}</button><span class="rc-sub">${esc(fill('目前共用設定的加成：{0}%', +S().bonus || 0))}</span></div>
   <div class="rc-note">${esc(tr('加成照「角色 +25%、屬性 +25%、卡面額外另計」估，不含專精加成；綜合力請另外在共用設定填。'))}</div>`;

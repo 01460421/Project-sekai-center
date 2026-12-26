@@ -1,6 +1,8 @@
 const API = 'https://api.hisekai.org/tw';
 /* 遠端來的字串（玩家名稱、隊伍名、活動名）拼進 innerHTML 前一律跳脫 */
 const _escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// 稀有度圖示（js/rar.js，index.html 先載）；沒有那支時回空字串，呼叫端退回「★4」文字
+const rarHtml = (r, o) => window.SekaiRar ? window.SekaiRar.html(r, o) : '';
 /* 台服 master：以 Haruki 的 6.4 版為主，缺檔、整張空的或連不上就退回 Sekai-World 同名檔（與 app.js 的 tdbJson 同邏輯） */
 const TC_HK = 'https://raw.githubusercontent.com/Team-Haruki/haruki-sekai-tc-master/main/master';
 const TC_SW = 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-tc-diff/main';
@@ -2402,8 +2404,6 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             ATTR: { cute:['可愛','#f06292'], cool:['帥氣','#4a90d9'], pure:['純真','#66bb6a'], happy:['開心','#ffa726'], mysterious:['神秘','#ab47bc'] },
             // 稀有度
             RARE: { rarity_1:['★1',1], rarity_2:['★2',2], rarity_3:['★3',3], rarity_4:['★4',4], rarity_birthday:['生日',5] },
-            // 生日卡的稀有度：本站的生日標記（官方標誌是遊戲內建介面圖，素材站沒有）；RARE 的文字留給篩選與排序
-            RARE_BD: '<img class="rar-bd" src="img/ui/rar-bday.svg" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">',
             // 團體（角色 unit / supportUnit）
             UNIT: { light_sound:'Leo/need', idol:'MORE MORE JUMP!', street:'Vivid BAD SQUAD',
                     theme_park:'Wonderlands×Showtime', school_refusal:'25時、ナイトコードで', piapro:'VIRTUAL SINGER' },
@@ -2553,7 +2553,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <div class="cc-thumb" style="border-color:${aColor}">
                             <img loading="lazy" referrerpolicy="no-referrer" src="${this.thumb(c.ab,t)}" alt="${px}"
                                  onerror="this.onerror=null;this.src='${this.thumb(c.ab,false)}'">
-                            <span class="cc-rare">${c.rarity==='rarity_birthday'?this.RARE_BD:rLabel}</span>
+                            <span class="cc-rare">${rarHtml(c.rarity,{all:1,t})||rLabel}</span>
                             ${aLabel ? `<img referrerpolicy="no-referrer" class="cc-attr" src="img/attr/${c.attr}.webp" alt="${aLabel}" title="${aLabel}" style="padding:0;width:22px;height:22px;background:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))">` : ''}
                         </div>
                         <div class="cc-name">${px}</div>
@@ -2603,7 +2603,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                             <div class="cm-char">${_escH(this.charName(c.characterId))}${unitName?`<span class="cm-unit">${unitName}</span>`:''}</div>
                             <div class="cm-badges">
                                 ${aLabel ? `<img referrerpolicy="no-referrer" src="img/attr/${c.attr}.webp" alt="${aLabel}" title="${aLabel}" width="24" height="24" style="vertical-align:middle">` : ''}
-                                <span class="cm-badge" style="background:#555">${c.rarity==='rarity_birthday'?this.RARE_BD:rLabel}</span>
+                                <span class="cm-badge" id="cmRar" data-r="${c.rarity}" style="background:#555">${rarHtml(c.rarity,{t})||rLabel}</span>
                                 <span class="cm-badge" style="background:${gColor}">${gLabel}</span>
                                 ${sup?`<span class="cm-badge" style="background:#37474f">支援：${_escH(sup)}</span>`:''}
                             </div>
@@ -2631,6 +2631,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 img.referrerPolicy = 'no-referrer';
                 img.onerror = function(){ this.onerror=null; this.src=CardModule.thumb(ab,trained); };
                 img.src = this.art(ab, trained);
+                const rb = document.getElementById('cmRar');   // 稀有度的星星跟著特訓前後換（特訓後是彩虹星）
+                if (rb) rb.innerHTML = rarHtml(rb.dataset.r, { t: trained }) || rb.innerHTML;
             },
             closeDetail() { document.getElementById('cardModal').classList.remove('show'); }
         };
@@ -3414,7 +3416,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const supN = wlSupCount(eid);
                 const top = rows.slice(0, supN);
                 const total = roundf(top.reduce((s, r) => s + r.bonus, 0));
-                const rarName = { rarity_4: '★4', rarity_birthday: '<img class="rar-bd" src="img/ui/rar-bday.svg" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">', rarity_3: '★3', rarity_2: '★2', rarity_1: '★1' };   // 生日卡用本站的生日標記
+                const rarName = { rarity_4: '★4', rarity_birthday: '生日', rarity_3: '★3', rarity_2: '★2', rarity_1: '★1' };
                 const info = document.getElementById('ecWLInfo');
                 if (info) info.innerHTML = isFinale
                     ? `<strong>終章</strong>:支援隊不限團體,但角色加成(specific 檔)與前期 WL 卡 +20 都只認「主隊隊長的角色」。這一頁沒有選隊長的地方,所以下面是<strong style="color:var(--primary);">還沒指定隊長時的下限</strong>(全部卡以 others 檔計);要照隊長算,請到 App 的「WL 後排加成」頁選終章那一期,或用跑榜工作室的最佳化(會自動挑隊長)。這一期自己的 ${banned.size} 張卡留給主隊,已排除。假設全部 MR${MR}/SL${SL};上限 ${supN} 張。`
@@ -3422,7 +3424,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 el.innerHTML = `<div class="calc-result" style="margin:8px 0;"><div class="label">前 ${supN} 張支援卡加成合計(此假設下)</div><div class="value">＋${total}%</div></div>
                     <div class="table-wrapper"><table>
                     <thead><tr><th>#</th><th>角色</th><th>卡名</th><th>稀有</th><th>支援加成</th></tr></thead>
-                    <tbody>${top.map((r, i) => `<tr><td>${i + 1}</td><td>${r.name}${r.vs ? '(V)' : ''}</td><td style="font-size:12px;">${_escH(r.prefix)}${r.lim ? ' <span style="color:var(--primary);">[前期限定]</span>' : ''}</td><td>${rarName[r.rar] || _escH(r.rar)}</td><td class="score">＋${r.bonus}%</td></tr>`).join('')}</tbody>
+                    <tbody>${top.map((r, i) => `<tr><td>${i + 1}</td><td>${r.name}${r.vs ? '(V)' : ''}</td><td style="font-size:12px;">${_escH(r.prefix)}${r.lim ? ' <span style="color:var(--primary);">[前期限定]</span>' : ''}</td><td>${rarHtml(r.rar) || rarName[r.rar] || _escH(r.rar)}</td><td class="score">＋${r.bonus}%</td></tr>`).join('')}</tbody>
                     </table></div>
                     <div class="note">卡名依 master data 的 prefix;實際需擁有該卡。V=以應援團體加入的 VIRTUAL SINGER 卡。切換章節可看各章的支援池與最優 ${supN} 張。</div>`;
             },
@@ -5124,7 +5126,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                           <img referrerpolicy="no-referrer" src="${this.thumb(c)}" alt="" onerror="this.style.opacity=.15">
                           ${r.isPickup ? '<span class="gs-pu">PICK UP</span>' : ''}
                         </div>
-                        <div class="gs-rar" style="color:${col}">${ri.n}${r.bonus ? ' · ' + r.bonus + '點保底' : ''}</div>
+                        <div class="gs-rar" style="color:${col}">${rarHtml(r.rarity, { all: 1, t: 1 }) || ri.n}${r.bonus ? ' · ' + r.bonus + '點保底' : ''}</div>
                         <div class="gs-nm">${this._esc(c.prefix || '')}</div>
                     </div>`;
                 };
@@ -5136,7 +5138,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const got = T[k] || 0, pct = tot ? (got / tot * 100) : 0;
                     const scale = Math.max(rt.rate * 2, pct * 1.15, 1);   // 條寬相對刻度，官方值固定落在中段
                     return `<div class="gs-row">
-                        <span style="font-weight:800;color:${ri.c}">${ri.n}</span>
+                        <span style="font-weight:800;color:${ri.c}">${rarHtml(k) || ri.n}</span>
                         <span class="gs-bar"><i style="width:${Math.min(100, pct / scale * 100).toFixed(1)}%;background:${ri.c}"></i><u style="left:${Math.min(100, rt.rate / scale * 100).toFixed(1)}%"></u></span>
                         <span style="text-align:right;font-family:var(--font-num)">${got}</span>
                         <span style="text-align:right;font-family:var(--font-num);color:var(--text-light)">${pct.toFixed(2)}%<span style="opacity:.7;font-size:9.5px"> / ${rt.rate}%</span></span>
@@ -5156,7 +5158,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <div class="gs-sub">#${g.id}　機率與卡池皆取自官方 master 資料</div>
                         <div class="gs-pills">
                           ${P.rates.map(rt => { const ri = RAR[rt.cardRarityType] || { n: rt.cardRarityType, c: '#888' };
-                            return `<span class="gs-pill"><i class="gs-dot" style="background:${ri.c}"></i>${ri.n} ${rt.rate}%</span>`; }).join('')}
+                            return `<span class="gs-pill"><i class="gs-dot" style="background:${ri.c}"></i>${rarHtml(rt.cardRarityType, { w: 1 }) || ri.n} ${rt.rate}%</span>`; }).join('')}
                           ${pk.length ? `<span class="gs-pill" style="border-color:#f0619e;color:#f0619e"><i class="gs-dot" style="background:#f0619e"></i>PU ${pk.length} 張 · 每張 ${puEach.toFixed(2)}%</span>` : ''}
                         </div>
                       </div>
@@ -5297,7 +5299,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                             <td><img loading="lazy" referrerpolicy="no-referrer" src="${thumb(c)}" style="width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--border);display:block;" onerror="this.style.opacity=.15"></td>
                             <td style="font-size:12px;">${EC_cidName(c.characterId)}</td>
                             <td style="font-size:11px;color:var(--text-light);">${_escH(c.prefix || ('#' + c.id))}</td>
-                            <td style="font-size:11px;">${RAR[c.cardRarityType] || ''}</td>
+                            <td style="font-size:11px;">${rarHtml(c.cardRarityType, { all: 1, t: 1 }) || RAR[c.cardRarityType] || ''}</td>
                             <td>${ATTR[c.attr] ? `<img referrerpolicy="no-referrer" src="img/attr/${c.attr}.webp" alt="${c.attr}" width="22" height="22" style="display:block">` : _escH(c.attr || '')}</td>
                             <td style="font-size:11px;">${this._skill(c.skillId, sById)}</td>
                         </tr>`).join('')}</tbody></table></div>

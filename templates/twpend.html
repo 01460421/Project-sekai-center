@@ -22,6 +22,7 @@
 .twp-cards .twp-row{gap:8px;padding:6px 8px;align-items:flex-start}
 .twp-cards .twp-go{display:none}
 .twp-cards .twp-s{white-space:normal}
+.twp-cards .twp-s rar-s img.rar-i{width:1em!important;height:.972em!important;margin-right:.05em!important}   /* 一格只有半個手機寬：星星縮到跟「★」字一樣寬，「角色 · ★4」才不會折成兩行 */
 .twp-img.wide{width:64px}
 .twp .mk-card>.mk-h{margin:0}.twp .mk-card>.mk-h>b{display:none}.twp-bar{margin-top:4px}.twp-how{margin-top:0}
 }
@@ -61,7 +62,7 @@
               <img class="twp-img {{ r.wide }}" src="{{ r.img }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
               <span class="twp-tx">
                 <span class="twp-t"><sc-if value="{{ r.hasTag }}"><span class="twp-tag">{{ r.tag }}</span></sc-if><span>{{ r.t }}</span></span>
-                <span class="twp-s"><sc-if value="{{ r.hasAttr }}"><img src="{{ r.attrIc }}" alt="" width="14" height="14" loading="lazy" referrerpolicy="no-referrer"></sc-if>{{ r.sub }}</span>
+                <span class="twp-s"><sc-if value="{{ r.hasAttr }}"><img src="{{ r.attrIc }}" alt="" width="14" height="14" loading="lazy" referrerpolicy="no-referrer"></sc-if><sc-if value="{{ r.subEl }}">{{ r.subEl }}</sc-if><sc-if value="{{ !r.subEl }}">{{ r.sub }}</sc-if></span>
                 <sc-if value="{{ r.showJp }}"><span class="twp-s">{{ r.jpWhen }}</span></sc-if>
               </span>
               <sc-if value="{{ r.go }}"><span class="twp-go" aria-hidden="true"></span></sc-if>
@@ -74,7 +75,7 @@
               <img class="twp-img {{ r.wide }}" src="{{ r.img }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
               <span class="twp-tx">
                 <span class="twp-t"><span>{{ r.t }}</span></span>
-                <span class="twp-s"><sc-if value="{{ r.hasAttr }}"><img src="{{ r.attrIc }}" alt="" width="14" height="14" loading="lazy" referrerpolicy="no-referrer"></sc-if>{{ r.sub }}</span>
+                <span class="twp-s"><sc-if value="{{ r.hasAttr }}"><img src="{{ r.attrIc }}" alt="" width="14" height="14" loading="lazy" referrerpolicy="no-referrer"></sc-if><sc-if value="{{ r.subEl }}">{{ r.subEl }}</sc-if><sc-if value="{{ !r.subEl }}">{{ r.sub }}</sc-if></span>
                 <sc-if value="{{ r.showJp }}"><span class="twp-s">{{ r.jpWhen }}</span></sc-if>
               </span>
               <sc-if value="{{ r.go }}"><span class="twp-go" aria-hidden="true"></span></sc-if>
@@ -94,7 +95,7 @@
               <img class="twp-img {{ r.wide }}" src="{{ r.img }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
               <span class="twp-tx">
                 <span class="twp-t"><sc-if value="{{ r.hasTag }}"><span class="twp-tag">{{ r.tag }}</span></sc-if><span>{{ r.t }}</span></span>
-                <span class="twp-s"><sc-if value="{{ r.hasAttr }}"><img src="{{ r.attrIc }}" alt="" width="14" height="14" loading="lazy" referrerpolicy="no-referrer"></sc-if>{{ r.sub }}</span>
+                <span class="twp-s"><sc-if value="{{ r.hasAttr }}"><img src="{{ r.attrIc }}" alt="" width="14" height="14" loading="lazy" referrerpolicy="no-referrer"></sc-if><sc-if value="{{ r.subEl }}">{{ r.subEl }}</sc-if><sc-if value="{{ !r.subEl }}">{{ r.sub }}</sc-if></span>
                 <span class="twp-s">{{ r.jpWhen }}</span>
               </span>
               <span class="twp-w"><b>{{ r.twWhen }}</b><span>{{ r.left }}</span></span>

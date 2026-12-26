@@ -160,7 +160,7 @@ export function pgTeampowerMembers() {
         if (parts.enhUnit) skBits.push(fm('同團 +{0}%', parts.enh));
         if (parts.uc != null) skBits.push(fm('異團 {0} 種 +{1}%', parts.ucN, parts.uc));
         if (parts.ab != null) skBits.push(fm('吸技 +{0}%（取最高的隊友；遊戲為隨機）', parts.ab));
-        return Object.assign(base, { empty: false, has: true, img: this.tpImg(c, p.trained), name: c.name || '#' + c.id, ch: nm(c.ch), rar: RAR[c.rar] || '', atIc: this.attrIc(c.attr), at: at[0],
+        return Object.assign(base, { empty: false, has: true, img: this.tpImg(c, p.trained), name: c.name || '#' + c.id, ch: nm(c.ch), rar: RAR[c.rar] || '', rarT: !!p.trained, atIc: this.attrIc(c.attr), at: at[0],
           canTr, trOn: p.trained, trNote: c.auto ? '取得即特訓' : '', epOn: !!x.ep, cvOn: !!x.cv,
           mrs: [0, 1, 2, 3, 4, 5].map(v => ({ v: String(v), on: (+x.mr || 0) === v })), sls: [1, 2, 3, 4].map(v => ({ v: String(v), on: sl === v })),
           lv: String(x.lv && +x.lv < top ? +x.lv : 0), lvOpts: [{ v: '0', n: fm('滿級 Lv{0}', top) }].concat(Array.from({ length: top - 1 }, (_, k) => ({ v: String(top - 1 - k), n: 'Lv' + (top - 1 - k) }))),

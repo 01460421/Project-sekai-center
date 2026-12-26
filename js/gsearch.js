@@ -515,7 +515,7 @@ const ROW = {
   char: it => { const A = APP, u = A.UNIT_OF && it.unit != null ? A.UNIT_OF[it.unit] : '', un = u && A.UNITS[u] ? A.UNITS[u].n : '';
     return { tag: '角色', tagBg: '#e2618f', th: A.charaSd ? A.charaSd(it.cid) : '', main: it.full, sub: [it.jp !== it.full ? it.jp : '', it.en, un, '角色圖鑑'].filter(Boolean).join('・'), run: () => A.go('chars', { patch: { dbPick: { kind: 'char', id: it.cid } } }) }; },
   card: it => { const c = it.c, rest = [it.ch ? it.ch.full : '', ATTR_N[c[3]] || ''].filter(Boolean).join('・'); return { tag: '卡片', tagBg: '#2a72c4', th: APP.cardImg ? APP.cardImg(c[8], c[2]) : '', main: c[7], sub: [RAR_N[c[2]] || '', rest].filter(Boolean).join('・'),
-    rarBd: c[2] === 9 ? 'img/ui/rar-bday.svg' : '', subRest: rest,   /* 生日卡：結果列用生日標記取代「生日」兩字（sub 照舊留著給比對關鍵字） */ run: () => APP.go('cards', { patch: { dbPick: { kind: 'card', id: c[0] } } }) }; },
+    run: () => APP.go('cards', { patch: { dbPick: { kind: 'card', id: c[0] } } }) }; },
   ev: it => { const e = it.e; return { tag: '活動', tagBg: '#d9822b', main: e[1] || ('第 ' + e[0] + ' 期'), sub: ['第 ' + e[0] + ' 期', it.alt, '活動資料'].filter(Boolean).join('・'), run: () => { APP.setState({ eiId: e[0], eiQ: '' }); APP.go('evinfo'); } }; },
   story: it => ({ tag: '劇情', tagBg: '#5f63cc', main: it.title, run: () => openStory(it),
     sub: it.t === 'tab' ? '劇情閱讀器・' + it.sub : it.t === 'ch' ? '劇情閱讀器' : it.k === 'event' ? '活動劇情・' + it.e[1] + '・第 ' + it.ep[0] + ' 話' : it.k === 'unit' ? '主線劇情・' + ((APP.UNITS[it.unit] || {}).n || '') + '・' + it.ep[0] : '特別劇情' + (it.sp[1] ? '・' + it.sp[1] : '') })

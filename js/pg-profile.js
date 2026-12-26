@@ -8,6 +8,7 @@
    「個人檔案」分頁用 js/pcard.js（切到那一頁才載），稱號用 js/honor.js 合成，伺服器傳玩家所在的服：台服玩家走台服桶的中文稱號圖。
    載入後 Object.assign 到 App 實例上（做法見 app.js 的 PM／loadPm），方法裡的 this 就是 App。
    相容性：不用 ?. ?? ??= ||=、.at()、findLast、structuredClone、正規式 lookbehind／具名群組（iPad 舊版 WebKit）。 */
+import '/js/rar.js?v=237d8eb4f5';   // 稀有度圖示（window.SekaiRar）
 export function pgProfileMembers() {
   const ASSET = 'https://storage.sekai.best/sekai-jp-assets', HS = 'https://api.hisekai.org/tw', GAMES = 'https://games.project-sekai-center.com';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -16,7 +17,7 @@ export function pgProfileMembers() {
   const DIFFS = ['easy', 'normal', 'hard', 'expert', 'master', 'append'], DN = { easy: 'EASY', normal: 'NORMAL', hard: 'HARD', expert: 'EXPERT', master: 'MASTER', append: 'APPEND' };
   const UNIT = { ln: 'Leo/need', mmj: 'MORE MORE JUMP!', vbs: 'Vivid BAD SQUAD', wxs: 'Wonderlands×Showtime', n25: '25時，Nightcord見。', vs: 'VIRTUAL SINGER' };
   const TABS = [['ov', '總覽'], ['pc', '個人檔案'], ['ch', '角色'], ['sg', '歌曲'], ['cl', '挑戰 Live'], ['cd', '卡片'], ['ms', '豆森'], ['vs', '比較']];
-  const RAR = r => r === 9 ? '生日' : '★' + r;
+  const RAR = (r, t) => window.SekaiRar.html(r, { t });   // t＝那張卡確定已特訓
   const charImg = id => ASSET + '/character/character_sd_l/chr_sp_' + id + '.webp';   // 官方 Q 版小人（同 app.js 的 charaSd）
   const parseBig = t => JSON.parse(t.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"'));
   const RES = { not_clear: -1, clear: 0, full_combo: 1, full_perfect: 2 };
@@ -389,7 +390,7 @@ export function pgProfileMembers() {
         const dk = P.decks[0];
         h += '<div class="pfa-card"><h2>' + (P.decks.length > 1 ? '第一隊' : '目前編組') + ' <span class="n notranslate">' + esc(dk.name || '') + '</span></h2><div class="pfa-row">' + dk.m.map(id => {
           const c = cardOf(P, id); const own = (P.cards || []).filter(x => x.id === id)[0] || (P.deckCards || {})[id];
-          return c ? '<div class="pfa-deckc"><img src="' + ASSET + '/thumbnail/chara/' + c[8] + '_' + ((c[2] === 3 || c[2] === 4) && (!own || own.tr || own.specialTrainingStatus === 'done') ? 'after_training' : 'normal') + '.webp" alt="" width="64" height="64" referrerpolicy="no-referrer" loading="lazy" decoding="async"><div>' + esc((CH[c[1]] || {}).name || '') + '<br><span class="pfa-dim">' + RAR(c[2]) + (own && +(own.masterRank || own.mr) ? ' MR' + +(own.masterRank || own.mr) : '') + '</span></div></div>' : '';
+          return c ? '<div class="pfa-deckc"><img src="' + ASSET + '/thumbnail/chara/' + c[8] + '_' + ((c[2] === 3 || c[2] === 4) && (!own || own.tr || own.specialTrainingStatus === 'done') ? 'after_training' : 'normal') + '.webp" alt="" width="64" height="64" referrerpolicy="no-referrer" loading="lazy" decoding="async"><div>' + esc((CH[c[1]] || {}).name || '') + '<br><span class="pfa-dim">' + RAR(c[2], own && (own.tr || own.specialTrainingStatus === 'done')) + (own && +(own.masterRank || own.mr) ? ' MR' + +(own.masterRank || own.mr) : '') + '</span></div></div>' : '';
         }).join('') + '</div></div>';
       }
       return h;
@@ -498,7 +499,7 @@ export function pgProfileMembers() {
     _pfCard() {
       const P = F.st.A, el = this._pfQ('#pfa-p-pc'); if (!P || !el || el.__pcFor === P) return;
       if (!el.__pcFor) el.innerHTML = '<div class="empty loading">個人檔案載入中…</div>';
-      if (!F.pcP) F.pcP = Promise.all([import(new URL('/js/pcard.min.js?v=fd715668c7', location.origin).href), import(new URL('/js/honor.min.js?v=2e331027c8', location.origin).href), import(scData('collection-assets.js')).catch(() => ({}))])
+      if (!F.pcP) F.pcP = Promise.all([import(new URL('/js/pcard.min.js?v=5f1241c83d', location.origin).href), import(new URL('/js/honor.min.js?v=2e331027c8', location.origin).href), import(scData('collection-assets.js')).catch(() => ({}))])
         .then(r => ({ pc: r[0], H: r[1], miss: r[2].HONOR_TC_MISS ? new Set(r[2].HONOR_TC_MISS) : null }), e => { F.pcP = null; throw e; });
       F.pcP.then(m => {
         if (F.st.A !== P || F.tab !== 'pc' || !el.isConnected) return;

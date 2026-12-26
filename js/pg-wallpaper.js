@@ -95,7 +95,7 @@ export function pgWallpaperMembers() {
       const srv = this.bzSrv(), P = this._bzP || (this._bzP = {});
       if (P[srv]) return P[srv];
       P[srv] = Promise.all([
-        this._bzLib ? Promise.resolve(this._bzLib) : import(new URL('/js/wallart.min.js?v=4d50aa0019', location.origin).href),
+        this._bzLib ? Promise.resolve(this._bzLib) : import(new URL('/js/wallart.min.js?v=41b611dc21', location.origin).href),
         import(scData('cards-index' + (srv === 'jp' ? '-jp' : '') + '.js')),
       ]).then(([L, I]) => {
         this._bzLib = L;
@@ -130,7 +130,7 @@ export function pgWallpaperMembers() {
       const en = t.e != null ? t.e : nm[2], given = t.e != null ? t.e.trim().split(/\s+/)[0] || '' : GIVEN[ch] || en.split(' ')[0];
       const c1 = (this.CHARA_COLOR || {})[ch] || UNIT_HEX[uk], c2 = UNIT_HEX[theme];
       return { id: r[0], zh: t.n != null ? t.n : lang === 'ja' || lang === 'en' ? nm[1] : nm[0], ja: t.n != null ? '' : nm[1], en, given, title: t.s != null ? t.s : r[7] || '', unit: UNIT_ART[theme], uk: theme,
-        c1: wp.ac === 'u' ? c2 : /^#/.test(wp.ac) ? wp.ac : c1, c2, cc: c1, rar: r[2] === 9 ? 'Birthday' : RAR[r[2]] || '', line: t.q != null ? t.q : LINE[theme] };
+        c1: wp.ac === 'u' ? c2 : /^#/.test(wp.ac) ? wp.ac : c1, c2, cc: c1, rar: RAR[r[2]] || '', rarT: !!this.bzTrOf(r, wp.tr), line: t.q != null ? t.q : LINE[theme] };
     },
     bzCanTr(r) { return r && (r[2] === 3 || r[2] === 4) && r[10] !== 1; },   // 第 11 欄 1＝取得即特訓後：素材站沒有特訓前卡面，不能切換
     bzTrOf(r, want) { return !!r && (r[10] === 1 || (this.bzCanTr(r) && !!want)); },
@@ -240,7 +240,7 @@ export function pgWallpaperMembers() {
       const sub = x => nm(x[1]) + ' · ' + (RAR[x[2]] || '');
       out.bzCardImg = this.cardImg(r[8], this.bzTrOf(r, wp.tr) ? 4 : 1);
       out.bzCardName = r[7] || '#' + r[0];
-      out.bzCardSub = sub(r) + ' · ' + (this.UNITS[I.uk] || {}).n + ' · ' + (srv === 'jp' ? '日服' : '台服');
+      out.bzCardTr = !!this.bzTrOf(r, wp.tr); out.bzCardSub = sub(r) + ' · ' + (this.UNITS[I.uk] || {}).n + ' · ' + (srv === 'jp' ? '日服' : '台服');
       out.bzCanTr = canTr && !this._bzUp;
       out.bzTrOpts = [{ v: '0', n: '特訓前', on: !wp.tr }, { v: '1', n: '特訓後', on: !!wp.tr }];
       out.bzUpOn = !!this._bzUp; out.bzUpMsg = fm('現在用的是你自己的圖（{0}），文字仍取自這張卡，可在「進階」改。', this._bzUpName || '');

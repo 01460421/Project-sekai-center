@@ -41,7 +41,7 @@ export function pgGachasimMembers() {
           anim: flip + ' .5s cubic-bezier(.3,1.4,.5,1) ' + dly + ' both,' + glow + ' 1.2s ease-out ' + dly + ' both', shine: hi ? ('gsShine 1s ease-out ' + (i * 0.07 + 0.35).toFixed(2) + 's both') : 'none' }; });
       const tot = P.pulls;
       const stat = P.rates.map(rt => { const ri = RAR[rt.r] || [rt.r, '#888'], got = P.tally[rt.r] || 0, pct = tot ? got / tot * 100 : 0, scale = Math.max(rt.rate * 2, pct * 1.15, 1);
-        return { n: ri[0], c: ri[1], bd: +rt.r === 9 ? 'img/ui/rar-bday.svg' : '', got, pct: pct.toFixed(2) + '%', rate: rt.rate + '%', w: Math.min(100, pct / scale * 100).toFixed(1) + '%', mark: Math.min(100, rt.rate / scale * 100).toFixed(1) + '%' }; });
+        return { n: ri[0], c: ri[1], got, pct: pct.toFixed(2) + '%', rate: rt.rate + '%', w: Math.min(100, pct / scale * 100).toFixed(1) + '%', mark: Math.min(100, rt.rate / scale * 100).toFixed(1) + '%' }; });
       const BT = P.bt, nx = BT.find(t => P.bpt < t[0]);
       // 卡池日期照伺服器的時區算：日服日本時間（UTC+9）、台服台灣時間（UTC+8）。台服以前用裝置時區，人在海外時開池／結束日會差一天
       const now = Date.now(), ph = this.gsPhase(g, now), PH = ['開放中', '尚未開放', '已結束'];
@@ -51,7 +51,7 @@ export function pgGachasimMembers() {
         gsSrcNote: jp ? '資料：日服官方' : '資料：台服官方',
         gsScope: jp ? '日服收錄近 13 個月內結束的池，加上進行中與已排好的池；夢幻選秀（ドリームピック）與 WL 支援池的自選不模擬，同一稀有度照池內權重抽。' : '台服收錄開放中、已結束與已排好（尚未開放）的池；只有日服資料的預測卡池不能模擬。',
         gsLogo: g.assetbundleName ? this.ASSET + '/gacha/' + g.assetbundleName + '/logo/logo.webp' : '',
-        gsRates: P.rates.map(rt => ({ n: (RAR[rt.r] || [rt.r])[0], c: (RAR[rt.r] || ['', '#888'])[1], rate: rt.rate + '%', bd: +rt.r === 9 ? 'img/ui/rar-bday.svg' : '' })),   // bd：生日卡的機率列前面放生日標記
+        gsRates: P.rates.map(rt => ({ n: (RAR[rt.r] || [rt.r])[0], c: (RAR[rt.r] || ['', '#888'])[1], rate: rt.rate + '%' })),
         gsHasPu: pk.length > 0,
         gsPuText: (puLow === 0 ? '本期機率提升（PU）' + pk.length + ' 張' : '主打卡 ' + pk.length + ' 張') + (puEach > 0 && puLow < 2 ? ' · 每張 ' + puEach.toFixed(puEach < 0.1 ? 3 : 2) + '%' : ''),   // 算不出 PU 權重時不寫「每張 0.00%」
         // 下拉選單分三組：開放中（最快結束的在前，常駐排最後）、即將開放（最近要開的在前，標「尚未開放」）、已結束（新到舊）

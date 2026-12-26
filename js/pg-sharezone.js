@@ -23,7 +23,7 @@ export function pgSharezoneMembers() {
   return {
     szSrv() { const v = this.state.szSrv; return v === 'jp' || v === 'tw' ? v : this.SRV === 'jp' ? 'jp' : 'tw'; },
     szDark() { if (this._szDk == null) this._szDk = !!pref().dark; return this._szDk; },
-    szLib() { return this._szL || (this._szL = import(new URL('/js/sharecharts.min.js?v=dc6a39a41a', location.origin).href).catch(e => { this._szL = null; throw e; })); },
+    szLib() { return this._szL || (this._szL = import(new URL('/js/sharecharts.min.js?v=2aac28a9fa', location.origin).href).catch(e => { this._szL = null; throw e; })); },
     /* 同一張圖（伺服器＋編號）的資料只算一次；畫的時候再決定大小與深淺 */
     szSpec(id, srv, tick) {
       const C = this._szC || (this._szC = {}), k = srv + ':' + id; if (C[k]) return C[k];

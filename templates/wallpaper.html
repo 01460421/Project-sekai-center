@@ -116,7 +116,7 @@
       <div class="bz-form">
         <div class="mk-card">
           <div class="mk-h"><b>卡面</b><i>官方原圖，跟卡面下載頁同一份</i></div>
-          <div class="bz-cur"><img src="{{ bzCardImg }}" alt="" width="72" height="72" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="opacity"><div><b class="notranslate">{{ bzCardName }}</b><span>{{ bzCardSub }}</span></div></div>
+          <div class="bz-cur"><img src="{{ bzCardImg }}" alt="" width="72" height="72" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="opacity"><div><b class="notranslate">{{ bzCardName }}</b><span><sc-if value="{{ bzCardSubEl }}">{{ bzCardSubEl }}</sc-if><sc-if value="{{ !bzCardSubEl }}">{{ bzCardSub }}</sc-if></span></div></div>
           <sc-if value="{{ bzUpOn }}"><div class="bz-msg">{{ bzUpMsg }}</div></sc-if>
           <div class="bz-row">
             <button type="button" class="set-btn" onClick="{{ onBzOpen }}" aria-expanded="{{ bzPicking }}" aria-controls="bzPicker">換一張卡</button>
@@ -142,7 +142,7 @@
               <sc-if value="{{ bzPickEmpty }}"><div class="empty">沒有符合的卡，換個關鍵字或篩選試試。</div></sc-if>
               <div class="bz-cards">
                 <sc-for list="{{ bzPickList }}" as="p" hint-placeholder-count="24">
-                  <button type="button" class="bz-pc" onClick="{{ onBzPickCard }}" data-id="{{ p.id }}" aria-pressed="{{ p.on }}"><img src="{{ p.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="" loading="lazy"><b class="notranslate">{{ p.name }}</b><span>{{ p.sub }}</span></button>
+                  <button type="button" class="bz-pc" onClick="{{ onBzPickCard }}" data-id="{{ p.id }}" aria-pressed="{{ p.on }}"><img src="{{ p.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="" loading="lazy"><b class="notranslate">{{ p.name }}</b><span><sc-if value="{{ p.subEl }}">{{ p.subEl }}</sc-if><sc-if value="{{ !p.subEl }}">{{ p.sub }}</sc-if></span></button>
                 </sc-for>
               </div>
               <sc-if value="{{ bzPickMore }}"><div style="margin-top:10px;text-align:center"><button type="button" class="set-btn" onClick="{{ onBzMore }}">顯示更多</button></div></sc-if>

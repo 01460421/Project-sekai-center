@@ -22945,5 +22945,8 @@
 "最佳配隊不再排進還沒上線的卡": "Best-team results no longer include unreleased cards",
 "組卡優化、首頁最佳隊伍與 WL 後排只使用活動結算前已上線的卡": "The team optimizer, the home page team and WL support lineups only use cards released before the event ends",
 "AI 助手回答開放中的卡池時不再漏列": "The AI assistant no longer misses currently open banners",
-"組卡優化、首頁最佳隊伍與 WL 後排只使用活動結算前已上線的卡。AI 助手回答開放中的卡池時不再漏列。": "The team optimizer, the home page team and WL support lineups only use cards released before the event ends. The AI assistant no longer misses currently open banners."
+"組卡優化、首頁最佳隊伍與 WL 後排只使用活動結算前已上線的卡。AI 助手回答開放中的卡池時不再漏列。": "The team optimizer, the home page team and WL support lineups only use cards released before the event ends. The AI assistant no longer misses currently open banners.",
+"稀有度圖示改用遊戲圖": "Rarity icons now use the in-game art",
+"卡片與篩選的稀有度改成遊戲的星星，特訓後是彩虹星，生日卡是蝴蝶結": "Card and filter rarities use the in-game stars: rainbow after training, a ribbon for birthday cards",
+"卡片與篩選的稀有度改成遊戲的星星，特訓後是彩虹星，生日卡是蝴蝶結。": "Card and filter rarities use the in-game stars: rainbow after training, a ribbon for birthday cards."
 }

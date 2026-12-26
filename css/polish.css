@@ -1096,9 +1096,13 @@ details.mt-more .mt-more-in>.set-btn{min-height:44px;justify-content:flex-start}
 .ui-num{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--cta);color:#fff;font-size:12px;font-weight:800}
 .ui-bar{height:100%;border-radius:inherit;background:var(--accent-solid,var(--accent))}
 @media (hover:hover){:is(.ui-btn-p,.ui-p):not(:disabled):hover{filter:brightness(1.08)}}
-/* 生日卡的稀有度標記（js/nameic.js 補的 rarBd／line2Bd）：取代「生日」文字，跟 ★ 同高；放在卡圖角標、清單小字裡都一樣大。
-   卡圖容器常有「img{width:100%}」之類的規則，這裡用 !important 蓋過 */
-img.rar-bd{display:inline-block!important;width:1.35em!important;height:1.35em!important;min-width:0!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;object-fit:contain!important;vertical-align:-.3em!important;flex:none!important;position:static!important;filter:drop-shadow(0 0 1px rgba(255,255,255,.85))}
+/* 稀有度圖示（js/rar.js 產生的 <rar-s><img class="rar-i">…）：大小跟著文字走，放在卡圖角標、篩選鈕、清單小字裡都一致。
+   卡圖容器常有「img{width:100%}」「img{position:absolute}」之類的規則，這裡用 !important 蓋過；多顆時疊一點，四顆才放得進縮圖角落 */
+rar-s{white-space:nowrap}
+img.rar-i{display:inline-block!important;width:1.3em!important;height:1.264em!important;min-width:0!important;max-width:none!important;min-height:0!important;aspect-ratio:auto!important;margin:0 .2em 0 0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;filter:none!important;opacity:1!important;object-fit:contain!important;vertical-align:-.27em!important;flex:none!important;position:static!important}
+img.rar-i+img.rar-i{margin-left:-.38em!important}
+rar-s.a img.rar-i:last-child{margin-right:0!important}
+rar-s:not(.a) img.rar-i{width:1.2em!important;height:1.167em!important;margin-right:.13em!important;vertical-align:-.22em!important}   /* 一顆星＋數字：小一點，跟原本的「★4」差不多寬 */
 /* 歌曲清單與歌曲詳情的附加功能（js/pg-songs.js）：常用篩選、英文曲名、同作曲家／同團、指法攻略、練習清單按鈕 */
 .sg-pre{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 12px;font-size:12px;font-weight:700;color:var(--text-2)}
 .sg-pre>b{font-size:12px;color:var(--text-3);margin-right:2px}
