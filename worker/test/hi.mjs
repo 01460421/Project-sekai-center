@@ -774,6 +774,11 @@ console.log('瀏覽器端工具');
   await post(id, { id: [...dos.inst(id).turn.calls.keys()][0], output: '{"error":"沒有持卡資料"}', is_error: true, team: TEAM }); r = await p;
   ok(r.done.state === 'done' && !r.done.parts.some(x => x.t === 'team') && api.calls[3].body.messages.slice(-1)[0].content[0].is_error, '算不出來：is_error 交給模型說明，不畫卡片列');
 
+  { const d = await newChat(); seq({ blocks: deck, stop: 'tool_use' }, { blocks: deck, stop: 'tool_use' }, { blocks: [{ text: '這隊' }] }); p = open(d, '算兩次');
+    await wait(d); const a = [...dos.inst(d).turn.calls.keys()][0]; await post(d, { id: a, output: '{}', team: TEAM });
+    await until(() => { const t = dos.inst(d).turn; return t && t.calls.size && !t.calls.has(a); }); await post(d, { id: [...dos.inst(d).turn.calls.keys()][0], output: '{}', team: TEAM }); r = await p;
+    ok(r.done.parts.filter(x => x.t === 'team').length === 1 && r.names.filter(x => x === 'team').length === 1, '同一隊算兩次只出一排卡片', r.done.parts.map(x => x.t)); }
+
   env.HI_CALL_MS = '60'; seq({ blocks: deck, stop: 'tool_use' }, { blocks: [{ text: '抱歉' }] }); r = await send(id, '沒人回');
   let last = api.calls[api.calls.length - 1].body.messages.slice(-1)[0].content[0]; ok(r.done.state === 'done' && last.is_error && /瀏覽器/.test(last.content), '逾時：回 is_error 讓模型請使用者重試', last);
   seq({ blocks: deck, stop: 'tool_use' }, { blocks: [{ text: '抱歉' }] }); const res = await call(ADMIN, 'POST', `/hi/chats/${id}/send`, { text: '關掉' }); await res.body.cancel(); await until(() => !dos.inst(id).turn);
