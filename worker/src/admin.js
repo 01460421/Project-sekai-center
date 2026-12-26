@@ -130,7 +130,7 @@ async function siteStats(db, env) {
 }
 
 /* 只取標題，body 可能長且沒有分析價值；user_id 一律不帶出去 */
-/* 申請審核的通知要整段排除。這些標題會原封不動進入後台助手的唯讀快照,
+/* 舊的申請審核通知要整段排除。這些標題會原封不動進入後台助手的唯讀快照,
    而申請是外人送進來的 —— 一旦讓申請者的文字流進 title,他就能對「管理員正在
    使用的那個 AI」下指令。title 本身已經改成程式碼樣板產生（不含任何外來字串），
    這裡是第二道:就算樣板哪天被改壞,也不會變成注入通道。 */
@@ -216,7 +216,7 @@ async function liveDigest() {
 const SYSTEM = `你是「Project SEKAI 台服資源站」後台的資料分析助手，對象是站台管理員。
 
 你能看到的只有訊息裡那份唯讀資料快照。你沒有任何工具，查不到別的資料，
-也無法執行任何操作 —— 需要改設定、核准使用者、寄信時，請直接告訴管理員
+也無法執行任何操作 —— 需要改設定、停權使用者、寄信時，請直接告訴管理員
 該去後台哪個功能自己動手，不要假裝你做了。
 
 規則：
@@ -495,12 +495,13 @@ export async function handleAdmin(req, env, url, user) {
       return json({ users: await listUsers(db, status || null) });
     }
 
+    /* 停權（rejected）與恢復（approved）。沒有「待審核」可以設：pending 會被自動升為 approved。 */
     if (p === '/admin/users/review' && req.method === 'POST') {
       const id = String(body.id || '');
       const status = String(body.status || '');
       if (!id) return json({ error: 'bad_request', message: '缺少 id' }, 400);
-      if (!['approved', 'rejected', 'pending'].includes(status)) {
-        return json({ error: 'bad_request', message: 'status 只能是 approved/rejected/pending' }, 400);
+      if (!['approved', 'rejected'].includes(status)) {
+        return json({ error: 'bad_request', message: 'status 只能是 approved/rejected' }, 400);
       }
       if (!(await getUser(db, id))) return json({ error: 'not_found', message: '查無此使用者' }, 404);
       await reviewUser(db, id, status, user.id);
@@ -532,7 +533,7 @@ export async function handleAdmin(req, env, url, user) {
       const id = String(body.id || '');
       const on = !!body.on;
       if (!id) return json({ error: 'bad_request', message: '缺少 id' }, 400);
-      // 不准把自己降級：站上可能只剩你一個管理員，降完就沒人能核准任何人了
+      // 不准把自己降級：站上可能只剩你一個管理員，降完就沒人能管理了
       if (id === user.id && !on) {
         return json({ error: 'bad_request', message: '不能取消自己的管理員權限' }, 400);
       }
@@ -869,7 +870,7 @@ export async function handleAdmin(req, env, url, user) {
     if (p === '/admin/tasks' && req.method === 'POST') {
       // action 必須是 index.js runDueTasks 實作過的白名單,否則會建檔成功、
       // 到期才失敗,管理員得翻資料表才知道打錯字
-      const TASK_ACTIONS = ['notify', 'review_apply'];
+      const TASK_ACTIONS = ['notify'];
       if (TASK_ACTIONS.indexOf(String(body.action || '')) < 0) {
         return json({ error: 'bad_request', message: 'action 只能是：' + TASK_ACTIONS.join('、') }, 400);
       }

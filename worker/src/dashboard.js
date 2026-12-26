@@ -1,6 +1,6 @@
 /* 管理後台儀表板的資料來源（/admin/dash/*）。
 
-   為什麼獨立一支：admin.js 是「動作」（審核、給權限、問 Claude、排任務），
+   為什麼獨立一支：admin.js 是「動作」（停權、給權限、問 Claude、排任務），
    這裡全部是「看」——唯讀、可以隨時重打、失敗了也不會壞掉任何東西。
    兩種性質混在一個檔案裡，日後改動作邏輯時很容易誤傷儀表板的查詢。
 
@@ -12,7 +12,7 @@
    個資最小化：google_sub 從頭到尾不出現（那是 OAuth 內部識別，後台顯示沒有用途）；
    AI 稽核與排行榜只帶 name，不帶 email 也不帶 user_id——「誰用得最兇」不需要
    精確到可以反查帳號。使用者清單與單一使用者詳情才回 email，
-   因為那本來就是管理員在做審核時要看的東西。 */
+   因為那本來就是管理員在看帳號時要看的東西。 */
 
 import { corsHeaders, preflight } from './cors.js';
 import { WATCH_KINDS } from './watch.js';
@@ -33,7 +33,7 @@ const BACKLOG_S = 600;
 const TASK_FAIL_WINDOW_S = 86400;
 
 /* 到期超過這麼久還是 pending，就不是「這一輪還沒輪到」而是 cron 沒在跑。
-   一輪最多撈 10 筆、申請審核一筆可能跑一分鐘，所以門檻放寬到 30 分鐘，免得尖峰時誤報。 */
+   一輪最多撈 10 筆，所以門檻放寬到 30 分鐘，免得尖峰時誤報。 */
 const TASK_STALL_S = 1800;
 
 /* 每支 migration 用一個「跑過才會有」的表或欄位當記號，從 sqlite_master 的建表語句判斷有沒有套用。
@@ -184,7 +184,7 @@ async function overview(db) {
     firstRow(db, `SELECT COUNT(*) AS total,
         SUM(date(created_at,'unixepoch','+8 hours') = date('now','+8 hours')) AS today,
         SUM(created_at >= ?)        AS last_7d,
-        /* 少了 no_mail = 0 的話，純站內通知（申請審核、提問所回覆，永遠不會寄）會一直被算成
+        /* 少了 no_mail = 0 的話，純站內通知（提問所回覆，永遠不會寄）會一直被算成
            「未寄出」，數字只增不減，也跟健康頁（health）對不起來 */
         SUM(mailed_at IS NULL AND no_mail = 0) AS unmailed,
         SUM(mail_error IS NOT NULL AND mail_error <> '' AND mail_error NOT LIKE 'skip:%') AS failed
@@ -302,7 +302,7 @@ async function userList(db, url) {
       FROM users u
       WHERE (? = '' OR u.status = ?)
         AND (? = '' OR u.name LIKE ? ESCAPE '\\' OR u.discord_name LIKE ? ESCAPE '\\')
-      ORDER BY u.created_at DESC
+      ORDER BY (u.status = 'rejected') DESC, u.created_at DESC
       LIMIT ?`, status, status, q, like, like, limit);
 
   return {

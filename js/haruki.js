@@ -1280,12 +1280,12 @@ export function hzMembers() {
     return { gachas, events, evNow, dolls, inv, chal: (chal || []).find(r => r.cid === cid) || null,
       cards: { own: new Set(mine.map(c => +c.cardId)).size, total: Object.keys(cardChar).filter(id => cardChar[id].ch === cid).length, cheap } };
   },
-  /* 問站內助手：把站上算好的資料整理成提問（含抽卡、素材、活動），答案存在 hzPlanAi（一次一位角色）。要登入且帳號已核准，用掉一次 AI 額度 */
+  /* 問站內助手：把站上算好的資料整理成提問（含抽卡、素材、活動），答案存在 hzPlanAi（一次一位角色）。要登入，用掉一次 AI 額度 */
   async hzPlanAi(cid) {
     const P = this.state.hzPlan, p = P && P.plans && P.plans[cid]; if (!p) return;
     if (this.state.hzPlanAi && this.state.hzPlanAi.busy) return;
     const me = this.state.me;
-    if (!(me && me.status === 'approved')) { this.setState({ hzPlanAi: { cid, busy: false, text: '', err: 'AI 建議要登入而且帳號已核准（我的帳號）才能用。' } }); return; }
+    if (!(me && me.status === 'approved')) { this.setState({ hzPlanAi: { cid, busy: false, text: '', err: 'AI 建議要登入（我的帳號）才能用。' } }); return; }
     const chName = {}; (this.state.rateChars || []).forEach(c => { chName[c[0]] = c[1]; });
     this.setState({ hzPlanAi: { cid, busy: true, text: '', err: '' } });
     try {
@@ -1502,7 +1502,7 @@ export function hzMembers() {
           pending: p.pending > 0 ? '可領 ' + p.pending + ' EXP' : '', hasPending: p.pending > 0, headline, nextLine, hasNext: !!nextLine && !!(P && P.has) && !R.done, steps, hasSteps: steps.length > 0, aspects,
           route, hasRoute: route.length > 0, routeTitle: '到 Lv' + T + ' 的路線（最省力的先）', matsTotal, hasMats: !!matsTotal, badges, hasBadges: badges.length > 0, why, hasWhy: !!why,
           gachaRows, hasGacha: gachaRows.length > 0, gachaNote,
-          aiBusy: !!(A && A.busy), aiBtn: A && A.busy ? '助手思考中…（約 20～60 秒）' : '問 AI 完整策略（含抽卡）', aiNote: meOk ? '用掉一次 AI 額度；會把上面的資料和卡池、活動一起交給站內助手' : 'AI 建議要登入且帳號已核准才能用',
+          aiBusy: !!(A && A.busy), aiBtn: A && A.busy ? '助手思考中…（約 20～60 秒）' : '問 AI 完整策略（含抽卡）', aiNote: meOk ? '用掉一次 AI 額度；會把上面的資料和卡池、活動一起交給站內助手' : 'AI 建議要登入才能用',
           aiHas: !!(A && A.text), aiHtml: A && A.text ? React.createElement('div', { dangerouslySetInnerHTML: { __html: this.mdLite(A.text) } }) : null, aiErr: (A && A.err) || '',
           chal: c ? ('挑戰 Live：' + (c.hs ? '最高分 ' + c.hs.toLocaleString() : '還沒打過') + (c.stage ? ' · 關卡 ' + c.stage : '') + (c.next ? ' · 下個獎勵 ' + c.next.toLocaleString() + ' 分' : ' · 獎勵已全拿') + (c.unclaimed ? ' · ' + c.unclaimed + ' 個獎勵沒領' : '')) : '',
           hasChal: !!c, unknown: P && P.has && !p.hasMission && p.unknown ? p.unknown + ' 項任務的進度公開 API 沒給（標「未知」），數字請到工具箱看；標「推算」的是從持卡、區域道具、家具算的。' : '', hasUnknown: !!(P && P.has && !p.hasMission && p.unknown) };

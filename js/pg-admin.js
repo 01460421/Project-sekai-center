@@ -1,5 +1,5 @@
 /* ---------- 頁面模組：後台（page=admin）與 AI 助手頁（page=assistant） ----------
-   從 js/app.js 搬出來（做法見 app.js 的 PM／loadPm）：後台儀表板（各分頁的卡片、折線圖 dashChart、帳號審核、秘密設定、
+   從 js/app.js 搬出來（做法見 app.js 的 PM／loadPm）：後台儀表板（各分頁的卡片、折線圖 dashChart、停權與恢復、秘密設定、
    排程與問卷統計）以及 AI 助手對話畫面（兩頁共用同一段整理，所以放在同一個模組），和兩個模板的處理函式。
    流量與錯誤（js/admtele.js）、系統健康（js/admhealth.js）照舊是切到那個分頁才載；資料載入（loadAdmin／loadDash）仍在 app.js。
    載入後 Object.assign 到 App 實例上，方法裡的 this 就是 App。 */
@@ -39,8 +39,7 @@ export function pgAdminMembers() {
           const card = (k, v, sub) => ({ k, v: num(v), sub: sub || '' });
           const cards = tab !== 'overview' ? [] : [
             card('使用者', ov.users && ov.users.total, (ov.users ? ('今日 +' + (ov.users.today || 0)) : '')),
-            card('待審核', ov.users && ov.users.pending, '需要處理'),
-            card('已核准', ov.users && ov.users.approved, ''),
+            card('已停權', ov.users && ov.users.rejected, ''),
             card('綁 Discord', ov.users && ov.users.discord_linked, ''),
             card('訂閱', ov.watches && ov.watches.total, (ov.watches ? ('啟用 ' + (ov.watches.enabled || 0)) : '')),
             card('通知事件', ov.events && ov.events.total, (ov.events ? ('今日 ' + (ov.events.today || 0)) : '')),
@@ -77,8 +76,9 @@ export function pgAdminMembers() {
             dashWatchesNone: !s.dashBusy && !((D.watches && D.watches.watches) || []).length,
             dashAiNone: !s.dashBusy && !((D.ai && (D.ai.log || D.ai.items || D.ai.rows)) || []).length,
             dashUserRows: ((D.users && D.users.users) || []).map(u => ({
-              name: u.name || '(未命名)', email: u.email || '', status: u.status,
-              statusFg: u.status === 'approved' ? 'var(--ok)' : u.status === 'pending' ? 'var(--warn)' : 'var(--bad)',
+              id: u.id, name: u.name || '(未命名)', email: u.email || '', status: u.status === 'rejected' ? '已停權' : '正常',
+              statusFg: u.status === 'rejected' ? 'var(--bad)' : 'var(--ok)',
+              canBlock: !u.is_admin && u.status !== 'rejected', canRestore: u.status === 'rejected',
               admin: u.is_admin ? '管理員' : '', when: u.created_at ? this.ago(u.created_at * 1000) : '',
             })),
             dashWatchRows: ((D.watches && D.watches.watches) || []).map(w => ({
@@ -96,7 +96,6 @@ export function pgAdminMembers() {
         ...(() => {
           const me = s.me, isAdm = !!(me && me.is_admin);
           const st = s.admStats || {};
-          const pend = s.admUsers || [];
           const TOOL_LABEL = {
             set_my_uid: '設定 uid', get_my_status: '查我的狀態', get_current_event: '查當期活動',
             get_upcoming_events: '查未來活動', get_borders: '查榜線', get_gacha_schedule: '查卡池排程',
@@ -148,7 +147,7 @@ export function pgAdminMembers() {
             admStatCards: (() => {
               const u = st.users || {}, w = st.watches || {}, e = st.events || {}, ai = st.ai || st.admin_log || {};
               const cards = [
-                ['使用者', u.total], ['待審核', u.pending], ['已核准', u.approved],
+                ['使用者', u.total], ['已停權', u.rejected],
                 ['綁 Discord', u.discord_linked], ['訂閱數', w.total], ['啟用中', w.enabled],
                 ['通知事件', e.total], ['未寄出', e.unmailed], ['寄信失敗', e.mail_failed],
                 ['AI 次數', ai.total], ['AI 近七日', ai.last_7d],
@@ -182,60 +181,7 @@ export function pgAdminMembers() {
                 auModel: A ? (A.model || '') : '',
               };
             })(),
-            admPendingN: pend.length,
-            admNoPending: pend.length === 0,
             admHi: (h => (h && h.kinds ? [['guest', '訪客'], ['user', '登入者'], ['admin', '管理員']].map(([k, n]) => { const x = h.kinds[k] || {}; return n + ' US$' + (+x.usd || 0).toFixed(2) + '（' + (x.asks || 0) + ' 題）'; }).join('　') + '　每月上限 US$' + h.cap_month + '（不含管理員）' : ''))((s.admUsage || {}).hi),   // PRO SEK"AI" 本月花費（GET /admin/usage 的 hi）
-            admUserRows: pend.map(u => {
-              /* 自動審核的結果。分兩塊呈現且順序不能反:上面是程式碼列印的事實,
-                 下面才是 AI 對自由文字的意見 —— 管理員的判斷會被他讀到的第一段話
-                 帶著走,而 AI 那段的內容源頭是申請者本人,可以被操弄成謊報檢查結果。 */
-              let rv = null;
-              try { rv = u.review_json ? JSON.parse(u.review_json) : null; } catch (e) {}
-              const V = { auto_approved: '已自動核准', needs_review: '待人工判斷',
-                          hard_fail: '檢查未通過', unknown: '外部資料無法確認' };
-              const C = { auto_approved: 'var(--accent-deep)', needs_review: 'var(--text-2)',
-                          hard_fail: '#d9534f', unknown: 'var(--text-3)' };
-              const L = [];
-              if (rv) {
-                L.push('遊戲 id ' + (rv.uid || '未填') + '：' + (
-                  rv.exists === 'yes' ? '帳號存在'
-                  : rv.exists === 'no' ? '查無此帳號'
-                  : '無法確認（' + (rv.exists_reason || '') + '）'));
-                L.push('所有權驗證：' + (rv.owned ? '已通過' : '未驗證（僅憑填寫，任何人都能抄一個公開 id）'));
-                if (rv.exists === 'yes') {
-                  L.push('等級：API 回報 ' + (rv.api_rank == null ? '—' : rv.api_rank)
-                    + '，申請填寫 ' + (rv.claimed_level == null ? '—' : rv.claimed_level)
-                    + (rv.level_ok === false ? '（不一致）' : ''));
-                }
-                if (rv.dup && rv.dup.length) {
-                  L.push('這個 id 也出現在另外 ' + rv.dup.length + ' 個帳號（尚未驗證所有權時，先送出的不一定是擁有者）');
-                }
-                if (rv.note_suspicious) L.push('填寫的文字含不可見字元，已清除');
-                if (rv.note_auto) L.push(rv.note_auto);
-              }
-              let ai = '';
-              if (rv && rv.ai) {
-                const f = rv.ai.flags || {}, on = [];   // 舊紀錄或 AI 回傳不完整時沒有 flags：以前讀 f.spam 丟錯，整個後台畫不出來
-                if (f.spam) on.push('廣告');
-                if (f.abusive) on.push('辱罵');
-                if (f.nonsense) on.push('亂填');
-                if (f.injection) on.push('試圖操弄 AI');
-                ai = '標記：' + (on.length ? on.join('、') : '無') + '（信心 ' + f.confidence + '）\n' + (rv.ai.summary || '');
-              } else if (rv && rv.ai_error) {
-                ai = rv.ai_error;
-              }
-              return {
-                id: u.id, name: u.name || '(未命名)', email: u.email || '', pic: u.picture || '',
-                note: u.apply_note || '（沒有留言）',
-                when: u.created_at ? new Date(u.created_at * 1000).toLocaleDateString() : '',
-                hasReview: !!rv,
-                verdict: rv ? (V[rv.verdict] || rv.verdict) : '',
-                verdictColor: rv ? (C[rv.verdict] || 'var(--text-2)') : 'var(--text-2)',
-                checkText: L.join('\n'),
-                hasAi: !!ai,
-                aiText: ai,
-              };
-            }),
             admMsg: s.admMsg || '',
             /* AI 金鑰（worker/src/secrets.js）：後台貼上就加密存 D1，Cloudflare 沒設的才會用到；這裡只看得到狀態與末四碼 */
             secRows: (s.admSecrets || []).map(x => ({
@@ -279,8 +225,6 @@ export function pgAdminMembers() {
             asrJobFails: ((s.admAsrJob && s.admAsrJob.fails) || []).map(x => ({ id: '#' + x.song, t: (/^yt\d+:/.test(x.key) ? '原版 ' : '遊戲版 ') + String(x.key || '').replace(/^\w+:/, '') + '：' + (x.err || '') })),
             secMsg: s.secMsg || '',
             secBusy: !!s.secBusy,
-            /* 自動核准、還沒有人覆核過的帳號。它們在試用額度下(AI 次數被壓到很低),
-               管理員按一次「確認」就會把 reviewed_by 從 system:auto 換成他自己,額度隨之恢復。 */
             /* 待入帳的點數訂單。站上不接金流,所以「收到錢了沒」只有人知道 ——
                這一區就是把那個判斷交回給人的地方。 */
             crPendN: (s.crPend || []).length,
@@ -290,12 +234,6 @@ export function pgAdminMembers() {
               who: (o.user_name || '(未命名)') + '　' + (o.user_email || ''),
               what: o.points + ' 點　NT$ ' + (+o.price || 0).toLocaleString(),
               when: o.created_at ? new Date(o.created_at * 1000).toLocaleString() : '',
-            })),
-            admAutoN: (s.admAuto || []).length,
-            admHasAuto: (s.admAuto || []).length > 0,
-            admAutoRows: (s.admAuto || []).map(u => ({
-              id: u.id, name: u.name || '(未命名)', email: u.email || '', pic: u.picture || '',
-              when: u.reviewed_at ? new Date(u.reviewed_at * 1000).toLocaleString() : '',
             })),
             aiBubbles: bubbles,
             /* 模板永遠全部展開（不像模組要點才開）—— 它們的用途是「照著填」,
@@ -322,26 +260,15 @@ export function pgAdminMembers() {
             admAsk: s.admAsk || '',
           };
         })(),
-        /* 訊息寫進 admMsg 而不是 aiErr —— aiErr 只渲染在站內助手頁,
-           管理後台是另一段模板,按失敗會完全沒有反應。 */
-        /* 審核與入帳一次只送一筆（_admAct）：以前連點兩下會送兩次，第二次被後端擋下（409「不是待付款狀態」），
-           畫面上的「已入帳」就被「入帳失敗」蓋掉，看起來像沒成功。 */
-        onApprove: async e => {
-          const id = e.currentTarget.dataset.id;
+        /* 停權與恢復（「使用者」分頁）。訊息寫進 admMsg 而不是 aiErr —— aiErr 只渲染在站內助手頁。
+           跟入帳一樣一次只送一筆（_admAct）：以前連點兩下會送兩次，第二次的錯誤會蓋掉「已完成」。 */
+        onUserStatus: async e => {
+          const { id, v } = e.currentTarget.dataset;
           if (this._admAct) return; this._admAct = true;
           this.setState({ admMsg: '處理中…' });
-          try { await this.api('/admin/users/review', { method: 'POST', body: { id, status: 'approved' }, timeout: 20000 });
-                this.setState({ admMsg: '已核准。' }); this.loadAdmin(); }
-          catch (er) { this.setState({ admMsg: '核准失敗：' + (er.message || '') }); }
-          finally { this._admAct = false; }
-        },
-        onReject: async e => {
-          const id = e.currentTarget.dataset.id;
-          if (this._admAct) return; this._admAct = true;
-          this.setState({ admMsg: '處理中…' });
-          try { await this.api('/admin/users/review', { method: 'POST', body: { id, status: 'rejected' }, timeout: 20000 });
-                this.setState({ admMsg: '已拒絕。' }); this.loadAdmin(); }
-          catch (er) { this.setState({ admMsg: '拒絕失敗：' + (er.message || '') }); }
+          try { await this.api('/admin/users/review', { method: 'POST', body: { id, status: v }, timeout: 20000 });
+                this.setState({ admMsg: v === 'rejected' ? '已停權。' : '已恢復。' }); this.loadDash('users'); }
+          catch (er) { this.setState({ admMsg: '操作失敗：' + (er.message || '') }); }
           finally { this._admAct = false; }
         },
         onDashTab: e => { const v = e.currentTarget.dataset.v; this.setState({ dashTab: v }); this.loadDash(v); },

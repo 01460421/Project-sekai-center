@@ -199,7 +199,7 @@ export function aiMembers() {
         crystals: { type: 'number', description: '願意換體力的水晶數（100 石＝10 體）' },
         crystal_rate: { type: 'number', description: '水晶 CP：每 1 元台幣幾顆，預設約 7' } } } },
     { name: 'create_watch',
-      description: '建立偵測訂閱，條件達成時伺服器寄信通知。「幫我盯著」「到 X 分時通知我」「活動快結束提醒我」時用。需已登入且帳號通過審核。不確定欄位就先用不完整參數呼叫一次，錯誤訊息會列出可用選項。',
+      description: '建立偵測訂閱，條件達成時伺服器寄信通知。「幫我盯著」「到 X 分時通知我」「活動快結束提醒我」時用。需已登入。不確定欄位就先用不完整參數呼叫一次，錯誤訊息會列出可用選項。',
       input_schema: { type: 'object', properties: {
         kind: { type: 'string', enum: ['border','player','schedule'], description: '偵測類型：border=榜線、player=玩家動態、schedule=活動與卡池排程' },
         mode: { type: 'string', description: 'border：tier_score（榜線到分）／my_rank_out（我掉出段位）；player：rank_change／started／stopped／passed_me；schedule：event_start／event_end／gacha_start／gacha_end／wl_chapter' },
@@ -1446,7 +1446,7 @@ export function aiMembers() {
         }
         const me = this.state.me;
         if (!me) return { error: '尚未登入，無法建立訂閱。請使用者先到「帳號」頁用 Google 或 Discord 登入。' };
-        if (me.status !== 'approved') return { error: '帳號目前狀態是「' + (me.status || '未知') + '」，通過審核後才能建立訂閱。' };
+        if (me.status === 'rejected') return { error: '這個帳號已停權，不能建立訂閱。' };
         /* loadWatchKinds 已經在跑就會直接 return，所以要輪詢它寫回 state */
         if (!this.state.watchKinds) {
           this.loadWatchKinds();
@@ -2498,7 +2498,7 @@ export function aiMembers() {
             '就是你自己(站內助手)。使用者在這一頁問話,你去查站上的資料回答。'],
           ['admin', '帳號', '需管理員', ['schedule_task'], [
             ['overview', '總覽', '站台整體統計與新使用者／AI 呼叫／通知事件趨勢圖', []],
-            ['users', '使用者', '使用者審核與名單', []],
+            ['users', '使用者', '使用者名單、停權與恢復', []],
             ['watches', '訂閱', '全站偵測訂閱清單', []],
             ['ai', 'AI 稽核', '助手呼叫紀錄稽核', []],
             ['health', '系統健康', '後端與資料來源健康檢查', []],
@@ -7369,7 +7369,7 @@ export function aiMembers() {
         }
         const me = this.state.me;
         if (!me) return { error: '尚未登入，看不到訂閱清單' };
-        if (me.status !== 'approved') return { error: '帳號目前狀態是「' + (me.status || '未知') + '」，通過審核後才會有訂閱' };
+        if (me.status === 'rejected') return { error: '這個帳號已停權，沒有訂閱' };
         let d;
         try { d = await this.api('/api/watches', { timeout: 20000 }); }   // 預設逾時是給 AI 對話用的 240 秒，小查詢卡住不該讓對話陪等四分鐘
         catch (e) { return { error: (e && e.message) || '讀取訂閱失敗' }; }
@@ -7386,7 +7386,7 @@ export function aiMembers() {
             id: w.id, kind: w.kind, name: w.name, params: w.params,
             enabled: w.enabled, cooldown_s: w.cooldown_s,
             last_fired: w.last_fired || null, created_at: w.created_at })),
-          /* 申請審核的通知要整段排除:它的 body 含有申請者自己打的字,
+          /* 舊的申請審核通知要整段排除:它的 body 含有申請者自己打的字,
              而這裡的回傳值會直接變成模型的 tool_result —— 等於讓外人
              對管理員正在用的助手下指令。watch_id 的 apply: 前綴就是給這個用的。 */
           recent_events: evs ? evs.filter(e => String(e.watch_id || '').indexOf('apply:') !== 0)

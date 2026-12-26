@@ -25,7 +25,6 @@ import {
   logAdmin,
   logTool,
   aiUsedToday,
-  createTask,
   unreadCount,
   markRead,
   aiUsedTodaySite,
@@ -37,7 +36,7 @@ import { mailTransport, supportMailOk } from './mail.js';
 import { handleMailApi } from './mailprefs.js';
 import { handlePubApi } from './pub.js';
 import { cleanDesignBody, buildDesignMessages, parseDesign } from './mysekai.js';
-import { sanitizeNote, fetchProfile, makeNonce, wordHasNonce, approveOnExists } from './review.js';
+import { sanitizeNote, fetchProfile, makeNonce, wordHasNonce } from './review.js';
 
 const KINDS = ['border', 'player', 'team', 'schedule'];
 const MAX_WATCHES = 20;            // 每人上限,免得有人開一百個把掃描迴圈拖垮
@@ -49,7 +48,7 @@ const QA_KINDS = { question: '提問', discussion: '討論', recruit: '車隊招
 const MAX_PREF_KEYS = 200;
 const APPLY_COOLDOWN = 60;         // 兩次送出之間至少隔這麼久（秒）
 const APPLY_MAX = 10;              // 每個帳號累計送出上限
-const APPLY_IP_MAX = 8;            // 同一個 IP 一天最多送出幾次申請（帳號自動核准後的最後一道門）
+const APPLY_IP_MAX = 8;            // 同一個 IP 一天最多存幾次玩家 ID
 const NONCE_TTL = 15 * 60;         // 驗證碼有效期
 const VERIFY_TRIES = 5;            // 每張驗證碼可比對幾次（每次都要打外部 API）
 const VERIFY_TOTAL = 40;           // 累計比對上限,換新碼不會歸零
@@ -101,7 +100,7 @@ const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
    額度單位是「操作」:一次提問、一次截圖辨識、一次請助手答提問所,各算一次。
    一次操作裡跑幾輪 /api/chat 都不再另計 —— 開了就做到完,不會做到一半被擋。
    每人每日 AI_OPS_USER 次(預設 20),台灣時間 00:00 重置;管理員不限。
-   AI_OPS_AUTO 有設才生效:自動核准、尚未人工覆核的帳號用它。 */
+   AI_OPS_AUTO 有設才生效:新帳號（reviewed_by 是 system:auto,管理員沒有手動核准過）用它。 */
 const opsCapOf = (env, user) => user.is_admin ? Infinity
   : (String(user.reviewed_by || '') === 'system:auto' && env.AI_OPS_AUTO) ? (+env.AI_OPS_AUTO || 20)
   : (+env.AI_OPS_USER || 20);
@@ -155,18 +154,6 @@ async function readJson(req, max) {
   }
 }
 
-/* 申請者自己看得到的審核狀態。只回一個粗略字串,不回細節。 */
-function reviewState(j) {
-  if (!j) return '';
-  try {
-    const v = JSON.parse(j).verdict;
-    if (v === 'auto_approved') return 'passed';
-    if (v === 'hard_fail') return 'failed';
-    if (v === 'unknown') return 'retry';
-    return 'manual';
-  } catch (e) { return ''; }
-}
-
 /* 回給前端的使用者資料。google_sub 是內部識別鍵,不外流。 */
 function shapeUser(u) {
   if (!u) return null;
@@ -185,9 +172,6 @@ function shapeUser(u) {
     verify_nonce: (u.verify_nonce && u.verify_expire > Math.floor(Date.now() / 1000)) ? u.verify_nonce : '',
     verify_expire: u.verify_expire || null,
     uid_verified: !!(u.game_uid && u.apply_uid && u.game_uid === u.apply_uid),
-    /* 只給粗略狀態。AI 的個別標記不外送 —— 讓申請者知道是哪一條標記絆住他,
-       等於教他怎麼改寫才能通過。 */
-    review_state: reviewState(u.review_json),
     discord: u.discord_id ? { id: u.discord_id, name: u.discord_name || '' } : null,
     created_at: u.created_at,
   };
@@ -269,17 +253,18 @@ export async function handleApi(req, env, url, user) {
   try {
     /* /api/me 一律 200：未登入回 { user: null },前端不必為了「還沒登入」去 catch 401 */
     /* ---------- 提問所／討論串 ----------
-       讀不需要登入(公開看得到才有人回答);寫要「已核准」的帳號,跟站上其他功能一致。
+       讀不需要登入(公開看得到才有人回答);寫要登入、沒被停權。
        文字一律過 sanitizeNote(去不可見字元、正規化),長度上限與站內通知同一組數字。 */
     if (p === '/api/qa' || p.startsWith('/api/qa/')) {
       const QA_COOLDOWN = 60, TITLE_MAX = 80, BODY_MAX = 4000;
+      const cooling = () => out({ error: 'cooldown', message: '發文間隔至少 ' + QA_COOLDOWN + ' 秒' }, 429);
       const seg = p.split('/').filter(Boolean);          // ['api','qa', id?, action?, pid?]
       const id = str(seg[2] || '', 64), action = str(seg[3] || '', 16), pid = str(seg[4] || '', 64);
       /* 客服留言（support）是使用者與 omega 之間的私訊：只有作者與管理員看得到、回得了；
-         登入就能留言（審核中的人最需要問審核的事），被拒絕的帳號不行。 */
+         登入就能留言，停權的帳號不行。 */
       const needWrite = (support) => {
         if (!user) return out({ error: 'not_signed_in', message: '請先登入' }, 401);
-        if (support ? user.status === 'rejected' : user.status !== 'approved') return out({ error: 'pending_approval', status: user.status, message: '帳號尚未核准' }, 403);
+        if (support ? user.status === 'rejected' : user.status !== 'approved') return out({ error: 'pending_approval', status: user.status, message: '這個帳號已停權' }, 403);
         return null;
       };
       const shape = t => t && ({
@@ -311,8 +296,9 @@ export async function handleApi(req, env, url, user) {
           if (title.length < 2) return out({ error: 'bad_title', message: '標題至少 2 個字' }, 400);
           if (body.length < 2) return out({ error: 'bad_body', message: '內容至少 2 個字' }, 400);
           const last = await lastPostedAt(env.DB, user.id);
-          if (Date.now() / 1000 - last < QA_COOLDOWN) return out({ error: 'cooldown', message: '發文間隔至少 ' + QA_COOLDOWN + ' 秒' }, 429);
-          const tid = await createThread(env.DB, user.id, kind, title, body);
+          if (Date.now() / 1000 - last < QA_COOLDOWN) return cooling();
+          const tid = await createThread(env.DB, user.id, kind, title, body, QA_COOLDOWN);
+          if (!tid) return cooling();
           if (kind === 'support') {          // 新的客服留言：通知每位管理員（站內通知，不寄信）
             try {
               for (const a of await listAdmins(env.DB)) {
@@ -359,8 +345,9 @@ export async function handleApi(req, env, url, user) {
         let replyTo = str((b.value || {}).reply_to, 64) || null;
         if (replyTo) { const q = await getPost(env.DB, replyTo); if (!q || q.thread_id !== id) replyTo = null; }
         const last = await lastPostedAt(env.DB, user.id);
-        if (Date.now() / 1000 - last < QA_COOLDOWN) return out({ error: 'cooldown', message: '發文間隔至少 ' + QA_COOLDOWN + ' 秒' }, 429);
-        const pidNew = await addPost(env.DB, user.id, id, body, viaAi, replyTo);
+        if (Date.now() / 1000 - last < QA_COOLDOWN) return cooling();
+        const pidNew = await addPost(env.DB, user.id, id, body, viaAi, replyTo, QA_COOLDOWN);
+        if (!pidNew) return cooling();
         /* 通知所有參與過的人（作者＋每一位回過的人），不只作者 —— 互相討論靠的就是
            「有人回我了」這個訊號。純站內(no_mail)，watch_id 用 qa: 前綴讓助手快照能整段排除。
            被指名回覆的人標題不一樣，讓他知道是回他。 */
@@ -423,7 +410,7 @@ export async function handleApi(req, env, url, user) {
     }
 
     /* 偵測規格。前端靠它動態產生表單 —— 規格寫在後端,新增偵測種類時
-       前端不必跟著改。不需要核准就能看,讓人先知道能訂什麼再決定要不要申請。 */
+       前端不必跟著改。不需要登入就能看,讓人先知道能訂什麼。 */
     if (p === '/api/watch-kinds') {
       if (m !== 'GET') return out({ error: 'method_not_allowed' }, 405);
       /* 一併回報站方的能力狀態：沒設定寄信服務（Gmail 或 Resend）就寄不出信,訂閱會建立成功但
@@ -441,7 +428,7 @@ export async function handleApi(req, env, url, user) {
     if (!user) return out({ error: 'unauthorized' }, 401);
 
     /* ---------- Discord／QQ 解綁 ----------
-       放在核准檢查之前：只靠 Discord／QQ 進來用車隊頁的帳號多半還是 pending,也要能管理自己的身分。 */
+       放在停權檢查之前：停權的帳號也能管理自己的登入身分。 */
     if (p === '/api/discord/unlink') {
       if (m !== 'POST') return out({ error: 'method_not_allowed' }, 405);
       /* 只靠 Discord 登入的帳號（沒有 Google、沒設密碼）解綁之後就再也登不進去了 */
@@ -471,21 +458,18 @@ export async function handleApi(req, env, url, user) {
     }
 
 
-    /* 對話存檔自成一個模組。放在登入檢查之後、核准檢查之前,
-       由 chats.js 自己決定要不要求核准。 */
+    /* 對話存檔自成一個模組。放在登入檢查之後、停權檢查之前,
+       由 chats.js 自己再擋一次。 */
     if (p === '/api/chats' || p.startsWith('/api/chats/')) {
       const r = await handleChats(req, env, url, user);
       if (r) return r;
     }
 
-    /* 送出申請。三個欄位:玩家等級、玩家 id、想說的一句話(選填)。
-       這支端點會觸發一次外部抓取,而稍後的背景審核還會再打一次 AI ——
-       所以冷卻與次數上限不是防呆,是防帳單:沒有它,任何一個登入中的
-       pending 帳號寫個迴圈就能一直燒站方的錢。 */
+    /* 綁定玩家 ID（路徑沿用舊名）。只存資料，不影響帳號能不能用：查不到或對方站台掛了也照存。
+       這支端點會觸發一次外部抓取，所以有冷卻、次數上限與 IP 上限。 */
     if (p === '/api/apply') {
       if (m !== 'POST') return out({ error: 'method_not_allowed' }, 405);
       if (user.status === 'rejected') return out({ error: 'rejected' }, 403);
-      if (user.status === 'approved') return out({ ok: true, status: 'approved' });
       const b = await readJson(req);
       if (b.tooBig) return out({ error: 'payload_too_large' }, 413);
       if (b.bad) return out({ error: 'bad_json' }, 400);
@@ -495,7 +479,7 @@ export async function handleApi(req, env, url, user) {
       if (!/^\d{15,20}$/.test(uid)) {
         return out({ error: 'bad_uid', message: '玩家 id 應為 15～20 位數字，可在遊戲內個人檔案查到' }, 400);
       }
-      /* 等級改為選填:核准只看 id 查不查得到帳號,等級只是寫進通知給管理員參考。 */
+      /* 等級與一句話選填，舊版前端還會送 */
       const lvRaw = v.level == null || v.level === '' ? null : Math.floor(Number(v.level));
       if (lvRaw != null && !(lvRaw >= 1 && lvRaw <= 999)) {
         return out({ error: 'bad_level', message: '玩家等級應為 1～999 的整數（也可以留空）' }, 400);
@@ -503,10 +487,9 @@ export async function handleApi(req, env, url, user) {
       const lv = lvRaw;
       const note = sanitizeNote(v.note);
 
-      /* 同一個 IP 一天的申請上限：帳號有帳號即通過之後，這是唯一擋機器人的門 */
       const ip = req.headers.get('cf-connecting-ip') || '';
       if (ip && await applyIpCount(env.DB, ip, Math.floor(Date.now() / 1000) - 86400) >= APPLY_IP_MAX) {
-        return out({ error: 'too_frequent', message: '這個網路今天送出的申請太多了，請明天再試或聯絡管理員。' }, 429);
+        return out({ error: 'too_frequent', message: '這個網路今天綁定玩家 ID 的次數太多了，請明天再試。' }, 429);
       }
       /* 驗證通過才扣冷卻與次數 —— 打錯字不該消耗使用者的重試機會。 */
       const saved = await saveApplication(env.DB, user.id,
@@ -517,9 +500,7 @@ export async function handleApi(req, env, url, user) {
           message: '送出太頻繁，或已達送出次數上限（' + APPLY_MAX + ' 次）。請稍候再試，或聯絡管理員。' }, 429);
       }
 
-      /* 硬性檢查同步做:實測這支外部 API 約 0.2 秒,使用者當場就知道 id 是不是打錯了,
-         可以立刻改。真正花時間的 AI 判斷才丟到背景。外部 API 出問題時回 unknown,
-         照樣收下申請 —— 別人的服務壞掉不該變成使用者眼中的失敗。 */
+      /* 當場查一次（約 0.2 秒），打錯 id 馬上看得到。外部 API 出問題時回 unknown，照樣算存好。 */
       const pf = await fetchProfile(uid);
       const check = {
         exists: pf.exists,
@@ -530,22 +511,7 @@ export async function handleApi(req, env, url, user) {
         note_cleaned: note.suspicious,
       };
 
-      /* 站台規則:id 查得到帳號就當場核准,不必等背景審核。AUTO_APPROVE="0" 才退回舊流程。 */
-      const allowAuto = String(env.AUTO_APPROVE == null ? '1' : env.AUTO_APPROVE) !== '0';
-      if (allowAuto && pf.exists === 'yes') {
-        const fresh = await getUser(env.DB, user.id);
-        if (fresh && await approveOnExists(env, fresh, pf)) {
-          return out({ ok: true, status: 'approved', check });
-        }
-      }
-
-      /* 查不到、或外部 API 暫時無法確認:排背景審核(unknown 會再抓一次),並通知管理員 */
-      await createTask(env.DB, user.id, {
-        title: '申請自動審核', action: 'review_apply',
-        params: { user_id: user.id }, run_at: 0, repeat_s: 0,
-      });
-
-      return out({ ok: true, status: 'pending', check });
+      return out({ ok: true, status: user.status, uid, check });
     }
 
     /* 所有權驗證。前面的檢查全都只證明「這個遊戲帳號存在」,而站上的 T100 榜單
@@ -558,7 +524,7 @@ export async function handleApi(req, env, url, user) {
       const u = await getUser(env.DB, user.id);
       const uid = String((u && u.apply_uid) || '');
       if (!/^\d{15,20}$/.test(uid)) {
-        return out({ error: 'no_application', message: '請先送出申請（填寫玩家 id）再進行驗證' }, 400);
+        return out({ error: 'no_application', message: '請先填寫並儲存玩家 ID 再進行驗證' }, 400);
       }
 
       if (p === '/api/apply/verify-start') {
@@ -598,16 +564,10 @@ export async function handleApi(req, env, url, user) {
             ? '這個遊戲帳號已經被另一個網站帳號綁定了。若那不是你，請聯絡管理員處理。'
             : '綁定失敗，請稍後再試。' }, 409);
       }
-      // 驗證狀態變了，重新跑一次審核讓判定與通知反映最新結果
-      await createTask(env.DB, user.id, {
-        title: '申請自動審核（驗證後）', action: 'review_apply',
-        params: { user_id: user.id }, run_at: 0, repeat_s: 0,
-      });
       return out({ ok: true, matched: true, message: '驗證成功，已確認這個遊戲帳號屬於你。' });
     }
 
-    /* 除了上面兩支,其餘功能都要管理員核准過。回 403 ＋ 固定錯誤碼,
-       前端看到就切「等待審核」畫面,不用再猜是哪種失敗。 */
+    /* 停權（rejected）的帳號到此為止。錯誤碼沿用舊名,已安裝的舊版前端認得。 */
     if (user.status !== 'approved') return out({ error: 'pending_approval', status: user.status }, 403);
 
     /* ---------- AI 點數（beta） ---------- */
@@ -618,8 +578,8 @@ export async function handleApi(req, env, url, user) {
     if (p === '/api/usage') {
       if (m !== 'GET') return out({ error: 'method_not_allowed' }, 405);
       const unlimited = !!user.is_admin;
-      const onProbation = !unlimited && String(user.reviewed_by || '') === 'system:auto';
       const cap = unlimited ? null : opsCapOf(env, user);
+      const onProbation = !unlimited && cap < (+env.AI_OPS_USER || 20);   // AI_OPS_AUTO 沒設時跟一般額度一樣，不必提
       const siteCap = +env.AI_CAP_SITE || 6000;
       const t = Math.floor(Date.now() / 1000);
       const [used, siteUsed, dRows, mRows, aRows, c, reqToday] = await Promise.all([
@@ -822,11 +782,11 @@ export async function handleApi(req, env, url, user) {
       return json({ ok: true, op: r.op.id, expires_at: r.op.expires_at, quota: r.quota }, 200, req, env);
     }
 
-    /* 站內助手。開放給「已核准」的一般使用者 —— 核准本身就是管理員的許可。
+    /* 站內助手。登入且沒被停權就能用，次數由 opsCapOf 與站台總量管。
        工具在瀏覽器執行,Worker 只代理 Claude API 並記帳。
        額度看 startOp:一次操作開了,裡面的每一輪都做完,不再逐輪擋。 */
     /* 豆森 AI 顧問：描述風格 → 依場地格數與家具目錄排出擺設（純 JSON）。
-       跟 /api/chat 同一套權限與額度：已核准的使用者、一次算一次操作（kind=design）、記進 usage；
+       跟 /api/chat 同一套權限與額度：登入的使用者、一次算一次操作（kind=design）、記進 usage；
        模型偏好 Gemini（長目錄便宜），沒設金鑰才退 Claude。純函式在 mysekai.js，前端在 mystudio.html。 */
     if (p === '/api/mysekai/design' && req.method === 'POST') {
       if (!env.ANTHROPIC_API_KEY && !hasGemini(env)) return json({ error: 'no_key', message: '站方尚未設定 AI 金鑰' }, 503, req, env);
