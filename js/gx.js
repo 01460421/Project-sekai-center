@@ -426,7 +426,7 @@ export function boot(app) {
   import(new URL('/js/uxfix.js?v=201103b75c', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 介面細節：計算中心數字欄範圍提示、設定頁分類跳轉標出目前區段、不存在網址的提示、後台限管理員、頁首小圖示載不到時換站徽
   later(() => import(new URL('/js/hires.js?v=e3338d3937', location.origin).href).then(m => m.mount()).catch(() => {}));   // 放大顯示的歌曲封面換高畫質原圖
   import(new URL('/js/songsearch.js?v=860456b68e', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 歌曲搜尋也比對中文譯名、英文名、暱稱與羅馬拼音
-  later(() => import(new URL('/js/gsearch.js?v=bf81437f43', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站搜尋（頁首搜尋／⌘K）：分組、譯名、羅馬拼音、繁簡互通、最近搜尋
+  later(() => import(new URL('/js/gsearch.js?v=c4aa63712c', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站搜尋（頁首搜尋／⌘K）：分組、譯名、羅馬拼音、繁簡互通、最近搜尋
   import(new URL('/js/colframe.js?v=9ca26dbe44', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 收集室邊框分頁：依活動分組＋預覽圖
   import(new URL('/js/mine.min.js?v=4e7ff4407f', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 收藏延伸：卡池 PU 持有對照與結束提醒、卡片比較與綜合力、服裝來源、收集率圓環圖與 JSON 匯出入、角色串連、抽卡紀錄
   import(new URL('/js/cdgrow.min.js?v=3c5e59308b', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 卡片詳情的培育試算、同一期與同角色的卡

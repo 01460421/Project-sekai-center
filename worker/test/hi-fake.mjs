@@ -1,6 +1,7 @@
 /* hi.js 測試用的假環境：D1（node:sqlite）、Durable Object、假的 Claude API。
    假 API 會照官方規則檢查歷史，不合法就回 400：思考區塊之前的內容被改過、工具呼叫沒有結果、空文字、
-   伺服器工具沒等到結果就混進文字、beta 標頭沒帶、檔案或沙盒不存在。測試因此抓得到「平常沒事、第二輪才壞」的錯。 */
+   伺服器工具沒等到結果就混進文字、beta 標頭沒帶、檔案或沙盒不存在、網域清單含擋爬蟲的網站、
+   沒搜尋就用延後載入的工具。網站自己的資料檔直接讀 repo 裡的。測試因此抓得到「平常沒事、第二輪才壞」的錯。 */
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -71,7 +72,8 @@ const merge = ms => { const out = []; for (const m of ms) { const l = out[out.le
    { status, type, message, details, headers } 直接失敗；或
    { blocks: [...], stop, usage, model, container, delay }，區塊寫法見 expand() */
 export function fakeClaude() {
-  const api = { calls: [], files: new Map(), containers: new Set(), script: () => ({ blocks: [{ text: 'ok' }] }), n: 0, violations: [], deleted: [], strict: true };
+  const api = { calls: [], files: new Map(), containers: new Set(), script: () => ({ blocks: [{ text: 'ok' }] }), n: 0, violations: [], deleted: [], strict: true,
+    blocked: new Set(), terms: [], term: () => ({ meanings: [] }), site: [], siteDown: false };
   let fid = 0, cid = 0;
   api.addFile = (name, data, type, out) => { const id = 'file_' + (++fid); api.files.set(id, { id, name, data: Buffer.from(data), type, out: !!out }); return id; };
 
@@ -94,7 +96,13 @@ export function fakeClaude() {
     if (body.fallbacks && !beta.includes('server-side-fallback-2026-07-01')) return bad('fallbacks needs beta');
     if (body.context_management && !beta.includes('compact-2026-01-12')) return bad('compact needs beta');
     if (body.container && !api.containers.has(body.container)) return err(400, 'invalid_request_error', 'container: Container expired or not found');
-    const ms = merge(body.messages);
+    const web = body.tools.filter(t => /^web_/.test(t.type || ''));
+    if (web.some(t => !t.allowed_domains || !t.allowed_domains.length)) return bad('web tools need allowed_domains');
+    const no = web.length ? web[0].allowed_domains.filter(d => api.blocked.has(d)) : [];
+    if (no.length) return err(400, 'invalid_request_error', `tools.0: The following domains are not accessible to our user agent: [${no.map(d => `'${d}'`).join(', ')}].`);
+    if (body.tools.some(t => t.defer_loading && t.cache_control) || body.tools.every(t => t.defer_loading)) return bad('defer_loading');
+    const ms = merge(body.messages), later = new Set(body.tools.filter(t => t.defer_loading).map(t => t.name));
+    ms.forEach(m => m.content.forEach(b => { if (b.type === 'tool_search_tool_result') b.content.tool_references.forEach(r => later.delete(r.tool_name)); if (b.type === 'tool_use' && later.has(b.name)) api.violations.push('沒搜尋就用 ' + b.name); }));
     if (ms[0].role !== 'user' && ms[0].content[0].type !== 'compaction') return bad('first message must be user');
     if (ms[ms.length - 1].role === 'assistant' && !ms[ms.length - 1].content.some(b => isResult(b) || b.type === 'server_tool_use')) return bad('prefill');
     const got = new Set(); ms.forEach(m => m.content.forEach(b => { if (isResult(b)) got.add(b.tool_use_id); }));
@@ -126,11 +134,12 @@ export function fakeClaude() {
     for (const x of list) {
       if (x.think !== undefined) out.push({ type: 'thinking', thinking: '', _est: x.think || 50 });
       else if (x.text !== undefined) out.push({ type: 'text', text: x.text, citations: x.cite && x.cite.map(u => ({ type: 'web_search_result_location', url: u, title: '來源 ' + u, encrypted_index: 'EI==', cited_text: 'x' })), _slow: x.slow });
-      else if (x.search) { const i = id('srvtoolu'); out.push({ type: 'server_tool_use', id: i, name: 'web_search', input: { query: x.search } }); if (!x.pending) out.push({ type: 'web_search_tool_result', tool_use_id: i, content: x.fail ? { type: 'web_search_tool_result_error', error_code: x.fail } : [{ type: 'web_search_result', url: 'https://example.com/a', title: 'A', encrypted_content: x.enc || 'E'.repeat(50), page_age: null }], _wait: x.wait }); }
+      else if (x.search) { const i = id('srvtoolu'); out.push({ type: 'server_tool_use', id: i, name: 'web_search', input: { query: x.search } }); if (!x.pending) out.push({ type: 'web_search_tool_result', tool_use_id: i, content: x.fail ? { type: 'web_search_tool_result_error', error_code: x.fail } : (x.pages || [['https://example.com/a', null]]).map(p => ({ type: 'web_search_result', url: p[0], title: 'A', encrypted_content: x.enc || 'E'.repeat(50), page_age: p[1] })), _wait: x.wait }); }
       else if (x.fetch) { const i = id('srvtoolu'); out.push({ type: 'server_tool_use', id: i, name: 'web_fetch', input: { url: x.fetch } }, { type: 'web_fetch_tool_result', tool_use_id: i, content: { type: 'web_fetch_result', url: x.fetch, content: { type: 'document', title: '抓到的頁', source: { type: 'text', media_type: 'text/plain', data: '內文' } } } }); }
       else if (x.code) { const i = id('srvtoolu'); out.push({ type: 'server_tool_use', id: i, name: 'bash_code_execution', input: { command: x.code } }, { type: 'bash_code_execution_tool_result', tool_use_id: i, content: { type: 'bash_code_execution_result', stdout: x.stdout || 'ok', stderr: '', return_code: 0, content: (x.files || []).map(f => ({ type: 'bash_code_execution_output', file_id: api.addFile(f[0], f[1], f[2], true) })) }, _wait: x.wait }); }
+      else if (x.find) { const i = id('srvtoolu'); out.push({ type: 'server_tool_use', id: i, name: 'tool_search_tool_regex', input: { pattern: x.find.join('|') } }, { type: 'tool_search_tool_result', tool_use_id: i, content: { type: 'tool_search_tool_search_result', tool_references: x.find.map(n => ({ type: 'tool_reference', tool_name: n })) } }); }
       else if (x.result) out.push({ type: 'web_search_tool_result', tool_use_id: x.result, content: [] });
-      else if (x.tool) out.push({ type: 'tool_use', id: id('toolu'), name: x.tool, input: x.input || {}, _raw: x.raw });
+      else if (x.tool) out.push({ type: 'tool_use', id: id('toolu'), name: x.tool, input: x.input || {}, ...(x.caller ? { caller: { type: 'code_execution_20260120', tool_id: x.caller } } : {}), _raw: x.raw });
       else if (x.fallback) out.push({ type: 'fallback', from: { model: 'claude-opus-5-6' }, to: { model: x.fallback }, trigger: { type: 'refusal', category: 'cyber' } });
       else if (x.compact !== undefined) out.push({ type: 'compaction', content: x.compact });
       else out.push(x);   // cut／err／hang／wait
@@ -180,9 +189,19 @@ export function fakeClaude() {
 
   api.fetch = async (url, init = {}) => {
     const u = new URL(String(url)), m = init.method || 'GET', head = new Headers(init.headers || {});
+    if (u.hostname === 'project-sekai-center.com' && !api.siteDown) {
+      api.site.push(u.pathname);
+      try { return new Response(readFileSync(new URL('../..' + u.pathname, import.meta.url))); } catch (e) { return new Response('', { status: 404 }); }
+    }
     if (u.hostname !== 'api.anthropic.com') throw new Error('不該連到 ' + u.hostname);
     if (u.pathname === '/v1/messages') {
-      const text = new TextDecoder().decode(init.body), body = JSON.parse(text);
+      const text = typeof init.body === 'string' ? init.body : new TextDecoder().decode(init.body), body = JSON.parse(text);
+      if (/haiku/.test(body.model)) {   // 查詞的小請求：不串流，回一段 JSON
+        api.terms.push({ text, body });
+        if (init.signal && init.signal.aborted) throw new Error('aborted');
+        const r = await api.term(body); if (r.status) return err(r.status, r.type, 'x');
+        return new Response(JSON.stringify({ model: body.model, stop_reason: r.stop || 'end_turn', content: [{ type: 'web_search_tool_result', tool_use_id: 'x', content: [] }, { type: 'text', text: r.raw || JSON.stringify({ meanings: r.meanings }) }], usage: { input_tokens: 10000, output_tokens: 200, server_tool_use: { web_search_requests: 2 } } }));
+      }
       api.calls.push({ text, body, head });
       const no = api.strict && check(body, head);
       if (no) return no;

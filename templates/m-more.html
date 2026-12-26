@@ -13,6 +13,7 @@
     <button type="button" role="switch" aria-checked="{{ cmpOn }}" onClick="{{ onCmpToggle }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h9M5 17h5"></path></svg><span>精簡模式</span><small>{{ cmpState }}</small></button>
     <button type="button" onClick="{{ onGo }}" data-p="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"></path></svg>設定</button>
   </div>
+  <sc-if value="{{ hiOn }}"><a href="{{ hiHref }}" data-hi class="hi-in" style="margin-top:12px"><b>hi</b><span>AI</span></a></sc-if>
   <sc-for list="{{ navGroups }}" as="grp" hint-placeholder-count="4">
     <div class="nav-gh" style="margin:12px 0 6px">
       <button type="button" onClick="{{ onGo }}" data-p="{{ grp.hub }}" aria-current="{{ grp.cur }}" style="padding-left:4px;background:{{ grp.bg }};color:{{ grp.fg }}"><span class="u-f1">{{ grp.label }}</span><span aria-hidden="true" style="letter-spacing:0;font-weight:700">看全部 →</span></button>

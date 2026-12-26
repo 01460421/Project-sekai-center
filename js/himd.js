@@ -3,6 +3,7 @@
      split(文字) → [{ t: 種類, raw: 原文, … }]，一塊一塊；串流時 js/hi.js 比對 raw，只重畫有變的那一塊
      html(塊, { copy }) → 這一塊的 HTML
    安全：一律先跳脫（esc）再組標籤，回答裡的 HTML 只會變成看得到的字；連結只收 http／https／mailto；
+   公告式寫法：「■小標」整行＝小標（跟 ## 同一級，用標題元素，讀屏能跳）；行首「・」＝清單，方塊與點由 CSS 畫，讀屏不會唸「黑方塊」。
    圖片語法只變成連結（載外部圖片會把讀者的 IP 與對話內容帶給對方）；不輸出 style 屬性（頁面有 CSP）。
    相容舊 iPad Safari：不用 lookbehind、.at() 之類。 */
 (function (root) {
@@ -12,13 +13,15 @@
   /* ---------- 區塊 ---------- */
   var FENCE = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)[^`]*$/, HEAD = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/, HR = /^ {0,3}(?:(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,})$/;
   var QUOTE = /^ {0,3}> ?/, ITEM = /^(\s*)([-*+]|\d{1,9}[.)])(\s+)(?=\S)/, DELIM = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
+  var MARK = /^\s*(?:\*\*)?\s*[■◆]\s*(\S.*?)\s*(?:\*\*)?\s*$/, DOT = /^([ \t\u3000]*)・\s*(?=\S)/;
+  function marked(l) { var m = MARK.exec(l); return m && m[1].length <= 40 ? m[1] : ''; }   // 太長的是整段話剛好用 ■ 開頭，照段落排
   var blank = function (l) { return !/\S/.test(l); };
   function mathOpen(l) { return /^\s*\$\$/.test(l) ? '$$' : /^\s*\\\[/.test(l) ? '\\]' : ''; }
   function isTable(a, i) { return i + 1 < a.length && a[i].indexOf('|') >= 0 && a[i + 1].indexOf('|') >= 0 && DELIM.test(a[i + 1]) && cells(a[i]).length === cells(a[i + 1]).length; }
   // 段落遇到這些就結束（清單在段落中途只認項目符號與 1.，免得「2026. 」開頭的句子被當成清單）
   function breaks(a, i) {
     var l = a[i], m;
-    if (blank(l) || FENCE.test(l) || HEAD.test(l) || HR.test(l) || QUOTE.test(l) || mathOpen(l) || isTable(a, i)) return true;
+    if (blank(l) || FENCE.test(l) || HEAD.test(l) || HR.test(l) || QUOTE.test(l) || mathOpen(l) || MARK.test(l) || DOT.test(l) || isTable(a, i)) return true;
     return !!(m = ITEM.exec(l)) && !/^\d/.test(m[2]) || !!m && /^1[.)]$/.test(m[2]);
   }
   function indent(l) { return /^\s*/.exec(l)[0].replace(/\t/g, '    ').length; }
@@ -45,6 +48,16 @@
         if (got !== 0) { push({ t: 'math', tex: body.join('\n').trim() }, Math.min(j + 1, n)); continue; }   // 結尾後面還有字：是句子裡的 $$…$$，交給段落
       }
       if ((m = HEAD.exec(l))) { push({ t: 'head', n: m[1].length, text: m[2] }, i + 1); continue; }
+      if ((m = marked(l))) { push({ t: 'head', n: 2, text: m }, i + 1); continue; }
+      if (DOT.test(l)) {
+        var dots = [];
+        for (j = i; j < n; j++) {
+          if ((m = DOT.exec(a[j]))) dots.push({ sub: m[1].length > 0, text: a[j].slice(m[0].length) });
+          else if (breaks(a, j)) break; else dots[dots.length - 1].text += '\n' + a[j].trim();
+        }
+        push({ t: 'dots', items: dots }, j);
+        continue;
+      }
       if (HR.test(l)) { push({ t: 'hr' }, i + 1); continue; }
       if (QUOTE.test(l)) {
         for (j = i; j < n && QUOTE.test(a[j]); j++);
@@ -108,6 +121,8 @@
     s = s.replace(/\$\$([^$]+)\$\$|\\\((.+?)\\\)/g, function (_, a, b) { return put('<span class="tex">' + tex(a || b) + '</span>'); });
     // 單個 $ 也可能是錢（$5 到 $10）：裡面要像算式才當數學
     s = s.replace(/\$([^\s$](?:[^$\n]*[^\s$])?)\$(?!\d)/g, function (all, a) { return /[\\^_=]/.test(a) || /^[A-Za-z]$/.test(a) ? put('<span class="tex">' + tex(a) + '</span>') : all; });
+    // 沒包在 $ 裡的常見指令也換掉，不然讀者看到的是一串反斜線
+    s = s.replace(/\\(?:[dt]?frac\{[^{}]*\}\{[^{}]*\}|(?:lfloor|rfloor|lceil|rceil|times|div|cdot|leq?|geq?|neq?|approx|pm|infty)(?![A-Za-z]))/g, function (c) { return put(tex(c)); });
     s = s.replace(/\\([!-\/:-@\[-`{-~])/g, function (_, c) { return put(esc(c)); });
     s = s.replace(/(!?)\[([^\[\]]*)\]\(\s*<?([^\s<>()]*(?:\([^\s<>()]*\)[^\s<>()]*)*)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g, function (_, img, text, url) {
       text = emph(esc(text || url));
@@ -181,6 +196,7 @@
     if (b.t === 'head') { var n = Math.min(b.n + 1, 5); return '<h' + n + '>' + inline(b.text) + '</h' + n + '>'; }   // h1 留給頁名
     if (b.t === 'hr') return '<hr>';
     if (depth > 12) return '<p>' + esc(b.raw) + '</p>';   // 巢狀太深（多半是惡意輸入）：當純文字
+    if (b.t === 'dots') return '<ul>' + b.items.map(function (x) { return '<li' + (x.sub ? ' class="in"' : '') + '>' + inline(x.text) + '</li>'; }).join('') + '</ul>';
     if (b.t === 'quote') return '<blockquote>' + all(b.text, o, depth + 1) + '</blockquote>';
     if (b.t === 'table') {
       var al = cells(b.rows[1]).map(function (c) { return /^:-+:$/.test(c) ? ' class="al-c"' : /-:$/.test(c) ? ' class="al-r"' : ''; });

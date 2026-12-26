@@ -29,6 +29,11 @@ is('乘號不是斜體', md('2*3*4 a_b_c'), '<p>2*3*4 a_b_c</p>');
 is('錢不是數學', md('從 $5 到 $10'), '<p>從 $5 到 $10</p>');
 is('行內數學', md('$x^2$'), '<p><span class="tex">x<sup>2</sup></span></p>');
 is('分數', md('$$\n\\frac{a+b}{2} \\times \\pi\n$$'), '<div class="math" tabindex="0">(a+b)/2 × π</div>');
+is('公告小標與點', md('結論。\n■活動期間\n・開始：12/21 15:00\n　・日服\n・結束\n12/29\n**■注意事項**\n內文'), '<p>結論。</p><h3>活動期間</h3><ul><li>開始：12/21 15:00</li><li class="in">日服</li><li>結束<br>12/29</li></ul><h3>注意事項</h3><p>內文</p>');
+is('太長的 ■ 是段落', md('■' + '字'.repeat(41)), '<p>■' + '字'.repeat(41) + '</p>');
+is('名字裡的・不是清單', md('初音・未來'), '<p>初音・未來</p>');
+is('沒包起來的 LaTeX', md('P = \\lfloor S/2 \\rfloor \\times \\frac{a}{b} \\le 3 \\cdot 2 \\approx 6'), '<p>P = ⌊ S/2 ⌋ × a/b ≤ 3 · 2 ≈ 6</p>');
+is('$ 裡的 LaTeX', md('$1 + \\frac{B}{100}$'), '<p><span class="tex">1 + B/100</span></p>');
 is('巢狀清單', md('1. 一\n   - 甲\n   - 乙\n2. 二'), '<ol><li>一<ul><li>甲</li><li>乙</li></ul></li><li>二</li></ol>');
 is('有序清單隔空行', md('1. 一\n\n2. 二'), '<ol><li>一</li><li>二</li></ol>');
 is('待辦', md('- [x] 好\n- [ ] 未'), '<ul><li class="task"><input type="checkbox" disabled checked>好</li><li class="task"><input type="checkbox" disabled>未</li></ul>');
@@ -40,11 +45,11 @@ is('清單裡的程式碼', md('- 甲\n  ```\n  a\n    b\n  ```\n- 乙'), /<li>�
 is('串流中的粗體', M.html(M.tail(M.split('前 **重')[0])), '<p>前 <strong>重</strong></p>');
 
 // 逐字餵：除了最後兩塊（正在長的那塊），前面的塊不能再變，不然每次都要重畫整篇
-const doc = '# 標題\n\n段落 **粗** 與 `碼`。\n\n1. 一\n   續\n2. 二\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```js\nconst a = 1;\n\nb\n```\n\n> 引用\n\n結尾 https://a.b/c。\n';
+const doc = '# 標題\n\n■小標\n・一\n・二\n續\n■再一個\n\n\n段落 **粗** 與 `碼`。\n\n1. 一\n   續\n2. 二\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```js\nconst a = 1;\n\nb\n```\n\n> 引用\n\n結尾 https://a.b/c。\n';
 let prev = [];
 for (let n = 1; n <= doc.length; n++) { const cur = M.split(doc.slice(0, n)).map(b => b.raw); for (let i = 0; i < prev.length - 2; i++) if (prev[i] !== cur[i]) { bad++; console.log('FAIL 第 ' + i + ' 塊在第 ' + n + ' 字時變了'); } prev = cur; }
 // 惡意長輸入不能卡住畫面
-for (const s of ['*'.repeat(20000), '['.repeat(20000), '> '.repeat(5000) + 'x', '`a'.repeat(8000), '$\\frac'.repeat(3000) + '$', '- '.repeat(3000) + 'x', '| '.repeat(8000) + '\n' + '|-'.repeat(8000), '**a '.repeat(5000), '(https://a.b/' + '('.repeat(9000), '~~~'.repeat(5000), ' '.repeat(20000) + 'x', '- '.repeat(20000), '_'.repeat(20000) + 'a']) {
+for (const s of ['*'.repeat(20000), '['.repeat(20000), '> '.repeat(5000) + 'x', '`a'.repeat(8000), '$\\frac'.repeat(3000) + '$', '- '.repeat(3000) + 'x', '| '.repeat(8000) + '\n' + '|-'.repeat(8000), '**a '.repeat(5000), '(https://a.b/' + '('.repeat(9000), '~~~'.repeat(5000), ' '.repeat(20000) + 'x', '- '.repeat(20000), '・'.repeat(20000) + 'a', '■'.repeat(20000), '・a\n'.repeat(6000), ' '.repeat(20000) + '■', '_'.repeat(20000) + 'a']) {
   const t = Date.now(); md(s); const ms = Date.now() - t; if (ms > 1500) { bad++; console.log('FAIL 太慢 ' + ms + 'ms：' + JSON.stringify(s.slice(0, 12))); }
 }
 

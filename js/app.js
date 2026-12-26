@@ -1737,11 +1737,12 @@ class Component extends DCLogic {
     };
   }
   _snapRestore() {
-    let sn = null;
-    try { sn = JSON.parse(sessionStorage.getItem('sekai-snap') || 'null'); sessionStorage.removeItem('sekai-snap'); } catch (e) {}
+    let sn = null, hi = '';
+    try { sn = JSON.parse(sessionStorage.getItem('sekai-snap') || 'null'); sessionStorage.removeItem('sekai-snap'); hi = sessionStorage.getItem('hi-from') || ''; sessionStorage.removeItem('hi-from'); } catch (e) {}
+    if (hi) setTimeout(() => { const y = document.getElementById('hi-vt'); if (y) y.remove(); }, 1500);   // 從 hi 回來的轉場宣告（app.html 開頭）：播完就拿掉
     if (!sn || !sn.t || Date.now() - sn.t > 6 * 3600e3) return;
     let nav = ''; try { nav = ((performance.getEntriesByType('navigation') || [])[0] || {}).type || ''; } catch (e) {}
-    if (!(document.wasDiscarded || nav === 'reload')) return;   // 只接「被系統收掉重載」與按重新整理；一般點連結進站不動
+    if (!(document.wasDiscarded || nav === 'reload' || (hi && nav === 'back_forward'))) return;   // 只接「被系統收掉重載」、按重新整理、從 hi 退回來；一般點連結進站不動
     let back = false;
     if (sn.u === location.pathname + location.search && sn.y > 80) {
       back = true;
@@ -1759,7 +1760,7 @@ class Component extends DCLogic {
         this._msSoon(); back = true;
       }
     }
-    if (back) setTimeout(() => this._toast('已接回離開前的位置'), 900);
+    if (back && !hi) setTimeout(() => this._toast('已接回離開前的位置'), 900);
   }
   /* ---------- 首頁的二選一問卷（js/survey.js，按下才載入）：23 題，依答案幫使用者調設定，答案匿名送到 Worker ---------- */
   _surveyOn(s) {
@@ -4425,6 +4426,11 @@ class Component extends DCLogic {
     return d;
   }
 
+  /* hi（hi.html，獨立的 AI 聊天頁）：目前只有管理員能用（worker 的 HI_ACCESS），入口也只給他們看。轉場與預載在 js/hientry.js，看得到入口才載 */
+  hiHref() { return this._pathMode() ? '/hi' : '/hi.html'; }
+  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=125ff07b1a').catch(e => { this._hiP = null; throw e; })); }
+  goHi() { const u = this.hiHref(); this.hiMod().then(m => m.open(u), () => { location.href = u; }); }
+
   /* 開站就問一次「我是誰」。失敗不擋任何既有功能 —— 整站在沒登入時本來就能用。 */
   /* fresh：剛登入／改完密碼後的呼叫。以前這時若開站那次還在飛就直接 return，
      之後拿到的是登入前送出的舊回應（未登入），畫面停在登入卡；現在等那次回來再問一次。
@@ -4438,6 +4444,7 @@ class Component extends DCLogic {
       this.setState({ me: d && d.user ? d.user : null, meErr: '' });
       if (this.state.page === 'account' && d && d.user) this.loadMailSet(1);
       if (this.state.page === 'admin' && d && d.user && d.user.is_admin) { this.loadAdmin(); this.loadDash(); }   // 直接開後台時，等身分確認後才抓
+      if (d && d.user && d.user.is_admin) this._idle(() => this.hiMod().then(m => m.mount(this.hiHref())).catch(() => {}));   // hi 聊天頁的入口（側欄底、更多、⌘K）
       /* 把後端存著的申請內容帶回表單,並在完全沒填過時用本機綁定的 Player ID 補上 ——
          多數人早就在其他頁綁過了,不該叫他再打一次十九位數字。
          只在欄位還是空的時候補,否則使用者清空欄位會被一直塞回去。 */
@@ -7281,7 +7288,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=a1c9739ada').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=679ccc1a15').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=df5fa06317').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=679ccc1a15').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -9101,11 +9108,12 @@ class Component extends DCLogic {
   /* ---------- 網址同步 ----------
      分頁、子分頁與篩選寫進網址：連結可以分享（例：?page=calc&ctab=moyu、?page=cards&cdUnit=ln&cdRar=4），
      重新整理不會掉狀態，返回鍵能回上一頁。只寫「不是預設值」的鍵，網址才不會一長串。 */
-  URL_KEYS = { calc: ['ctab'], analysis: ['anaTab'], rank: ['rankTab'], collect: ['colTab', 'cq', 'colChar', 'colRar'], songs: ['sq', 'su', 'sv', 'ssort', 'songView', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1', 'smv', 'sor', 'sul', 'syr', 'sch', 'songId'], gacha: ['gq', 'gt'], distrib: ['dvMode', 'dvKind', 'dvWl'], evinfo: ['eiId'], recap: ['recapEv', 'recapTier'], accuracy: ['accTau'],
+  URL_KEYS = { calc: ['ctab'], analysis: ['anaTab', 'anaUid'], borderdb: ['bdbTier'], calendar: ['calY', 'calM'], sched: ['schedTab'], rank: ['rankTab'], collect: ['colTab', 'cq', 'colChar', 'colRar'], songs: ['sq', 'su', 'sv', 'ssort', 'songView', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1', 'smv', 'sor', 'sul', 'syr', 'sch', 'songId'], gacha: ['gq', 'gt', 'gu'], distrib: ['dvMode', 'dvKind', 'dvWl'], evinfo: ['eiId'], recap: ['recapEv', 'recapTier'], accuracy: ['accTau'],
     cards: ['dbq', 'cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdSort', 'cdFut', 'cdSk', 'cdYr', 'cdJp'], chars: ['dbq'], fixtures: ['dbq', 'fixGenre', 'fixSub', 'fixChar', 'fixAttr', 'fixSort'], costumes: ['dbq', 'cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosSort', 'cosFut', 'cosImgOk'], exchanges: ['dbq', 'exCat', 'exStat', 'exMat'], mstalk: ['dbq', 'mstView', 'mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'], materials: ['dbq', 'matType'], comics: ['dbq'],
     ost: ['dbq', 'ostCat', 'ostUnit'], karaoke: ['krSong'], chartsim: ['csSong', 'csDiff'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq', 'stEp', 'stL', 'stTk', 'stLU', 'stLO', 'stEU', 'stEO', 'stLM'], stickers: ['stkChar', 'stkq'],
     guesswho: ['qzDiff', 'qzTime'], guessjacket: ['qzJMode', 'qzDiff', 'qzAns', 'qzOpts', 'qzTime'], guessmusic: ['qzDiff', 'qzAns', 'qzOpts', 'qzTime'], car: ['g', 'car', 'carView', 'carTab', 'carStView', 'carDate', 'carAs'], botadm: ['bb', 'bg', 'bt'],
-    evinfo: ['eiId'], lookup: ['luId'], profile: ['pfId', 'pfVs', 'pfTab', 'pfPcs'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'], wallpaper: ['bzs', 'bzd'], sharezone: ['szId', 'szSrv'], tut: ['tcat'] };
+    evinfo: ['eiId'], lookup: ['luId'], profile: ['pfId', 'pfVs', 'pfTab', 'pfPcs'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'], wallpaper: ['bzs', 'bzd'], sharezone: ['szId', 'szSrv'], tut: ['tcat', 'tq'],
+    art: ['artQ', 'artUnit', 'artChar', 'artRar', 'artSort'], bonuscards: ['bcQ', 'bcCh'], rate: ['rq', 'ru', 'rr'], wlsup: ['wlsEv', 'wlsCh'], whatsnew: ['wnQ'], updates: ['upQ'] };
   /* 路徑形式的網址（/songs、/recap?recapEv=183）：正式站一律用；本機 python http.server 只會給 /app.html，
      所以主機名是 localhost／127.0.0.1 且目前在 .html 上時維持 ?page=（重新整理才不會 404）。讀網址兩種都認得。 */
   _pathMode() {
@@ -9239,7 +9247,7 @@ class Component extends DCLogic {
       else if (pk && pg === 'collect') { const m = /^(stamp|honor):(\d+)$/.exec(pk); if (m) { patch.colTab = m[1]; this._colWant = { kind: m[1], id: +m[2] }; } }
       else if (pk && pg === 'cardlib') { const m = /^card:(\d+)$/.exec(pk); if (m) patch.clPick = +m[1]; }   // 卡片技能庫照舊寫 ?clPick=，也認 ?pick=card:
       (this.URL_KEYS[pg] || []).forEach(k => { if (!q.has(k)) return; const d = (this._urlDefaults || {})[k], raw = q.get(k); patch[k] = typeof d === 'number' || k === 'clPick' || k === 'songId' ? (isFinite(+raw) ? +raw : d) : raw; });
-      const sg = +q.get('song'); if (sg > 0) { if (pg === 'chart') this._cpWant = { id: sg, diff: q.get('diff') || 'master' }; if (pg === 'b30') patch.b30Song = sg; }   // clPick 預設是 null，但存的是卡片編號（數字）
+      const sg = +q.get('song'); if (sg > 0) { if (pg === 'chart') this._cpWant = { id: sg, diff: q.get('diff') || 'master' }; if (pg === 'b30') patch.b30Song = sg; if (pg === 'calc') { patch.songKey = sg; if (/^[ENHXMA]$/.test(q.get('diff') || '')) patch.diff = q.get('diff'); } }   // clPick 預設是 null，但存的是卡片編號（數字）
     } catch (e) {}
     return patch;
   }
@@ -10573,7 +10581,7 @@ class Component extends DCLogic {
     })() : [];
 
     return this._nameIcons({
-      isDesktop, isMobile: s.mobile, rankWideCols: isDesktop && !(s.page === 'rank' && s.rankTab === 'border') && this.SRV !== 'jp',   // 日服追蹤器沒有近 1 小時場數與最後上分時間，整欄都會是「—」：不畫
+      isDesktop, isMobile: s.mobile, hiOn: !!(s.me && s.me.is_admin), hiHref: this.hiHref(), rankWideCols: isDesktop && !(s.page === 'rank' && s.rankTab === 'border') && this.SRV !== 'jp',   // 日服追蹤器沒有近 1 小時場數與最後上分時間，整欄都會是「—」：不畫
       isHome: s.page === 'home' && this.SRV !== 'jp', ...this.jnVals(s), ...this.srvVals(s), ...(s.hpReady && this.hpVals ? this.hpVals(s) : this.hpBase(s)), isEvent: s.page === 'event', isFavs: s.page === 'favs', isCalendar: s.page === 'calendar', isGacha: s.page === 'gacha',
       isHub: !!this.HUBS[s.page], hubStatus, hubSub, hubStatusGo, hubStatusAct, hubStatusLink: !!hubStatusGo, hubStatusText: !hubStatusGo,
       // 本空間的家族與「延伸」特別專案分兩組列，延伸另起一個小標；精簡模式的手機改一欄清單

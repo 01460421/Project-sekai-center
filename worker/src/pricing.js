@@ -10,6 +10,7 @@ const DEFAULT_PRICES = {
   'claude-opus-5-5':  [4, 20, 5, 0.2],
   'claude-opus-5':    [5, 25, 6.25, 0.5],
   'claude-sonnet-5':  [2, 10, 2.5, 0.2],
+  'claude-haiku-5-5': [0.1, 0.5, 0.125, 0.01],   // 輸入 10 萬 token 以內的價；超過的在 hi.js 的 usageCost 加乘
   'claude-haiku-4-5': [1, 5, 1.25, 0.1],
   'claude-opus-4':    [5, 25, 6.25, 0.5],
   'claude-sonnet-4':  [3, 15, 3.75, 0.3],
