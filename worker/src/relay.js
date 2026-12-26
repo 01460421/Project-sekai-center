@@ -16,6 +16,7 @@ export class AiRelay {
     const h = new Headers(req.headers); DROP.forEach(k => h.delete(k));
     const r = await fetch(u.toString(), { method: req.method, headers: h, body: /^(GET|HEAD)$/.test(req.method) ? undefined : req.body });
     const out = new Response(r.body, r);
+    if (r.status === 403) out.headers.set('x-relay-at', await whereAmI());
     try { out.headers.set('x-relay-colo', String((req.cf && req.cf.colo) || '')); } catch (e) {}
     return out;
   }
@@ -39,17 +40,27 @@ export function aiFetch(env, base) {
    HiChat 建立時也指定北美西部，但 locationHint 只是盡量：有些對話還是落在香港，而且物件不會搬家，那段對話就每一則都 403。
    大多數對話本來就在美國，直接打比較快，也不會把所有串流都壓在同一個中繼上。mem.far 記住這個物件要走中繼，下一次不再白打。
    中繼也被擋（它自己沒落在美國）就換下一個；403 是在讀內容之前就拒絕，不計費，重送沒有副作用。 */
-const FAR = [['ai-us', 'wnam'], ['ai-us-east', 'enam'], ['ai-eu', 'weur']];
+const FAR = [['ai-us', 'wnam'], ['ai-us-east', 'enam'], ['ai-us-2', 'wnam'], ['ai-us-east-2', 'enam'], ['ai-eu', 'weur']];
+/* 這個物件實際在哪個機房（例如 HKG/HK）。只有被擋時才查，給排錯用 */
+async function whereAmI() {
+  try { const x = await (await fetch('https://www.cloudflare.com/cdn-cgi/trace', { signal: AbortSignal.timeout(3000) })).text(), g = k => ((new RegExp('^' + k + '=(\\w{1,8})', 'm')).exec(x) || [])[1] || '?'; return g('colo') + '/' + g('loc'); }
+  catch (e) { return '?'; }
+}
+/* mem.trail：這次請求經過哪些路、各自的結果（只有路名、狀態碼、機房，沒有內容） */
 export async function aiNear(env, mem, url, init = {}) {
-  let r = null;
-  if (!mem.far) { r = await fetch(url, init); if (r.status !== 403 || !env.AI_RELAY) return r; }
+  let r = null; const trail = mem.trail = [];
+  const drop = x => { if (x && x.body) x.body.cancel().catch(() => {}); };
+  if (!mem.far) {
+    r = await fetch(url, init); if (r.status !== 403 || !env.AI_RELAY) return r;
+    if (!mem.at) mem.at = await whereAmI();
+    trail.push('direct:403:' + mem.at);
+  }
   for (const [name, locationHint] of mem.far ? [mem.far, ...FAR.filter(x => x[0] !== mem.far[0])] : FAR) {
     const h = new Headers(init.headers || {}); h.set('x-relay-to', String(url));
     let q; try { q = await env.AI_RELAY.get(env.AI_RELAY.idFromName(name), { locationHint }).fetch('https://relay/', { method: init.method || 'GET', headers: h, body: init.body, signal: init.signal }); }
-    catch (e) { if ((e && e.name === 'AbortError') || (init.signal && init.signal.aborted)) throw e; console.error('ai relay', name, e && e.name); continue; }
-    if (q.status !== 403) { mem.far = [name, locationHint]; if (r && r.body) r.body.cancel().catch(() => {}); return q; }
-    if (r && r.body) r.body.cancel().catch(() => {});
-    r = q;
+    catch (e) { if ((e && e.name === 'AbortError') || (init.signal && init.signal.aborted)) throw e; trail.push(name + ':' + ((e && e.name) || 'error')); continue; }
+    if (q.status !== 403) { if (trail.length) trail.push(name + ':' + q.status); mem.far = [name, locationHint]; drop(r); return q; }
+    trail.push(name + ':403:' + (q.headers.get('x-relay-at') || '?')); drop(r); r = q;
   }
   mem.far = null;
   return r || fetch(url, init);
