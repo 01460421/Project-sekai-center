@@ -15,6 +15,8 @@
   gaFuture 每列 [id, 名稱, 池型, 分類, 開始, 結束, [[卡 id, 角色, 星級, 素材名]…], 活動 id, 站上列表差幾天|null, 來源 tw|pred|jp, 信心（台服沒有同類卡池可回測時為 null）, 日服開始（pred 實際、jp 推估；tw 為 null）, (jp) 規則名, (jp) 提示, 扣費規則, 天井貼紙]
   gaNow：台服已經開始、還沒結束的卡池，欄位同 gaFuture（存石規劃填「已抽」用；排程預測頁只看 gaFuture）；
     已經結束但跟還沒結束的池共用天井貼紙的也留著（絢爛慶典池結束後，貼紙接著算進下一期活動池）
+  最後一欄是天井可用的交換券（master 的 gachaCeilExchangeSummaries）：L 限定招募貼紙交換券（粉券）、N 招募貼紙交換券（綠券）、
+    B 兩種都收、- 都不收、空字串＝沒有天井或還沒公布（tickets_of）
   天井貼紙：gachaCeilItemId，同一個值的池共用天井進度（同角色的生日池與 Memories 池等）；沒有天井是 0。推估的生日池沒有 id，用「角色-月份」
   扣費規則 [j 一般|p 有償池|f 免費|t 專用券, 每抽水晶, 最多幾抽(0=不限), 推估?]（cost_of；日服還沒公布的照同類卡池推估）
   evFuture 來源 jp（日服還沒公布、用日服自己的規律推估）的列多 [日服推估開始, 團體候選1, 候選2, 混活比例, 規則名]
@@ -136,6 +138,19 @@ def cost_of(g):
     if any(b.get('costResourceType') == 'gacha_ticket' for b in bs):
         return ['t', 0, 0, 0]
     return ['f', 0, 0, 0]
+
+
+def tickets_of(ex):
+    """gachaCeilExchangeSummaries → {gachaCeilItemId: 天井可用的交換券}：L＝限定（material 48）、N＝常駐（47）、B＝都收、-＝都不收。
+    台服與日服的欄位名稱不同；同編號的池兩服內容可能不同，各用各的。"""
+    got = {}
+    for x in ex or []:
+        t = got.setdefault(x.get('gachaCeilItemId'), set())
+        for e in x.get('gachaCeilExchanges') or []:
+            for s in (e.get('substituteCosts') or []) + (e.get('gachaCeilExchangeSubstituteCosts') or []):
+                if s.get('resourceType') == 'material':
+                    t.add(s.get('resourceId'))
+    return {k: 'B' if {47, 48} <= t else 'L' if 48 in t else 'N' if 47 in t else '-' for k, t in got.items()}
 
 
 def cost_guess(jp_ga, now):
@@ -536,6 +551,14 @@ def main():
     tw_ga = tc_json(f'{TC}/gachas.json')
     jp_ev = load_jp('events')
     jp_ga = load_jp('gachas')
+    def tickets(load):   # 抓不到就當還沒公布，不擋整份排程
+        try:
+            return tickets_of(load())
+        except Exception as e:
+            print('gachaCeilExchangeSummaries 抓不到：', e, file=sys.stderr)
+            return {}
+    tw_tk = tickets(lambda: tc_json(f'{TC}/gachaCeilExchangeSummaries.json'))
+    jp_tk = tickets(lambda: load_jp('gachaCeilExchangeSummaries'))
     if not tw_ev or not jp_ev:
         print('events 抓不到，不更新', file=sys.stderr)
         return 1
@@ -675,7 +698,7 @@ def main():
             j = jpg.get(g['id']) or {}
             cat = category(j.get('name') or g.get('name'), g.get('gachaType'))
             pk = [[c, *jp_cards.get(c, (0, 0, '', '', ''))] for c in [p.get('cardId') for p in g.get('gachaPickups', [])] if c][:6]
-            (ga_future if g['startAt'] > now else ga_now).append([g['id'], g.get('name') or '', g.get('gachaType') or '', cat, g['startAt'], g['endAt'], pk, event_of(j['startAt']) if j else 0, manual_diff(g['id'], g['startAt']), 'tw', 1.0, None, None, None, cost_of(g), ceil_item(g)])
+            (ga_future if g['startAt'] > now else ga_now).append([g['id'], g.get('name') or '', g.get('gachaType') or '', cat, g['startAt'], g['endAt'], pk, event_of(j['startAt']) if j else 0, manual_diff(g['id'], g['startAt']), 'tw', 1.0, None, None, None, cost_of(g), ceil_item(g), tw_tk.get(ceil_item(g), '')])
     for j in sorted(jp_ga, key=lambda x: x['startAt']):
         if j['id'] in twg or (j['endAt'] - j['startAt']) >= 400 * D or is_test(j.get('name')):
             continue
@@ -687,7 +710,7 @@ def main():
         e = RULES[active_rule](j['endAt'], prev_lag) + corr
         pk = [[c, *jp_cards.get(c, (0, 0, '', '', ''))] for c in [p.get('cardId') for p in j.get('gachaPickups', [])] if c][:6]
         conf = round(cats[cat]['hit'] / cats[cat]['n'], 2) if cats[cat]['n'] else None   # 台服還沒開過這一類：沒有回測樣本，不借活動的命中率
-        ga_future.append([j['id'], j.get('name') or '', j.get('gachaType') or '', cat, s, e, pk, event_of(j['startAt']), manual_diff(j['id'], s), 'pred', conf, j['startAt'], None, None, cost_of(j), ceil_item(j)])
+        ga_future.append([j['id'], j.get('name') or '', j.get('gachaType') or '', cat, s, e, pk, event_of(j['startAt']), manual_diff(j['id'], s), 'pred', conf, j['startAt'], None, None, cost_of(j), ceil_item(j), jp_tk.get(ceil_item(j), '')])
     ga_future.sort(key=lambda r: (r[4], r[0]))
 
     # ---------- 第二層：日服還沒公布的期數，用日服自己的規律推估，再照台服規則換算 ----------
@@ -745,7 +768,7 @@ def main():
             conf = None
         who = re.match(r'\[(.+?)\]', f['name']) if f['cat'] == 'birthday' else None
         ceil_key = f"{who.group(1)}-{datetime.datetime.utcfromtimestamp(f['start'] / 1000):%Y%m}" if who else 0
-        ga_future.append([0, f['name'], f['gtype'], f['cat'], RULES[active_rule](f['start'], prev_lag) + corr, RULES[active_rule](f['end'], prev_lag) + corr, [], f['evId'], None, 'jp', conf, f['start'], f['rule'], hint, f['cost'] or guess_cost(f['cat'], f['gtype'], f['name']), ceil_key])
+        ga_future.append([0, f['name'], f['gtype'], f['cat'], RULES[active_rule](f['start'], prev_lag) + corr, RULES[active_rule](f['end'], prev_lag) + corr, [], f['evId'], None, 'jp', conf, f['start'], f['rule'], hint, f['cost'] or guess_cost(f['cat'], f['gtype'], f['name']), ceil_key, ''])
     ga_future.sort(key=lambda r: (r[4], r[0]))
     jp_stats['gaRules'] = {c: dict(r, catName=CAT_NAME.get(c, c)) for c, r in ga_rules.items()}
     jp_stats['gaFutureN'] = len(jp_ga_future); jp_stats['gaLatestStart'] = jp_ga_last
