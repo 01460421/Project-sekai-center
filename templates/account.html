@@ -4,79 +4,16 @@
 
     <!-- 未登入：登入卡在上面（lgShow，跟私車排班頁共用） -->
 
-    <!-- 等待審核 -->
-    <sc-if value="{{ acPending }}">
+    <!-- 停權 -->
+    <sc-if value="{{ acBlocked }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:22px;background:var(--card);box-shadow:var(--sh-sm);margin-bottom:13px">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
-          <sc-if value="{{ acHasPic }}"><img alt="" src="{{ acPic }}" referrerpolicy="no-referrer" style="width:44px;height:44px;border-radius:50%;border:1px solid var(--border)" onerror="{{ onImgErr }}" data-fb="hidden"></sc-if>
-          <sc-if value="{{ acNoPic }}"><span class="ui-num" aria-hidden="true" style="width:44px;height:44px;font-size:18px">{{ acInitial }}</span></sc-if>
-          <div><div class="u-ffc0">{{ acName }}</div>
-            <div class="u-fc5">{{ acEmail }}</div></div>
-        </div>
-        <div style="padding:12px 15px;border-radius:var(--r-md);background:color-mix(in oklab,#ffb86b 14%,transparent);color:var(--text-2);font-size:13px;line-height:1.75;margin-bottom:12px">
-          填入你的玩家 id 送出，查到遊戲帳號就會立刻自動核准，不必等管理員。<br>
-          核准之前可以先登入，但還不能建立偵測訂閱。
-        </div>
-        <div style="margin-bottom:10px">
-          <div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:4px">玩家 id</div>
-          <input type="text" inputmode="numeric" value="{{ applyUid }}" onInput="{{ onField }}" data-k="applyUid" placeholder="15～20 位數字" aria-label="玩家 id" aria-invalid="{{ acUidBad }}" aria-describedby="ac-uid-err" style="width:100%;padding:9px 13px;border:1.5px solid {{ acUidBd }};border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;min-height:42px;outline:none;font-family:inherit">
-          <div id="ac-uid-err" role="alert" style="font-size:12px;font-weight:700;color:var(--bad)">{{ acUidErr }}</div>
-          <div style="font-size:11px;color:var(--text-3);margin-top:4px;line-height:1.7">遊戲左上角頭像 → 個人檔案可以看到。</div>
-        </div>
-        <div style="margin-bottom:10px">
-          <div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:4px">玩家等級（選填）</div>
-          <input type="number" value="{{ applyLv }}" onInput="{{ onField }}" data-k="applyLv" data-num="1" placeholder="例如 180" style="text-align:left;width:100%;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;min-height:42px;outline:none;font-family:inherit">
-        </div>
-        <div style="margin-bottom:10px">
-          <div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:4px">想說的一句話（選填）</div>
-          <textarea maxlength="100" placeholder="例如：想用來算隊伍倍率" value="{{ applyNote }}" onInput="{{ onField }}" data-k="applyNote" style="width:100%;min-height:62px;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;outline:none;resize:vertical;font-family:inherit"></textarea>
-          <div style="font-size:11px;color:var(--text-3);margin-top:4px;line-height:1.7">這句話會送交 AI 服務（Anthropic，美國）做自動初審，請不要填真實姓名、電話或其他個人資料。留空是完全正當的選擇，不會因此影響審核。（{{ applyNoteCount }}）</div>
-        </div>
-        <div style="display:flex;gap:9px;margin-top:10px;flex-wrap:wrap">
-          <button class="ui-btn-p" type="button" onClick="{{ onApply }}" style="padding:10px 20px">{{ acApplyBtn }}</button>
-          <a href="{{ acLogoutUrl }}" style="padding:10px 20px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:13px;font-weight:700;text-decoration:none">登出</a>
-        </div>
-        <div style="font-size:12px;color:var(--accent-deep);margin-top:9px">{{ acMsg }}</div>
-
-        <sc-if value="{{ acCheckShow }}">
-          <div style="margin-top:11px;padding:11px 14px;border-radius:var(--r-md);background:var(--card-2);border:1px solid var(--border)">
-            <div style="font-size:12px;font-weight:800;color:var(--ink);margin-bottom:4px">系統檢查</div>
-            <div style="font-size:12px;color:var(--text-2);line-height:1.75">{{ acCheckText }}</div>
-          </div>
-        </sc-if>
-
-        <sc-if value="{{ acVerifyShow }}">
-          <div style="margin-top:11px;padding:12px 15px;border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 9%,transparent);border:1px solid var(--border)">
-            <div style="font-size:12px;font-weight:800;color:var(--ink);margin-bottom:5px">證明這個帳號是你的（選填）</div>
-            <div style="font-size:12px;color:var(--text-2);line-height:1.8;margin-bottom:8px">
-              核准只看帳號存不存在；若之後有人聲稱同一個 id 是他的，已完成驗證的一方會被視為擁有者。<br>
-              只要把驗證碼貼進遊戲內的自我介紹，我們讀得到就算數。
-            </div>
-            <sc-if value="{{ acVerified }}">
-              <div style="font-size:12px;font-weight:800;color:var(--accent-deep)">已完成驗證，這個遊戲帳號已確認屬於你。</div>
-            </sc-if>
-            <sc-if value="{{ acNotVerified }}">
-              <sc-if value="{{ acNonceShow }}">
-                <div style="padding:10px 14px;border-radius:var(--r-md);background:var(--card);border:1px dashed var(--border);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:20px;font-weight:800;letter-spacing:2px;color:var(--ink);text-align:center;margin-bottom:7px">{{ acNonce }}</div>
-                <div style="font-size:12px;color:var(--text-2);line-height:1.8;margin-bottom:8px">
-                  貼進遊戲內「個人檔案 → 自我介紹」並存檔，再回來按下面的按鈕。<br>
-                  原本的自我介紹可以保留，驗證碼放在任何位置都可以；驗證完就能改回去。
-                </div>
-              </sc-if>
-              <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <sc-if value="{{ acNonceShow }}">
-                  <button class="ui-btn-p" type="button" onClick="{{ onVerifyCheck }}" style="padding:8px 17px">{{ acCheckBtn }}</button>
-                </sc-if>
-                <button type="button" onClick="{{ onVerifyStart }}" style="padding:8px 17px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer">{{ acNonceBtn }}</button>
-              </div>
-            </sc-if>
-            <div style="font-size:12px;color:var(--accent-deep);margin-top:8px">{{ acVerifyMsg }}</div>
-          </div>
-        </sc-if>
+        <div class="u-ffc0">{{ acName }}</div>
+        <div style="font-size:13px;color:var(--text-2);line-height:1.75;margin:9px 0 12px"><b style="color:var(--ink)">這個帳號已停權</b>　不能使用需要登入的功能。</div>
+        <a href="{{ acLogoutUrl }}" style="display:inline-block;padding:10px 20px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:13px;font-weight:700;text-decoration:none">登出</a>
       </div>
     </sc-if>
 
-    <!-- 已核准 -->
+    <!-- 帳號正常 -->
     <sc-if value="{{ acReady }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:20px 22px;background:var(--card);box-shadow:var(--sh-sm);margin-bottom:13px">
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
@@ -167,9 +104,48 @@
           </div>
         </sc-for>
       </div>
+
+      <!-- 玩家 ID 綁定（選填，不影響帳號能不能用） -->
+      <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:17px 19px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px">
+        <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:4px">綁定玩家 ID（選填）</div>
+        <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:9px">存在你的帳號裡，用來證明遊戲帳號是你的。不綁也能使用全部功能。遊戲左上角頭像 → 個人檔案可以看到。</div>
+        <div style="display:flex;gap:9px;flex-wrap:wrap">
+          <input type="text" inputmode="numeric" value="{{ applyUid }}" onInput="{{ onField }}" data-k="applyUid" placeholder="15～20 位數字" aria-label="玩家 ID" aria-invalid="{{ acUidBad }}" aria-describedby="ac-uid-err" style="flex:1 1 200px;min-width:0;padding:9px 13px;border:1.5px solid {{ acUidBd }};border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;min-height:42px;outline:none;font-family:inherit">
+          <button class="ui-btn-p" type="button" onClick="{{ onApply }}" style="padding:10px 20px">{{ acApplyBtn }}</button>
+        </div>
+        <div id="ac-uid-err" role="alert" style="font-size:12px;font-weight:700;color:var(--bad)">{{ acUidErr }}</div>
+        <div role="status" style="font-size:12px;color:var(--accent-deep);margin-top:6px">{{ acUidMsg }}</div>
+        <sc-if value="{{ acVerifyShow }}">
+          <div style="margin-top:9px;padding:12px 15px;border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 9%,transparent);border:1px solid var(--border)">
+            <div style="font-size:12px;font-weight:800;color:var(--ink);margin-bottom:5px">證明這個帳號是你的（選填）</div>
+            <div style="font-size:12px;color:var(--text-2);line-height:1.8;margin-bottom:8px">
+              只要把驗證碼貼進遊戲內的自我介紹，我們讀得到就算數。
+            </div>
+            <sc-if value="{{ acVerified }}">
+              <div style="font-size:12px;font-weight:800;color:var(--accent-deep)">已完成驗證，這個遊戲帳號已確認屬於你。</div>
+            </sc-if>
+            <sc-if value="{{ acNotVerified }}">
+              <sc-if value="{{ acNonceShow }}">
+                <div style="padding:10px 14px;border-radius:var(--r-md);background:var(--card);border:1px dashed var(--border);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:20px;font-weight:800;letter-spacing:2px;color:var(--ink);text-align:center;margin-bottom:7px">{{ acNonce }}</div>
+                <div style="font-size:12px;color:var(--text-2);line-height:1.8;margin-bottom:8px">
+                  貼進遊戲內「個人檔案 → 自我介紹」並存檔，再回來按下面的按鈕。<br>
+                  原本的自我介紹可以保留，驗證碼放在任何位置都可以；驗證完就能改回去。
+                </div>
+              </sc-if>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <sc-if value="{{ acNonceShow }}">
+                  <button class="ui-btn-p" type="button" onClick="{{ onVerifyCheck }}" style="padding:8px 17px">{{ acCheckBtn }}</button>
+                </sc-if>
+                <button type="button" onClick="{{ onVerifyStart }}" style="padding:8px 17px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer">{{ acNonceBtn }}</button>
+              </div>
+            </sc-if>
+            <div style="font-size:12px;color:var(--accent-deep);margin-top:8px">{{ acVerifyMsg }}</div>
+          </div>
+        </sc-if>
+      </div>
     </sc-if>
 
-    <!-- 登入方式與身分綁定（等待審核、已核准都看得到：用 Discord 登入的新帳號也要能設密碼、加綁 QQ） -->
+    <!-- 登入方式與身分綁定（用 Discord 登入的新帳號也要能設密碼、加綁 QQ） -->
     <sc-if value="{{ acLoggedIn }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:17px 19px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px">
         <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:4px">登入方式與身分綁定</div>
@@ -287,7 +263,7 @@
             <div style="height:8px;border-radius:var(--r-pill);background:var(--card-2);border:1px solid var(--border);overflow:hidden;margin-bottom:11px"><div style="height:100%;width:{{ usPct }};background:{{ usBarColor }};border-radius:999px"></div></div>
           </sc-if>
           <sc-if value="{{ usProbation }}">
-            <div style="font-size:12px;color:#e0a000;margin-bottom:9px">帳號還在試用額度（自動核准後尚未人工覆核），管理員確認後回到一般額度。</div>
+            <div style="font-size:12px;color:#e0a000;margin-bottom:9px">新帳號每天的次數較少。</div>
           </sc-if>
           <sc-if value="{{ usAdm }}">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:9px;margin-bottom:10px">

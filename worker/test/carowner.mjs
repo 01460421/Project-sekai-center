@@ -38,7 +38,7 @@ const addUser = (id, { name = id, admin = 0, status = 'approved', dc = null, dn 
     .run(id, name, dc, dn, admin, status, T, T);
 addUser('u-own', { name: '站長', admin: 1, dc: '900000000000000001', dn: 'boss' });   // 擁有者（已核准的站台管理員）
 addUser('u-mem', { name: '一般人', dc: '900000000000000002', dn: 'mem' });            // 一般成員
-addUser('u-pend', { name: '待審管理員', admin: 1, status: 'pending', dc: '900000000000000003', dn: 'p' });
+addUser('u-rej', { name: '停權管理員', admin: 1, status: 'rejected', dc: '900000000000000003', dn: 'p' });
 addUser('u-bare', { name: '光桿站長', admin: 1 });                                     // 擁有者，沒綁 Discord／QQ
 addUser('u-qq', { name: 'QQ人' });
 sq.prepare('INSERT INTO user_qq (group_openid, member_openid, user_id, name, created_at) VALUES (?,?,?,?,?)').run('G1', 'M1', 'u-qq', '小明', T);
@@ -131,7 +131,7 @@ for (const p of ['/car/api/owner/guilds', '/car/api/OWNER/guild', '/car/api/Owne
 }
 
 /* ---------- 4. as：非擁有者默默拿掉 ---------- */
-for (const u of ['u-mem', 'u-pend', 'u-qq']) {
+for (const u of ['u-mem', 'u-rej', 'u-qq']) {
   const r = await send(ON, 'POST', '/car/api/signup?as=' + GID + '&gid=999999999999&a%73=' + GID, { user: u, body: { gid: '999999999999' } });
   ok(r.status === 200 && r.seen[0].path === '/api/signup?gid=999999999999' && !('own' in r.seen[0].ident),
     `非擁有者（${u}）：as（含 %73 編碼的 as）被拿掉、不檢查 gid、沒有 own`, [r.status, r.seen[0] && r.seen[0].path]);

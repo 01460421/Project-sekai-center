@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS users (
   discord_id    TEXT UNIQUE,               -- 車隊房間偵測要靠它
   discord_name  TEXT,
   is_admin      INTEGER NOT NULL DEFAULT 0,
-  status        TEXT NOT NULL DEFAULT 'pending',  -- pending | approved | rejected，要管理員核准才能用（002）
+  status        TEXT NOT NULL DEFAULT 'pending',  -- approved | rejected（停權）。預設值是舊制留下的：程式建帳號一律明寫 approved，pending 會自動升級（db.js promotePending）
   apply_note    TEXT,                             -- 申請時填的理由
   reviewed_at   INTEGER,
   reviewed_by   TEXT,

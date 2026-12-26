@@ -88,7 +88,7 @@ export function mailSetMembers() {
           return { k: c.k, n: c.n, pressed: yes ? 'true' : 'false', bd: yes ? 'var(--cta)' : 'var(--border)', bg: yes ? 'color-mix(in oklab,var(--cta) 12%,var(--card))' : 'var(--card)', fg: yes ? 'var(--ink)' : 'var(--text-3)', mark: yes ? '✓ ' : '' };
         }) : [],
         msHasCats: on && !!((M && M.cats) || []).length,
-        /* 推播列：瀏覽器支援、帳號已核准才顯示（/api/push 要核准） */
+        /* 推播列：瀏覽器支援、帳號沒被停權才顯示 */
         rmPush: !!(me && me.status === 'approved') && typeof window !== 'undefined' && 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window,
         /* 要另外勾選才寄的信（客服回覆、每週摘要）：Email 開著才有意義 */
         msOptShow: on && !!((M && M.optins) || []).length,

@@ -13,8 +13,8 @@ const BAD = 'var(--bad)', WARN = 'var(--warn)', OK = 'var(--ok)', MUTED = 'var(-
 const TABLES = { users: '使用者', prefs: '偏好設定', watches: '訂閱', events: '通知事件', admin_log: 'AI 與管理紀錄', tasks: '排程任務', tool_log: 'AI 工具稽核' };
 // 每支 migration 影響哪些功能（缺少時畫面要說得出「會壞什麼」）
 const MIG = {
-  '002_approval.sql': '帳號申請與審核', '003_tasks.sql': '排程任務、AI 工具稽核', '004_chats.sql': '站內 AI 助手的對話紀錄',
-  '006_read.sql': '通知已讀', '007_apply_review.sql': '申請自動審核、排程租約', '008_ai_credits.sql': 'AI 點數與訂單',
+  '002_approval.sql': '帳號狀態', '003_tasks.sql': '排程任務、AI 工具稽核', '004_chats.sql': '站內 AI 助手的對話紀錄',
+  '006_read.sql': '通知已讀', '007_apply_review.sql': '玩家 ID 綁定、排程租約', '008_ai_credits.sql': 'AI 點數與訂單',
   '009_threads.sql': '問答討論區', '010_posts_via_ai.sql': '問答討論區（AI 代答標記）', '011_posts_reply_to.sql': '問答討論區（引用回覆）',
   '012_admin_log_usage.sql': 'AI 用量與費用統計', '013_ai_ops.sql': 'AI 營運操作', '014_apply_ip.sql': '申請頻率限制',
   '015_push.sql': '瀏覽器推播', '016_car_accounts.sql': '車隊帳號密碼登入', '017_session_ver.sql': '改密碼後登出其他裝置',
@@ -25,7 +25,7 @@ const CAPS = {
   db: ['D1 資料庫', 'DB（D1 綁定）', '帳號、通知、後台全部無法使用'],
   session: ['登入工作階段', 'SESSION_SECRET', '沒有人能登入；後台存的金鑰也無法加密保存'],
   tracker: ['逐局追蹤器', 'TRACKER（Durable Object）', '排名逐局追蹤與看門狗停擺'],
-  ai: ['AI 金鑰（Claude）', 'ANTHROPIC_API_KEY', '站內 AI 助手、管理員提問、申請自動審核都無法使用'],
+  ai: ['AI 金鑰（Claude）', 'ANTHROPIC_API_KEY', '站內 AI 助手、管理員提問都無法使用'],
   gemini: ['AI 金鑰（Gemini）', 'GEMINI_API_KEY', '練歌房歌詞翻譯與 AI 歌詞辨識停用'],
   mail: ['寄信（Gmail 或 Resend）', 'GMAIL_*／RESEND_API_KEY', '通知只在站內顯示、不寄信（站內照常）'],
   gmail: ['Gmail API 寄信', 'GMAIL_CLIENT_ID／GMAIL_CLIENT_SECRET／GMAIL_REFRESH_TOKEN／GMAIL_SENDER', '寄信改用 Resend；兩個都沒有就不寄（站內照常）'],
@@ -38,7 +38,7 @@ const CAPS = {
   support_bot: ['客服排程', 'SUPPORT_BOT_TOKEN', '每日客服排程讀不到留言（整個關閉）'],
   error_weekly: ['錯誤週報', 'ERROR_WEEKLY_TOKEN', '每週一的錯誤週報 workflow 讀不到資料、不會開 Issue'],
 };
-const ACT = { notify: '提醒通知', review_apply: '申請自動審核' };
+const ACT = { notify: '提醒通知', review_apply: '申請審核（已停用）' };
 
 export function admHealthMembers() {
   return {
@@ -72,7 +72,7 @@ export function admHealthMembers() {
       if (K.failed_recent > 0) {
         const f = items.find(x => x.status === 'failed');
         add(true, '排程任務最近失敗', F('最近 {0} 小時內有 {1} 筆排程任務失敗。失敗的一次性任務不會自動重跑。', hrs, K.failed_recent),
-          '看下方「排程任務」每一筆的錯誤訊息。申請自動審核失敗多半是 AI 金鑰沒設或額度用完：補好金鑰後到「使用者」分頁手動審核那位申請者。失敗超過 24 小時就不再算進異常，但會留在清單裡。',
+          '看下方「排程任務」每一筆的錯誤訊息。失敗超過 24 小時就不再算進異常，但會留在清單裡。',
           f ? { detail: (f.title || ACT[f.action] || f.action) + '　' + (f.error || ''), hasDetail: true, since: ago(f.updated_at) } : {});
       }
       if (K.stalled > 0) add(true, '排程沒有在跑', F('有 {0} 筆任務到期超過 {1} 分鐘還沒執行，每分鐘一次的 cron 可能停了。', K.stalled, stallMin),
@@ -85,7 +85,7 @@ export function admHealthMembers() {
         '看錯誤訊息：invalid_grant 是 Gmail 的 refresh token 失效（OAuth 同意畫面要設成正式版，重做 worker/SETUP.md 的第 3 步）；dailyLimitExceeded／rateLimitExceeded 是額度用完，會自動退避。',
         { detail: ML.last_err, hasDetail: true, since: ago(ML.last_err_at) });
       if (C.session === false) add(false, '沒有設定 SESSION_SECRET', '沒有人能登入，後台存的金鑰也無法加密保存。', '用 wrangler secret put SESSION_SECRET 設一組夠長的亂數後重新部署。');
-      if (C.ai === false) add(false, '沒有設定 AI 金鑰', '站內 AI 助手、管理員提問與申請自動審核都無法使用；申請自動審核的排程會一直失敗。', '用 wrangler secret put ANTHROPIC_API_KEY 設定。');
+      if (C.ai === false) add(false, '沒有設定 AI 金鑰', '站內 AI 助手、管理員提問都無法使用。', '用 wrangler secret put ANTHROPIC_API_KEY 設定。');
       if (C.tracker === false) add(false, '沒有綁定逐局追蹤器', '排名逐局追蹤與看門狗不會運作。', '確認 worker/wrangler.toml 的 durable_objects 綁定 TRACKER 後重新部署。');
       if (C.google_login === false && C.discord === false) add(false, '沒有任何第三方登入', 'Google 與 Discord 登入都沒設定，新使用者只能用其他方式登入。', '設定 GOOGLE_CLIENT_ID／GOOGLE_CLIENT_SECRET 或 DISCORD_CLIENT_ID／DISCORD_CLIENT_SECRET。');
       issues.sort((a, b) => b.red - a.red);

@@ -36,7 +36,7 @@ import { flushPush, pushEnabled } from './push.js';
 import { handleCal } from './cal.js';
 import { handleWallpaper } from './wallpaper.js';
 import { handleHaruki, handleHarukiBot, harukiLive } from './haruki.js';
-import { dueTasks, finishTask, addEvent, claimTask, reclaimStaleTasks } from './db.js';
+import { dueTasks, finishTask, addEvent, claimTask, reclaimStaleTasks, promotePending } from './db.js';
 import { runApplyReview } from './review.js';
 import { handleTelemetry, teleMaintain, stateGet, stateSet } from './telemetry.js';
 import { cfSync } from './traffic.js';
@@ -630,6 +630,7 @@ export default {
         } catch (e) { console.error('vc gate', e && e.message); }
       }
       try { await runWatches(env); } catch (e) { console.error('runWatches', e && e.message); }
+      try { await promotePending(env.DB); } catch (e) { console.error('promotePending', e && e.message); }
       try { await runDueTasks(env); } catch (e) { console.error('runDueTasks', e && e.message); }
       /* 通知改成站內為主:沒設定寄信服務（Gmail 或 Resend）就不必每分鐘撈一次待寄清單。
          事件寫進 events 的當下使用者在網站上就看得到了,寄信是額外的（見 mail.js）。 */
@@ -671,9 +672,8 @@ export default {
 };
 
 /* 到期的排程任務。action 是白名單，不執行任何字串化的程式碼。
-   每筆都要先搶到租約才執行：cron 每分鐘觸發一次，而申請審核會打 AI，
-   一輪跑超過六十秒是常態 —— 沒有租約，下一輪就會撈到同一批仍是 pending 的列，
-   同一筆審核打兩次 AI、發兩次通知。 */
+   每筆都要先搶到租約才執行：cron 每分鐘觸發一次，沒有租約，一輪跑超過六十秒時
+   下一輪就會撈到同一批仍是 pending 的列，同一則通知發兩次。 */
 async function runDueTasks(env) {
   // 租約過期的（isolate 被回收、部署中斷、未捕捉的例外）先放回 pending
   try { await reclaimStaleTasks(env.DB); } catch (e) { console.error('reclaimStale', e && e.message); }

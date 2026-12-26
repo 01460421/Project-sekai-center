@@ -315,7 +315,7 @@ kbd{font-family:var(--mono);font-size:11px;padding:1px 5px;border:1px solid var(
           <ul id="aiTips" style="font-size:12px;color:var(--ink-3);padding-left:18px;line-height:1.7"></ul>
           <div class="row" style="margin-top:8px"><button class="btn sm pri" id="aiApply">套用（取代現有）</button><button class="btn sm" id="aiAppend">加在現有擺設上</button><span class="dim" id="aiN" style="font-size:12px"></span></div>
         </div>
-        <p class="help" style="margin-top:8px">要先在 <a href="./app.html?page=account">主站登入</a>（已核准的帳號），每次生成算一次 AI 操作額度。模型只管平面位置與順序，高度由這裡的堆疊規則算；結果可以再手動微調。</p>
+        <p class="help" style="margin-top:8px">要先在 <a href="./app.html?page=account">主站登入</a>，每次生成算一次 AI 操作額度。模型只管平面位置與順序，高度由這裡的堆疊規則算；結果可以再手動微調。</p>
       </div>
       <div class="card">
         <h2>家具目錄 <span class="n" id="catN"></span></h2>
@@ -853,7 +853,7 @@ async function aiDesign(refine) {
   try {
     const r = await fetch(GAMES + '/api/mysekai/design', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ac.signal });
     let d = null; try { d = await r.json(); } catch (e) {}
-    if (!r.ok) { const m = (d && d.message) || ('HTTP ' + r.status); $('#aiMsg').textContent = r.status === 401 ? '請先在主站登入（我的帳號），再回來生成' : r.status === 403 ? '帳號還沒核准，核准後就能用' : m; toast(r.status === 401 ? '請先登入主站' : m); return; }
+    if (!r.ok) { const m = (d && d.message) || ('HTTP ' + r.status); $('#aiMsg').textContent = r.status === 401 ? '請先在主站登入（我的帳號），再回來生成' : r.status === 403 ? '這個帳號已停權' : m; toast(r.status === 401 ? '請先登入主站' : m); return; }
     if (!d || !Array.isArray(d.items)) { $('#aiMsg').textContent = '伺服器回應格式不對，請再試一次'; return; }
     aiLast = d; $('#aiOut').hidden = false; $('#aiTitle').textContent = d.title || ''; $('#aiConcept').textContent = d.concept || ''; $('#aiTips').innerHTML = (Array.isArray(d.tips) ? d.tips : []).map(t => '<li>' + esc(t) + '</li>').join('');
     $('#aiN').textContent = d.items.length + ' 件' + (d.dropped && d.dropped.length ? '（' + d.dropped.length + ' 件目錄外或放不下的略過）' : '') + (d.quota && d.quota.ops_cap ? '・今日 AI 操作 ' + d.quota.ops_used + '／' + d.quota.ops_cap : '');

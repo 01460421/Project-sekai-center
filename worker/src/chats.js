@@ -198,7 +198,7 @@ export async function handleChats(req, env, url, user) {
   const out = (o, s) => json(o, s, req, env);
 
   /* 權限自己再擋一次。api.js 的主流程本來就會擋,但這支模組是被「掛上去」的,
-     哪天掛的位置移到核准判斷之前,對話就會整個外露。這幾行是那個情況的保險。 */
+     哪天掛的位置移到停權判斷之前,對話就會整個外露。這幾行是那個情況的保險。 */
   if (!user) return out({ error: 'unauthorized' }, 401);
   if (user.status !== 'approved') return out({ error: 'pending_approval', status: user.status }, 403);
 

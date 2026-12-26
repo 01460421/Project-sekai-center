@@ -664,7 +664,8 @@ async function qqConfirm(env, crow, g, m, qqName, res, fail) {
   const qq = { g, n: name };
 
   if (prow.purpose === 'register') {
-    const r = await createQQUser(env.DB, { username: payload.username, hash: payload.hash, name: name || payload.username, g, m, qqName: name });
+    const r = await createQQUser(env.DB, { username: payload.username, hash: payload.hash, name: name || payload.username, g, m, qqName: name, ip: prow.ip });
+    if (r.limited) return burn('signup_limit', '这个网络今天建立的新账号太多，请明天再试或换一个网络。这组验证码已作废。');
     if (r.taken) {
       const again = await qqOwner(env.DB, g, m);
       return burn(again ? 'qq_taken' : 'username_taken', '注册没有完成（账号名或这个 QQ 刚被占用），这组验证码已作废，请回网页重新操作。');

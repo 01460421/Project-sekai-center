@@ -43,7 +43,7 @@ addUser('u-adm', { name: '群管', dc: DC_ADM });                    // G1 的 f
 addUser('u-str', { name: '路人', dc: DC_STR });                    // 不是任何伺服器的管理員
 addUser('u-nodc', { name: '沒綁' });
 addUser('u-qq', { name: 'QQ人' });
-addUser('u-pend', { name: '待審管理員', admin: 1, status: 'pending', dc: '900000000000000004' });
+addUser('u-rej', { name: '停權管理員', admin: 1, status: 'rejected', dc: '900000000000000004' });
 addUser('u-old', { name: '舊快照', dc: '900000000000000005' });
 addUser('u-mis', { name: '換綁', dc: '900000000000000006' });
 addUser('u-bare', { name: '光桿站長', admin: 1 });
@@ -255,8 +255,8 @@ const post = (path, user, body, o = {}) => send(path, { method: 'POST', user, bo
     r = await send('/api/botadmin/me', { user: u });
     ok(r.j.bots.sekai.need === 'refresh', `/me（${u}）→ need refresh`, r.j);
   }
-  r = await send('/api/botadmin/me', { user: 'u-pend' });
-  ok(r.j.owner === false && r.j.bots.sekai.need === 'refresh', '待審的站台管理員不是擁有者；沒快照 → refresh', r.j);
+  r = await send('/api/botadmin/me', { user: 'u-rej' });
+  ok(r.j.owner === false && r.j.bots.sekai.need === 'refresh', '停權的站台管理員不是擁有者；沒快照 → refresh', r.j);
   r = await send('/api/botadmin/me', { user: 'u-own', env: { ...ENV, BOT_OWNER_UIDS: 'someone' } });
   ok(r.j.owner === false, 'BOT_OWNER_UIDS 釘住別人 → 不是擁有者', r.j);
   r = await send('/api/botadmin/me', { user: 'u-own', env: { ...ENV, CAIBOT_OWNER: '0' } });
@@ -269,7 +269,7 @@ const post = (path, user, body, o = {}) => send(path, { method: 'POST', user, bo
 {
   let r = await send('/api/botadmin/sekai/guilds', { user: 'u-nodc' });
   ok(r.status === 403 && r.j.error === 'need_discord' && r.s.length === 0, '沒綁 Discord → 403 need_discord', r.j);
-  for (const [u, why] of [['u-pend', '沒有快照'], ['u-mis', '快照的 dc 跟現在綁的不同'], ['u-old', '超過 30 天']]) {
+  for (const [u, why] of [['u-rej', '沒有快照'], ['u-mis', '快照的 dc 跟現在綁的不同'], ['u-old', '超過 30 天']]) {
     r = await send('/api/botadmin/sekai/guilds', { user: u });
     ok(r.status === 200 && r.j.need === 'refresh' && Array.isArray(r.j.guilds) && !r.j.guilds.length && r.s.length === 0, `${why} → need:'refresh'，不問機器人`, r.j);
   }
@@ -408,7 +408,7 @@ const post = (path, user, body, o = {}) => send(path, { method: 'POST', user, bo
 /* ===== 7. 擁有者限定：presence、block ===== */
 {
   clearRate();
-  for (const u of ['u-adm', 'u-pend']) {
+  for (const u of ['u-adm', 'u-rej']) {
     let r = await send('/api/botadmin/sekai/presence', { user: u });
     ok(r.status === 403 && r.j.error === 'not_owner' && r.s.length === 0, `GET presence（${u}）→ not_owner`, r.j);
     r = await post('/api/botadmin/sekai/presence', u, { reset: true });

@@ -821,7 +821,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     var l = ''; try { l = new URLSearchParams(location.search).get('lang') || ''; } catch (e) {} l = l || store('localStorage', 'sekai-lang');
     var f = { en: 'i18n-en.js', ja: 'i18n-ja.js', 'zh-CN': 'i18n-zh-hans.js' }[l]; if (!f) return;
     try {
-      var got = await Promise.all([import('/js/i18n.js?v=3b6f6d4525'), stamps()
+      var got = await Promise.all([import('/js/i18n.js?v=b6e3140e7d'), stamps()
         .then(function () { return import('/data/' + f + '?v=' + ((window.SC_DATA_V || {})[f] || 't' + Math.floor(Date.now() / 36e5))); })]);
       await got[0].applyLang(l, got[1].I18N); I18 = got[0];
     } catch (e) {}   // 翻譯載不到就用繁中，不擋聊天

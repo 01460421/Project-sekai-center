@@ -6,12 +6,12 @@
 
 - [x] **D1 資料庫** `pjsk-users`（8 張表，schema 已套用）
 - [x] **SESSION_SECRET**
-- [x] **ADMIN_EMAIL** — yiqiz1332@gmail.com（登入即為管理員，免審核）
+- [x] **ADMIN_EMAIL** — yiqiz1332@gmail.com（登入即為管理員）
 - [x] **Google OAuth** — 已驗證可登入，資料庫確認 `omega / approved / is_admin=1`
 - [x] **Anthropic API key** — 已設定（模型 `claude-opus-5`）
 - [x] Worker 已部署，網域 `games.project-sekai-center.com`
 - [x] 前端：登入、雲端同步、Discord 綁定入口、偵測訂閱管理、通知紀錄、
-      站內助手、管理後台（審核＋統計）
+      站內助手、管理後台（使用者＋統計）
 
 尚未設定（功能會顯示為未啟用，不影響其他部分）：
 
