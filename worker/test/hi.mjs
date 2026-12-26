@@ -797,6 +797,23 @@ console.log('瀏覽器端工具');
   ok(cleanTeam(null) === null && cleanTeam({ cards: 'x' }) === null && cleanTeam({ cards: [] }) === null && badInput({ type: 'object', properties: { a: { type: 'array', items: { type: 'object', required: ['id'], properties: { id: { type: 'integer' } } } } } }, { a: [{ id: 1 }, {}] }) === '缺少 a[1].id', '格式檢查');
 }
 
+console.log('查完資料卻沒寫回答');
+{
+  reset(); let id = await newChat(), n = 0; const su = 'srvtoolu_empty', run = { type: 'server_tool_use', id: su, name: 'code_execution', input: { code: 'x' } };
+  const ask = { blocks: [{ think: 1 }, run, { tool: 'site_data', input: { table: 'songs', limit: 1 }, caller: su }], stop: 'tool_use' };
+  api.script = () => (n++ ? { blocks: [] } : ask); let r = await send(id, '查');
+  ok(n === 3 && r.done.state === 'error' && /沒有寫出回答/.test(r.done.note) && !api.violations.length, '再要一次還是空的：照實說，不留空白', [n, r.done, api.violations]);
+  api.script = () => ({ blocks: [{ text: 'ok' }] }); r = await send(id, '接著問'); ok(r.done.state === 'done' && !api.violations.length, '　　下一則照常能問', api.violations);
+  n = 0; api.script = () => (n++ ? n === 2 ? { blocks: [] } : { blocks: [{ text: '寫好了' }] } : { blocks: [{ tool: 'site_data', input: { table: 'songs', limit: 1 } }], stop: 'tool_use' }); r = await send(id, '查'); ok(n === 3 && r.done.state === 'done' && !api.violations.length, '第一次空白、第二次有寫：正常', api.violations);
+  api.script = () => ({ blocks: [{ text: 'ok' }] }); r = await send(id, '接著問'); ok(r.done.state === 'done' && !api.violations.length, '　　之後也正常', api.violations);
+
+  const last = () => sq.prepare("SELECT m.id FROM hi_msgs m WHERE m.chat_id = ? AND m.role = 'assistant' ORDER BY seq DESC LIMIT 1").get(id).id, put = raw => sq.prepare("UPDATE hi_data SET data = ? WHERE msg_id = ? AND kind = 'api'").run(JSON.stringify(raw), last());
+  put([{ role: 'assistant', content: [run, { type: 'tool_use', id: 'toolu_q', name: 'site_data', input: {}, caller: { type: 'code_execution_20260120', tool_id: su } }] }, { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_q', content: '{}' }] }]);
+  r = await send(id, '以前卡住的對話'); ok(r.done.state === 'done' && !api.violations.length, '以前存進半截紀錄的對話：自動修好', api.violations);
+  put([{ role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_z', name: 'site_data', input: {} }] }, { role: 'assistant', content: [{ type: 'text', text: '答' }] }]);
+  r = await send(id, '壞掉的歷史'); const m = api.calls[api.calls.length - 1].body.messages; ok(r.done.state === 'done' && api.violations.length === 1 && m.every(x => x.content.every(b => b.type === 'text')) && JSON.stringify(m).includes('答'), 'API 不收歷史：改成只帶文字再送一次', [r.done, api.violations]); api.violations.length = 0;
+}
+
 console.log('site_pages');
 {
   reset(); const id = await newChat(), base = 'https://project-sekai-center.com', ask = async input => { seq({ blocks: [{ tool: 'site_pages', input }], stop: 'tool_use' }, { blocks: [{ text: '好' }] }); await send(id, 'x'); return api.calls[api.calls.length - 1].body.messages.slice(-1)[0].content[0]; };
