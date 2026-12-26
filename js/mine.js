@@ -142,7 +142,7 @@ function gachaVals(app, o, s, now) {
   const gi = o.gachaInfo, gid = s.gachaGid, u = puOf(app, gid);
   if (u) {
     const O = own(app);
-    (gi.cards || []).forEach(c => { if (u.mine) { const t = O.has(c.id) ? ' · 已持有' : ' · 未持有'; c.rar = c.rar + t; if (c.rarBd) c.rarRest = (c.rarRest || '') + t; } });   // 生日卡的 rar 已換成生日標記（js/nameic.js）：後綴也接在 rarRest
+    (gi.cards || []).forEach(c => { if (u.mine) { const t = O.has(c.id) ? ' · 已持有' : ' · 未持有'; c.rar = c.rar + t; const R = window.SekaiRar; if (R) c.rarEl = R.mix(c.rar, { t: c.rarT || R.shown(c.img) }); } });   // 稀有度的圖（js/nameic.js 補的 rarEl）在這之前就做好了：加了後綴要重做
     gi.own = !u.mine ? '還沒有持卡紀錄：到收集率頁勾選或用玩家 ID 讀取後，這裡會標出你還缺哪幾張 PU。'
       : u.have === u.n ? app.fmt('這池的 PU 你全都有了（{0}/{1} 張）', u.have, u.n)
       : app.fmt('你有 {0}/{1} 張 PU，還缺：{2}', u.have, u.n, u.miss.map(c => (app.charShort(c[1]) || '') + '「' + (c[5] || '#' + c[0]) + '」').join('、'));
@@ -302,6 +302,7 @@ function cmpVals(app, o, s) {
   }).filter(Boolean);
   const bp = Math.max(...cols.map(c => c.pw)), bs = Math.max(...cols.map(c => c.skMax));
   cols.forEach(c => { c.pwC = c.pw && c.pw === bp && cols.length > 1 ? 'cmp-best' : ''; c.skC = c.skMax && c.skMax === bs && cols.length > 1 ? 'cmp-best' : ''; c.skMaxS = c.skMax ? app.fmt('技能最高 {0}%', c.skMax) : ''; });
+  if (window.SekaiRar) cols.forEach(c => { c.subEl = window.SekaiRar.mix(c.sub, { t: window.SekaiRar.shown(c.img) }); });   // 這支在 js/nameic.js 之後才加欄位，要自己換
   o.cmpCols = cols; o.cmpHas = cols.length > 0; o.cmpN = String(cols.length);
 }
 

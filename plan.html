@@ -99,8 +99,9 @@ details.adv>div.row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap
 :root.embed,:root.embed body{height:auto;min-height:0}:root.embed body{background:transparent}:root.embed header{display:none}:root.embed body::before{display:none}:root.embed main{padding:4px 2px}:root.embed .card{box-shadow:none}
 </style>
 <link rel="stylesheet" href="./css/toolkit.css?v=c42c1ba2a8">
+<script src="./js/rar.js?v=237d8eb4f5"></script>
 <script src="./js/sb-fallback.js?v=4f13342548"></script>
-<link rel="stylesheet" href="./css/polish.css?v=a3ac3a28e7">
+<link rel="stylesheet" href="./css/polish.css?v=d4a0e71860">
 </head>
 <body>
 <header>
@@ -451,7 +452,7 @@ function render() {
   const near = show.filter(r => r.s <= now + 92 * DAY).length, lim = filt === 'picked' ? show.length : Math.max(S.lim || 0, near, Math.min(20, show.length)), rest = show.length - lim;
   $('#list').innerHTML = show.slice(0, lim).map(r => {
     const c = r.cost;
-    const puH = r.pu.length ? '<div class="pu">' + r.pu.map(c => { const own = S.own && S.own.has(c.id); const cd = CARD[c.id]; return '<span class="c ' + (own ? 'own' : S.own ? 'miss' : '') + '" title="' + esc((cd && cd[7]) || '') + '"><img src="' + ASSET + '/thumbnail/chara/' + c.abn + '_normal.webp" alt="" loading="lazy" referrerpolicy="no-referrer"><span><b>' + esc((CH[c.ch] || {}).name || '#' + c.ch) + '</b><br><span class="dim" style="font-size:10.5px">' + (c.rar === 9 ? '生日' : '★' + c.rar) + (ATTR[c.attr] ? ' · ' + ATTR[c.attr] : '') + (SK[c.sk] ? ' · ' + SK[c.sk] : '') + '</span></span></span>'; }).join('') + '</div>' : (r.meta ? '<div class="note">' + (r.meta[2] === 'event' ? '活動卡池（日服未公布，角色與屬性為推估）' : '') + '</div>' : '');
+    const puH = r.pu.length ? '<div class="pu">' + r.pu.map(c => { const own = S.own && S.own.has(c.id); const cd = CARD[c.id]; return '<span class="c ' + (own ? 'own' : S.own ? 'miss' : '') + '" title="' + esc((cd && cd[7]) || '') + '"><img src="' + ASSET + '/thumbnail/chara/' + c.abn + '_normal.webp" alt="" loading="lazy" referrerpolicy="no-referrer"><span><b>' + esc((CH[c.ch] || {}).name || '#' + c.ch) + '</b><br><span class="dim" style="font-size:10.5px">' + SekaiRar.html(c.rar) + (ATTR[c.attr] ? ' · ' + ATTR[c.attr] : '') + (SK[c.sk] ? ' · ' + SK[c.sk] : '') + '</span></span></span>'; }).join('') + '</div>' : (r.meta ? '<div class="note">' + (r.meta[2] === 'event' ? '活動卡池（日服未公布，角色與屬性為推估）' : '') + '</div>' : '');
     const missN = S.own ? r.pu.filter(c => !S.own.has(c.id)).length : null, k = Math.max(1, r.pu.length);
     let proj;
     if (c.k === 'f' || c.k === 't') proj = '<div class="proj">' + (c.k === 'f' ? '免費招募：不花水晶' : '要用這池的專用券，不花水晶') + (c.est ? '（日服還沒公布，照同類卡池推估）' : '') + '</div>';

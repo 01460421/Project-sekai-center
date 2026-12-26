@@ -41,7 +41,7 @@ export function clMembers() {
       // 篩到的是特訓後技能（絢爛角色）時，格子直接列特訓後那一個
       const tr2 = e => s.clSk !== 'all' && gkey(e[0]) !== s.clSk && gkey(e[10]) === s.clSk;
       out.clRows = shown.map(c => { const e = ex[c[0]] || [], t2 = tr2(e), sid = t2 ? e[10] : e[0], g = grp(sid), skill = sk[sid]; return {
-        id: c[0], name: this.zh(c[7]), ch: nmOf[c[1]] || ('#' + c[1]), img: this.cardImg(c[8], c[2]), rar: rarLabel(c[2]), attr: this.ATTR_ZH[ATTRS[c[3]]] || '', attrIc: this.attrIc(c[3]), attrColor: (this.SM_ATTR[ATTRS[c[3]]] || ['', '#8b93ac'])[1],
+        id: c[0], name: this.zh(c[7]), ch: nmOf[c[1]] || ('#' + c[1]), img: this.cardImg(c[8], c[2]), rar: rarLabel(c[2]), rarT: c[10] === 1, attr: this.ATTR_ZH[ATTRS[c[3]]] || '', attrIc: this.attrIc(c[3]), attrColor: (this.SM_ATTR[ATTRS[c[3]]] || ['', '#8b93ac'])[1],
         group: g[0], groupColor: g[1], skName: (t2 ? e[11] : e[9]) || '', sk4: skill ? this.zh(this.skillText(skill, 4, nmOf[c[1]])) : '', ring: s.clPick === c[0] ? 'inset 0 0 0 2px var(--accent)' : 'none', fut: this.cardFut(c[0]), on: s.clPick === c[0] }; });
       out.clCount = '共 ' + total.toLocaleString() + ' 張' + (shown.length < total ? ' · 顯示 1–' + shown.length.toLocaleString() : '') + (!+s.clFut && nFut ? '（另有 ' + nFut + ' 張台服未上線）' : '');
       out.clFutChips = [['0', '只看已上線'], ['1', '含未上線（' + nFut + '）']].map(([v, n]) => Object.assign(this._chip(v, n, String(+s.clFut || 0)), { k: 'clFut' }));
@@ -60,7 +60,7 @@ export function clMembers() {
         const e = ex[pc[0]] || [], skill = sk[e[0]], g = grp(e[0]), skill2 = sk[e[10]], g2 = grp(e[10]), trained = pc[2] === 3 || pc[2] === 4, done = pc[10] === 1, v3 = st3(e);   // done＝取得即特訓後：沒有特訓前卡面
         const art = t => this.ASSET + '/character/member/' + pc[8] + '/card_' + (t ? 'after_training' : 'normal') + '.webp';
         const rd = e[1] ? new Date(e[1] * 1000) : null, n = v => (v || 0).toLocaleString();
-        out.clDetail = { id: pc[0], name: pc[7], ch: nmOf[pc[1]] || '', rar: rarLabel(pc[2]), attr: this.ATTR_ZH[ATTRS[pc[3]]] || '', attrIc: this.attrIc(pc[3]), attrColor: (this.SM_ATTR[ATTRS[pc[3]]] || ['', '#8b93ac'])[1],
+        out.clDetail = { id: pc[0], name: pc[7], ch: nmOf[pc[1]] || '', rar: rarLabel(pc[2]), rarT: done, attr: this.ATTR_ZH[ATTRS[pc[3]]] || '', attrIc: this.attrIc(pc[3]), attrColor: (this.SM_ATTR[ATTRS[pc[3]]] || ['', '#8b93ac'])[1],
           supply: pc[4] || pc[6] ? this.SUPPLYN[pc[4]] || '' : '', gacha: pc[6] ? '卡池可得' : '非卡池取得',
           rel: (rd ? rd.getFullYear() + '/' + String(rd.getMonth() + 1).padStart(2, '0') + '/' + String(rd.getDate()).padStart(2, '0') : '—') + (this.cardFut(pc[0]) ? '（台服尚未上線）' : ''),
           artN: art(done), altN: done ? '特訓後卡面' : trained ? '特訓前卡面' : '卡面', artT: trained && !done ? art(true) : '', hasT: trained && !done, perf: n(v3[0]), tech: n(v3[1]), stam: n(v3[2]), total: n(v3[0] + v3[1] + v3[2]),

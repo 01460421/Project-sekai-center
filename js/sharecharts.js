@@ -3,6 +3,7 @@
    curve（曲線）、steps（教學步驟）、cal（生日月曆）。縮圖、預覽、下載是同一套畫法，只差縮放。
    數字全部從站上的 data/ 現算；規則類（天井、體力倍率、計分）跟計算中心、教學大全同一組值。
    台服／日服：D.srv 決定讀哪一份資料。圖片走官方素材庫，抓不到換鏡像，再抓不到就畫色塊，不擋出圖。 */
+import '/js/rar.js?v=237d8eb4f5';   // 稀有度圖示（window.SekaiRar）
 const W = 1600, PAD = 48;
 const SANS = "'Noto Sans TC','PingFang TC','Hiragino Sans','Microsoft JhengHei',system-ui,sans-serif";
 const TH = {
@@ -114,7 +115,7 @@ const DC = { append: '#a53fc4', master: '#8a35c9', expert: '#c92a52' };
 const B = {
   /* --- 卡片與組隊 --- */
   async challenge(D, tick) { const b = await bestDecks(D, 'score', tick); return { type: 'chars', n: 5, tag: b.song, rows: lvl(charRows(ch => b[ch] ? { v: b[ch].v, vt: n0(b[ch].v), items: b[ch].o.map(o => ({ img: D.card(o.c.abn, o.c.rar !== 9), l: o.sk + '%', hi: o.lead, at: D.at(o.c.attr) })) } : { vt: '—', items: [] }), 'v'), key: '粉色＝隊長', note: '右上角的譜面是該伺服器單人得分係數最高的一張；分數以全 PERFECT、技能發動順序最高的情況計算。' + CFG_NOTE(D) }; },
-  async power(D, tick) { const b = await bestDecks(D, 'power', tick); return { type: 'chars', n: 5, rows: lvl(charRows(ch => b[ch] ? { v: b[ch].v, vt: n0(b[ch].v), items: b[ch].o.map(o => ({ img: D.card(o.c.abn, o.c.rar !== 9), l: o.c.rar === 9 ? '生日' : '★' + o.c.rar, at: D.at(o.c.attr) })) } : { vt: '—', items: [] }), 'v'), note: CFG_NOTE(D) }; },
+  async power(D, tick) { const b = await bestDecks(D, 'power', tick); return { type: 'chars', n: 5, rows: lvl(charRows(ch => b[ch] ? { v: b[ch].v, vt: n0(b[ch].v), items: b[ch].o.map(o => ({ img: D.card(o.c.abn, o.c.rar !== 9), r: o.c.rar, tr: 1, at: D.at(o.c.attr) })) } : { vt: '—', items: [] }), 'v'), note: CFG_NOTE(D) }; },
   async unitteam(D) { const t = (await D.sk())[D.srv], us = ['light_sound', 'idol', 'street', 'theme_park', 'school_refusal', 'piapro'];
     return { type: 'matrix', rows: us.map((u, i) => ({ t: UN[i][1], img: D.un(i), c: UN[i][2] })), cols: ATK.map(a => ({ t: AT[a][0], img: D.at(a), c: AT[a][1] })), v: us.map(u => ATK.map(a => (t.cells[u + ':' + a] || {}).m || null)), fmt: v => v.toFixed(2), note: '五張同團又同色、技能等級 4、角色等級 100 時的最高推隊倍率' }; },
   async unitbest(D) { const t = (await D.sk())[D.srv].unit, us = Object.keys(t);
@@ -136,7 +137,7 @@ const B = {
   async upcoming(D) { const F = await D.fc(), now = Date.now();
     const l = F.evFuture.filter(e => e[4] > now && e[1]).slice(0, 14); return { type: 'table', head: [['期', 110], ['活動', 0], ['類型', 200], ['預計期間', 330]], rows: l.map(e => { const inf = F.evInfo[e[0]]; return [String(e[0]), { t: e[1], b: 1, s: inf && AT[inf[0]] ? AT[inf[0]][0] : '' }, EVT[e[2]] || e[2], D.md(e[3]) + '～' + D.md(e[4])]; }), note: '依日服日期加一年推算，實際以官方公告為準' }; },
   async nowbonus(D) { const E = (await D.ev()).ev, now = Date.now(), e = E.find(x => x[5] <= now && now <= x[7]) || E.filter(x => x[5] > now)[0] || E[E.length - 1];
-    return { type: 'steps', head: '第 ' + e[0] + ' 期　' + e[1], img: 1, items: [{ t: '期間', b: D.day(e[5]) + ' ～ ' + D.day(e[7]) }, { t: '類型', b: EVT[e[2]] || e[2] }, { t: '加成屬性', b: AT[e[11]] ? AT[e[11]][0] : '全屬性' }, { t: '加成角色', b: [...new Set(e[12].map(x => x[0]))].map(D.ch).join('、') || '—' }], cards: e[13].map(c => ({ img: D.card(c[4], c[2] >= 3 && c[2] !== 9), l: c[6] ? '+' + c[6] + '%' : c[2] === 9 ? '生日' : '★' + c[2], n: D.ch(c[1]) })), note: e[13].length ? '標示百分比的是當期卡片的額外加成，專精另計；標示星級的沒有額外加成' : '' }; },
+    return { type: 'steps', head: '第 ' + e[0] + ' 期　' + e[1], img: 1, items: [{ t: '期間', b: D.day(e[5]) + ' ～ ' + D.day(e[7]) }, { t: '類型', b: EVT[e[2]] || e[2] }, { t: '加成屬性', b: AT[e[11]] ? AT[e[11]][0] : '全屬性' }, { t: '加成角色', b: [...new Set(e[12].map(x => x[0]))].map(D.ch).join('、') || '—' }], cards: e[13].map(c => ({ img: D.card(c[4], c[2] >= 3 && c[2] !== 9), l: c[6] ? '+' + c[6] + '%' : '', r: c[2], tr: c[2] >= 3 && c[2] !== 9, n: D.ch(c[1]) })), note: e[13].length ? '標示百分比的是當期卡片的額外加成，專精另計；標示星級的沒有額外加成' : '' }; },
   async borders(D) { const b = await D.bd(), T = [1, 10, 100, 500, 1000, 5000], ix = T.map(t => b.tiers.indexOf(t)), l = b.borders.filter(x => x.t[ix[2]]).slice().sort((a, c) => c.id - a.id).slice(0, 15); return { type: 'table', head: [['期', 90], ['活動', 0], ...T.map(t => ['T' + t, 160, 'r'])], rows: l.map(x => [String(x.id), { t: x.name, b: 1, s: (x.unit === '/' ? '混合' : x.unit) + ' · ' + x.days + ' 天' }, ...ix.map(i => ({ t: wan(x.t[i]), b: i === ix[2] }))]), rh: 82, note: '活動結算時各名次的活動 P' }; },
   async t100(D) { return top(D, 100); },
   async wlborders(D) { const b = await D.bd(), T = [1, 10, 100, 500, 1000, 5000], ix = T.map(t => b.wlTiers.indexOf(t)); const l = b.wl.filter(x => x.t[ix[2]]).slice(-22).reverse(); return { type: 'table', head: [['章節', 0], ['輪次', 130], ...T.map(t => ['T' + t, 175, 'r'])], rows: l.map(x => [{ t: x.name, b: 1, s: x.unit + ' · ' + x.days + ' 天' }, x.round, ...ix.map(i => ({ t: wan(x.t[i]), b: i === ix[2] }))]), rh: 82, note: 'World Link 章節結算時各名次的活動 P' }; },
@@ -150,7 +151,7 @@ const B = {
   /* --- 養成 --- */
   async area(D) { const { P } = await D.tp(), a = P.area.find(x => x[3] === 'char'), u = P.area.find(x => x[3] === 'unit'), t = P.area.find(x => x[3] === 'attr'), mx = a[5].length, rows = []; for (let i = 0; i < mx; i++) rows.push([{ t: 'Lv ' + (i + 1), b: 1 }, a[5][i] + '%', u[5][i] != null ? u[5][i] + '%' : '—', u[6][i] != null ? u[6][i] + '%' : '—', t[5][i] != null ? t[5][i] + '%' : '—', t[6][i] != null ? t[6][i] + '%' : '—']);
     return { type: 'table', head: [['等級', 0], ['角色道具', 230, 'r'], ['團體道具', 230, 'r'], ['全隊同團', 230, 'r'], ['屬性道具', 230, 'r'], ['全隊同色', 230, 'r']], rh: 60, rows, note: '單一道具的加成；同一位角色或團體有多個道具時相加' }; },
-  async growth(D) { const { P } = await D.tp(), R = [['1', '★1'], ['2', '★2'], ['3', '★3'], ['9', '生日'], ['4', '★4']], s = a => a ? a[0] + a[1] + a[2] : 0; return { type: 'table', head: [['稀有度', 0], ['前篇', 210, 'r'], ['後篇', 210, 'r'], ['專精每級', 230, 'r'], ['專精 5', 210, 'r'], ['畫布', 210, 'r']], rh: 84, rows: R.map(([k, n]) => [{ t: n, b: 1 }, '+' + n0(s(P.ep[k][0])), '+' + n0(s(P.ep[k][1])), '+' + n0(s(P.mr[k][1])), '+' + n0(s(P.mr[k][5])), '+' + n0(s(P.canvas[k]))]), note: '三維合計增加的綜合力，未含區域道具等加成' }; },
+  async growth(D) { const { P } = await D.tp(), R = [1, 2, 3, 9, 4], s = a => a ? a[0] + a[1] + a[2] : 0; return { type: 'table', head: [['稀有度', 0], ['前篇', 210, 'r'], ['後篇', 210, 'r'], ['專精每級', 230, 'r'], ['專精 5', 210, 'r'], ['畫布', 210, 'r']], rh: 84, rows: R.map(k => [{ r: k }, '+' + n0(s(P.ep[k][0])), '+' + n0(s(P.ep[k][1])), '+' + n0(s(P.mr[k][1])), '+' + n0(s(P.mr[k][5])), '+' + n0(s(P.canvas[k]))]), note: '三維合計增加的綜合力，未含區域道具等加成' }; },
   async boost() { return { type: 'table', head: [['用幾個火', 0], ['獎勵倍率', 330, 'r'], ['每個火平均', 330, 'r'], ['比前一格多', 330, 'r']], rows: BOOST.map((v, i) => [{ t: i + ' 火', b: 1 }, { t: '×' + v, b: 1, z: 34 }, i ? '×' + (v / i).toFixed(2) : '—', i ? '+' + (v - BOOST[i - 1]) : '—']), note: '第 1 個火多 4 倍，第 2～5 個每個多 5 倍，第 6 個起每個多 2 倍；火每 30 分鐘回 1 個，最多 10 個' }; },
   async birthdays(D) { return { type: 'cal', months: Array.from({ length: 12 }, (_, m) => Object.keys(BD).filter(c => +BD[c].split('/')[0] === m + 1).sort((a, b) => +BD[a].split('/')[1] - +BD[b].split('/')[1]).map(c => ({ d: BD[c].split('/')[1], n: D.ch(+c), img: D.sd(+c), c: unitOf(+c)[2] }))) }; },
   async bdparty(D) { const b = await D.bday(), p = b.parties[b.parties.length - 1], per = p[7], T = [3, 13, 33, 83, 150, 200, 283, 400], K = [[0, '沒有加成卡'], [15, '往年 1 張'], [50, '當年'], [65, '當年＋往年 1 張']]; return { type: 'table', head: [['慶典之花', 0], ...K.map(k => ['+' + k[0] + '%', 280, 'r'])], rh: 82, rows: T.map(n => [{ t: n + ' 朵', b: 1 }, ...K.map(k => ({ t: n0(Math.ceil(n * per / (100 + k[0]))) }))]), note: '要倒的露水數；' + K.slice(1).map(k => '+' + k[0] + '%＝' + k[1] + (k[0] === 50 ? '生日卡' : '')).join('、') }; },
@@ -207,7 +208,7 @@ const collect = (o, s) => { if (!o || typeof o !== 'object') return s; if (Array
 /* ===== 畫圖 ===== */
 /* meta = { title, sub, srvT, date, site }；回傳 canvas。scale 1＝1600px 寬。只有 spec 裡真的用到的圖才抓 */
 export async function drawChart(spec, meta, { theme = 'light', scale = 1, T = t => t, canvas } = {}) {
-  const pics = new Map(); await Promise.all([...collect(spec, new Set())].map(l => img(l).then(m => pics.set(l[0], m))));
+  const pics = new Map(); await window.SekaiRar.load(); await Promise.all([...collect(spec, new Set())].map(l => img(l).then(m => pics.set(l[0], m))));
   const C = TH[theme], c = canvas || document.createElement('canvas'), x = c.getContext('2d');
   const G = { x, C, T, nm: meta.nm || (i => '#' + i), pic: l => l && pics.get(l[0]) };
   const cw = W - PAD * 2, headH = 168, body = TPL[spec.type](G, spec, cw, 0, true), noteL = spec.note ? wrap(G, T(spec.note), 24, cw, 500) : [], footH = 34 + noteL.length * 34 + 64;
@@ -228,6 +229,8 @@ export async function drawChart(spec, meta, { theme = 'light', scale = 1, T = t 
 const f = (s, w) => w + ' ' + s + 'px ' + SANS;
 function text(G, t, X, Y, s, w, col, maxW, al) { const x = G.x; t = String(t == null ? '' : t); let z = s; x.font = f(z, w); while (z > s * .68 && x.measureText(t).width > maxW) { z -= 1; x.font = f(z, w); }
   if (x.measureText(t).width > maxW) { while (t.length > 1 && x.measureText(t + '…').width > maxW) t = t.slice(0, -1); t += '…'; } x.fillStyle = col; x.textAlign = al || 'left'; x.fillText(t, X, Y); x.textAlign = 'left'; return x.measureText(t).width; }
+/* 卡片縮圖上的稀有度：幾星就放幾顆，跟遊戲一樣（圖在 drawChart 開頭先載好） */
+function rar(G, r, cx, cy, h, max, t) { G.x.font = f(h * .8, 800); G.x.fillStyle = '#fff'; window.SekaiRar.draw(G.x, r, cx, cy, h, { all: 1, t, max, al: 'center' }); }
 function wrap(G, t, s, maxW, w = 600) { const x = G.x; x.font = f(s, w); const out = []; let l = ''; for (const tk of String(t).match(/[A-Za-z0-9.,%+/'’-]+|\s+|./gu) || []) { if (x.measureText(l + tk).width > maxW && l) { if (/^[，。、；：）」！？%]$/.test(tk)) { l += tk; continue; } out.push(l.trimEnd()); l = tk.trimStart(); } else l += tk; } if (l) out.push(l); return out; }
 function box(G, X, Y, w, h, r, fill, st) { const x = G.x; x.beginPath(); const R = Math.min(r, w / 2, h / 2); x.moveTo(X + R, Y); x.arcTo(X + w, Y, X + w, Y + h, R); x.arcTo(X + w, Y + h, X, Y + h, R); x.arcTo(X, Y + h, X, Y, R); x.arcTo(X, Y, X + w, Y, R); x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } if (st) { x.strokeStyle = st; x.lineWidth = 2; x.stroke(); } }
 function pic(G, l, X, Y, w, h, r, alt, col, fit) { const m = G.pic(l), x = G.x; if (!m) { box(G, X, Y, w, h, r, col ? col + '33' : G.C.line); if (alt) text(G, String(alt).slice(0, 1), X + w / 2, Y + h / 2 + h * .16, h * .44, 800, col || G.C.sub, w, 'center'); return; }
@@ -243,7 +246,7 @@ const TPL = {
       const tone = r.tone || 0, bg = tone ? mix(C.card, C.ac, [0, .07, .15, .26][tone]) : C.card; box(G, X, y, col, rh, 14, bg, C.line); box(G, X, y + 14, 6, rh - 28, 3, u[2]);
       const lw = col - n * (tw + 6) - 26, sd = r.sd; if (sd) pic(G, sd, X + 18, y + 14, 40, 40, 20, G.nm(ch), u[2]); else box(G, X + 20, y + 24, 20, 20, 10, u[2]);
       text(G, G.T(G.nm(ch)), X + (sd ? 66 : 50), y + 44, 27, 800, C.ink, lw - 60); text(G, r.vt, X + 20, y + 96, 38, 900, C.ink, lw - 14);
-      r.items.forEach((it, i) => { const ix = X + col - (n - i) * (tw + 6) - 6; pic(G, it.img, ix, y + 8, tw, rh - 16, 8, '', u[2]); if (it.at) pic(G, it.at, ix + 4, y + 12, 24, 24, 0, '', '', 1); box(G, ix, y + rh - 38, tw, 30, 8, it.hi ? '#ff9cc0' : 'rgba(16,23,42,.86)'); text(G, G.T(it.l), ix + tw / 2, y + rh - 16, 21, 800, it.hi ? '#4a0f2a' : '#fff', tw - 8, 'center'); });
+      r.items.forEach((it, i) => { const ix = X + col - (n - i) * (tw + 6) - 6; pic(G, it.img, ix, y + 8, tw, rh - 16, 8, '', u[2]); if (it.at) pic(G, it.at, ix + 4, y + 12, 24, 24, 0, '', '', 1); box(G, ix, y + rh - 38, tw, 30, 8, it.hi ? '#ff9cc0' : 'rgba(16,23,42,.86)'); if (it.r) rar(G, it.r, ix + tw / 2, y + rh - 23, 24, tw - 6, it.tr); else text(G, G.T(it.l), ix + tw / 2, y + rh - 16, 21, 800, it.hi ? '#4a0f2a' : '#fff', tw - 8, 'center'); });
       y += rh + gp; }); }); return h;
   },
   bars(G, S, w, y0, dry) {
@@ -260,6 +263,7 @@ const TPL = {
     box(G, 0, 0, w, h, 16, C.card, C.line); let X = 0; S.head.forEach((c, i) => { text(G, G.T(c[0]), c[2] === 'r' ? X + ws[i] - 22 : X + 24, 39, 23, 800, C.sub, ws[i] - 34, c[2] === 'r' ? 'right' : 'left'); X += ws[i]; });
     S.rows.forEach((r, j) => { const y = hh + j * rh; if (j % 2 === 0) { G.x.fillStyle = C.alt; G.x.fillRect(1, y, w - 2, rh); } let X = 0; r.forEach((c, i) => { const o = typeof c === 'object' && c ? c : { t: c }, R = S.head[i][2] === 'r', tx = R ? X + ws[i] - 22 : X + 24, m = ws[i] - 36;
       if (o.imgs) o.imgs.forEach((q, k) => { const z = rh - 18; pic(G, q[0], X + 20 + k * (z + 10), y + 9, z, z, 8, '', C.ac); if (q[1]) { box(G, X + 20 + k * (z + 10), y + 9 + z - 30, z, 30, 8, 'rgba(16,23,42,.86)'); text(G, q[1], X + 20 + k * (z + 10) + z / 2, y + 9 + z - 8, 21, 800, '#fff', z - 6, 'center'); } });
+      else if (o.r) { G.x.font = f(30, 800); G.x.fillStyle = C.ink; window.SekaiRar.draw(G.x, o.r, tx, y + rh / 2, 36, { w: G.T('生日') }); }
       else if (o.wrap) { const ls = wrap(G, G.T(o.t), o.z || 26, m, 700).slice(0, o.wrap), lh = (o.z || 26) * 1.35; ls.forEach((l, k) => text(G, l, tx, y + rh / 2 + 9 + (k - (ls.length - 1) / 2) * lh, o.z || 26, 700, C.ink, m)); }
       else { text(G, G.T(o.t), tx, y + rh / 2 + (o.s ? -2 : (o.z || 27) * .35), o.z || 27, o.b ? 800 : 600, o.c || C.ink, m, R ? 'right' : 'left'); if (o.s) text(G, G.T(o.s), tx, y + rh / 2 + 27, 20, 600, C.sub, m, R ? 'right' : 'left'); } X += ws[i]; }); }); return h;
   },
@@ -279,7 +283,7 @@ const TPL = {
     const { C } = G, g = 24, col = (w - g) / 2, L = S.items.map(i => wrap(G, G.T(i.b), 31, col - 150, 500)), rhs = []; for (let i = 0; i < S.items.length; i += 2) rhs.push(Math.max(158, 98 + Math.max(L[i].length, (L[i + 1] || []).length) * 44)); const hd = S.head ? 104 : 0, cn = S.cards ? Math.min(8, S.cards.length) : 0, ch = cn ? 210 * Math.ceil(S.cards.length / 8) + 10 : 0, h = hd + rhs.reduce((a, b) => a + b + g, 0) + ch; if (dry) return h;
     if (S.head) { box(G, 0, 0, w, 80, 14, C.acs); text(G, G.T(S.head), w / 2, 52, 33, 800, C.ac, w - 60, 'center'); }
     let y = hd; S.items.forEach((it, i) => { const X = (i % 2) * (col + g), rh = rhs[Math.floor(i / 2)]; box(G, X, y, col, rh, 16, C.card, C.line); box(G, X + 26, y + 28, 64, 64, 16, C.acs); text(G, i + 1, X + 58, y + 73, 36, 900, C.ac, 60, 'center'); text(G, G.T(it.t), X + 114, y + 62, 36, 800, C.ink, col - 140); L[i].forEach((l, k) => text(G, l, X + 114, y + 110 + k * 44, 31, 500, C.sub, col - 130)); if (i % 2) y += rh + g; }); if (S.items.length % 2) y += rhs[rhs.length - 1] + g;
-    if (cn) S.cards.forEach((c, i) => { const z = 160, st = (w - z * 8) / 7, X = (i % 8) * (z + st), Y = y + Math.floor(i / 8) * 210; pic(G, c.img, X, Y, z, z, 14, c.n, C.ac); box(G, X, Y + z - 38, z, 38, 10, 'rgba(16,23,42,.86)'); text(G, c.l, X + z / 2, Y + z - 11, 25, 800, '#fff', z - 8, 'center'); text(G, G.T(c.n), X + z / 2, Y + z + 32, 23, 700, C.sub, z, 'center'); }); return h;
+    if (cn) S.cards.forEach((c, i) => { const z = 160, st = (w - z * 8) / 7, X = (i % 8) * (z + st), Y = y + Math.floor(i / 8) * 210; pic(G, c.img, X, Y, z, z, 14, c.n, C.ac); box(G, X, Y + z - 38, z, 38, 10, 'rgba(16,23,42,.86)'); if (c.l) text(G, c.l, X + z / 2, Y + z - 11, 25, 800, '#fff', z - 8, 'center'); else rar(G, c.r, X + z / 2, Y + z - 19, 32, z - 10, c.tr); text(G, G.T(c.n), X + z / 2, Y + z + 32, 23, 700, C.sub, z, 'center'); }); return h;
   },
   cal(G, S, w, y0, dry) {
     const { C } = G, g = 20, cw = (w - g * 2) / 3, n = Math.max(...S.months.map(m => m.length)), ch = 86 + n * 66, h = 4 * (ch + g); if (dry) return h;

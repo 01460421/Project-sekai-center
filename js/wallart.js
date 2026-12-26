@@ -10,6 +10,7 @@
      亮度／對比／飽和 br／ct／sa、鏡像 mir、多張卡 more（第二、三張的原圖）。全部有預設值，不給就是設計原本的樣子。
    ・團體主題（各團圖樣最多）與後六種設計（極簡、拍立得、霓虹、復古海報、漫畫、月曆）在 js/wallart2.js，選到才載（install() 把這裡的工具借過去）。
    ・render() 分成好幾步，每步之間讓出主執行緒（4K 不會卡住頁面），alive() 回 false 就中途放棄（換了設定）。 */
+import '/js/rar.js?v=237d8eb4f5';   // 稀有度圖示（window.SekaiRar）
 
 /* ---------- 字型：每個設計只載它用到的（Google Fonts css2，中日文字型照 unicode-range 分片，document.fonts.load 帶實際文字才會抓到需要的分片） ---------- */
 const CSS = {
@@ -697,7 +698,7 @@ DES.gallery = {
         ctx.font = fnt(f2, 500, s2, !cj);
         wrap(ctx, cj ? '《' + g.I.title + '》' : g.I.title, inner).slice(0, P ? 1 : 3).forEach((t, i) => lines.push([f2, 500, s2, !cj, t, '#2c2924', 1.5, i === 0 ? 0.9 : 0]));
       }
-      lines.push(['corm', 500, k * 19, 0, g.I.unit + (g.I.rar ? ' · ' + g.I.rar : ''), '#66605a', 1.5, 0.9]);
+      lines.push(['corm', 500, k * 19, 0, g.I.unit + (g.I.rar ? ' ·' : ''), '#66605a', 1.5, 0.9, g.I.rar]);   // 第 9 格：後面接稀有度的圖
       if (!P) lines.push(['corm', 500, k * 18, 1, 'Card illustration, Project SEKAI', '#87807a', 1.35]);
       const ls = lines.filter(L => L[4]);
       let h = pad * 1.2; ls.forEach(L => { h += L[2] * L[6] + (L[7] ? L[2] * L[7] : 0); }); h += pad * 0.4;
@@ -706,7 +707,7 @@ DES.gallery = {
       else { lx = g.L ? X0 + FW + H * 0.04 : X0 - H * 0.04 - LW; ly = Y0 + FH - h; }
       ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.18)'; ctx.shadowBlur = k * 10; ctx.shadowOffsetY = k * 4; ctx.fillStyle = '#fbfaf6'; ctx.fillRect(lx, ly, LW, h); ctx.restore();
       let y = ly + pad * 1.2;
-      ls.forEach(L => { y += (L[7] ? L[2] * L[7] : 0) + L[2]; ctx.font = fnt(L[0], L[1], L[2], L[3]); ctx.fillStyle = L[5]; const s = L[4]; ctx.fillText(ctx.measureText(s).width > inner ? s.slice(0, Math.floor(s.length * inner / ctx.measureText(s).width)) : s, lx + pad, y); y += L[2] * (L[6] - 1); });
+      ls.forEach(L => { y += (L[7] ? L[2] * L[7] : 0) + L[2]; ctx.font = fnt(L[0], L[1], L[2], L[3]); ctx.fillStyle = L[5]; const s = L[4]; ctx.fillText(ctx.measureText(s).width > inner ? s.slice(0, Math.floor(s.length * inner / ctx.measureText(s).width)) : s, lx + pad, y); if (L[8]) window.SekaiRar.draw(ctx, L[8], lx + pad + Math.min(inner, ctx.measureText(s).width) + L[2] * 0.35, y - L[2] * 0.3, L[2] * 1.05, { t: g.I.rarT }); y += L[2] * (L[6] - 1); });
       ctx.fillStyle = g.I.c1; ctx.beginPath(); ctx.arc(lx + LW - pad * 0.9, ly + pad * 0.95, k * 7, 0, Math.PI * 2); ctx.fill();
     });
     return st;
@@ -740,6 +741,7 @@ export async function render(cv, img, o, I, prog, alive) {
   const D = DES[o.design] || DES.tate, fm = FMAPS[o.fo] || null;
   FM = fm;
   await loadFonts(D.fonts(I));
+  if (I.rar) await window.SekaiRar.load();   // 展場標籤上的稀有度圖要先載好
   if (alive && !alive()) return false;
   const W = cv.width, H = cv.height, ctx = cv.getContext('2d'), P = H > W * 1.05, ts = +o.ts || 1, L = !o.flip, dn = o.dn == null ? 1 : +o.dn;
   const g = {

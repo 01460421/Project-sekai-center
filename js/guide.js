@@ -186,7 +186,7 @@ function charBlock() {
   cards.forEach(r => { const h = howOf(r, shop), lb = HOW[h][0]; cnt[lb] = (cnt[lb] || 0) + 1; });
   const RAR = { 1: '★1', 2: '★2', 3: '★3', 4: '★4', 9: '生日' };
   const tile = ([r, tag, why]) => '<button type="button" class="gd-card" data-card="' + r[0] + '"><img src="' + esc(APP.cardImg ? APP.cardImg(r[8], r[2]) : '') + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
-    + '<span><b>' + esc(APP.zh ? APP.zh(r[7]) : r[7]) + '</b><span><i>' + esc(RAR[r[2]] || '') + '</i><i>' + esc(tag) + '</i></span><small>' + esc(why) + '</small></span></button>';
+    + '<span><b>' + esc(APP.zh ? APP.zh(r[7]) : r[7]) + '</b><span><i>' + (window.SekaiRar ? window.SekaiRar.html(r[2], { t: 1 }) : esc(RAR[r[2]] || '')) + '</i><i>' + esc(tag) + '</i></span><small>' + esc(why) + '</small></span></button>';
   const gRow = openG ? '<button type="button" class="gd-r" data-gid="' + esc(openG.g.id) + '" style="margin-bottom:8px"><span class="gd-tag" style="background:' + APP.tone(openG.g.t).bg + ';color:' + APP.tone(openG.g.t).fg + '">' + esc(APP.tone(openG.g.t).label) + '</span>'
     + '<span class="gd-n">' + esc(APP.gn(openG.g.n)) + '</span><span class="gd-d">' + F('剩 {0} 天', Math.max(1, Math.ceil((openG.b.getTime() + D - now) / D))) + '</span><span class="gd-s">' + T('現在開放中，有這位角色的卡池') + '</span></button>' : '';
   const u = UNIT_OF(cid), un = ((APP.UNITS || {})[u] || {}).n || '';

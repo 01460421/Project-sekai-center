@@ -293,7 +293,7 @@
               <div class="cmp-col">
                 <img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="">
                 <div class="cmp-nm">{{ c.name }}</div>
-                <div>{{ c.sub }}</div>
+                <div><sc-if value="{{ c.subEl }}">{{ c.subEl }}</sc-if><sc-if value="{{ !c.subEl }}">{{ c.sub }}</sc-if></div>
                 <span class="cmp-k">綜合力（滿等＋特訓）</span><b class="{{ c.pwC }}">{{ c.pwS }}</b>
                 <span class="cmp-k">表演 / 技巧 / 體力</span><span>{{ c.three }}</span>
                 <span class="cmp-k">技能（Lv4）</span><b>{{ c.skN }}</b>
@@ -313,7 +313,7 @@
             <div style="position:relative;aspect-ratio:1;background:var(--card-2)">
               <img src="{{ c.img }}" srcset="{{ c.srcset }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
               <sc-if value="{{ c.attrIc }}"><img referrerpolicy="no-referrer" src="{{ c.attrIc }}" alt="{{ c.attr }}" title="{{ c.attr }}" width="24" height="24" style="width:24px;height:24px;flex:none;position:absolute;left:5px;top:5px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))"></sc-if>
-              <span style="position:absolute;right:6px;top:6px;padding:2px 7px;border-radius:var(--r-pill);background:rgba(10,14,28,.78);color:#ffd94d;font-size:11px;font-weight:800"><sc-if value="{{ c.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ c.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ c.rarRest }}</sc-if><sc-if value="{{ !c.rarBd }}">{{ c.rar }}</sc-if></span>
+              <span style="position:absolute;right:6px;top:6px;padding:2px 7px;border-radius:var(--r-pill);background:rgba(10,14,28,.78);color:#ffd94d;font-size:11px;font-weight:800"><sc-if value="{{ c.rarSt }}">{{ c.rarSt }}</sc-if><sc-if value="{{ !c.rarSt }}">{{ c.rar }}</sc-if></span>
               <sc-if value="{{ c.fut }}"><span class="db-fut">{{ c.fut }}</span></sc-if>
               <sc-if value="{{ c.cmp }}"><button type="button" class="cd-cmp" onClick="{{ onCmpPick }}" data-id="{{ c.id }}" aria-pressed="{{ c.cmpSel }}">{{ c.cmpLbl }}</button></sc-if>
               <button type="button" class="cd-own" onClick="{{ onCdOwn }}" data-id="{{ c.id }}" aria-pressed="{{ c.own }}" aria-label="{{ c.ownLbl }}" title="已持有（跟收集率同一份紀錄）"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="{{ c.ownD }}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>已持有</span></button>
@@ -617,7 +617,7 @@
               <!-- 窄螢幕時按鈕換到卡名下方，卡名不會被擠成一行一個字 -->
               <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:9px 14px;border-bottom:1px solid var(--border)">
                 <img src="{{ r.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:44px;height:44px;flex:none;object-fit:cover;border-radius:var(--r-sm);background:var(--card-2)">
-                <div style="flex:1 1 160px;min-width:0"><div style="font-size:13px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</div><div class="u-fc2">{{ r.sub }}<sc-if value="{{ r.fut }}"> <span class="st-fut">{{ r.fut }}</span></sc-if></div></div>
+                <div style="flex:1 1 160px;min-width:0"><div style="font-size:13px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</div><div class="u-fc2"><sc-if value="{{ r.subEl }}">{{ r.subEl }}</sc-if><sc-if value="{{ !r.subEl }}">{{ r.sub }}</sc-if><sc-if value="{{ r.fut }}"> <span class="st-fut">{{ r.fut }}</span></sc-if></div></div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto">
                   <sc-for list="{{ r.parts }}" as="pt" hint-placeholder-count="2">
                     <button type="button" onClick="{{ onStOpen }}" data-kind="card" data-sid="{{ pt.sid }}" data-abn="{{ pt.abn }}" data-title="{{ pt.title }}" data-sub="{{ pt.sub }}" data-fut="{{ pt.fut }}" aria-label="{{ pt.title }} {{ pt.sub }}" style="min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:700;cursor:pointer">{{ pt.label }}</button>

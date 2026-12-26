@@ -60,7 +60,7 @@ function tp(app) {
 }
 
 const sum3 = t => t ? t[0] + t[1] + t[2] : 0;
-const RAR = { 1: '★1', 2: '★2', 3: '★3', 4: '★4', 9: '生日' };
+const rarSt = (r, t) => window.SekaiRar ? window.SekaiRar.el(r, { all: 1, t }) : r === 9 ? '生日' : '★' + r;   // 縮圖角標：幾星就放幾顆（js/nameic.js 開站後就載了 js/rar.js）
 
 function extend(app, o, s) {
   const id = s.dbPick.id, J = app.SRV !== 'jp' && app._cdJp, C = app._cdJpC;
@@ -116,7 +116,7 @@ function growth(app, o, s, r, ex) {
 /* ---------- 同一期活動／卡池的卡、這個角色的其他卡 ---------- */
 function related(app, o, r, cards, ext) {
   const id = r[0], rel = x => (ext[x[0]] || [])[1] || 0, r0 = rel(r);
-  const th = x => ({ id: x[0], name: app.zh ? app.zh(x[7]) : x[7], rar: RAR[x[2]] || '', img: app.cardImg(x[8], x[2]) });
+  const th = x => ({ id: x[0], name: app.zh ? app.zh(x[7]) : x[7], rarSt: rarSt(x[2], 1), img: app.cardImg(x[8], x[2]) });
   const secs = [];
   if (r0) {
     const same = cards.filter(x => x[0] !== id && x[8] && rel(x) && Math.abs(rel(x) - r0) * 1000 < DAY).sort((a, b) => (b[2] % 9) - (a[2] % 9) || a[0] - b[0]);

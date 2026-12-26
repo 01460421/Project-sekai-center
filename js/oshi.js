@@ -15,6 +15,7 @@
    · 提醒：倒數計時器、鬧鐘、活動結束前 N 分鐘；到點播推角語音＋畫面提醒（可加系統通知）。設定存 localStorage['sekai-oshi-alarm']。
      網頁要開著才會響：背景分頁的 setTimeout 會被瀏覽器放慢，所以每 30 秒以內重排一次，回到前景（visibilitychange）時再補判一次。 */
 
+import '/js/rar.js?v=237d8eb4f5';   // 稀有度圖示（window.SekaiRar）
 import { describe as errDescribe, box as errBox, show as errShow } from '/js/errmsg.js?v=c0ec202bcf';   // 錯誤提示：講清楚原因＋重試／回報
 const OK = 'sekai-oshi', AK = 'sekai-oshi-alarm';
 const S3 = 'https://storage.sekai.best/sekai-jp-assets', MIRROR = 'https://storage.pjsk.moe/sekai-jp-assets';
@@ -696,9 +697,8 @@ const failBox = (what, ctx) => errBox(errDescribe(null, Object.assign({ what, hi
 
 /* ---- 卡面 ---- */
 const RAR_N = { 1: '★1', 2: '★2', 3: '★3', 4: '★4', 9: '生日' };
-// 生日卡的稀有度用本站的生日標記（img/ui/rar-bday.svg；遊戲的官方標誌素材站沒有），圖上掛「生日卡」文字標籤
-const BD_IMG = () => '<img class="rar-bd" src="img/ui/rar-bday.svg" alt="' + T('生日卡') + '" aria-label="' + T('生日卡') + '" title="' + T('生日卡') + '" width="16" height="16">';
-const RAR_H = r => r === 9 ? BD_IMG() : T(RAR_N[r] || '');
+// 稀有度用遊戲內的圖（js/rar.js，跟全站同一套）；圖上的「生日卡」文字標籤由 js/i18n.js 一起翻
+const RAR_H = (r, o) => window.SekaiRar.html(r, o);
 let cardList = [];
 function thumbUrl(c, trained) { return A.ASSET + '/thumbnail/chara/' + c[8] + '_' + (trained && (c[2] === 3 || c[2] === 4) ? 'after_training' : 'normal') + '.webp'; }
 function paneCards(p) {
@@ -713,10 +713,10 @@ function paneCards(p) {
     const chips = [['all', '全部', mine.length]].concat([4, 9, 3, 2, 1].filter(r => cnt[r]).map(r => [String(r), RAR_N[r], cnt[r]]));
     p.innerHTML = '<div class="os-bar"><span class="grow">' + esc(tr('共 ' + cardList.length + ' 張')) + '</span>'
       + '<div class="os-seg" role="group" aria-label="' + T('特訓前後') + '"><button type="button" data-act="trained" data-v="0" aria-pressed="' + !V.trained + '">' + T('特訓前') + '</button><button type="button" data-act="trained" data-v="1" aria-pressed="' + V.trained + '">' + T('特訓後') + '</button></div></div>'
-      + '<div class="os-chips">' + chips.map(c => '<button type="button" class="os-chip" data-act="rar" data-v="' + c[0] + '" aria-pressed="' + (V.rar === c[0]) + '">' + (c[0] === '9' ? BD_IMG() + ' ' : '') + T(c[1]) + '<small>' + c[2] + '</small></button>').join('') + '</div>'
+      + '<div class="os-chips">' + chips.map(c => '<button type="button" class="os-chip" data-act="rar" data-v="' + c[0] + '" aria-pressed="' + (V.rar === c[0]) + '">' + (RAR_H(c[0], { w: 1 }) || T(c[1])) + '<small>' + c[2] + '</small></button>').join('') + '</div>'
       + (cardList.length ? '<div class="os-grid">' + cardList.slice(0, V.cardN).map((c, i) => {
         const u = thumbUrl(c, V.trained), alt = thumbUrl(c, !V.trained);
-        return '<button type="button" class="os-card" data-act="card" data-i="' + i + '" title="' + esc(c[7]) + '"><span class="im"><img src="' + esc(u) + '"' + (u !== alt ? ' data-fb="' + esc(alt) + '"' : '') + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="r">' + RAR_H(c[2]) + '</span></span><span class="n">' + esc(c[7]) + '</span></button>';
+        return '<button type="button" class="os-card" data-act="card" data-i="' + i + '" title="' + esc(c[7]) + '"><span class="im"><img src="' + esc(u) + '"' + (u !== alt ? ' data-fb="' + esc(alt) + '"' : '') + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="r">' + RAR_H(c[2], { all: 1, t: V.trained }) + '</span></span><span class="n">' + esc(c[7]) + '</span></button>';
       }).join('') + '</div>' + (cardList.length > V.cardN ? '<div class="os-more"><button type="button" class="os-btn" data-act="cardMore">' + esc(tr('再顯示 ' + Math.min(60, cardList.length - V.cardN) + ' 張')) + '</button></div>' : '')
         : '<div class="os-empty">' + T('沒有符合的卡片') + '</div>');
   });
@@ -736,7 +736,7 @@ function lbRender() {
   b.innerHTML = '<button type="button" class="os-lb-x" data-act="lbClose" aria-label="' + T('關閉') + '">' + IC.x + '</button>'
     + '<div class="os-lb-im"><img src="' + esc(u) + '" data-fb="' + esc(alt) + '" alt="' + esc(c[7]) + '" referrerpolicy="no-referrer"></div>'
     + (cardList.length > 1 ? '<button type="button" class="os-lb-nav l" data-act="lbPrev" aria-label="' + T('上一張') + '">' + IC.prev + '</button><button type="button" class="os-lb-nav r" data-act="lbNext" aria-label="' + T('下一張') + '">' + IC.next + '</button>' : '')
-    + '<div class="os-lb-bar"><div><b>' + esc(c[7]) + '</b><br><span>' + (c[2] === 9 ? BD_IMG() + ' ' : '') + esc([c[2] === 9 ? '' : tr(RAR_N[c[2]] || ''), tr(atN), '#' + c[0]].filter(Boolean).join(' · ')) + '</span></div><div class="row">'
+    + '<div class="os-lb-bar"><div><b>' + esc(c[7]) + '</b><br><span>' + RAR_H(c[2], { t: tOn }) + ' · ' + esc([tr(atN), '#' + c[0]].filter(Boolean).join(' · ')) + '</span></div><div class="row">'
     + (canT ? '<div class="os-seg" role="group"><button type="button" data-act="trained" data-v="0" aria-pressed="' + !tOn + '">' + T('特訓前') + '</button><button type="button" data-act="trained" data-v="1" aria-pressed="' + tOn + '">' + T('特訓後') + '</button></div>' : '')
     + '<button type="button" class="os-btn p" data-act="gachaVoice">' + IC.mic + T('招募語音') + '</button>' + parts + '</div></div>';
   b.hidden = false;
