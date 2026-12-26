@@ -204,6 +204,7 @@ function schema(db) {
         kind TEXT NOT NULL DEFAULT 'user', ip TEXT, t0 INTEGER NOT NULL DEFAULT 0)`)
         .then(() => addCols(db, 'hi_usage', ["kind TEXT NOT NULL DEFAULT 'user'", 'ip TEXT', 't0 INTEGER NOT NULL DEFAULT 0'])),
       mk('CREATE TABLE IF NOT EXISTS hi_total (k TEXT PRIMARY KEY, usd REAL NOT NULL)'),
+      mk('CREATE TABLE IF NOT EXISTS hi_fail (at INTEGER NOT NULL, code TEXT NOT NULL, status INTEGER, type TEXT, trail TEXT, grade INTEGER)'),   // 連 AI 失敗的紀錄：只有代碼，沒有內容、沒有是誰
       mk('CREATE TABLE IF NOT EXISTS hi_cache (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)'),
     ]).then(() => Promise.all([
       mk('CREATE INDEX IF NOT EXISTS hi_chats_user ON hi_chats(user_id, updated_at)'),
@@ -262,10 +263,13 @@ class HiErr extends Error {
 /* Anthropic 的錯誤 → 使用者看得懂、知道下一步的中文。原文只可能含內部細節，不回給前端 */
 function apiErr(status, body) {
   const e = (body && body.error) || {}, type = String(e.type || ''), msg = String(e.message || ''), code = String((e.details && e.details.error_code) || '');
-  const mk = (c, m, o) => Object.assign(new HiErr(status || 502, c, m), { api: msg, bad: false, retry: false }, o);
+  const mk = (c, m, o) => Object.assign(new HiErr(status || 502, c, m), { api: msg, kind: type, bad: false, retry: false }, o);
   if (/credit balance|billing/i.test(msg) || type === 'billing_error' || code === 'enforced_spend_limit_reached') return mk('no_credit', 'AI 帳戶的餘額用完了，請站長儲值後再試。');
   /* 三年生的模型要求組織開 30 天資料保留，沒開的話內容正確也一律 400 */
   if (/data retention/i.test(msg)) return mk('no_model', '這個年級目前不能用，請改選別的年級，並請站長檢查 AI 帳號的資料保留設定。');
+  /* 403 forbidden＝使用者的連線地區不在 Anthropic 的供應範圍（看的是使用者的網路位置，不是機房；實測失敗的全是 HK）。
+     這是供應商的地區限制：不繞路、不重試，把話說清楚就好 */
+  if (status === 403 && type !== 'permission_error') return mk('region', '你目前的連線地區不支援這個 AI。如果有開 VPN，請關掉再試。');
   if (type === 'authentication_error' || type === 'permission_error' || status === 401 || status === 403) return mk('bad_key', 'AI 金鑰無效或沒有權限，請站長檢查設定。');
   if (type === 'rate_limit_error' || status === 429) return mk('rate_limited', '非常抱歉，AI 目前用量太大。請過一分鐘再重試。', { retry: true });
   if (type === 'overloaded_error' || status === 529) return mk('overloaded', '非常抱歉，AI 目前太忙。請稍後重試。', { retry: true });
@@ -961,6 +965,15 @@ export class HiChat {
     await this.store.delete('job');
   }
 
+  /* 排錯紀錄：代碼、狀態碼。絕不放對話內容、錯誤原文或使用者；留 14 天 */
+  failLog(t, code, status, type) {
+    const db = this.env.DB, now = Date.now();
+    this.ctx.waitUntil(db.batch([
+      db.prepare('INSERT INTO hi_fail (at, code, status, type, trail, grade) VALUES (?, ?, ?, ?, ?, ?)').bind(now, code, status || 0, String(type || '').slice(0, 40), '', t.grade || 0),
+      db.prepare('DELETE FROM hi_fail WHERE at < ?').bind(now - 14 * 86400e3),
+    ]).catch(() => {}));
+  }
+
   /* ---------- 呼叫 Claude ---------- */
   async callRetry(t) {
     for (let i = 0; ; i++) {
@@ -1048,7 +1061,7 @@ export class HiChat {
         headers: Object.assign({ 'content-type': 'application/json', 'anthropic-beta': BETAS + (t.unbind ? ',' + BETA_BINDING : '') }, apiHead(env)),
       });
       if (!r.ok) {
-        const e = apiErr(r.status, await r.json().catch(() => null));
+        const e = apiErr(r.status, await r.json().catch(() => null)); this.failLog(t, e.code, r.status, e.kind);
         e.after = (+r.headers.get('retry-after') || 0) * 1000;
         throw e;
       }

@@ -210,6 +210,12 @@ console.log('失敗與重試');
   ok(r.ev.find(x => x[0] === 'error')[1].error === 'no_model' && /別的年級/.test(r.done.note), '資料保留沒開：請使用者換年級、站長檢查設定', r.done); await send(id, 'd'); ok(api.calls[api.calls.length - 1].text.includes('保留設定'), '　　那則問題照樣留在歷史');
   seq({ status: 400, type: 'invalid_request_error', message: 'image dimensions exceed max allowed size for many-image requests: 2000 pixels' }); r = await send(id, 'c'); ok(/開新對話/.test(r.done.note), '圖片太多：請他開新對話', r.done.note);
   seq({ status: 401, type: 'authentication_error' }); r = await send(id, 'c'); ok(r.ev.find(x => x[0] === 'error')[1].error === 'bad_key', '金鑰無效');
+  /* 使用者的連線地區不在供應範圍：只打一次、不繞中繼、不重試，說明是地區而不是金鑰 */
+  { let hits = 0, via = 0; const real = globalThis.fetch; env.AI_RELAY = { idFromName: x => x, get: () => { via++; throw new Error('不該走中繼'); } };
+    globalThis.fetch = (u, o) => { if (/api\.anthropic\.com/.test(String(u))) { hits++; return Promise.resolve(new Response(JSON.stringify({ error: { type: 'forbidden', message: 'Request not allowed' } }), { status: 403, headers: { 'content-type': 'application/json' } })); } return real(u, o); };
+    const c1 = await newChat(); r = await send(c1, '哈囉'); const er = r.ev.find(x => x[0] === 'error');
+    ok(er && er[1].error === 'region' && /地區/.test(er[1].message) && !/金鑰/.test(er[1].message) && hits === 1 && via === 0, '地區不支援：說清楚、不繞路、不重試', { er, hits, via });
+    globalThis.fetch = real; delete env.AI_RELAY; }
 
   for (const [name, tail] of [['連線中斷', { cut: true }], ['沒收到結尾就關閉', { cut: 'close' }], ['串流中的 overloaded 錯誤', { err: 'overloaded_error' }]]) {
     const n = api.calls.length; seq({ blocks: [{ think: 100 }, { search: 'k' }, { text: '寫到一半' }, { think: 5 }, tail] });
