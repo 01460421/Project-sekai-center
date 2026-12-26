@@ -146,7 +146,7 @@ class Component extends DCLogic {
     gacha: '日服卡池列表：近兩年的卡池與 PU 卡（日服 master，日本時間）',
     lives: '日服歷代虛擬 Live 的期間、場次、歌單與出演角色',
     story: '活動、主線、卡片、區域對話、個人與特別劇情：日服原文，可播語音',
-    distrib: '日服卡池與活動的時間分布甘特圖',
+    distrib: '日服卡池與活動的時間分布，以及各角色距上次限定的天數',
     bonuscards: '各期活動的加成屬性、加成角色與當期加成卡一覽',
     fixtures: 'MySekai 家具（日服 master）：分類、標籤、尺寸、顏色與製作素材',
     mstalk: 'MySekai 角色對話清單（日服）：勾選看過的對話，一眼看出還缺哪些家具',
@@ -370,7 +370,7 @@ class Component extends DCLogic {
     bdayparty:['豆森生日派對', '慶典之花的流程與時程、露水與加成卡計算、累計獎勵（LIVE BONUS 飲料、練習譜 EXP）與生日家具'],
     bonuscards:['加成卡參考', '各期活動的加成屬性、角色與加成卡'],
     lookup:   ['玩家查詢', '用 ID 查任一玩家的公開資料與編組'],
-    distrib:  ['活動分布', '歷屆卡池與活動的時間分布甘特圖：可切卡池／活動、範圍，滑過看說明、點條開詳情'],
+    distrib:  ['活動分布', '卡池與活動的時間分布甘特圖，以及 26 位角色距上次限定、Fes 新卡的天數'],
     cards:    ['卡片圖鑑', '台服全部卡片：依團體、角色、屬性、稀有度、來源篩選，看滿等數值、技能與釋出日'],
     chars:    ['角色圖鑑', '26 位角色的檔案：聲優、生日、身高、學校、喜好與相關卡片'],
     fixtures: ['家具圖鑑', 'MySekai 家具：分類、標籤、尺寸、顏色與製作素材'],
@@ -542,7 +542,7 @@ class Component extends DCLogic {
      所以那一頁只有「載入中…」。開始換頁（go）就先載；滑鼠移到、手指碰到側欄／分頁籤／卡片的入口（data-p）時也先載。
      PM：模組 → [網址（stamp-assets 會換戳記）, 匯出的函式名, [模板（templates/<名>.html）…], [用到它的頁…]]。 */
   PM = {
-    db: ['./js/pg-db.min.js?v=23ee9d7e99', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
+    db: ['./js/pg-db.min.js?v=109fd944f9', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
     bot: ['./js/pg-bot.min.js?v=ab76de0b8b', 'pgBotMembers', ['bot'], ['bot']],
     wlsup: ['./js/pg-wlsup.min.js?v=73d2a9a8b9', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
     analysis: ['./js/pg-analysis.min.js?v=d10983766e', 'pgAnalysisMembers', ['analysis'], ['analysis']],
@@ -642,7 +642,8 @@ class Component extends DCLogic {
     ntcHide: (() => { try { const v = JSON.parse(localStorage.getItem('sekai-notice-hide') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(), ntcUnread: false,   // 通知頁：在這台裝置隱藏的通知 id（後端沒有刪除 API）、只看未讀
     betaOpen: (() => { try { const v = JSON.parse(localStorage.getItem('sekai-beta-open') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(),   // 展開 Beta 說明的頁面：預設收成一行「Beta 測試中・詳情」，按了才展開（以前每次進頁都佔好幾行）
     dollF: 'all', dvUnit: 'all',   // 月卡玩偶篩選、活動分布的團體篩選（原生頁，取代 iframe）
-    dvMode: 'gacha', dvRange: 'all', dvTip: null,   // 預設「全部」：資料本來就只有一年多，選 24 個月也只畫得出那麼多   // 甘特圖：卡池／活動、時間範圍、滑過的說明
+    dvMode: 'gacha', dvKind: 'lim', dvWl: 0, dvChErr: '', dvRange: 'all', dvTip: null,   // dvKind／dvWl：「角色」檢視的 限定新卡／Fes、含 WL。
+    // 預設「全部」：資料本來就只有一年多，選 24 個月也只畫得出那麼多   // 甘特圖：卡池／活動、時間範圍、滑過的說明
     evInfo: null, evInfoErr: '', eiId: 0, eiQ: '',   // 活動資料（data/event-info.js）與活動資料頁選的那期
     sched: null, schedErr: '', schedTab: '', schedCat: 'all', schedMore: 0, schedMiss: false,   // 排程預測（data/schedule-forecast.js）
     luId: '', luLoad: false, luErr: '', luData: null,   // 玩家查詢（原生頁）
@@ -1170,7 +1171,7 @@ class Component extends DCLogic {
     };
     window.addEventListener('scroll', this._frameScroll, { passive: true });
   }
-  componentDidUpdate() { this.applyProps(); this._dlgFocus(); this.mountFrames(); this.usageTick(); this._syncReloadFab(); this._ovSync(); this._syncUrl(); this._nativeSync(); this._modalSide(); this._histTick(); if (this.state.page === 'distrib') this.dvDraw(); if (this.state.page === 'wl3pow' || this.state.page === 'wl3' || this.state.page === 'calc') this._chipCenter(); if (this.state.gachaGid && !this.state.gachaPk && !this.state.gachaPkErr) { this.loadGachaPk(); if (!this.state.rateErr) this.loadCards(); } }   // 卡片索引失敗過就不在這裡自動重抓：loadCards 失敗會 setState，又回到這裡再叫一次，PU 資料還沒到之前會一直重抓停不下來
+  componentDidUpdate() { this.applyProps(); this._dlgFocus(); this.mountFrames(); this.usageTick(); this._syncReloadFab(); this._ovSync(); this._syncUrl(); this._nativeSync(); this._modalSide(); this._histTick(); this.dvTick(); if (this.state.page === 'distrib') this.dvDraw(); if (this.state.page === 'wl3pow' || this.state.page === 'wl3' || this.state.page === 'calc') this._chipCenter(); if (this.state.gachaGid && !this.state.gachaPk && !this.state.gachaPkErr) { this.loadGachaPk(); if (!this.state.rateErr) this.loadCards(); } }   // 卡片索引失敗過就不在這裡自動重抓：loadCards 失敗會 setState，又回到這裡再叫一次，PU 資料還沒到之前會一直重抓停不下來
   /* 視窗開著時鎖住背景捲動（手機上滑視窗不會連底下頁面一起捲）；「顯示更多」捲到底自動按 */
   _modalSide() {
     const s = this.state;
@@ -4092,7 +4093,7 @@ class Component extends DCLogic {
   async loadAi() {
     if (!this._aiReady) {
       this.loadSyslog(); this.loadAliases(); this.loadChangelog();   // 助手的「找功能／更新記錄」會搜尋 SYSLOG、ALIASES 與 CHANGELOG
-      this._aiReady = import('./js/ai.min.js?v=c2ca244079').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
+      this._aiReady = import('./js/ai.min.js?v=dea6c28e71').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
         .catch(e => { this._aiReady = null; this._toast('AI 模組載入失敗，請重新整理'); throw e; });
     }
     return this._aiReady;
@@ -7713,9 +7714,26 @@ class Component extends DCLogic {
     const sel = this.state.dvUnit || 'all';
     return d.bars.filter(b => sel === 'all' ? b.n > 0 : b.u === sel);
   }
+  dvModeChips(mode) { return [['gacha', '卡池'], ['event', '活動'], ['char', '角色']].map(([v, n]) => this._chip(v, n, mode)); }
   DV_LANE = 26; DV_GAP = 14; DV_PADT = 40;
   _dvTouch() { try { return !matchMedia('(hover:hover)').matches; } catch (e) { return false; } }
+  /* 「角色」檢視：畫面程式在 js/charlast.js（切到這個檢視才載）。卡片索引直接讀整份：日服的 rateCards 拿掉了素材還沒上架的卡，
+     剛上線的新卡會漏算；活動資料用來認出第三輪起的 WL 卡（master 標成期間限定）。 */
+  /* 網址帶 ?dvMode= 開站、按返回鍵時，檢視是在 go() 之後才套上的：換了檢視就補抓那個檢視的資料（同一個檢視只抓一次，失敗由重試鈕再抓） */
+  dvTick() {
+    const k = this.state.page === 'distrib' ? this.state.dvMode : ''; if (k === (this._dvLd || '')) return;
+    this._dvLd = k; if (k === 'char') this.loadDvCh(); else if (k === 'event') this.loadEvInfo();
+  }
+  loadDvCh() {
+    this.loadCards(); this.loadCardX(); this.loadEvInfo();
+    if (this.dvcView || this._dvcP) return;
+    this._dvcP = Promise.all([import('./js/charlast.js?v=86585ba452'), this.SRV === 'jp' ? import(scData('cards-index-jp.js')) : import(scData('cards-index.js'))])
+      .then(([js, m]) => { this._dvcCards = m.CARDS || []; Object.assign(this, js.clMembers.call(this)); this.setState({}); })
+      .catch(() => { this._dvcP = null; this.setState({ dvChErr: '卡片資料載入失敗，點此重試' }); });
+  }
   dvView() {
+    if (this.state.dvMode === 'char') { const s = this.state, err = (this.dvcView ? '' : s.dvChErr) || (s.evInfo ? '' : s.evInfoErr) || ((s.rateChars || []).length ? '' : s.rateErr) || (s.cardX ? '' : s.dbErr) || '';
+      return Object.assign({ dvModes: this.dvModeChips('char'), dvGantt: false, dvChar: true, dvcLoading: !err, dvcErrOn: !!err, dvcErr: err, dvcHas: false }, this.dvcView && !err ? this.dvcView(s) : {}); }
     const s = this.state, sel = s.dvUnit || 'all', mode = s.dvMode === 'event' ? 'event' : 'gacha', d = this.dvData();
     const chips = [this._chip('all', '全部', sel)].concat((mode === 'gacha' ? this.DV_UNITS.map(x => x[1]) : this.DV_UNITS.filter(x => x[1] !== 'vs').map(x => x[1]).concat(['mix', 'wl'])).map(k => this._chip(k, k === 'mix' ? '混活／VS' : k === 'wl' ? 'World Link' : this.UNITS[k].n, sel)));
     const f = t => t.getFullYear() + '/' + String(t.getMonth() + 1).padStart(2, '0');
@@ -7732,7 +7750,7 @@ class Component extends DCLogic {
     const selName = sel === 'all' ? '' : (sel === 'mix' ? '混活／VS' : sel === 'wl' ? 'World Link' : (this.UNITS[sel] || {}).n || sel);
     const touch = this._dvTouch();
     const gErr = mode === 'gacha' && !!s.gachaErr && !(s.gachas || []).length;
-    return { dvChips: chips, dvModes: [['gacha', '卡池'], ['event', '活動']].map(([v, n]) => this._chip(v, n, mode)), dvRanges: ranges,
+    return { dvChips: chips, dvModes: this.dvModeChips(mode), dvGantt: true, dvChar: false, dvRanges: ranges,
       dvIntro: (mode === 'gacha' ? (this.SRV === 'jp' ? '各團體的普限、常駐、FES 與 WL 卡池（日服時間）' : '各團體的普限、常駐、FES 與 WL 卡池（台服預測時間）') : (this.SRV === 'jp' ? '每期活動依團體分列，混活與 WL 各一列（日服 master）' : '每期活動依團體分列，混活與 WL 各一列（台服 master）')) + '；' + (touch ? '點一條看詳情。' : '滑過看說明，點一條開詳情；也可以用 ← → 鍵逐條看。'),
       dvLabels: d ? rows.map(r => ({ name: r.name, color: r.color, h: (r.lanes.length * this.DV_LANE + this.DV_GAP) + 'px' })) : [], dvLabelTop: (this.DV_PADT + 8) + 'px',
       dvAria: '活動分布甘特圖，' + shown + (mode === 'gacha' ? ' 期卡池' : ' 期活動') + '；聚焦後用左右鍵逐條看、Enter 開詳情',
@@ -8931,6 +8949,7 @@ class Component extends DCLogic {
     if (p === 'bonuscards') { this.loadEvInfo(); if (!this.bcVals && !this._bcP) this._bcP = import('./js/bonuscards.js?v=5b49820065').then(js => { Object.assign(this, js.bcMembers.call(this)); this.setState({}); }).catch(() => { this._bcP = null; this.setState({ evInfoErr: '頁面程式載入失敗，請重新整理' }); }); }   // 加分卡參考的畫面程式延後載入（js/bonuscards.js）
     if (p === 'sched') { this.loadSched(); this.loadCards(); }
     if (p === 'distrib' && this.state.dvMode === 'event') this.loadEvInfo();
+    if (p === 'distrib' && this.state.dvMode === 'char') this.loadDvCh();
     if (p === 'favs') {
       this.loadMst(); this.loadFixtures();
       const fk = {}; (this.state.favs || []).forEach(f => { fk[f.kind] = 1; });   // 縮圖與角色名要用的資料：有收藏那一類才載
@@ -9024,7 +9043,7 @@ class Component extends DCLogic {
   /* ---------- 網址同步 ----------
      分頁、子分頁與篩選寫進網址：連結可以分享（例：?page=calc&ctab=moyu、?page=cards&cdUnit=ln&cdRar=4），
      重新整理不會掉狀態，返回鍵能回上一頁。只寫「不是預設值」的鍵，網址才不會一長串。 */
-  URL_KEYS = { calc: ['ctab'], analysis: ['anaTab'], rank: ['rankTab'], collect: ['colTab', 'cq', 'colChar', 'colRar'], songs: ['sq', 'su', 'sv', 'ssort', 'songView', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1', 'smv', 'sor', 'sul', 'syr', 'sch', 'songId'], gacha: ['gq', 'gt'], evinfo: ['eiId'], recap: ['recapEv', 'recapTier'], accuracy: ['accTau'],
+  URL_KEYS = { calc: ['ctab'], analysis: ['anaTab'], rank: ['rankTab'], collect: ['colTab', 'cq', 'colChar', 'colRar'], songs: ['sq', 'su', 'sv', 'ssort', 'songView', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1', 'smv', 'sor', 'sul', 'syr', 'sch', 'songId'], gacha: ['gq', 'gt'], distrib: ['dvMode', 'dvKind', 'dvWl'], evinfo: ['eiId'], recap: ['recapEv', 'recapTier'], accuracy: ['accTau'],
     cards: ['dbq', 'cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdSort', 'cdFut', 'cdSk', 'cdYr', 'cdJp'], chars: ['dbq'], fixtures: ['dbq', 'fixGenre', 'fixSub', 'fixChar', 'fixAttr', 'fixSort'], costumes: ['dbq', 'cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosSort', 'cosFut', 'cosImgOk'], exchanges: ['dbq', 'exCat', 'exStat', 'exMat'], mstalk: ['dbq', 'mstView', 'mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'], materials: ['dbq', 'matType'], comics: ['dbq'],
     ost: ['dbq', 'ostCat', 'ostUnit'], karaoke: ['krSong'], chartsim: ['csSong', 'csDiff'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq', 'stEp', 'stL', 'stTk', 'stLU', 'stLO', 'stEU', 'stEO', 'stLM'], stickers: ['stkChar', 'stkq'],
     guesswho: ['qzDiff', 'qzTime'], guessjacket: ['qzJMode', 'qzDiff', 'qzAns', 'qzOpts', 'qzTime'], guessmusic: ['qzDiff', 'qzAns', 'qzOpts', 'qzTime'], car: ['g', 'car', 'carView', 'carTab', 'carStView', 'carDate', 'carAs'], botadm: ['bb', 'bg', 'bt'],
@@ -12109,11 +12128,13 @@ class Component extends DCLogic {
       onHomeBoard: e => { const v = e.currentTarget.dataset.v; this.setState({ homeBoard: v }); },
       onDollF: e => this.setState({ dollF: e.currentTarget.dataset.v || 'all' }),
       onDvUnit: e => this.setState({ dvUnit: e.currentTarget.dataset.v || 'all', dvTip: null }),
-      onDvMode: e => { const v = e.currentTarget.dataset.v === 'event' ? 'event' : 'gacha'; this.setState({ dvMode: v, dvUnit: 'all', dvTip: null }); if (v === 'event') this.loadEvInfo(); },
+      onDvMode: e => { const d = e.currentTarget.dataset.v, v = d === 'event' || d === 'char' ? d : 'gacha'; this.setState({ dvMode: v, dvUnit: 'all', dvTip: null }); if (v === 'event') this.loadEvInfo(); },
+      onDvKind: e => this.setState({ dvKind: e.currentTarget.dataset.v === 'fes' ? 'fes' : 'lim' }),
+      onDvWl: () => this.setState(st => ({ dvWl: st.dvWl ? 0 : 1 })),
       onDvRange: e => this.setState({ dvRange: e.currentTarget.dataset.v || 'all', dvTip: null }),
       onDvExport: () => this.dvExport(),
       /* 重試前先放掉 _evInfoP：模組載到了但 EVENT_INFO 是空的時，舊的 promise 還在，按鈕按了沒反應（同 onSdRetry）；卡池模式重抓卡池 */
-      onDvRetry: () => { if ((this.state.dvMode || 'gacha') === 'gacha') { this.loadGachas(); return; } this._evInfoP = null; this.setState({ evInfoErr: '' }); this.loadEvInfo(); },
+      onDvRetry: () => { if (this.state.dvMode === 'char') { this.setState({ dvChErr: '' }); this.errAgain(); this.loadDvCh(); return; } if ((this.state.dvMode || 'gacha') === 'gacha') { this.loadGachas(); return; } this._evInfoP = null; this.setState({ evInfoErr: '' }); this.loadEvInfo(); },
       onGachaRetry: () => this.loadGachas(), onErrAgain: () => this.errAgain(),
       dvRef: el => { if (el) { this.dvBind(el); this.dvDraw(); } },
       /* 活動資料頁 */

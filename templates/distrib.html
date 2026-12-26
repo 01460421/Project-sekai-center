@@ -5,6 +5,7 @@
     <div class="chips-scroll" style="display:flex;gap:7px;margin-bottom:8px;flex-wrap:wrap;align-items:center">
       <sc-for list="{{ dvModes }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onDvMode }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:36px;padding:6px 14px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for>
     </div>
+    <sc-if value="{{ dvGantt }}">
     <div class="chips-scroll" style="display:flex;gap:7px;margin-bottom:8px;flex-wrap:wrap;align-items:center">
       <sc-for list="{{ dvRanges }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onDvRange }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="mk-chip" style="min-height:36px;padding:5px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for>
     </div>
@@ -28,4 +29,30 @@
     <sc-if value="{{ dvTipOn }}"><div style="position:absolute;left:{{ dvTipX }};top:{{ dvTipY }};z-index:3;pointer-events:none;width:max-content;max-width:240px;padding:7px 10px;border-radius:var(--r-sm);background:var(--card);border:1px solid var(--border);box-shadow:var(--sh-sm);font-size:12px;line-height:1.5"><div style="font-weight:800;color:var(--ink);display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:{{ dvTipColor }};flex:none"></span>{{ dvTipN }}</div><div style="color:var(--text-3);font-size:11px">{{ dvTipSub }}</div></div></sc-if>
     </div>
     <div class="u-fcml21">{{ dvMeta }}</div>
+    </sc-if>
+    <sc-if value="{{ dvChar }}">
+    <!-- 角色：距上次限定／Fes 新卡的天數（js/charlast.js）。寬螢幕一列排完，手機把卡名與日期折到名字下面 -->
+    <div style="display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
+      <sc-for list="{{ dvcKinds }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onDvKind }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="mk-chip" style="min-height:36px;padding:5px 12px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for>
+      <sc-for list="{{ dvcWl }}" as="c" hint-placeholder-count="1"><button type="button" onClick="{{ onDvWl }}" aria-pressed="{{ c.on }}" class="mk-chip" style="min-height:36px;margin-left:8px;padding:5px 12px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for>
+    </div>
+    <sc-if value="{{ dvcLoading }}"><div class="empty loading">資料載入中…</div></sc-if>
+    <sc-if value="{{ dvcErrOn }}"><button type="button" onClick="{{ onDvRetry }}" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;margin-bottom:10px">{{ dvcErr }}</button></sc-if>
+    <sc-if value="{{ dvcHas }}">
+    <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);margin-bottom:10px">
+      <sc-for list="{{ dvcRows }}" as="r" hint-placeholder-count="26"><button type="button" onClick="{{ onDbRelated }}" data-p="cards" data-patch="{{ r.patch }}" style="display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border:0;border-top:{{ r.bt }};border-radius:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer">
+        <span style="flex:none;width:3px;align-self:stretch;border-radius:2px;background:{{ r.color }}"></span>
+        <img src="{{ r.img }}" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="opacity" style="flex:none;width:40px;height:40px;object-fit:contain">
+        <span style="flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:1px 12px;line-height:1.4">
+          <span style="flex:1 0 110px;max-width:100%;font-size:14px;font-weight:800">{{ r.name }}</span>
+          <span style="flex:3 1 240px;min-width:0;max-width:100%;font-size:12px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.card }}</span>
+          <span style="flex:1 0 170px;font-size:12px;color:var(--text-3)"><span style="font-variant-numeric:tabular-nums">{{ r.date }}</span><span style="margin-left:10px">{{ r.n }}</span></span>
+        </span>
+        <span style="flex:none;min-width:76px;text-align:right;white-space:nowrap"><b style="font-size:24px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums">{{ r.days }}</b><span style="margin-left:3px;font-size:12px;color:var(--text-3)">{{ r.unit }}</span></span>
+      </button></sc-for>
+    </div>
+    <div class="u-fcml21">{{ dvcTz }}</div>
+    <sc-if value="{{ dvcNoteOn }}"><div class="u-fcml21">{{ dvcNote }}</div></sc-if>
+    </sc-if>
+    </sc-if>
   </div>
