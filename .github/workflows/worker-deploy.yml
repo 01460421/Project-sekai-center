@@ -11,11 +11,12 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    # js/ 這兩個檔被 worker/src/hi*.js 直接 import，改了也要重新部署。多 import 一個就在這裡加一行
+    # 最後這幾個檔被 worker/src/hi*.js 直接 import，改了也要重新部署。多 import 一個就在這裡加一行（tests/hikeys.mjs 會檢查）
     paths:
       - 'worker/**'
       - 'js/hitools.js'
       - 'js/songsearch.js'
+      - 'data/ai-providers.js'
 concurrency:
   group: worker-deploy
   cancel-in-progress: false
@@ -79,6 +80,8 @@ jobs:
           node worker/test/wallpaper.mjs
           node worker/test/ytinst.mjs
           node worker/test/hi.mjs
+          node worker/test/hi-byok.mjs
+          node worker/test/hi-byok-chat.mjs
           node worker/test/hi-persona.mjs
           node worker/test/hi-story.mjs
       - name: 部署

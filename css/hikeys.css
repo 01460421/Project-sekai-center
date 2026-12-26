@@ -1,0 +1,88 @@
+/* PRO SEK"AI" 的「自己的金鑰」面板（js/hikeys.js，hk- 開頭）與申請教學頁（api-keys.html，body.hkg 底下）。先載 css/tokens.css、css/hichar.css（主色）。
+   扁平：沒有陰影、漸層、模糊；字級 12／14／16／22。相容舊 iPad Safari：不用 inset、:has、flex 的 gap 當唯一間距。 */
+.hk-box{position:fixed;top:0;left:0;right:0;height:100%;z-index:var(--z-modal,60);background:rgba(6,13,31,.4);font-family:var(--font-sans);line-height:1.5;animation:hk-fade .16s ease-out}
+.hk-sheet{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;max-height:94%;padding:6px 0 0;background:var(--surface);color:var(--text);border-radius:16px 16px 0 0;font-size:14px;overflow:hidden;animation:hk-up .22s cubic-bezier(.2,.8,.3,1)}
+.hk-sheet *{box-sizing:border-box;margin:0;padding:0}
+.hk-sheet button,.hk-sheet input{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}.hk-sheet button{background:none;border:0;cursor:pointer;text-align:left}
+.hk-sheet :focus-visible{outline:2px solid var(--ac);outline-offset:-2px}.hk-sheet h2:focus{outline:0}
+.hk-i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.hk-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hk-h{display:flex;align-items:center;min-height:48px;padding:0 4px 0 16px;flex:none}.hk-h h2{flex:1;min-width:0;font-size:16px;line-height:24px;font-weight:700;color:var(--text-strong)}
+.hk-ib{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;color:var(--text-muted);flex:none}.hk-h .hk-ib:first-child{margin-left:-12px}
+.hk-b{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 16px 16px}
+.hk-f{flex:none;padding:12px 16px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.hk-b h3{padding:12px 0 4px;font-size:12px;line-height:16px;font-weight:600;color:var(--text-subtle)}
+.hk-b p{margin:8px 0;line-height:22px;color:var(--text-muted)}.hk-b p:empty{display:none}
+.hk-b small{display:block;font-size:12px;line-height:18px;color:var(--text-subtle)}
+.hk-b b{font-weight:600;color:var(--text-strong)}
+.hk-b em{flex:none;margin-left:10px;font-style:normal;font-size:12px;line-height:16px;color:var(--text-muted)}
+.hk-sheet .hk-go{display:block;width:100%;min-height:46px;border-radius:12px;background:var(--c);color:var(--on);font-weight:700;text-align:center}.hk-go:disabled{opacity:.6;cursor:default}
+.hk-sheet .hk-s{min-height:44px;padding:0 14px;margin:0 8px 0 0;border:1px solid var(--line);border-radius:12px;font-weight:600;color:var(--text-strong)}
+.hk-sheet .hk-bad{color:var(--danger-text)}
+.hk-a{display:inline-flex;align-items:center;min-height:44px;color:var(--ac);text-decoration:none;font-weight:600}.hk-a .hk-i{width:16px;height:16px;margin-left:4px}
+.hk-as{display:flex;flex-wrap:wrap}.hk-as .hk-a{margin-right:20px}
+
+/* 現在使用 */
+.hk-r{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.hk-o{display:flex;align-items:center;flex:1;min-width:0;min-height:60px;padding:8px 0!important}.hk-o span{min-width:0}
+.hk-o i{flex:none;width:20px;height:20px;margin-right:12px!important;border:1.5px solid var(--line-strong);border-radius:50%}.hk-o[aria-checked=true] i{border:6px solid var(--ac)}
+.hk-add{display:flex;align-items:center;width:100%;min-height:52px;color:var(--ac)!important;font-weight:600!important}.hk-add .hk-i{margin-right:12px}
+
+/* 供應商 */
+.hk-l{list-style:none;border-top:1px solid var(--line)}
+.hk-p{display:flex;align-items:center;width:100%;min-height:56px;padding:6px 0!important;border-bottom:1px solid var(--line)!important}.hk-p span{flex:1;min-width:0}.hk-p .hk-i{margin-left:6px;width:18px;height:18px;color:var(--text-subtle)}
+
+/* 貼金鑰。欄位小於 16px，iOS 一聚焦就放大整頁 */
+.hk-lb{display:block;margin:8px 0 6px!important;font-weight:600;color:var(--text-strong)}
+.hk-sheet .hk-in{display:block;width:100%;height:46px;padding:0 12px;border:1px solid var(--line-strong);border-radius:12px;background:var(--bg);font:400 16px/24px var(--font-mono);color:var(--text-strong);-webkit-appearance:none;appearance:none}
+.hk-in::placeholder{color:var(--text-subtle);opacity:1}.hk-in[aria-invalid=true]{border-color:var(--danger-text)!important}
+.hk-kw{position:relative}.hk-kw .hk-in{padding-right:64px!important}.hk-dot{-webkit-text-security:disc;text-security:disc}.hk-dot:placeholder-shown{-webkit-text-security:none}
+.hk-eye{position:absolute;top:1px;right:1px;height:44px;padding:0 14px!important;color:var(--text-muted)!important}
+.hk-b .hk-err{color:var(--danger-text)}.hk-b .hk-ok{color:var(--success-text)}
+.hk-ck{display:flex;align-items:flex-start;padding:12px 0!important;cursor:pointer}.hk-ck input{flex:none;width:20px;height:20px;margin:1px 10px 0 0!important;accent-color:var(--ac)}
+
+/* 一把金鑰的設定 */
+.hk-k{display:flex;align-items:center;min-height:56px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.hk-k span{flex:1;min-width:0;overflow-wrap:anywhere;word-break:break-word}.hk-k b{font-family:var(--font-mono)}.hk-sheet .hk-k .hk-s{margin-right:0}
+.hk-m{display:flex;padding:6px 0!important}.hk-m label{flex:none;width:68px;line-height:46px;color:var(--text-strong)}.hk-m div{flex:1;min-width:0}.hk-sheet .hk-m .hk-in{font-size:16px}.hk-m small{margin-top:4px!important}
+.hk-e{margin-top:16px!important}.hk-e span{display:block}
+@keyframes hk-fade{from{opacity:0}}@keyframes hk-up{from{transform:translateY(32px)}}
+@media (min-width:600px){.hk-sheet{left:50%;right:auto;bottom:auto;top:50%;width:440px;margin-left:-220px;max-height:92%;max-height:min(720px,92%);transform:translateY(-50%);border:1px solid var(--line);border-radius:16px;animation:none}.hk-f{padding-bottom:16px}}
+@media (hover:hover){.hk-ib:hover{background:var(--surface-sunken)}.hk-a:hover span{text-decoration:underline}.hk-p:hover b,.hk-o:hover b{color:var(--ac)}.hk-sheet .hk-s:hover{border-color:var(--line-strong)}.hk-go:hover:not(:disabled){opacity:.86}}
+@media (prefers-reduced-motion:reduce){.hk-box,.hk-sheet{animation:none}}
+
+/* ---- 申請教學（api-keys.html） ---- */
+:root.hk-wait body{visibility:hidden;animation:hk-show 0s 3s forwards}@keyframes hk-show{to{visibility:visible}}   /* 英日簡中：等翻譯好才顯示；載不到時 3 秒後照樣顯示 */
+.hkg{margin:0;background:var(--navy-0);color:var(--text);font:400 16px/28px var(--font-sans);-webkit-font-smoothing:antialiased;overflow-wrap:anywhere;word-break:break-word}   /* word-break：舊 Safari 沒有 overflow-wrap:anywhere，長網址會撐破版面 */
+:root.theme-dark .hkg{background:var(--bg)}
+@media (prefers-color-scheme:dark){:root:not(.theme-light) .hkg{background:var(--bg)}}
+.hkg *{box-sizing:border-box}.hkg :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.hkg h1,.hkg h2,.hkg h3,.hkg p,.hkg ol,.hkg ul,.hkg dl,.hkg dd{margin:0;padding:0}
+.hkg main{max-width:720px;margin:0 auto;padding:8px 16px calc(64px + env(safe-area-inset-bottom))}
+.hkg nav{max-width:720px;margin:0 auto;padding:env(safe-area-inset-top) 8px 0}.hkg nav a{display:inline-flex;align-items:center;min-height:52px;padding:0 8px;font-size:14px;color:var(--text-muted);text-decoration:none}
+.hkg a{color:var(--ac)}
+.hkg h1{font-size:22px;line-height:32px;color:var(--text-strong)}.hkg h1+p{margin-top:8px}
+.hkg h2{margin-top:48px;font-size:22px;line-height:32px;color:var(--text-strong)}
+.hkg h3{font-size:16px;line-height:26px;color:var(--text-strong)}
+.hkg h2+p,.hkg h2+ul,.hkg h2+dl{margin-top:12px}
+.hkg .nt{font-size:14px;line-height:22px;color:var(--text-muted)}
+.hkg ul{list-style:none}.hkg ul.dot li{position:relative;padding-left:1em}.hkg ul.dot li::before{content:"・";position:absolute;left:0;color:var(--text-subtle)}.hkg ul.dot li+li{margin-top:4px}
+.hkg .why{margin-top:32px}.hkg .why>div{padding:16px 0;border-top:1px solid var(--line)}.hkg .why p{margin-top:4px}
+.hkg .keep{margin-top:12px;padding:16px;border:1px solid var(--line-strong);border-radius:12px}
+
+/* 一家一格，預設收起：十家全部攤開在手機上要滑很久 */
+.hkg .all{margin-top:16px;border-top:1px solid var(--line)}
+.hkg details.pv{border-bottom:1px solid var(--line);scroll-margin-top:8px}
+.hkg summary{display:flex;align-items:center;min-height:64px;padding:8px 0;cursor:pointer;list-style:none}.hkg summary::-webkit-details-marker{display:none}
+.hkg summary span{flex:1;min-width:0}.hkg summary b{display:block;font-size:16px;line-height:24px;color:var(--text-strong)}.hkg summary small{display:block;font-size:14px;line-height:20px;color:var(--text-muted)}
+.hkg summary .hk-i{transition:transform .15s;margin-left:12px;color:var(--text-muted)}.hkg details[open]>summary .hk-i{transform:rotate(90deg)}
+.hkg .bd{padding:0 0 40px}.hkg .bd h3{margin-top:28px}.hkg .bd h3+*{margin-top:8px}
+.hkg .go{display:flex;flex-wrap:wrap;margin:4px -8px 0 0}.hkg .btn{display:inline-flex;align-items:center;min-height:44px;margin:0 8px 8px 0;padding:0 14px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:20px;font-weight:600;color:var(--text-strong);text-decoration:none}.hkg .btn .hk-i{width:16px;height:16px;margin-left:6px}.hkg .btn.pri{background:var(--c);border-color:transparent;color:var(--on)}
+.hkg ol{list-style:none}.hkg ol li{position:relative;min-height:28px;padding-left:40px}.hkg ol li+li{margin-top:12px}
+.hkg ol li b{position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--c);color:var(--on);font-size:14px;line-height:28px;text-align:center;font-variant-numeric:tabular-nums}
+.hkg dl.kv{border-top:1px solid var(--line)}.hkg dl.kv div{display:flex;padding:10px 0;border-bottom:1px solid var(--line)}.hkg dl.kv dt{flex:none;width:88px;color:var(--text-muted);font-size:14px;line-height:24px}.hkg dl.kv dd{flex:1;min-width:0;font-size:14px;line-height:24px}
+.hkg dl.kv dd small+small{margin-top:2px}
+.hkg dl.kv small{display:block;font-size:12px;line-height:18px;color:var(--text-muted)}.hkg code{font:400 14px/22px var(--font-mono);color:var(--text-strong)}
+.hkg .er div{padding:14px 0;border-bottom:1px solid var(--line)}.hkg .er dt{font-weight:700;color:var(--text-strong)}
+.hkg .src{margin-top:28px;font-size:14px}.hkg .src summary{min-height:44px;color:var(--text-muted)}.hkg .src li{line-height:22px;padding:4px 0}
+@media (hover:hover){.hkg .btn:not(.pri):hover{border-color:var(--line-strong)}.hkg .btn.pri:hover{opacity:.86}.hkg summary:hover b{color:var(--ac)}}
+@media print{.hkg nav,.hkg .go{display:none}}

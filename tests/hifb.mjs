@@ -94,7 +94,7 @@ const shot = (p, n) => SHOT && p.screenshot({ path: SHOT + '/' + n + '.png' });
   await p.evaluate(() => tell('env', Object.assign({}, E, { theme: 'light', lang: 'zh-TW', unread: 0 }))); ok('換回繁中', await until(() => f.evaluate(() => /TW/.test(document.documentElement.lang))));
   S.user = false; await p.evaluate(() => tell('env', Object.assign({}, E, { me: 0, unread: 0 }))); await until(async () => /用 Discord 登入/.test(await f.innerText('.fb'))); await f.click('.fb .pri'); await until(async () => (await got('auth')).length); ok('小窗裡登入：交給母頁整頁導走', (await got('auth'))[0].p === 'discord' && f.url().includes('/hi.html'));
   S.user = true; S.block = 'cap_user'; await f.evaluate(() => location.reload()); await p.waitForTimeout(1500); const f2 = await (await p.$('#f')).contentFrame(); await f2.waitForSelector('#lim:not([hidden])'); await shot(p, 'dock-limit');
-  if (await f2.$('.fb')) await f2.click('.fb-h .ib:first-child'); await f2.fill('#text', '現在什麼活動'); await f2.click('#lim .btn:not([hidden])'); await until(async () => (await got('quick')).length); ok('額度用完：可以改用快速回答', (await got('quick'))[0].q === '現在什麼活動', await got('quick')); ok('小窗沒有程式錯誤', !S.errs.length, S.errs); await c.close();
+  if (await f2.$('.fb')) await f2.click('.fb-h .ib:first-child'); await f2.fill('#text', '現在什麼活動'); await f2.click('#lim .btn:has-text("快速回答")'); await until(async () => (await got('quick')).length); ok('額度用完：可以改用快速回答', (await got('quick'))[0].q === '現在什麼活動', await got('quick')); ok('小窗沒有程式錯誤', !S.errs.length, S.errs); await c.close();
 }
 /* 標頭放得下：最長的角色名、對話中（多一顆新對話）、各種寬度。小窗與全頁都看 */
 {

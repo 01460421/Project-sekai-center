@@ -261,6 +261,7 @@ export const HI_PAGES = [
   ['ep-calculator.html', '/ep-calculator.html', 'EP 計算器', '獨立的活動 P 計算器'],
   ['ep-calc.html', '/ep-calc.html', '摸魚表（獨立頁）', '每首歌的活動 P'],
   ['tutorial.html', '/tutorial.html', '教學大全（獨立頁）', '可列印的教學'],
+  ['api-keys.html', '/prosekai/keys', 'API 金鑰教學', 'PRO SEK“AI” 用自己的金鑰：各家申請、設每月上限、撤銷'],
   ['manual.html', '/manual.html', '使用說明書', '網站、排班、語音手冊'],
   ['index.html', '/index.html', '經典長頁版', '舊版單頁介面'],
 ];

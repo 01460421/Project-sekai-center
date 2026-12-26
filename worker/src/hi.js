@@ -43,13 +43,14 @@ import { pickMusic, musicPart, musicText } from './hi-music.js';
 import { CHARS } from './hi-chars.js';
 import { personaText, gradeNote, gradeRequest, publicChars, isChar, isGrade, GRADES, BETAS, BETA_BINDING, LONG_PROMPT, COMPACT_MIN_OUT, DEFAULT_CHAR, DEFAULT_GRADE, OLD_CHAT } from './hi-persona.js';
 import { HI_TOOLS, HI_PAGES, pageUrl } from '../../js/hitools.js';
+import { Byok, ByokErr, callProvider, testKey, attachBlocks, claimByok, forStore, regionClosed, cacheId, BYOK_OUT, BYOK_LIVE, BYOK_RPM } from './hi-byok.js';
 
 const API = 'https://api.anthropic.com/v1/';
 const VERSION = '2026-10-21';
 export const MODEL = GRADES[3].model;   // 認不得的模型照最貴的這個計價
 
 export const MAX_FILE = 20 * 1024 * 1024, MAX_FILES = 8, MAX_TEXT = 100000;
-const MAX_JSON = 1024 * 1024;
+const MAX_JSON = 1024 * 1024, MAX_ATTACH = 3 * 1024 * 1024;   // 用自己的金鑰時附圖跟著請求本體走；再大，Worker 的 CPU 時間可能不夠解析
 const MAX_BODY = 28 * 1024 * 1024;     // 送給 Claude 的請求上限（官方 32 MB，留餘裕）
 const CHUNK = 500000;                  // D1 單列上限 2 MB；一個字最多 3 bytes，50 萬字一列一定放得下
 const MAX_CALLS = 12;                  // 一輪最多呼叫幾次（續跑與自家工具都算）
@@ -280,6 +281,9 @@ function apiErr(status, body) {
   return mk('ai_error', '非常抱歉，AI 服務暫時出錯。請稍後重試。', { retry: true });
 }
 
+/* 自備金鑰的錯誤 → HiErr。供應商的原文不帶過來：可能含金鑰片段或對話內容 */
+const fromByok = e => (e instanceof ByokErr ? Object.assign(new HiErr(e.status, e.code, e.text), { api: '', kind: '', bad: e.bad, retry: e.retry, after: e.after, up: e.up }) : e);
+const ownTry = f => { try { return f(); } catch (e) { throw fromByok(e); } };
 const errOut = e => Object.assign({ error: e.code, message: e.text }, e.more);
 const lost = () => Object.assign(new HiErr(502, 'disconnected', '非常抱歉，跟 AI 的連線中斷了。請重試。'), { retry: true });
 
@@ -564,6 +568,7 @@ export class HiChat {
         return json({ tok: await countTokens(await injectSecrets(this.env), pdf ? pdfBody(u8) : JSON.stringify(countBody(new TextDecoder().decode(u8)))) });
       }
       const b = await req.json();
+      if (p === '/byok-test') return json(await testKey(b.byok));
       if (p === '/result') return this.result(b);
       if (p === '/stream') return this.turn ? this.follow(this.turn, b.tab) : new Response(null, { status: 204 });
       if (p === '/stop') { await this.halt(); return json({ ok: true }); }
@@ -585,7 +590,7 @@ export class HiChat {
   async begin(b, retry) {
     const env = await injectSecrets(this.env), db = env.DB;
     await schema(db);
-    if (!env.ANTHROPIC_API_KEY) throw new HiErr(503, 'no_key', '站長還沒設定 AI 金鑰。');
+    if (!b.byok && !env.ANTHROPIC_API_KEY) throw new HiErr(503, 'no_key', '站長還沒設定 AI 金鑰。');
     if (await this.store.get('job')) await this.crashed();   // 上一輪當掉還沒收尾
     const chat = await one(db, 'SELECT * FROM hi_chats WHERE id = ? AND user_id = ?', b.chat, b.user);
     if (!chat) throw new HiErr(404, 'not_found', '找不到這個對話。');
@@ -612,14 +617,19 @@ export class HiChat {
     });
 
     const { char, grade: was } = whoOf(chat), grade = b.grade || was, guest = b.kind === 'guest';   // 沒帶年級就沿用這個對話目前的
+    const cid = b.byok ? await cacheId(env.SESSION_SECRET, b.chat, b.byok.provider) : '', own = b.byok ? ownTry(() => new Byok(b.byok, grade, cid)) : null;
+    delete b.byok;   // 之後只剩 own 裡那一份，結束時 forget()
+    if (own && own.leak(b.text, b.attach)) throw new HiErr(400, 'key_in_text', '訊息或附檔裡有你的金鑰，已經擋下來沒有送出。請刪掉再送。');   // 要在寫進 D1 之前
+    const att = ownTry(() => attachBlocks(own ? b.attach : null));
     const base = retry ? chat.ctx0 : chat.ctx;   // 這則以前的長度。重做會丟掉舊回答（可能含壓縮摘要），所以要用當時的，不能用之後的
     const t = {
-      base, chat: b.chat, user: b.user, kind: b.kind, qq: b.qq, ip: b.ip, use: newId(), day: twDay(), usd: 0, hold: 0, side: 0, warm: 0, char, grade, max: GRADES[grade].max,
+      base, chat: b.chat, user: b.user, kind: b.kind, qq: b.qq, ip: b.ip, use: newId(), day: twDay(), usd: 0, hold: 0, side: 0, warm: 0, char, grade, byok: own, max: own ? BYOK_OUT : GRADES[grade].max,
       ask: ask.id, hist, raw: [], container: chat.container || '', unbind: !!chat.unbind, ctx: base, t0: Date.now(),
       view: { id: newId(), role: 'assistant', at: Date.now(), parts: [], files: [], sources: [], state: 'done', cost: 0, grade, model: GRADES[grade].model },
       steps: new Map(), subs: new Set(), ac: new AbortController(), why: '', title: '', think: 0,
       calls: new Map(), terms: 0, ages: new Map(), tab: b.tab || '',
     };
+    if (own) { t.view.byok = own.info(); t.view.model = own.model; }
     let sys; try { sys = JSON.parse(chat.sys); } catch (e) {}
     t.sys = sys || { system: personaText(char) + '\n\n' + SYSTEM, tools: toolset((await all(db, "SELECT k FROM hi_cache WHERE k LIKE 'web:%' AND at > ?", Date.now() - KEEP)).map(x => x.k.slice(4)), !guest ? WEB : grade === 1 ? WEB_GUEST : null) };
     hist.forEach(m => m.content.forEach(x => noteAges(t, x)));   // 引用前幾則搜到的頁面時，日期也要對得到
@@ -630,12 +640,14 @@ export class HiChat {
     if (retry) {   // 重做時時間與年級可能都變了。這則後面沒有別的內容，換掉不會動到任何思考的前綴
       mine = hist.pop();
       mine = { role: 'user', content: mine.content.map(x => (x.type === 'text' && x.text.startsWith('<context>') ? context : x)) };
-    } else mine = { role: 'user', content: [...files.flatMap(f => fileBlocks(f, show)), context, ...(b.text ? [{ type: 'text', text: b.text }] : [])] };
+    } else mine = { role: 'user', content: [...files.flatMap(f => fileBlocks(f, show)), context, ...att.notes, ...(b.text ? [{ type: 'text', text: b.text }] : [])] };
     /* base 已經含提示與工具（約 1.2～1.6 萬 token）。沒有紀錄時連前面的歷史一起估 */
-    const size = await textTokens(env, mine.content.filter(x => x.type === 'text').map(x => x.text).join('\n')) + (base ? 0 : Math.ceil(enc.encode(JSON.stringify(hist)).length / 2));
-    hist.push(mine);
+    const size = own ? 0 : await textTokens(env, mine.content.filter(x => x.type === 'text').map(x => x.text).join('\n')) + (base ? 0 : Math.ceil(enc.encode(JSON.stringify(hist)).length / 2));
+    /* 圖片只在這一輪的記憶體裡：mine 是要存的（一句話），送出去的才有圖 */
+    const said = new Set(att.notes.map(x => x.text));   // 比文字，不比物件：重做時 mine 是從 D1 讀回來的，不去掉的話文字檔會送兩遍
+    hist.push(att.blocks.length ? { role: 'user', content: [...att.blocks, ...mine.content.filter(x => !(x.type === 'text' && said.has(x.text)))] } : mine);
     if (t.kind === 'user') await noteIds(env, t.user);
-    t.out = await reserve(env, t, Math.max(base, 16000) + 4000 + size + files.reduce((s, f) => s + f.tok, 0));   // 額度不夠在這裡就擋下，使用者的訊息還沒寫進去
+    t.out = own ? await this.claimOwn(t) : await reserve(env, t, Math.max(base, 16000) + 4000 + size + files.reduce((s, f) => s + f.tok, 0));   // 額度不夠在這裡就擋下，使用者的訊息還沒寫進去
 
     try {
       const st = [], nowMs = Date.now();
@@ -649,8 +661,8 @@ export class HiChat {
         st.push(db.prepare('UPDATE hi_msgs SET skip = 0 WHERE id = ? AND user_id = ?').bind(ask.id, b.user),
           db.prepare("DELETE FROM hi_data WHERE msg_id = ? AND user_id = ? AND kind = 'api'").bind(ask.id, b.user), ...dataRows(db, ask.id, b.chat, b.user, 'api', [mine]));
       } else {
-        const view = { parts: b.text ? [{ t: 'text', text: b.text }] : [], files: files.map(fileOut) };
-        if (!chat.title) t.title = titleOf(b.text, files);
+        const view = { parts: b.text ? [{ t: 'text', text: b.text }] : [], files: files.map(fileOut).concat(att.files) };   // 自備金鑰的附檔只留名稱，畫面才知道這則附過什麼
+        if (!chat.title) t.title = titleOf(b.text, view.files);
         st.push(...dataRows(db, ask.id, b.chat, b.user, 'view', view), ...dataRows(db, ask.id, b.chat, b.user, 'api', [mine]),
           db.prepare("INSERT INTO hi_msgs (id, chat_id, user_id, seq, role, at, state) VALUES (?, ?, ?, ?, 'user', ?, 'done')").bind(ask.id, b.chat, b.user, ask.seq, nowMs));
         files.forEach(f => st.push(db.prepare('UPDATE hi_files SET chat_id = ?, msg_id = ? WHERE id = ? AND user_id = ?').bind(b.chat, ask.id, f.id, b.user)));
@@ -671,6 +683,13 @@ export class HiChat {
     t.promise = this.answer(t);
     this.ctx.waitUntil(t.promise);
     return t;
+  }
+
+  /* 自備金鑰：不預留、不扣站上額度，只擋同時幾輪與每分鐘幾次 */
+  async claimOwn(t) {
+    const no = await claimByok(this.env.DB, { id: t.use, user: t.user, chat: t.chat, ip: t.ip || null, day: t.day });
+    if (no) throw no === 'busy' ? new HiErr(429, 'cap_busy', `最多同時進行 ${BYOK_LIVE} 個回答，等其中一個結束再送。`) : new HiErr(429, 'too_fast', `一分鐘最多問 ${BYOK_RPM} 次，請稍等一下再送。`);
+    return BYOK_OUT;
   }
 
   async pickFiles(db, b) {
@@ -743,6 +762,7 @@ export class HiChat {
   /* ---------- 自家工具 ----------
      回 { text, error? }。丟出 Say 是參數問題，訊息給模型看；其他例外只說暫時讀不到 */
   async tool(t, b) {
+    if (t.byok && b.name === 'tool_search') return { text: t.byok.search(t.sys.tools, b.input && b.input.query) };
     const def = HI_TOOLS.find(x => x.name === b.name);
     if (!def) return { error: true, text: '沒有這個工具' };
     const no = badInput(def.input_schema, b.input);
@@ -837,7 +857,7 @@ export class HiChat {
     const ctx = oneLine(context, 80), db = this.env.DB, shared = 'term:' + word.toLowerCase(), mine = `term:${t.user}:${word.toLowerCase()}`;
     const old = await one(db, 'SELECT v FROM hi_cache WHERE k IN (?1, ?2) AND at > ?3 ORDER BY k = ?1 DESC', mine, shared, Date.now() - KEEP);
     if (old) return wrap(JSON.parse(old.v), 'web');
-    if (t.terms >= MAX_TERMS) return wrap([], 'web');
+    if (t.byok || t.terms >= MAX_TERMS) return wrap([], 'web');   // 上網查詞用站方金鑰，不拿來補自備金鑰
     t.terms++;
     /* 查詞是另一個請求，另外預留；額度不夠就當作查不到，讓模型直接問使用者 */
     t.side += termUsd(this.env, t.kind);
@@ -909,6 +929,7 @@ export class HiChat {
           grow = Math.ceil(res.reduce((n, x) => n + enc.encode(x.content).length, 0) / 2);
         }
         if (n >= MAX_CALLS) { state = 'max'; note = '步驟太多，先停在這裡。輸入「繼續」可以接著做。'; break; }
+        if (t.byok) continue;   // 同一輪的續跑：金鑰還在記憶體裡，也沒有站上額度要預留
         try { t.out = await reserve(this.env, t, t.ctx + 4000 + grow); }
         catch (e) { if (!(e instanceof HiErr)) throw e; state = 'max'; note = e.text; t.view.cap = e.code; break; }
       }
@@ -925,8 +946,10 @@ export class HiChat {
       }
     }
     clearInterval(hb);
+    if (err && t.view.byok) t.view.byok.err = err.code;   // 存下代碼：重新整理後還知道該給「檢查金鑰」還是「選其他供應商」
     try { await this.finish(t, state, note, skip); }
     catch (e) { console.error('hi finish', e && e.name); if (!err) err = new HiErr(500, 'save_failed', '回答沒有存起來，重新整理後可能看不到這則。'); }
+    if (t.byok) { t.byok.forget(); t.byok = null; }
     if (err) this.emit(t, 'error', { error: err.code, message: err.text });
     if (t.kind !== 'admin') delete t.view.cost;
     this.emit(t, 'done', t.view);
@@ -940,8 +963,10 @@ export class HiChat {
     if (note) v.note = note;
     if (state === 'refused') v.parts = [];   // 官方要求：拒答時已經吐出來的半截內容要丟掉
     v.parts.forEach(p => { if (p.t === 'step') p.done = true; });
-    const raw = skip ? [] : closeTurn(t.raw);   // 正常結束也要收：模型在工具結果之後可能什麼都沒寫就結束
-    const view = { parts: v.parts, files: v.files, sources: v.sources, note: v.note, cap: v.cap, grade: v.grade, model: v.model };
+    const raw = skip ? [] : t.byok ? forStore(closeTurn(t.raw)) : closeTurn(t.raw);
+    if (t.byok) t.ctx = t.base ? t.base + 200 + Math.ceil(enc.encode(JSON.stringify([t.hist[t.hist.length - 1].content.filter(x => x.type === 'text'), raw])).length / 2) : 0;   // 下一則改用本站額度時的長度估計；0＝到時候連歷史一起估
+      // 正常結束也要收：模型在工具結果之後可能什麼都沒寫就結束
+    const view = { parts: v.parts, files: v.files, sources: v.sources, note: v.note, cap: v.cap, grade: v.grade, model: v.model, byok: v.byok };
     const cut = raw.some(m => m.role === 'assistant' && cutAt(m) >= 0) ? 1 : 0;
     /* 內容先寫、訊息列最後寫：中途失敗時對話只是少一則，不會出現讀不出內容的訊息 */
     const put = async kinds => { for (const s of kinds) await tryTwice(() => s.run()); };
@@ -980,6 +1005,7 @@ export class HiChat {
       try { return await this.call(t); }
       catch (e) {
         if (t.ac.signal.aborted || !(e instanceof HiErr)) throw e;
+        if (t.byok && (!e.retry || e.seen || i >= 2)) throw e;   // 少帶一樣再試的部分在 hi-byok.js 裡做完了
         /* 沙盒過期：不帶 id 重送就會拿到新的 */
         if (t.container && /container/i.test(e.api || '') && !/container_upload/i.test(e.api)) { t.container = ''; continue; }
         /* 清單裡有網站擋了 Anthropic 的爬蟲，整個請求會被拒：拿掉它重送，並記住 30 天，新對話就不再帶 */
@@ -1033,7 +1059,35 @@ export class HiChat {
     return true;
   }
 
+  /* 用使用者自己的金鑰呼叫一次。事件的形狀跟 Claude 一樣，所以照樣交給 onEvent 組裝 */
+  async callOwn(t) {
+    let seen = false, last = Date.now();
+    const st = { blocks: [], json: {}, usage: {}, model: t.byok.model, stop: '', chars: 0, thought: 0, read: 0, first: 0, again: 0, wrote: 0, next: 0, ended: false, pack: false, sum: 0 };
+    const watch = setInterval(() => {
+      const why = Date.now() - last > IDLE_MS ? 'idle' : Date.now() - t.t0 > TURN_MS ? 'long' : '';
+      if (why && !t.why) { t.why = why; t.ac.abort(); }
+    }, 5e3);
+    try {
+      await callProvider(t.byok, { system: t.sys.system, tools: t.sys.tools, max_tokens: t.out, messages: fromCut(t.hist.concat(t.raw)) }, {
+        signal: t.ac.signal, onBeat: () => { last = Date.now(); },
+        onEvent: ev => { if (ev.type === 'content_block_start') seen = true; this.onEvent(t, st, ev); },
+      });
+      return { content: st.blocks.filter(Boolean).map(b => b.b), stop: st.stop };
+    } catch (e0) {
+      const e = fromByok(e0), part = st.blocks.filter(b => b && (b.ok || b.b.type === 'text')).map(b => b.b);
+      e.seen = seen;
+      if (seen && part.length) t.raw.push({ role: 'assistant', content: part });
+      if (e instanceof HiErr && !t.ac.signal.aborted) this.failLog(t, 'byok:' + e.code, e.up, t.byok.provider);   // 只有代碼與供應商，沒有原文
+      throw e;
+    } finally {
+      clearInterval(watch);
+      t.view.model = t.byok.model; t.view.byok = t.byok.info();   // 估計花費在這裡更新
+      this.spend(t, Object.assign(usageCost(st.usage, MODEL, this.env), { usd: 0 }));   // 只記 token 數，金額 0
+    }
+  }
+
   async call(t) {
+    if (t.byok) return this.callOwn(t);
     const env = this.env;
     const body = Object.assign(gradeRequest(t.grade, { out: t.out, unbind: t.unbind }), {
       stream: true,
@@ -1195,6 +1249,7 @@ export class HiChat {
 
   /* 程式產生的檔案：從結果取 file_id，問名稱與大小，記進 D1 並附在這則回答 */
   async keepFiles(t, content) {
+    if (t.byok) return;   // 自備金鑰沒有開程式執行，不會有檔案；這裡用的是站方金鑰，不能拿去問別人帳號的檔案
     for (const b of content) {
       const list = TOOL_RESULT(b) && b.content && Array.isArray(b.content.content) ? b.content.content : [];
       for (const f of list) {
@@ -1267,7 +1322,7 @@ export class HiChat {
     if (j && !(await one(db, 'SELECT 1 AS x FROM hi_msgs WHERE id = ? AND user_id = ?', j.view.id, j.user))) {
       const v = j.view, raw = textOnly(v.parts);
       v.parts.forEach(p => { if (p.t === 'step') p.done = true; });
-      const view = { parts: v.parts, files: v.files, sources: v.sources, note: '伺服器重新啟動，這則回答中斷了，請重試。', grade: v.grade, model: v.model };
+      const view = { parts: v.parts, files: v.files, sources: v.sources, note: v.byok ? '伺服器重新啟動，這則回答中斷了。伺服器沒有保留你的金鑰，請重新送出。' : '伺服器重新啟動，這則回答中斷了，請重試。', grade: v.grade, model: v.model, byok: v.byok && Object.assign({}, v.byok, { usd: null, err: 'interrupted' }) };   // 請求已經送到供應商，花了多少不知道
       await db.batch([
         ...dataRows(db, v.id, j.chat, j.user, 'view', view), ...(raw.length ? dataRows(db, v.id, j.chat, j.user, 'api', raw) : []),
         db.prepare("INSERT INTO hi_msgs (id, chat_id, user_id, seq, role, at, state, cost) SELECT ?1, ?2, ?3, ?4, 'assistant', ?5, 'error', COALESCE((SELECT usd + hold FROM hi_usage WHERE id = ?6), 0)")
@@ -1422,9 +1477,10 @@ async function adopt(db, from, to) {
 }
 
 /* 額度與目前能不能問 */
+/* byok: 1＝這版後端認得自備金鑰。前端沒看到就不送：舊後端會忽略金鑰，默默用掉本站額度 */
 async function meOf(env, u) {
   const db = env.DB, day = twDay(), lim = LIMITS[u.kind], c = caps(env), r4 = x => Math.round(x * 1e4) / 1e4;
-  const o = { ok: true, kind: u.kind, name: u.name, admin: u.kind === 'admin', upload: lim.files > 0, max_text: lim.text, default_grade: u.kind === 'guest' ? 1 : DEFAULT_GRADE };
+  const o = { ok: true, kind: u.kind, name: u.name, admin: u.kind === 'admin', upload: lim.files > 0, max_text: lim.text, byok: 1, default_grade: u.kind === 'guest' ? 1 : DEFAULT_GRADE };
   if (o.admin) {
     const mine = await one(db, "SELECT COALESCE(SUM(usd), 0) AS v FROM hi_usage WHERE user_id = ? AND month = ? AND kind = 'admin'", u.id, day.slice(0, 7));
     const site = await one(db, 'SELECT usd AS v FROM hi_total WHERE k = ?', 'm:' + day.slice(0, 7));
@@ -1457,8 +1513,8 @@ async function readBody(req, max, message) {
   for (const c of list) { out.set(c, o); o += c.length; }
   return out;
 }
-async function readJson(req) {
-  const u8 = await readBody(req, MAX_JSON, '內容太長。');
+async function readJson(req, max = MAX_JSON) {
+  const u8 = await readBody(req, max, '內容太長。');
   if (!u8.length) return {};
   try { const o = JSON.parse(new TextDecoder().decode(u8)); if (o && typeof o === 'object' && !Array.isArray(o)) return o; } catch (e) {}
   throw new HiErr(400, 'bad_json', '格式不正確。');
@@ -1479,6 +1535,15 @@ async function route(req, env, url, getUser, h) {
     if (m !== 'GET') return bad();
     if (u.guest) await adopt(db, u.guest, u.id);
     return json(await meOf(env, u));
+  }
+
+  if (p === '/hi/byok/test') {
+    if (m !== 'POST') return bad();
+    const o = await readJson(req), byok = { provider: o.provider, key: o.key, model: o.model }, who = u.id || 'ip:' + u.ip;
+    if (regionClosed(o.provider, countryOf(req), o.model, 1)) return json({ ok: false, error: 'region' });
+    if (await claimByok(db, { id: newId(), user: who, ip: u.ip || null, day: twDay(), live: false })) return json({ ok: false, error: 'rate_limited' });
+    const r = await env.HI_CHAT.get(env.HI_CHAT.idFromName('byok:' + who), { locationHint: 'wnam' }).fetch(new Request('https://hi/byok-test', { method: 'POST', body: JSON.stringify({ byok }) }));
+    return json(r.ok ? await r.json() : { ok: false, error: 'network' });
   }
 
   if (p === '/hi/chars') return m === 'GET' ? json(publicChars()) : bad();
@@ -1532,18 +1597,24 @@ async function route(req, env, url, getUser, h) {
     try { JSON.parse(out); } catch (e) { return json({ error: 'bad_result', message: '結果格式不正確。' }, 400); }
     return pass(await go('/result', { id: b.id, output: out, is_error: b.is_error === true, team: b.team }));
   }
-  const b = await readJson(req), grade = b.grade;
+  const b = await readJson(req, MAX_ATTACH), grade = b.grade, own = b.byok == null ? {} : { byok: b.byok, attach: b.attach };
   if (grade != null && !isGrade(grade)) return badGrade();
+  if (b.byok != null) {
+    if (typeof b.byok !== 'object') return json({ error: 'bad_byok', message: '金鑰的格式不正確，請重新設定。' }, 400);   // 空字串也算有帶：不可以默默改用本站額度
+    if (regionClosed(own.byok.provider, countryOf(req), own.byok.model, grade)) return json({ error: 'region', message: '這家供應商不支援你目前的連線地區，請改用其他供應商。' }, 403);
+  }
   const from = { tab: tabOf(b.tab), page: pageOf(b.page) };
-  if (act === 'retry') return pass(await go('/retry', { grade, ...from }));
+  if (act === 'retry') return pass(await go('/retry', { grade, ...from, ...own }));
   const text = typeof b.text === 'string' ? b.text.trim() : '', files = b.files == null ? [] : b.files;
   if (!Array.isArray(files) || files.some(x => typeof x !== 'string')) return json({ error: 'bad_file', message: '附檔格式不正確。' }, 400);
+  if (own.byok && files.length) return json({ error: 'bad_file', message: '用自己的金鑰時，附檔要直接跟著訊息送出。請移除附檔後重新加入。' }, 400);
   if (files.length && !lim.files) throw noUpload();
   if (files.length > MAX_FILES) return json({ error: 'too_many_files', message: `一次最多附 ${MAX_FILES} 個檔案。` }, 400);
-  if (!text && !files.length) return json({ error: 'empty', message: '請先輸入內容。' }, 400);
+  if (!text && !files.length && !(own.byok && Array.isArray(own.attach) && own.attach.length)) return json({ error: 'empty', message: '請先輸入內容。' }, 400);
   if (text.length > lim.text) return json({ error: 'too_big', message: lim.files ? `一則最多 ${lim.text / 10000} 萬字，更長的內容請存成檔案附上。` : `訪客一則最多 ${lim.text} 字，登入後可以更長。` }, 413);
-  return pass(await go('/send', { text, files, grade, ...from }));
+  return pass(await go('/send', { text, files, grade, ...from, ...own }));
 }
+const countryOf = req => (req.cf ? req.cf.country || 'XX' : req.headers.get('cf-ipcountry') || '');   // 有 cf 卻沒有國家＝查不到；標頭只在沒有 cf 時（測試、本機）看
 /* 送出的是哪個分頁、開著哪一頁（小窗才有）。認不得的一律當沒有 */
 const tabOf = v => (typeof v === 'string' && /^[\w-]{8,40}$/.test(v) ? v : '');
 const pageOf = v => (v && typeof v === 'object' && HI_PAGES.some(x => x[0] === v.id) ? { id: v.id, srv: v.srv === 'jp' ? 'jp' : 'tw' } : null);

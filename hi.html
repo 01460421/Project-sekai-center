@@ -62,7 +62,7 @@ aside{width:260px;flex:none;display:flex;flex-direction:column;background:var(--
 .home{display:inline-flex;align-items:center;gap:2px;height:44px;padding:0 12px 0 4px;border-radius:10px;font-size:14px;color:var(--text-muted);text-decoration:none}.home svg.i{width:18px;height:18px}
 .act{flex:none;padding:0 8px 4px}
 .act button,.find{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 10px;border-radius:10px;font-size:14px;color:var(--text-strong)}
-.act svg.i{width:18px;height:18px;color:var(--text-muted)}
+.act svg.i{width:18px;height:18px;color:var(--text-muted)}.act small{margin-left:auto;font-size:12px;color:var(--text-muted)}
 .find input{flex:1;min-width:0;height:44px;border:0;background:none;outline:0;-webkit-appearance:none;appearance:none}.find input::placeholder{color:var(--text-muted);opacity:1}.find:focus-within{outline:1px solid var(--focus);outline-offset:-1px}
 .find input::-webkit-search-cancel-button{display:none}
 .list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 8px 12px;overscroll-behavior:contain}
@@ -206,9 +206,9 @@ html:not(.at) main{overflow-y:auto}html:not(.at) .log,html:not(.at) #new2,.at:no
 .send{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--c);color:var(--on);position:relative}.send::after{content:"";position:absolute;top:-4px;right:-4px;bottom:-4px;left:-4px}
 .send:disabled{background:var(--soft);color:var(--text-subtle)}.send svg .fill{fill:currentColor;stroke:none}
 .up{display:flex;gap:8px;overflow-x:auto;padding:12px 12px 0}
-.up .fc{width:200px;flex:none;padding-right:36px}.up .fc img{width:38px;height:38px;border-radius:8px;object-fit:cover;flex:none}.up .fc .ib{position:absolute;right:0;top:50%;margin-top:-22px;width:36px}.up .fc.bad{border-color:var(--danger-text)}.up .fc.bad small{color:var(--danger-text)}
+.up .fc{width:200px;flex:none;padding-right:36px}.up .fc img{width:38px;height:38px;border-radius:8px;object-fit:cover;flex:none}.up .fc .ib{position:absolute;right:0;top:50%;margin-top:-22px;width:36px}.up .fc.bad{border-color:var(--danger-text)}.up .fc.bad small{color:var(--danger-text);white-space:normal}
 .warn{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--danger-text)}.warn span{flex:1}.warn .ib{width:36px;height:36px;color:inherit}
-.lim{display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--text-strong)}.lim span{flex:1}
+.lim{display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:8px;font-size:14px;line-height:20px;color:var(--text-strong)}.lim{flex-wrap:wrap}.lim span{flex:1 1 160px}.lim .btn{flex:none}
 .seen{margin-top:8px;font-size:12px;line-height:16px;color:var(--text-subtle);text-align:center}
 .down{position:absolute;left:50%;top:-52px;margin-left:-20px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line-strong);background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--text-strong)}
 .drop{position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;display:flex;align-items:center;justify-content:center;background:var(--bg);opacity:.96;border:2px dashed var(--ac);font-size:16px;font-weight:700;color:var(--text-strong);pointer-events:none}
@@ -251,7 +251,7 @@ aside{position:absolute;top:0;bottom:0;left:0;z-index:30;width:300px;max-width:8
 <div class="app" id="app">
   <aside id="side" aria-label="對話清單">
     <div class="brand"><a class="home" href="/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>資源中心</span></a><button type="button" class="ib" id="close" aria-label="收合清單" title="收合清單"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.500 5v14"/></svg></button></div>
-    <div class="act"><button type="button" id="new1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3.500L19 8.500 15.500 5 5 15.500zM13.500 7l3.500 3.500"/></svg><span>新對話</span></button><label class="find"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15.500 15.500L20 20"/></svg><input type="search" id="find" placeholder="搜尋對話" aria-label="搜尋對話" autocomplete="off"></label></div>
+    <div class="act"><button type="button" id="new1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h3.500L19 8.500 15.500 5 5 15.500zM13.500 7l3.500 3.500"/></svg><span>新對話</span></button><button type="button" id="own"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM11 12l9-9M16 7l3 3"/></svg><span>自己的金鑰</span><small id="ownS" translate="no"></small></button><label class="find"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15.500 15.500L20 20"/></svg><input type="search" id="find" placeholder="搜尋對話" aria-label="搜尋對話" autocomplete="off"></label></div>
     <nav class="list" id="list" aria-label="對話"></nav>
     <div class="foot"><button type="button" class="fbb" id="fbS"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg><span>給站長</span></button><div class="who"><span id="name" translate="no"></span><span id="use"></span></div><div class="join" id="join" hidden>登入後對話不會過期，也能附加檔案<button type="button" class="btn sm" id="joinB">登入</button></div></div>
   </aside>
@@ -263,7 +263,7 @@ aside{position:absolute;top:0;bottom:0;left:0;z-index:30;width:300px;max-width:8
     <div class="dock" id="dock"><div class="in">
       <button type="button" class="down" id="down" aria-label="回到最新" title="回到最新" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
       <div class="warn" id="warn" role="alert" hidden><span id="warnT"></span><button type="button" class="ib" id="warnX" aria-label="關閉"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      <div class="lim" id="lim" role="status" hidden><span id="limT"></span><button type="button" class="btn sm pri" id="limB">登入</button></div>
+      <div class="lim" id="lim" role="status" hidden><span id="limT"></span><button type="button" class="btn sm" id="limO">用自己的金鑰</button><button type="button" class="btn sm pri" id="limB">登入</button></div>
       <div id="mu"></div>
       <div class="box">
         <div class="up" id="up" hidden></div>
@@ -283,6 +283,6 @@ aside{position:absolute;top:0;bottom:0;left:0;z-index:30;width:300px;max-width:8
 <div class="sr" id="say" role="status" aria-live="polite"></div>
 <link rel="modulepreload" href="./js/hichar.js?v=e6ca4041f8">
 <script src="./js/himd.js?v=65f4cbb809" defer></script>
-<script type="module" src="./js/hi.js?v=ef95640be3"></script>
+<script type="module" src="./js/hi.js?v=69d64bc17e"></script>
 </body>
 </html>

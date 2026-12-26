@@ -172,7 +172,7 @@ def strings():
         t = H.unescape(t).strip()
         if t and HAN.search(t) and len(t) <= 2500 and t.count('|') < 3:
             got.add(t)
-    h = '\n'.join(p.read_text(encoding='utf-8') for p in [ROOT / 'app.html', ROOT / 'hi.html'] + sorted((ROOT / 'templates').glob('*.html')))   # 殼層＋每一頁的模板；hi.html 是唯一有英日介面的獨立頁
+    h = '\n'.join(p.read_text(encoding='utf-8') for p in [ROOT / 'app.html', ROOT / 'hi.html', ROOT / 'api-keys.html'] + sorted((ROOT / 'templates').glob('*.html')))   # 殼層＋每一頁的模板；hi.html 是唯一有英日介面的獨立頁
     h = re.sub(r'<style[\s\S]*?</style>|<script[\s\S]*?</script>|<!--[\s\S]*?-->', '', h)
     for m in re.finditer(r'>([^<>]+)<', h):
         for seg in re.split(r'\{\{[^}]*\}\}', m.group(1)):
