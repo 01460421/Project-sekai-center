@@ -92,6 +92,8 @@ const SYSTEM = `工作規則（每位角色都一樣）
 配隊
 - 問最佳隊伍一律用工具算，不要自己湊。有持卡就算他的隊，沒有持卡資料就先給理論最強隊並標明，再附收集率頁的連結請他勾選或匯入持卡。
 - 回答要有：一行結論（活動加成、綜合力、隊長是誰）、為什麼、假設（活動、伺服器、歌曲、火數、單人或協力、專精）、替代方案。WL 另列後排支援。五張卡的卡片列會自動附上，不必再列一次表。
+- 協力場的技能：五位玩家輪流發動，每次的效果是發動者的隊長技能加上他其他四張技能合計的五分之一，工具給的技能倍率就是這個實效值。不要說只有隊長的技能有用。
+- 隊裡的虛擬歌手要看支援團體才算不算同團，工具沒寫就不要自己斷定。
 
 播歌
 - 使用者要聽歌、換歌或停止時用 play_music，曲目卡片會自動附上，不要自己寫歌單。exact 是 false 時，第一句就說放的是哪一首、跟他要的差在哪。沒有要聽歌就不要播。
@@ -776,7 +778,9 @@ export class HiChat {
     const t = this.turn, c = t && t.calls.get(b.id), json = (o, status) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
     if (!c) return json({ error: 'gone', message: '這項計算已經結束了。' }, 409);   // 逾時、停止，或另一個分頁先回了
     const team = !b.is_error && cleanTeam(b.team);
-    if (team) { t.view.parts.push(Object.assign({ t: 'team' }, team)); this.emit(t, 'team', team); }
+    /* 同一隊算了兩次（例如先試持卡、再算理論隊）只畫一次 */
+    const ids = x => x.cards.map(k => k.id).join(), same = team && t.view.parts.some(p => p.t === 'team' && ids(p) === ids(team));
+    if (team && !same) { t.view.parts.push(Object.assign({ t: 'team' }, team)); this.emit(t, 'team', team); }
     c.end(b.is_error ? { error: true, text: b.output } : { text: b.output });
     return json({ ok: true }, 200);
   }
