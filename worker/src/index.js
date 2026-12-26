@@ -53,6 +53,8 @@ import { handleRate } from './rate.js';
 import { handleSupportBot } from './supportbot.js';
 import { handleYtInst, runYtInst } from './ytinst.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
+import { handleHi } from './hi.js';
+export { HiChat } from './hi.js';   // hi 聊天頁：每個對話一個 Durable Object，見 hi.js
 export { AiRelay } from './relay.js';   // AI 中繼（Durable Object，固定在美國西岸），見 relay.js
 
 const API = 'https://api.hisekai.org/tw/event/live/top100';
@@ -482,6 +484,8 @@ async function dispatch(req, env, ctx) {
   if (p === '/report' || p.startsWith('/report/')) return handleReport(req, env, url, () => currentUser(req, env));
   /* 全站滿意度評分：POST 收一筆（匿名、cid／IP 只存雜湊、限流、30 天內以新的為準）；/rate/stats 是管理員看的統計（rate.js） */
   if (p === '/rate' || p.startsWith('/rate/')) return handleRate(req, env, url, () => currentUser(req, env));
+  /* hi：獨立的 AI 聊天頁（對話、檔案、串流回答），見 hi.js */
+  if (p.startsWith('/hi/')) return handleHi(req, env, url, () => currentUser(req, env));
   /* 練歌房：已經辨識好的清單（只有音檔名／影片 id，給「已辨識」篩選用） */
   if (p === '/lyrics/asr-list') return handleAsrList(req, env);
   /* 練歌房：完整版伴奏影片（YouTube Data API 搜到的，見 ytinst.js） */
@@ -551,14 +555,14 @@ async function dispatch(req, env, ctx) {
 
 /* 分派時漏接的例外的最後一道。沒有這層的話任何一支 handler 拋錯都會變成 Cloudflare 的錯誤頁，
    上面沒有 CORS 標頭，瀏覽器只會報「連不上」，前端分不出是斷線還是伺服器壞了。
-   帶 cookie 的路由（/api、/admin、/auth、/car）照 cors.js 的規則回具體來源，其餘用公開路由那組萬用字元。
+   帶 cookie 的路由（/api、/admin、/auth、/car、/hi）照 cors.js 的規則回具體來源，其餘用公開路由那組萬用字元。
    例外訊息只進 log，不回給前端。 */
 function crashResponse(req, env, e) {
   console.error('fetch', e && (e.stack || e.message) || e);
   let h = CORS;
   try {
     const p = new URL(req.url).pathname;
-    if (/^\/(?:api|admin|auth|car)(?:\/|$)/.test(p)) h = corsHeaders(req, env || {});
+    if (/^\/(?:api|admin|auth|car|hi)(?:\/|$)/.test(p)) h = corsHeaders(req, env || {});
   } catch (e2) { /* 網址壞了就用公開那組 */ }
   return new Response(JSON.stringify({ error: 'server_error' }), {
     status: 500, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h },

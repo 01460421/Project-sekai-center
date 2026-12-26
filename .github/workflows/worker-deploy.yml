@@ -73,6 +73,7 @@ jobs:
           node worker/test/survey.mjs
           node worker/test/wallpaper.mjs
           node worker/test/ytinst.mjs
+          node worker/test/hi.mjs
       - name: 部署
         working-directory: worker
         env:

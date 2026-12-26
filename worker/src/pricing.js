@@ -6,6 +6,8 @@
 const DEFAULT_PRICES = {
   'claude-fable-5-1': [10, 50, 12.5, 0.25],
   'claude-fable-5':   [10, 50, 12.5, 1],
+  'claude-opus-5-6':  [4, 20, 5, 0.2],
+  'claude-opus-5-5':  [4, 20, 5, 0.2],
   'claude-opus-5':    [5, 25, 6.25, 0.5],
   'claude-sonnet-5':  [2, 10, 2.5, 0.2],
   'claude-haiku-4-5': [1, 5, 1.25, 0.1],

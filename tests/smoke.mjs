@@ -242,6 +242,40 @@ for (const mobile of [false, true]) {
   }
 }
 
+// 獨立頁：AI 聊天（hi.html）。後端用假的回應：沒登入要出登入鈕；登入後問一句，串流的回答要畫成表格、回答裡的 HTML 只能是字；不能有 JS 錯誤、手機不能橫向溢出。
+{
+  const ORIGIN = new URL(BASE).origin;
+  const cors = { 'access-control-allow-origin': ORIGIN, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, POST' };
+  const text = '結論 <img src=x onerror=alert(1)>\n\n| a | b |\n|---|---|\n| 1 | 2 |\n', msg = { id: 'm', role: 'assistant', at: 0, parts: [{ t: 'text', text }], files: [], sources: [], state: 'done', cost: 0.01 };
+  const sse = [['start', { msg_id: 'm' }], ['step', { i: 0, k: 'search', label: 'x', done: true }], ['text', { d: text }], ['done', msg]].map(([n, d]) => `event: ${n}\ndata: ${JSON.stringify(d)}\n\n`).join('');
+  for (const mobile of [false, true]) {
+    const ctx = await browser.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 }, isMobile: mobile, hasTouch: mobile });
+    let signed = false;
+    await ctx.route(/games\.project-sekai-center\.com\/hi\//, (r, req) => {
+      const u = new URL(req.url()).pathname, J = (o, status = 200) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(o) });
+      if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+      if (!signed) return J({ error: 'not_signed_in', message: '請先登入。' }, 401);
+      if (u === '/hi/me') return J({ ok: true, name: 't', admin: true, spent_today: 0.42, cap_today: 5 });
+      if (u === '/hi/chats') return J(req.method() === 'POST' ? { id: 'c1' } : { chats: [] });
+      return r.fulfill({ status: 200, headers: cors, contentType: 'text/event-stream', body: sse });
+    });
+    const page = await ctx.newPage(); const errors = [];
+    page.on('pageerror', e => errors.push(e.message.slice(0, 160)));
+    let ok = false, why = '';
+    try {
+      await page.goto(ORIGIN + '/hi.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.waitForSelector('.login a[href*="/auth/discord?r=%2Fhi"]', { timeout: 15000 });
+      signed = true; await page.reload(); await page.waitForSelector('.eg button', { timeout: 15000 });
+      await page.fill('#text', '測試'); await page.click('#send'); await page.waitForSelector('.a .end', { timeout: 15000 });
+      const r = await page.evaluate(() => ({ table: document.querySelectorAll('.a td').length, img: document.querySelectorAll('.a img').length, use: document.querySelector('#use').textContent, over: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 }));
+      why = errors[0] || (r.table !== 2 ? '表格沒畫出來' : r.img ? '回答裡的 HTML 變成標籤' : r.use !== 'US$0.42／5' ? '用量顯示 ' + r.use : r.over ? '橫向溢出' : ''); ok = !why;
+    } catch (e) { why = e.message.slice(0, 120); }
+    console.log((ok ? 'ok  ' : 'FAIL') + ' ' + (mobile ? 'mobile ' : 'desktop') + ' hi' + (why ? ' — ' + why : ''));
+    if (!ok) fail++;
+    await ctx.close();
+  }
+}
+
 // 獨立頁：菜根機器人展示（botdemo.html）。帶 ?t=20 開：開場畫面要寫「從 0:20 開始」；按播放後時間要往前走、從 20 秒附近開始；
 // 暫停後點章節「共跑」要跳到那一段；分享按鈕要出「已複製」提示、連結帶 t=；不能有 JS 錯誤、手機不能橫向溢出。
 {

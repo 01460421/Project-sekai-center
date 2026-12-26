@@ -24,6 +24,15 @@ class_name = "AiRelay"
 tag = "v2"
 new_sqlite_classes = ["AiRelay"]
 
+# hi 聊天頁：每個對話一個，負責呼叫 Claude、寫回 D1、把串流廣播給瀏覽器，見 src/hi.js
+[[durable_objects.bindings]]
+name = "HI_CHAT"
+class_name = "HiChat"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["HiChat"]
+
 # 看門狗：alarm 失敗只會重試 6 次，鏈斷了就永遠不再跑。
 # 每分鐘來敲一次，沒排程就把它重新排起來。
 [triggers]
@@ -138,6 +147,16 @@ AI_CAP_AUTO = "20"
 #   AI_PLANS = '[{"id":"std","name":"標準包","points":200,"price":1000}]'
 CREDITS_BETA = "0"
 PAY_INSTRUCTIONS = ""
+
+# hi 聊天頁（/hi/*，src/hi.js），用 ANTHROPIC_API_KEY：
+# - HI_ACCESS：誰能用。"admin"＝只有站台管理員；"approved"＝已核准的帳號也可以。
+# - 上限（美元，台灣時間）：管理員每人每日、一般帳號每人每日、全站每月。每輪開始前先預留，用完就擋。
+# - HI_OFF："1" 立刻全部關閉。
+HI_ACCESS = "admin"
+HI_DAY_ADMIN = "5"
+HI_DAY_USER = "0.5"
+HI_MONTH_SITE = "30"
+HI_OFF = ""
 
 # SEKAI 機器人 Worker 跟這個 Worker 在同一個 Cloudflare 帳號時，可以用 service binding 直接呼叫（不經公網，優先於 BOT_API_BASE）。
 # 確認機器人 Worker 的名稱是 pjsk-bot 之後再拿掉註解。
