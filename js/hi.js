@@ -50,7 +50,11 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   function extOf(name) { var m = /\.([A-Za-z0-9]{1,8})$/.exec(name || ''); return m ? m[1].toLowerCase() : ''; }
   function store(area, k, v) { try { var s = window[area]; if (v === undefined) return s.getItem(k) || ''; if (v) s.setItem(k, v); else s.removeItem(k); } catch (e) {} return ''; }
   function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
-  function warn(t) { $('warnT').textContent = t || ''; $('warn').hidden = !t; }
+  function warn(t, label, fn) {   // label、fn：能一鍵解決的（登入、改用一年生）附一顆鈕
+    var W = $('warn'), b = W.querySelector('.btn'); if (b) W.removeChild(b);
+    $('warnT').textContent = t || ''; W.hidden = !t;
+    if (label) W.insertBefore(h('button', { type: 'button', 'class': 'btn sm', on: { click: function () { warn(''); fn(); } } }, label), $('warnX'));
+  }
   function flag(k, on) { ROOT.classList.toggle(k, on); }
   function tri() { return h('span', { 'class': 'tri', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')); }
   function say(t) { $('say').textContent = ''; setTimeout(function () { $('say').textContent = t; }, 60); }
@@ -59,7 +63,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   function fail(status, d) {
     var code = (d && d.error) || 'http_' + status;
     var m = (d && d.message) || (status === 429 ? '目前使用人數較多，請稍後再試。' : status >= 500 ? '非常抱歉，伺服器目前發生問題。請稍後再試。' : F('非常抱歉，發生錯誤（{0}）。請稍後再試。', status));
-    return Object.assign(new Error(m), { status: status, code: code });
+    return Object.assign(new Error(m), { status: status, code: code, reset: (d && d.reset_at) || null });
   }
   function netErr() { return Object.assign(new Error(navigator.onLine === false ? '目前沒有網路連線。請確認網路後再試。' : '非常抱歉，目前無法連線到伺服器。請稍後再試。'), { status: 0, code: 'network' }); }
   async function raw(path, o) {
@@ -79,14 +83,15 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   }
 
   /* ---------- 登入、沒權限、連不上 ---------- */
+  function login() { gate({ status: 401, guest: true }); }   // 訪客自己要登入：還能回去繼續用
   function gate(er) {
-    stopView(); me = null; store('localStorage', 'hi-ok', ''); flag('cold', false); flag('at', true); flag('gate', true); $('app').classList.remove('open');
+    stopView(); me = null; flag('at', true); flag('gate', true); drawer(false);
     var box = h('div', { 'class': 'mid' });
     if (er.status === 401) {
       var back = encodeURIComponent(location.pathname + (LOCAL ? location.search : '') + location.hash), msg = h('p', { 'class': 'err', role: 'alert' });
       var u = h('input', { type: 'text', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', maxlength: 20, placeholder: '帳號', 'aria-label': '帳號' });
       var p = h('input', { type: 'password', autocomplete: 'current-password', maxlength: 64, placeholder: '密碼', 'aria-label': '密碼' });
-      box.appendChild(h('h2', null, '登入後開始'));
+      box.appendChild(h('h2', null, er.guest ? '登入' : '登入後開始'));
       box.appendChild(h('div', { 'class': 'login' },
         h('a', { 'class': 'btn pri', href: API + '/auth/discord?r=' + back }, '用 Discord 登入'), h('a', { 'class': 'btn', href: API + '/auth/google?r=' + back }, '用 Google 登入'),
         h('details', null, h('summary', null, '用帳號密碼'), h('form', { on: { submit: async function (e) {
@@ -96,16 +101,34 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
             if (!r.ok) { try { d = await r.json(); } catch (x) {} throw r.status === 429 ? new Error('嘗試次數太多，請 15 分鐘後再試') : fail(r.status, d); }
             p.value = ''; boot();
           } catch (x) { msg.textContent = x.message; }
-        } } }, u, p, h('button', { type: 'submit', 'class': 'btn' }, '登入'), msg))));
+        } } }, u, p, h('button', { type: 'submit', 'class': 'btn' }, '登入'), msg)), er.guest && h('button', { type: 'button', 'class': 'more1', on: { click: boot } }, '先不登入')));
     } else if (er.code === 'no_access') box.appendChild(h('h2', null, '這個帳號目前無法使用'));
     else { box.appendChild(h('h2', null, er.message)); box.appendChild(h('button', { type: 'button', 'class': 'btn', on: { click: boot } }, '重試')); }
     clear($('msgs')).appendChild(box); title(''); clear($('list'));
   }
+  /* 額度：訪客與登入者只看剩幾成，管理員沒有上限、看花費。用完了就在輸入框上方說明何時恢復，舊對話照樣能看 */
+  function day(t) { var d = new Date(t + 288e5); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); }   // 台灣時間
   function usage() {
-    var n = me && +me.cap_today;
-    $('name').textContent = (me && me.name) || ''; $('use').textContent = me && me.spent_today != null ? 'US$' + (+me.spent_today).toFixed(2) + (n ? '／' + n : '') : '';
+    var guest = me.kind === 'guest', b = me.block, at = me.block_reset ? day(me.block_reset) : '';
+    $('name').setAttribute('translate', guest ? 'yes' : 'no'); $('name').textContent = guest ? '訪客' : me.name || '';
+    $('use').textContent = me.kind === 'admin' ? F('本月 US${0}・全站 US${1}', (+me.spent_month || 0).toFixed(2), (+me.site_month || 0).toFixed(2)) : me.reset_at ? F('剩約 {0}%・{1} 重置', me.left_pct, day(me.reset_at)) : F('剩約 {0}%', me.left_pct);
+    $('join').hidden = !guest; $('lim').hidden = !b;
+    $('limT').textContent = !b ? '' : b === 'cap_guest' ? (store('localStorage', 'hi-seen') ? '試用額度用完了，登入後每月都有額度' : '這個網路的試用額度用完了，登入後每月都有額度') : b === 'cap_guest_day' ? '今天的試用額度用完了，登入後每月都有額度' : at ? F(b === 'cap_user' ? '這個月的額度用完了，{0} 恢復' : '全站這個月的額度用完了，{0} 恢復', at) : me.block_message || '';
+    // 同一個網路共用一份試用額度：沒問過的人一來就被擋，要說清楚原因
+    $('limB').hidden = !/^cap_guest/.test(b || '');   // 全站用完時登入也沒用
+    button();
   }
   async function loadMe() { me = await api('/hi/me'); usage(); }
+  /* 送出前被擋下：額度用完畫在輸入框上方；放不下就給一顆改用一年生重送的鈕；其他照原句顯示 */
+  function refuse(e, again, text) {
+    if (me && /^cap_(guest|guest_day|user|month)$/.test(e.code)) { me.block = e.code; me.block_reset = e.reset; me.block_message = e.message; if (/^cap_(guest|user)$/.test(e.code)) me.left_pct = 0; usage(); return; }
+    if (e.code === 'grade_too_big' && again) warn(e.message, '改用一年生', function () { first(); again(); });
+    else if (e.code === 'cap_chat') warn(e.message, '開新對話', function () { carry($('text').value || text); go(''); });
+    else if (e.code === 'login_files' || (e.code === 'too_many' && me && !me.upload)) warn(e.message, '登入', login);
+    else warn(e.message);
+  }
+  function carry(t) { if (t && !store('sessionStorage', 'hi-draft:new')) { store('sessionStorage', 'hi-draft:new', t); store('sessionStorage', draftKey(), ''); } }   // 還沒送的字帶到新對話；附檔本來就留在輸入框
+  function first() { pref.grade = who.grade = 1; chats.forEach(function (c) { if (c.id === cur) c.grade = 1; }); pick.set(who); }
 
   /* ---------- 對話清單 ---------- */
   var pollT = 0;
@@ -240,9 +263,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     pref = { char: v.char, grade: v.grade }; store('localStorage', 'hi-char', v.char); store('localStorage', 'hi-grade', String(v.grade));
     if (!v.charChanged) { who.grade = v.grade; chats.forEach(function (c) { if (c.id === cur) c.grade = v.grade; }); return; }
     if (!cur) { cast(v); return; }
-    var typed = $('text').value;   // 設定卡在系統提示裡，換人就是另一個對話；還沒送的字跟著過去（附檔本來就留在輸入框）
-    if (typed && !store('sessionStorage', 'hi-draft:new')) { store('sessionStorage', 'hi-draft:new', typed); store('sessionStorage', draftKey(), ''); }
-    who.char = v.char; go('');
+    carry($('text').value); who.char = v.char; go('');   // 設定卡在系統提示裡，換人就是另一個對話
   } });
   function cast(c) {   // 沒有角色的是最早期的對話：當作 miku、三年生
     var x = H.getChar(c.char || 'miku'), moved = x.code !== hero.el.getAttribute('data-char') || !$('hello').firstChild;
@@ -455,6 +476,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     if (m.state === 'error') E.appendChild(note(m.note || m.error || '非常抱歉，回答中途中斷了。', true, '重試', function () { redo(v); }));
     else if (m.state === 'stopped') E.appendChild(note('已停止'));
     else if (m.state === 'refused') E.appendChild(note(m.note || '非常抱歉，這個問題無法回答。請換個方式詢問。'));
+    else if (m.state === 'max' && m.cap) E.appendChild(m.cap === 'grade_too_big' ? note(m.note, false, '改用一年生繼續', function () { if (live || sending) return; first(); send(T('繼續'), []); }) : note(m.note));   // 寫到一半額度用完
     else if (m.state === 'max') E.appendChild(note(m.note || '回答較長，先顯示到這裡。', false, '繼續', function () { send(T('繼續'), []); }));
     var end = h('div', { 'class': 'end' }), tool = function (label, icon, fn) { end.appendChild(h('button', { type: 'button', 'class': 'ib', 'aria-label': label, title: label, on: { click: fn } }, ic(icon))); };
     if (t) tool('複製', 'copy', function (e) { copy(t, e.currentTarget); });
@@ -475,7 +497,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   function button() {
     var b = $('send'), on = !!live, ready = files.every(function (f) { return f.id; }) && (/\S/.test($('text').value) || files.length > 0);
     if (b._on !== on) { b._on = on; clear(b).appendChild(ic(on ? 'stop' : 'up')); b.setAttribute('aria-label', on ? '停止' : '送出'); b.title = on ? '停止' : '送出'; }
-    b.disabled = on ? !!live.stopping : !me || sending || !ready;
+    b.disabled = on ? !!live.stopping : !me || !!me.block || sending || !ready;
   }
   function newLive() {
     var v = ansEl({ id: '', role: 'assistant', parts: [], files: [], sources: [] }, true);
@@ -486,13 +508,13 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     if (M) M.unlock();   // iOS 只有在按下去的當下能解鎖聲音，等 AI 決定要播歌時就來不及了
     sending = true; warn(''); button();
     var put = files, uEl = null, v = null, from = cur, seq = openSeq;
-    var back = function (msg) {   // 還沒開始回答就失敗：收回那則訊息，已打的字與檔案放回輸入框
+    var back = function (e) {   // 還沒開始回答就失敗：收回那則訊息，已打的字與檔案放回輸入框
       if (live === v) live = null;
       if (uEl && uEl.parentNode) uEl.parentNode.removeChild(uEl);
       if (v && v.el.parentNode) v.el.parentNode.removeChild(v.el);
       if (keep && seq === openSeq) { files = put.concat(files); if (!$('text').value) $('text').value = text; edited(); drawFiles(); }
       if (seq === openSeq && !$('msgs').firstChild) { at(false); wake(hero); }
-      warn(msg); drawList(); button();
+      drawList(); button(); refuse(e, keep ? submit : function () { send(text, ids); }, text);
     };
     try {
       if (!cur) {
@@ -501,9 +523,9 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
         cur = c.id; chats.unshift({ id: cur, title: '', updated_at: Date.now(), busy: false, char: who.char, grade: who.grade }); store('sessionStorage', 'hi-now', cur + '|' + who.char);
         history.replaceState({ n: depth }, '', '#c=' + cur);
       }
-    } catch (e) { sending = false; if (me) back(e.message); return; }
+    } catch (e) { sending = false; if (me) back(e); return; }
     if (keep) { files = []; drawFiles(); $('text').value = ''; store('sessionStorage', 'hi-draft:' + (from || 'new'), ''); grow(); }
-    at(true); H.burst($('sw'));
+    at(true); H.burst($('sw')); store('localStorage', 'hi-seen', '1'); $('seen').hidden = true;
     uEl = userEl({ role: 'user', parts: [{ t: 'text', text: text }], files: ids }); $('msgs').appendChild(uEl);
     v = newLive(); sending = false; stick = true; bottom(); drawList(); button();
     var id = cur, body = JSON.stringify({ text: text, files: ids.map(function (f) { return f.id; }), grade: who.grade });
@@ -513,7 +535,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
           try { var d = await api('/hi/chats/' + id); if (v.off) return; var q = (d.msgs || []).filter(function (m) { return m.role === 'user'; }).pop(); if (d.busy || (q && plain(q) === text.trim() && Date.now() - ms(q.at) < 180000)) { reload(d); return; } break; } catch (x) { if (v.off) return; await wait(1500); }
         }
       }
-      back(e.message);
+      back(e);
     });
   }
   function reload(d) { stopView(); clear($('msgs')); title(d.title); draw(d); if (d.busy) follow(); else button(); loadMe().catch(function () {}); }
@@ -659,7 +681,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       warn(''); v.el.parentNode.removeChild(v.el); stick = true;
       var n = newLive(); bottom(); drawList();
       stream(n, function (sig) { return raw('/hi/chats/' + id + '/retry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ grade: who.grade }), signal: sig }); }, function (e) {
-        if (live === n) live = null; if (n.el.parentNode) n.el.parentNode.replaceChild(v.el, n.el); warn(e.message); button(); drawList();
+        if (live === n) live = null; if (n.el.parentNode) n.el.parentNode.replaceChild(v.el, n.el); button(); drawList(); refuse(e, function () { redo(v); }, q && q._m ? plain(q._m) : '');
       });
       return;
     }
@@ -686,7 +708,9 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       im.src = u;
     });
   }
+  function canFile() { if (me && !me.upload) warn('登入後可以附加檔案', '登入', login); return !!me && me.upload; }
   function addFiles(list) {
+    if (!canFile()) return;
     warn('');
     Array.prototype.forEach.call(list, function (f) {
       var name = f.name || 'image.' + (f.type.split('/')[1] || 'png'), x = extOf(name);
@@ -729,7 +753,9 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   function grow() { var t = $('text'); t.style.height = 'auto'; t.style.height = Math.min(200, t.scrollHeight) + 'px'; button(); }
   function edited() { grow(); store('sessionStorage', draftKey(), $('text').value); }
   function submit() {
-    var t = $('text').value; $('send').disabled || live || send(t.replace(/\s+$/, ''), files.slice(), true);
+    var t = $('text').value; if ($('send').disabled || live) return;
+    if (t.length > me.max_text) { warn(F('一次最多 {0} 個字', me.max_text)); return; }
+    send(t.replace(/\s+$/, ''), files.slice(), true);
   }
   var lastTop = 0;
   function bottom() { var L = $('log'); L.scrollTop = L.scrollHeight; lastTop = L.scrollTop; $('down').hidden = true; }
@@ -757,7 +783,9 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     e.preventDefault(); addFiles(c.files);
   });
   $('send').addEventListener('click', function () { if (live) stop(); else submit(); });
-  $('add').addEventListener('click', function () { $('file').click(); });
+  $('add').addEventListener('click', function () { if (canFile()) $('file').click(); });
+  $('joinB').addEventListener('click', login); $('limB').addEventListener('click', login);
+  $('seen').hidden = !!store('localStorage', 'hi-seen');
   $('file').addEventListener('change', function (e) { addFiles(e.target.files); e.target.value = ''; if (!TOUCH) $('text').focus(); });
   $('down').addEventListener('click', function () { stick = true; bottom(); if (!TOUCH) $('text').focus({ preventScroll: true }); });   // 觸控聚焦會叫出鍵盤，蓋住剛要看的回答
   $('warnX').addEventListener('click', function () { warn(''); });
@@ -802,7 +830,8 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   async function boot() {
     try { await Promise.all([loadMe(), ready.then(loadChars)]); } catch (e) { await ready; if (e.status !== 401 && e.code !== 'no_access') gate(e); return; }
     if (!me) return;
-    store('localStorage', 'hi-ok', '1'); flag('cold', false); flag('gate', false); fit(); grow();
+    if (!store('localStorage', 'hi-grade')) pref.grade = me.default_grade || GRADE;   // 訪客預設一年生：同樣的額度能問比較多題
+    flag('gate', false); fit(); grow();
     loadChats().catch(function (e) { if (me) warn(e.message); });
     show(idOf()); loadMusic();   // 本站正在播的歌要接著播，所以不等第一次按音符鈕
   }

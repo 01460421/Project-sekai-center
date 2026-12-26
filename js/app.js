@@ -547,7 +547,7 @@ class Component extends DCLogic {
     wlsup: ['./js/pg-wlsup.min.js?v=73d2a9a8b9', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
     analysis: ['./js/pg-analysis.min.js?v=d9c1f6571f', 'pgAnalysisMembers', ['analysis'], ['analysis']],
     borderdb: ['./js/pg-borderdb.min.js?v=6905006c4e', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
-    admin: ['./js/pg-admin.min.js?v=2022cf76f2', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
+    admin: ['./js/pg-admin.min.js?v=bf5fba319c', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
     botadm: ['./js/pg-botadm.min.js?v=dc3bcb96ca', 'pgBotadmMembers', ['botadm'], ['botadm']],   // 機器人管理（伺服器清單、設定、管理動作、紀錄；權限由 /api/botadmin/* 決定）
     calc: ['./js/pg-calc.min.js?v=743b87812b', 'pgCalcMembers', ['calc'], ['calc']],
     gachasim: ['./js/pg-gachasim.min.js?v=b7acbcd1d1', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
@@ -998,6 +998,7 @@ class Component extends DCLogic {
     window.addEventListener('popstate', this._pop);
     // 「跳到主要內容」：<base href="/"> 會把 #main 解析成首頁網址，交給瀏覽器會整頁跳回首頁；這裡直接把焦點移到 #main（tabindex=-1）
     document.addEventListener('click', e => { const a = e.target && e.target.closest && e.target.closest('a[href="#main"]'); const m = a && document.getElementById('main'); if (!m) return; e.preventDefault(); try { m.focus({ preventScroll: true }); m.scrollIntoView({ block: 'start' }); } catch (er) {} }, true);
+    ['pointerover', 'focusin', 'click'].forEach(n => document.addEventListener(n, e => this.hiNear(e)));
     document.addEventListener('click', e => this._gTipClick(e), true);   // 卡池類型標籤的白話說明
     // 功能引導：第一次進站由 js/overlay.js 排隊打開（首頁畫好、語言提示之後）
     // 開站就問一次「我是誰」——導覽列要知道是不是管理員才決定顯不顯示後台入口
@@ -1738,7 +1739,7 @@ class Component extends DCLogic {
   }
   _snapRestore() {
     let sn = null, hi = '';
-    try { sn = JSON.parse(sessionStorage.getItem('sekai-snap') || 'null'); sessionStorage.removeItem('sekai-snap'); hi = sessionStorage.getItem('hi-from') || ''; sessionStorage.removeItem('hi-from'); } catch (e) {}
+    try { sn = JSON.parse(sessionStorage.getItem('sekai-snap') || 'null'); sessionStorage.removeItem('sekai-snap'); hi = sessionStorage.getItem('hi-from') || ''; sessionStorage.removeItem('hi-from'); if (hi || sessionStorage.getItem('hi-music')) this._idle(() => this.hiUp().catch(() => {})); } catch (e) {}   // 從 hi 回來：那邊在播的歌接回來
     if (hi) setTimeout(() => { const y = document.getElementById('hi-vt'); if (y) y.remove(); }, 1500);   // 從 hi 回來的轉場宣告（app.html 開頭）：播完就拿掉
     if (!sn || !sn.t || Date.now() - sn.t > 6 * 3600e3) return;
     let nav = ''; try { nav = ((performance.getEntriesByType('navigation') || [])[0] || {}).type || ''; } catch (e) {}
@@ -4426,10 +4427,17 @@ class Component extends DCLogic {
     return d;
   }
 
-  /* PRO SEK"AI"（hi.html，獨立的 AI 聊天頁）：目前只有管理員能用（worker 的 HI_ACCESS），入口也只給他們看。轉場與預載在 js/hientry.js，看得到入口才載 */
+  /* PRO SEK"AI"（hi.html，獨立的 AI 聊天頁）：入口人人看得到。轉場、預載與播放器交接在 js/hientry.js，滑過、聚焦或點入口才載，開站不多抓東西 */
   hiHref() { return this._pathMode() ? '/prosekai' : '/hi.html'; }
-  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=899dc4c122').catch(e => { this._hiP = null; throw e; })); }
-  goHi() { const u = this.hiHref(); this.hiMod().then(m => m.open(u), () => { location.href = u; }); }
+  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=a76f43d519').catch(e => { this._hiP = null; throw e; })); }
+  hiUp() { return this.hiMod().then(m => { m.mount(this.hiHref(), this); this._hiOk = true; return m; }); }
+  hiNear(e) {
+    const a = !this._hiOk && e.target && e.target.closest && e.target.closest('a[data-hi]'); if (!a) return;
+    if (e.type !== 'click') { this.hiUp().catch(() => {}); return; }
+    if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault(); this.goHi(a);   // 還沒載到就點了：載好再走，轉場與播放器才接得上
+  }
+  goHi(a) { const u = this.hiHref(); Promise.race([this.hiUp(), new Promise((ok, no) => setTimeout(no, 1200))]).then(m => m.open(u, a), () => { location.href = u; }); }
 
   /* 開站就問一次「我是誰」。失敗不擋任何既有功能 —— 整站在沒登入時本來就能用。 */
   /* fresh：剛登入／改完密碼後的呼叫。以前這時若開站那次還在飛就直接 return，
@@ -4444,7 +4452,6 @@ class Component extends DCLogic {
       this.setState({ me: d && d.user ? d.user : null, meErr: '' });
       if (this.state.page === 'account' && d && d.user) this.loadMailSet(1);
       if (this.state.page === 'admin' && d && d.user && d.user.is_admin) { this.loadAdmin(); this.loadDash(); }   // 直接開後台時，等身分確認後才抓
-      if (d && d.user && d.user.is_admin) this._idle(() => this.hiMod().then(m => m.mount(this.hiHref(), this)).catch(() => {}));   // PRO SEK"AI" 的入口（側欄底、更多、⌘K）
       /* 把後端存著的申請內容帶回表單,並在完全沒填過時用本機綁定的 Player ID 補上 ——
          多數人早就在其他頁綁過了,不該叫他再打一次十九位數字。
          只在欄位還是空的時候補,否則使用者清空欄位會被一直塞回去。 */
@@ -7288,7 +7295,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=63e9e8bc8f').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=679ccc1a15').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=8ff5dc827d').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=679ccc1a15').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -10581,7 +10588,7 @@ class Component extends DCLogic {
     })() : [];
 
     return this._nameIcons({
-      isDesktop, isMobile: s.mobile, hiOn: !!(s.me && s.me.is_admin), hiHref: this.hiHref(), rankWideCols: isDesktop && !(s.page === 'rank' && s.rankTab === 'border') && this.SRV !== 'jp',   // 日服追蹤器沒有近 1 小時場數與最後上分時間，整欄都會是「—」：不畫
+      isDesktop, isMobile: s.mobile, hiHref: this.hiHref(), rankWideCols: isDesktop && !(s.page === 'rank' && s.rankTab === 'border') && this.SRV !== 'jp',   // 日服追蹤器沒有近 1 小時場數與最後上分時間，整欄都會是「—」：不畫
       isHome: s.page === 'home' && this.SRV !== 'jp', ...this.jnVals(s), ...this.srvVals(s), ...(s.hpReady && this.hpVals ? this.hpVals(s) : this.hpBase(s)), isEvent: s.page === 'event', isFavs: s.page === 'favs', isCalendar: s.page === 'calendar', isGacha: s.page === 'gacha',
       isHub: !!this.HUBS[s.page], hubStatus, hubSub, hubStatusGo, hubStatusAct, hubStatusLink: !!hubStatusGo, hubStatusText: !hubStatusGo,
       // 本空間的家族與「延伸」特別專案分兩組列，延伸另起一個小標；精簡模式的手機改一欄清單

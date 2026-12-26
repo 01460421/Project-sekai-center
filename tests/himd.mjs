@@ -39,6 +39,17 @@ is('有序清單隔空行', md('1. 一\n\n2. 二'), '<ol><li>一</li><li>二</li
 is('待辦', md('- [x] 好\n- [ ] 未'), '<ul><li class="task"><input type="checkbox" disabled checked>好</li><li class="task"><input type="checkbox" disabled>未</li></ul>');
 is('表格', md('| a | b |\n|:--|--:|\n| `x|y` | 2 |'), '<div class="tbl" tabindex="0"><table><thead><tr><th>a</th><th class="al-r">b</th></tr></thead><tbody><tr><td><code>x|y</code></td><td class="al-r">2</td></tr></tbody></table></div>');
 is('網址結尾的標點', md('見 https://a.b/c_(d)。'), /href="https:\/\/a\.b\/c_\(d\)"[^>]*>https:\/\/a\.b\/c_\(d\)<\/a>。<\/p>$/);
+is('網址後面直接接中文', md('詳見 https://project-sekai-center.com/db/cards查看'), /href="https:\/\/project-sekai-center\.com\/db\/cards"[^>]*>https:\/\/project-sekai-center\.com\/db\/cards<\/a>查看<\/p>$/);
+is('網址後面直接接★', md('https://a.com/x★4'), /href="https:\/\/a\.com\/x"[^>]*>https:\/\/a\.com\/x<\/a>★4<\/p>$/);
+is('小標裡的粗體', md('■**標題**'), '<h3>標題</h3>');
+is('整行粗體的小標', md('**■標題**'), '<h3>標題</h3>');
+// 網址裡的數學與反引號要留在網址裡：變成標籤的話 href 會提早結束，後面的字就成了屬性
+is('網址裡有 $…$', md('[a](https://x.com/$a_b$)'), /^<p><a href="https:\/\/x\.com\/\$a_b\$"[^<>]*>a<\/a><\/p>$/);
+is('網址裡有數學', md('[x](https://a.com/$x_1$)'), /^<p><a href="https:\/\/a\.com\/\$x_1\$"[^<>]*>x<\/a><\/p>$/);
+for (const e of ['[x](https://a.com/\\frac{^`p`4`q`}{1}) [y](https://b/onmouseover=window.PWN=1//)', '[a](https://x.com/`"onmouseover=1`)']) {
+  const h = md(e), at = [...h.matchAll(/="([^"]*)"/g)].map(m => m[1]).join('\n');
+  if (/</.test(at) || /<a [^>]*>(?:(?!<\/a>)[\s\S])*<a /.test(h) || /<[^>]*\sonmouseover\s*=/i.test(h.replace(/"[^"]*"/g, '""'))) { bad++; console.log('FAIL 屬性被截斷：' + h); }
+}
 is('連結文字是網址', md('[https://a.b](https://a.b)'), /^<p><a [^>]*>https:\/\/a\.b<\/a><\/p>$/);
 is('沒收尾的程式碼', md('```py\nx=1'), /<span>py<\/span>.*<code>x=1<\/code>/);
 is('清單裡的程式碼', md('- 甲\n  ```\n  a\n    b\n  ```\n- 乙'), /<li>甲<div class="code">.*<code>a\n {2}b<\/code>.*<li>乙<\/li>/s);

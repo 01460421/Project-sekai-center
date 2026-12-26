@@ -53,7 +53,7 @@ import { handleRate } from './rate.js';
 import { handleSupportBot } from './supportbot.js';
 import { handleYtInst, runYtInst } from './ytinst.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
-import { handleHi } from './hi.js';
+import { handleHi, hiMaintain } from './hi.js';
 export { HiChat } from './hi.js';   // hi 聊天頁：每個對話一個 Durable Object，見 hi.js
 export { AiRelay } from './relay.js';   // AI 中繼（Durable Object，固定在美國西岸），見 relay.js
 
@@ -663,6 +663,7 @@ export default {
             try { await stateSet(env.DB, 'pipeline:error', '檢查中斷（內部錯誤，詳見 Worker log）'); } catch (e2) { console.error('pipeline:error', e2 && e2.message); }
           }
           try { await teleMaintain(env.DB); } catch (e) { console.error('teleMaintain', e && e.message); }
+          try { await hiMaintain(env); } catch (e) { console.error('hiMaintain', e && e.name); }
         }
       } catch (e) { console.error('hourly', e && e.message); }
     })());

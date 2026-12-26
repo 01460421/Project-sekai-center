@@ -2,11 +2,12 @@
    範圍與語氣的提示、可信網域、來源日期、查詞、站上資料與素材、瀏覽器端工具、角色與年級、劇情、播歌、舊資料補欄位。
    Claude API、D1、Durable Object 都是假的（hi-fake.mjs）。跑法：node worker/test/hi.mjs */
 import { readFileSync } from 'node:fs';
-import { handleHi, usageCost, chunks, closeTurn, cleanName, pageAge, badInput, cleanTeam, toolset, WEB_DOMAINS, _resetHi, MODEL, MAX_FILE } from '../src/hi.js';
+import { handleHi, usageCost, chunks, closeTurn, cleanName, pageAge, badInput, cleanTeam, toolset, WEB_DOMAINS, _resetHi, hiMaintain, hiStats, MODEL, MAX_FILE } from '../src/hi.js';
 import { literal, readConst, siteData, siteFiles, siteTerm, TABLE_NAMES, KIND_NAMES, _resetData } from '../src/hi-data.js';
 import { HI_TOOLS, HI_PAGES } from '../../js/hitools.js';
 import { personaText, gradeNote, GRADES } from '../src/hi-persona.js';
 import { CHARS } from '../src/hi-chars.js';
+import { _resetWho } from '../src/hi-who.js';
 import { _resetStory } from '../src/hi-story.js';
 import { priceOf } from '../src/pricing.js';
 import { fakeD1, fakeDO, fakeTracker, fakeClaude } from './hi-fake.mjs';
@@ -21,7 +22,7 @@ const logs = []; console.error = (...a) => logs.push(a.join(' '));
 const ADMIN = { id: 'adm', name: '站長', is_admin: 1, status: 'approved' }, BOB = { id: 'bob', name: 'Bob', is_admin: 0, status: 'approved' }, NEW = { id: 'new', name: 'N', is_admin: 0, status: 'pending' };
 let env, sq, api, dos;
 function reset(vars = {}) {
-  _resetHi(); _resetData(); _resetStory();
+  _resetHi(); _resetWho(); _resetData(); _resetStory();
   const d = fakeD1(); sq = d.sq; api = fakeClaude(); globalThis.fetch = api.fetch;
   env = { DB: d.db, ANTHROPIC_API_KEY: 'k-test', SITE_BASE: 'https://project-sekai-center.com', TRACKER: fakeTracker(), ...vars };
   dos = env.HI_CHAT = fakeDO(env);
@@ -36,8 +37,10 @@ const parse = s => s.split('\n\n').filter(x => x.startsWith('event:')).map(x => 
 async function sse(p) { const r = await p; if (!/event-stream/.test(r.headers.get('content-type') || '')) return { status: r.status, json: await r.json() }; const ev = parse(await r.text()); return { status: r.status, ev, names: ev.map(e => e[0]), done: (ev.find(e => e[0] === 'done') || [])[1], text: ev.filter(e => e[0] === 'text').map(e => e[1].d).join('') }; }
 /* 沒指定就用三年生（Opus 5.6），金額照它的價算 */
 const newChat = async (u = ADMIN, grade = 3, char = 'miku') => (await J(call(u, 'POST', '/hi/chats', { char, grade })))[1].id;
-const send = (id, text, o = {}, u = ADMIN) => sse(call(u, 'POST', `/hi/chats/${id}/send`, { text, ...o }));
-const retry = (id, o = {}, u = ADMIN) => sse(call(u, 'POST', `/hi/chats/${id}/retry`, o));
+/* 每分鐘次數上限在額度那段另外測；其他測試一秒內就會送幾十則，所以先把開始時間清掉 */
+const calm = () => { sq.exec('UPDATE hi_usage SET t0 = 0'); };
+const send = (id, text, o = {}, u = ADMIN) => (calm(), sse(call(u, 'POST', `/hi/chats/${id}/send`, { text, ...o })));
+const retry = (id, o = {}, u = ADMIN) => (calm(), sse(call(u, 'POST', `/hi/chats/${id}/retry`, o)));
 const get = async (id, u = ADMIN) => (await J(call(u, 'GET', '/hi/chats/' + id)))[1];
 const up = (name, data, u = ADMIN) => J(call(u, 'POST', '/hi/files', Buffer.isBuffer(data) ? new Uint8Array(data) : new TextEncoder().encode(data), { headers: { 'X-File-Name': encodeURIComponent(name), 'content-type': 'application/octet-stream' } }));
 const seq = (...rs) => { let i = 0; api.script = () => rs[Math.min(i++, rs.length - 1)]; };
@@ -294,43 +297,190 @@ console.log('主機被回收');
   api.script = () => ({ blocks: [{ text: 'ok' }] }); ok((await retry(id)).done.state === 'done' && !api.violations.length, '可以重做', api.violations);
 }
 
-console.log('費用上限與併發');
+console.log('三種身分');
+/* 訪客：帶 cookie 與網路位址。g() 是一個瀏覽器，cookie 從回應的 Set-Cookie 接手 */
+const browser = (ip, cookie = '') => {
+  const g = { ip, cookie, last: null };
+  g.call = async (method, path, body, o = {}) => { const r = await call(o.as || null, method, path, body, { headers: { 'cf-connecting-ip': g.ip, ...(g.cookie ? { Cookie: g.cookie } : {}) } }); const c = r.headers.get('set-cookie'); if (c) { g.last = c; g.cookie = c.split(';')[0]; } return r; };
+  g.me = async as => (await J(g.call('GET', '/hi/me', undefined, { as })))[1];
+  g.open = async (grade = 1) => (await J(g.call('POST', '/hi/chats', { grade })))[1].id;
+  g.send = (id, text, o = {}) => (calm(), sse(g.call('POST', `/hi/chats/${id}/send`, { text, ...o })));
+  g.retry = (id, o = {}) => (calm(), sse(g.call('POST', `/hi/chats/${id}/retry`, o)));
+  return g;
+};
+const month = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 7), total = k => (sq.prepare('SELECT usd FROM hi_total WHERE k = ?').get(k) || { usd: 0 }).usd;
+const pay = (kind, user, usd, o = {}) => { const d = o.day || new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); sq.prepare("INSERT INTO hi_usage (id, user_id, chat_id, day, month, at, usd, kind, ip) VALUES (?, ?, '', ?, ?, 0, ?, ?, ?)").run(crypto.randomUUID(), user, d, d.slice(0, 7), usd, kind, o.ip || null); };
+const spent = w => sq.prepare(`SELECT COALESCE(SUM(usd), 0) v, COALESCE(SUM(hold), 0) h FROM hi_usage WHERE ${w}`).get();
+const OPEN = { HI_ACCESS: 'open', SESSION_SECRET: 's3cret' };
+const addUser = (id, o = {}) => { const u = { id, google_sub: null, discord_id: null, is_admin: 0, status: 'pending', name: id, ...o }; sq.prepare('INSERT INTO users (id, google_sub, discord_id, is_admin, status, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, 0)').run(u.id, u.google_sub, u.discord_id, u.is_admin, u.status, u.name); return u; };
+/* 每次都把額度允許的輸出寫滿：最容易超額的情況 */
+const greedy = b => ({ blocks: [{ wait: 20 }, { text: 'x' }], usage: { input_tokens: 0, cache_creation_input_tokens: 15000, output_tokens: b.max_tokens, server_tool_use: { web_search_requests: b.tools.some(t => t.name === 'web_search') ? 1 : 0 } } });
 {
-  reset({ HI_ACCESS: 'approved' });
-  const id = await newChat(BOB);
+  reset(OPEN); const g = browser('1.2.3.4');
+  let me = await g.me();
+  ok(me.kind === 'guest' && me.left_pct === 100 && me.reset_at === null && me.block === null && me.default_grade === 1 && !me.upload && me.fit.join() === '1,2' && !('spent_month' in me) && !g.cookie, '訪客：不必登入、剩 100%、不重置；看一眼不發 cookie', me);
+  ok((await J(g.call('GET', '/hi/chats')))[1].chats.length === 0 && !g.cookie, '沒開過對話：清單是空的');
+  const made = (await J(g.call('POST', '/hi/chats', {})))[1], id = made.id;
+  ok(made.grade === 1 && /^hi_guest=[\w-]+\.[\w-]+; Path=\/hi; Max-Age=\d+; HttpOnly; Secure; SameSite=Lax$/.test(g.last), '第一次開對話才發編號，預設一年生', g.last);
+  const r = await g.send(id, '現在是什麼活動');
+  ok(r.done.state === 'done' && !('cost' in r.done) && !JSON.stringify((await J(g.call('GET', '/hi/chats/' + id)))[1]).includes('"cost"'), '能問；回答與重讀都不帶金額', r.done);
+  const row = sq.prepare('SELECT * FROM hi_usage').get(), dump = JSON.stringify(['hi_chats', 'hi_usage', 'hi_total'].map(t => sq.prepare('SELECT * FROM ' + t).all()));
+  ok(/^guest:/.test(row.user_id) && row.kind === 'guest' && /^[0-9a-f]{32}$/.test(row.ip) && !dump.includes('1.2.3.4') && near(total('m:' + month()), row.usd) && near(total('g:' + row.day), row.usd), '獨立的使用者鍵、網路位址只存雜湊；合計跟著更新', row);
+  const T = api.calls[0].body.tools;
+  ok(T.find(t => t.name === 'web_search').max_uses === 1 && T.find(t => t.name === 'web_fetch').max_content_tokens === 8000, '訪客的上網次數與長度較少');
+  ok((await J(g.call('POST', '/hi/files', { x: 1 })))[1].error === 'login_files' && (await g.send(id, 'x', { files: ['a'] })).json.error === 'login_files' && (await g.send(id, 'x'.repeat(8001))).status === 413, '訪客不能附檔、字數較短');
+  const other = browser('1.2.3.4'); ok((await other.call('GET', '/hi/chats/' + id)).status === 404 && (await call(BOB, 'GET', '/hi/chats/' + id)).status === 404, '別的訪客與登入者都讀不到');
+  /* 偽造 */
+  const [p, sig] = g.cookie.slice(9).split('.'), enc = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+  for (const [c, n] of [[enc({ g: crypto.randomUUID() }) + '.' + sig, '換編號留舊簽章'], [p + '.', '沒簽章'], [p + '.' + sig.slice(0, -2) + 'AA', '改簽章'], [enc({ g: 'bob' }) + '.' + sig, '冒充真帳號']]) {
+    const f = browser('9.9.9.9', 'hi_guest=' + c); ok((await f.call('GET', '/hi/chats/' + id)).status === 404 && f.cookie === 'hi_guest=' + c, '偽造的 cookie 當成沒有：' + n);
+  }
+  const { signToken } = await import('../src/auth.js'), s1 = await signToken('s3cret', { g: 'guest:x', u: 'bob' }), s2 = await signToken('s3cret', { g: p && JSON.parse(Buffer.from(p, 'base64url')).g });
+  ok((await browser('9.9.9.9', 'hi_guest=' + s1).call('GET', '/hi/chats/' + id)).status === 404 && (await browser('9.9.9.9', 'hi_guest=' + s2).call('GET', '/hi/chats/' + id)).status === 404, '登入用的簽章不能拿來當訪客編號');
+  /* 停權 */
+  const BAD = { id: 'bad', name: 'x', is_admin: 0, status: 'rejected' };
+  ok((await J(g.call('GET', '/hi/me', undefined, { as: BAD })))[1].error === 'no_access' && (await J(g.call('GET', '/hi/me')))[1].error === 'no_access' && (await J(g.call('POST', '/hi/chats', {})))[0] === 403, '停權：不能用，同一個瀏覽器登出後也不能改當訪客');
+  await g.me({ ...BAD, status: 'approved' }); ok((await g.me()).kind === 'guest', '　　恢復後解除');
+  ok((await J(call({ ...BAD, is_admin: 1 }, 'GET', '/hi/me')))[0] === 403, '　　停權的管理員也不行');
+  env.HI_ACCESS = 'approved'; ok((await J(g.call('GET', '/hi/me')))[1].error === 'not_signed_in' && (await J(call(NEW, 'GET', '/hi/me')))[0] === 403, 'approved 照舊：訪客 401、未核准 403');
+  env.HI_ACCESS = 'open'; ok((await J(call(NEW, 'GET', '/hi/me')))[1].kind === 'user', 'open：登入就能用，不必核准');
+  delete env.SESSION_SECRET; ok((await J(g.call('GET', '/hi/me')))[0] === 401, '沒設簽章金鑰：不開放訪客');
+}
+
+console.log('訪客額度：想辦法超過 0.1 美元');
+{
+  const CAP = 0.1 + 1e-9;
+  /* 一直問到不能問 */
+  reset(OPEN); let g = browser('1.1.1.1'); api.script = greedy; let id = await g.open(), n = 0, r;
+  const drain = async g => { for (let i = 0; i < 60; i++) { r = await g.send(await g.open(), 'x'); if (!r.done) return; n++; } };
+  while (n < 60 && (r = await g.send(id, '再來')).done) n++;
+  ok(r.json.error === 'cap_chat' && /新對話/.test(r.json.message), '長對話放不下、新對話還可以：說清楚', r.json); const kept = n; await drain(g);
+  ok(n > 3 && r.status === 429 && r.json.error === 'cap_guest' && spent("kind='guest'").v <= CAP, `每次都寫滿：問了 ${n} 次後擋下，共 ${spent("kind='guest'").v.toFixed(4)}`, r);
+  let me = await g.me(); ok(me.left_pct === 0 && me.block === 'cap_guest' && me.block_reset === null && !me.fit.length, '　　/hi/me：剩 0%、cap_guest', me);
+  const before = spent('1').v; ok(before === spent('1').v && (await J(g.call('GET', '/hi/chats/' + id)))[1].msgs.length === kept * 2, '　　被擋的那則沒存，舊對話還能看');
+  ok((await g.retry(id)).json.error === 'cap_guest' && (await g.retry(id, { grade: 3 })).json.error === 'cap_guest' && (await g.send(await g.open(3), 'x', { grade: 2 })).json.error === 'cap_guest', '　　重做、換年級、開新對話都一樣');
+  await g.call('DELETE', '/hi/chats/' + id); ok((await g.send(await g.open(), 'x')).json.error === 'cap_guest', '　　刪對話沒用');
+  const cookie = g.cookie; g.cookie = ''; ok((await g.send(await g.open(), 'x')).json.error === 'cap_guest', '　　清 cookie 沒用（同一個網路位址）');
+  const moved = browser('2.2.2.2', cookie); ok((await moved.send(await moved.open(), 'x')).json.error === 'cap_guest', '　　換網路位址沒用（同一個裝置）');
+  const six = browser('2001:db8:1:2:aaaa::1'); await drain(six); const six2 = browser('2001:db8:1:2:bbbb::9'); ok((await six2.send(await six2.open(), 'x')).json.error === 'cap_guest', '　　IPv6 同一個 /64 換位址沒用');
+  const fresh = browser('3.3.3.3'); ok((await fresh.send(await fresh.open(), 'x')).done, '　　裝置與網路都換才是新的人（由每日合計封住）');
+
+  /* 併發：10 個瀏覽器同一個網路、各開 2 個對話同時送 */
+  reset(OPEN); api.script = greedy; const gs = Array.from({ length: 10 }, () => browser('1.1.1.1')), jobs = [];
+  for (const x of gs) for (let i = 0; i < 2; i++) jobs.push([x, await x.open()]);
+  for (let k = 0; k < 3; k++) await Promise.all(jobs.map(([x, i]) => x.send(i, 'x')));
+  let s = spent("kind='guest'"); ok(s.v <= CAP && s.v > 0.05 && s.h === 0, `同一個網路 20 個對話同時送三回：共 ${s.v.toFixed(4)}，預留都歸還`, s);
+  reset(OPEN); api.script = b => ({ blocks: [{ hang: true }] }); g = browser('1.1.1.1'); const a = await g.open(), b = await g.open(); const p1 = g.send(a, 'x'); await until(() => dos.inst(a).turn);
+  ok((await g.send(b, 'y')).json.error === 'cap_busy', '訪客同時只能一輪'); await g.call('POST', `/hi/chats/${a}/stop`, {}); await p1;
+
+  /* 停止、斷線：沒收到用量也要算 */
+  for (const [name, sc, stop] of [['一送就停', () => ({ blocks: [{ hang: true }], usage: { input_tokens: 0, cache_creation_input_tokens: 15000, output_tokens: 1 } }), true], ['寫到一半停', () => ({ blocks: [{ text: '字'.repeat(700) }, { hang: true }], usage: { input_tokens: 0, cache_creation_input_tokens: 15000, output_tokens: 1 } }), true], ['寫到一半斷線', () => ({ blocks: [{ text: '字'.repeat(700) }, { cut: true }], usage: { input_tokens: 0, cache_creation_input_tokens: 15000, output_tokens: 1 } }), false]]) {
+    reset(OPEN); g = browser('1.1.1.1'); id = await g.open(); api.script = sc; let k = 0;
+    for (; k < 100; k++) { const q = g.send(id, 'x'); if (stop) { await until(() => (dos.inst(id).turn && api.calls.length > k && (sc().blocks.length < 2 || dos.inst(id).turn.view.parts.length)) || spent('1').v > 0.08); await sleep(2); await g.call('POST', `/hi/chats/${id}/stop`, {}); } if (!(await q).done) break; }
+    s = spent('1'); ok(k > 5 && k < 100 && s.v <= CAP && s.h === 0, `${name}：每次都扣，${k} 次後擋下，共 ${s.v.toFixed(4)}`, [k, s]);
+  }
+  /* 續呼叫、查詞、讀進比預期多的網頁、換成貴的模型、快取沒命中 */
+  reset(OPEN); g = browser('1.1.1.1'); id = await g.open(); api.script = b => Object.assign(greedy(b), { blocks: [{ tool: 'site_pages', input: {} }], stop: 'tool_use' });
+  r = await g.send(id, 'x'); s = spent('1'); ok(r.done.state === 'max' && /^cap_(guest|chat)$/.test(r.done.cap) && /額度/.test(r.done.note) && api.calls.length > 1 && s.v <= CAP, `一輪裡一直續呼叫：第 ${api.calls.length} 次後停，共 ${s.v.toFixed(4)}`, [r.done, s]);
+  ok((await J(g.call('GET', '/hi/chats/' + id)))[1].msgs[1].cap === r.done.cap, '　　重新讀取也看得到原因');
+  reset(OPEN); g = browser('1.1.1.1'); let w = 0; api.term = () => ({ meanings: [] }); api.script = b => (b.messages[b.messages.length - 1].content.some(c => c.type === 'tool_result') ? { blocks: [{ text: 'ok' }] } : { blocks: [0, 1, 2].map(() => ({ tool: 'lookup_term', input: { term: '怪詞' + (++w) } })), stop: 'tool_use' }); id = await g.open();
+  for (n = 0; n < 40 && (await g.send(id, 'x')).done; n++); s = spent('1');
+  ok(n > 1 && n < 40 && s.v <= 0.115 && api.terms.every(t => t.body.tools[0].max_uses === 1), `同時查三個詞：查詞也扣額度，${api.terms.length} 次後擋下，共 ${s.v.toFixed(4)}（假 API 故意回超過 max_uses 的搜尋次數）`, [n, s, api.terms.length]);
+  reset(OPEN); g = browser('1.1.1.1'); id = await g.open(); api.script = () => ({ blocks: [...Array(40)].flatMap((_, i) => [{ search: 'q' + i, enc: 'E'.repeat(60000), wait: 1 }]).concat({ text: 'x' }), usage: { input_tokens: 15000, output_tokens: 1 } });
+  r = await g.send(id, 'x'); s = spent('1'); ok(r.done.state === 'max' && s.v < 0.1, `讀進來的內容超過預留：串流中就停，共 ${s.v.toFixed(4)}`, [r.done.note, s]);
+  reset(OPEN); g = browser('1.1.1.1'); id = await g.open(2); api.script = () => ({ blocks: [{ fallback: 'claude-fable-5' }, { text: 'x'.repeat(9000) }, { wait: 50 }, { text: 'x'.repeat(9000) }], usage: { input_tokens: 5000, output_tokens: 1 } });
+  r = await g.send(id, 'x'); s = spent('1'); ok(s.v <= CAP, `半路換成貴的模型：共 ${s.v.toFixed(4)}`, [r.done.state, s]);
+  /* 主機被回收：照預留的扣 */
+  reset(OPEN); g = browser('1.1.1.1'); id = await g.open(); api.script = () => ({ blocks: [{ hang: true }] }); g.send(id, 'x').catch(() => {}); await until(() => dos.inst(id).turn); const held = spent('1').h; dos.kill(id); await dos.ring(id);
+  s = spent('1'); ok(held > 0 && near(s.v, held) && s.h === 0 && near(total('m:' + month()), s.v), '回答中主機被回收：預留的錢照扣，不會變免費', [held, s]);
+
+  /* 換年級 */
+  reset(OPEN); g = browser('1.1.1.1'); id = await g.open(2); api.script = greedy; r = await g.send(id, 'x');
+  const mt = api.calls[0].body; ok(r.done.state === 'done' && mt.max_tokens < 32000 && mt.max_tokens >= 3000 && !mt.tools.some(t => /^web_/.test(t.type || '')) && spent('1').v <= CAP, `二年生：輸出縮到 ${mt.max_tokens}、不給上網工具`, mt.max_tokens);
+  reset(OPEN); g = browser('1.1.1.1'); id = await g.open(3); r = await g.send(id, 'x');
+  ok(r.status === 429 && r.json.error === 'grade_too_big' && r.json.grade === 1 && /一年生/.test(r.json.message) && (await g.send(id, 'x', { grade: 1 })).done, '三年生放不下：grade_too_big，帶 grade:1 重送就可以', r.json);
+}
+
+console.log('訪客合計每日上限、對話數量、每分鐘次數');
+{
+  reset(OPEN); api.script = greedy; await browser('0.0.0.1').me(); pay('guest', 'guest:old', 2.95, { ip: 'zz' });
+  const gs = Array.from({ length: 12 }, (_, i) => browser('10.0.0.' + i)), ids = await Promise.all(gs.map(g => g.open()));
+  let rs = []; for (let k = 0; k < 6; k++) rs = rs.concat(await Promise.all(gs.map((g, i) => g.send(ids[i], 'x'))));
+  const s = spent("kind='guest'"), last = rs[rs.length - 1]; ok(s.v <= 3 + 1e-9 && last.json.error === 'cap_guest_day' && last.json.reset_at > Date.now(), `12 個網路各自沒用完，合計到 3 就擋：${s.v.toFixed(3)}`, [s, last.json]);
+  ok((await gs[0].me()).block === 'cap_guest_day' && (await gs[0].me()).left_pct > 0 && (await send(await newChat(BOB, 1), 'x', {}, BOB)).done.state === 'done', '　　登入者不受影響');
+  sq.prepare("UPDATE hi_usage SET day = '2020-01-01' WHERE kind = 'guest'").run(); sq.prepare("DELETE FROM hi_total WHERE k LIKE 'g:%'").run(); ok((await gs[0].send(ids[0], 'x')).done, '　　隔天恢復');
+  reset(OPEN); const g = browser('5.5.5.5'); let made = 0; while (made < 30 && (await g.call('POST', '/hi/chats', {})).status === 200) made++;
+  let per = made; for (let i = 0; i < 80; i++) if ((await browser('5.5.5.5').call('POST', '/hi/chats', {})).status === 200) per++;
+  ok(made === 20 && per === 60, '訪客最多 20 個對話；一直清 cookie，同一個網路一天最多 60 個', [made, per]);
+  /* 每分鐘次數：不清開始時間 */
+  const id = (await J(g.call('GET', '/hi/chats')))[1].chats[0].id, codes = []; api.script = () => ({ blocks: [{ text: 'ok' }] });
+  for (let i = 0; i < 5; i++) { const r = await sse(g.call('POST', `/hi/chats/${id}/send`, { text: 'x' })); codes.push(r.done ? 'ok' : r.json.error); }
+  ok(codes.join() === 'ok,ok,ok,ok,too_fast', '訪客一分鐘 4 次', codes); ok((await g.send(id, 'x')).done, '　　一分鐘後可以再問');
+  const b = await newChat(BOB, 1); let k = 0; while (k < 30 && (await sse(call(BOB, 'POST', `/hi/chats/${b}/send`, { text: 'x' }))).done) k++; ok(k === 10, '登入者一分鐘 10 次', k);
+}
+
+console.log('登入者每月額度');
+{
+  reset(OPEN); const u = addUser('u1', { google_sub: 'G1', discord_id: 'D1' }), id = await newChat(u);
   api.script = () => ({ blocks: [{ text: 'ok' }], usage: { input_tokens: 1000, output_tokens: 1000 } });
-  const r = await send(id, 'x', {}, BOB), me = (await J(call(BOB, 'GET', '/hi/me')))[1];
-  ok(near(r.done.cost, 0.024) && near(me.spent_today, 0.024) && me.cap_today === 0.5 && me.cap_month === 30 && near(me.spent_month, 0.024) && me.admin === false, '/hi/me 的今日與本月', me);
-  ok(me.reset_at > Date.now() && me.reset_at <= Date.now() + 86400e3 && (me.reset_at + 8 * 3600e3) % 86400e3 === 0, 'reset_at 是下一個台灣時間 0 點');
-  ok(api.calls[0].body.max_tokens < 32000 && api.calls[0].body.max_tokens > 16000, '小額度的帳號：輸出上限縮到付得起', api.calls[0].body.max_tokens);
-  sq.prepare('UPDATE hi_usage SET usd = 0.45').run();
-  let q = await send(id, '沒額度', {}, BOB);
-  ok(q.status === 429 && q.json.error === 'cap_day' && (await get(id, BOB)).msgs.length === 2, '今日額度不夠：開始前就擋，訊息沒寫進去', q);
-  sq.prepare("UPDATE hi_usage SET day = '2020-01-01'").run();
-  ok((await send(id, '隔天', {}, BOB)).done.state === 'done', '隔天恢復');
-  sq.prepare('UPDATE hi_usage SET usd = 15').run(); sq.prepare("UPDATE hi_usage SET day = '2020-01-01'").run();
-  q = await send(await newChat(), 'x'); ok(q.status === 429 && q.json.error === 'cap_month', '全站本月用完：管理員也擋', q);
+  const r = await send(id, 'x', {}, u), me = (await J(call(u, 'GET', '/hi/me')))[1], at = new Date(me.reset_at + 8 * 3600e3);
+  ok(r.done.state === 'done' && !('cost' in r.done) && me.kind === 'user' && me.left_pct === 100 && me.upload && me.fit.join() === '1,2,3' && at.getUTCDate() === 1 && at.getUTCHours() === 0 && me.reset_at > Date.now() && me.reset_at < Date.now() + 32 * 86400e3, '沒核准也能用；重置日是下個月 1 日台灣時間 0 點', me);
+  ok(!('cap_today' in me) && !('spent_month' in me), '　　不回金額');
+  pay('user', 'u1', 2.6); let q = await send(id, 'x', {}, u); ok(q.json.error === 'grade_too_big' && (await send(id, 'x', { grade: 2 }, u)).done, '剩 0.37：三年生放不下，二年生可以', q.json);
+  pay('user', 'u1', 0.37); q = await send(id, 'x', { grade: 1 }, u); ok(q.status === 429 && q.json.error === 'cap_user' && q.json.reset_at === me.reset_at && /月 1 日/.test(q.json.message), '用完：cap_user 與恢復日', q.json);
+  await call(u, 'DELETE', '/hi/chats/' + id); ok((await send(await newChat(u, 1), 'x', {}, u)).json.error === 'cap_user', '刪對話沒用');
+  sq.prepare("UPDATE hi_usage SET day = '2020-01-31', month = '2020-01'").run(); ok((await send(await newChat(u, 1), 'x', {}, u)).done, '下個月恢復');
 
-  /* 併發：10 個對話同時開，每輪都花到預留的上限，總額不能超過 */
-  reset(); const ids = []; for (let i = 0; i < 12; i++) ids.push(await newChat());
-  api.script = b => ({ blocks: [{ wait: 60 }, { text: 'x' }], usage: { input_tokens: 5000, output_tokens: b.max_tokens } });
-  const rs = await Promise.all(ids.map(i => send(i, 'x')));
-  const okN = rs.filter(x => x.done && x.done.state === 'done').length, sum = sq.prepare('SELECT SUM(usd) v, SUM(hold) h FROM hi_usage').get();
-  ok(okN >= 3 && okN < 12 && sum.v <= 5 && sum.h === 0 && rs.filter(x => !x.done).every(x => x.status === 429), `同時開 12 輪深入：只過 ${okN} 輪，總額 ${sum.v.toFixed(2)}／5，預留都歸還`, [sum, rs.map(x => x.status)]);
-  ok(rs.some(x => x.json && x.json.error === 'cap_busy'), '被別輪的預留擋住時說清楚', rs.map(x => x.json && x.json.error));
+  /* 併發：每輪都寫滿 */
+  reset(OPEN); api.script = greedy; const ids = []; for (let i = 0; i < 12; i++) ids.push(await newChat(BOB, 1 + i % 3));
+  for (let k = 0; k < 8; k++) await Promise.all(ids.map((i, n) => send(i, 'x', { grade: 1 + (n + k) % 3 }, BOB)));
+  const s = spent("kind='user'"); ok(s.v <= 3 + 1e-9 && s.v > 2 && s.h === 0, `12 個對話、三個年級輪流同時送八回：共 ${s.v.toFixed(3)}／3`, s);
 
-  reset({ HI_DAY_ADMIN: '100', HI_MONTH_SITE: '100' }); const many = []; for (let i = 0; i < 5; i++) many.push(await newChat());
+  /* 換帳號重領：解除 Discord 綁定，再用它登入會是新帳號 */
+  const { keepIds } = await import('../src/hi-who.js');
+  const swap = async (from, to) => { await keepIds(env, from); sq.prepare('UPDATE users SET discord_id = NULL WHERE id = ?').run(from); return addUser(to, { discord_id: 'D9' }); };
+  reset(OPEN); const A = addUser('a', { discord_id: 'D9' }), aChat = await newChat(A, 1); await send(aChat, 'x', {}, A); pay('user', 'a', 3); const B = await swap('a', 'b');
+  ok((await send(await newChat(B, 1), 'x', {}, B)).json.error === 'cap_user' && (await J(call(B, 'GET', '/hi/me')))[1].left_pct === 0, '解綁後用同一個 Discord 開新帳號：額度不重來');
+  reset(OPEN); await J(call(addUser('a', { discord_id: 'D9' }), 'GET', '/hi/me')); const b2 = await swap('a', 'b'), c2 = await swap('b', 'c'); pay('user', 'a', 1.5); pay('user', 'b', 1.5);
+  ok((await send(await newChat(c2, 1), 'x', {}, c2)).json.error === 'cap_user', '先連續開好幾個帳號再用：合在一起算');
+  sq.exec('DELETE FROM users'); const d = addUser('d', { discord_id: 'D9' }); ok((await send(await newChat(d, 1), 'x', {}, d)).json.error === 'cap_user' && !JSON.stringify(sq.prepare('SELECT * FROM hi_ids').all()).includes('D9'), '帳號整筆刪掉再註冊：額度也不重來，留下的只有雜湊');
+  const other = addUser('z', { discord_id: 'D7' }); ok((await send(await newChat(other, 1), 'x', {}, other)).done, '　　不影響別人');
+}
+
+console.log('全站每月上限、管理員');
+{
+  reset({ ...OPEN, HI_MONTH_SITE: '1' }); api.script = greedy; const us = Array.from({ length: 6 }, (_, i) => ({ id: 'm' + i, name: '', is_admin: 0, status: 'approved' })), ids = []; for (const u of us) ids.push(await newChat(u, 2)); const gs = Array.from({ length: 6 }, (_, i) => browser('10.1.0.' + i)), gi = []; for (const g of gs) gi.push(await g.open());
+  let rs = []; for (let k = 0; k < 4; k++) rs = await Promise.all([...us.map((u, i) => send(ids[i], 'x', {}, u)), ...gs.map((g, i) => g.send(gi[i], 'x'))]);
+  const s = spent("kind <> 'admin'"); ok(s.v <= 1 + 1e-9 && s.v > 0.6, `訪客加登入者同時送：全站共 ${s.v.toFixed(3)}／1`, s);
+  pay('user', 'q', 1 - s.v); const x = await send(ids[0], 'x', { grade: 1 }, us[0]); ok(x.json.error === 'cap_month' && x.json.reset_at > Date.now() && (await gs[0].me()).block === 'cap_month', '用完：兩種身分都 cap_month', x.json);
+  const a = await newChat(), r = await send(a, 'x'); pay('admin', 'adm', 500);
+  const r2 = await send(a, 'x'), me = (await J(call(ADMIN, 'GET', '/hi/me')))[1];
+  ok(r.done.state === 'done' && r2.done.state === 'done' && r2.done.cost > 0 && api.calls[api.calls.length - 1].body.max_tokens === 64000, '管理員：全站用完、自己花了 500 也照用，輸出上限不縮');
+  ok(me.kind === 'admin' && near(me.spent_month, Math.round((500 + r.done.cost + r2.done.cost) * 1e4) / 1e4) && Math.abs(me.site_month - 1) < 1e-3 && !('left_pct' in me), '　　本月自己的花費與全站（不含管理員）分開', me);
+  const many = []; for (let i = 0; i < 5; i++) many.push(await newChat());
   api.script = b => ({ blocks: [{ wait: 60 }, ...(b.messages.length < 3 ? [{ tool: 'site_pages', input: {} }] : [{ text: 'x' }])], stop: b.messages.length < 3 ? 'tool_use' : 'end_turn' });
-  const ms = await Promise.all(many.map(i => send(i, 'x'))), pass = ms.filter(x => x.done && x.done.state === 'done').length;
-  ok(pass === 3 && ms.filter(x => !x.done).every(x => x.json.error === 'cap_busy') && api.calls.length === 6, '額度再多，一個人同時最多三輪；進行中的可以續呼叫', [pass, api.calls.length]);
-  ok((await send(many[0], 'y')).done.state === 'done', '　　結束後就能再問');
+  const n0 = api.calls.length, ms = await Promise.all(many.map(i => send(i, 'x'))), pass = ms.filter(x => x.done && x.done.state === 'done').length;
+  ok(pass === 3 && ms.filter(x => !x.done).every(x => x.json.error === 'cap_busy') && api.calls.length - n0 === 6, '　　同時最多三輪照樣有；進行中的可以續呼叫', [pass, api.calls.length - n0]);
+  const old = await newChat(BOB, 1); reset({ ...OPEN, HI_MONTH_USER: 'abc' }); ok((await J(call(BOB, 'GET', '/hi/me')))[1].left_pct === 100, '上限寫錯就用預設值');
+  const o2 = await newChat(BOB, 1); await send(o2, 'x', {}, BOB); sq.prepare('UPDATE hi_usage SET hold = 5, at = ?').run(Date.now() - 3600e3); ok((await send(o2, 'y', {}, BOB)).done.state === 'done', '當掉留下的舊預留半小時後不算');
+  const st = await hiStats(env); ok(st.kinds.user.asks === 2 && st.kinds.user.usd > 0 && st.kinds.guest.asks === 0 && st.cap_month === 100, '後台統計分身分', st);
+}
 
-  reset({ HI_DAY_ADMIN: '1' }); const id2 = await newChat();   // 同一輪每次續呼叫前再檢查
-  api.script = () => ({ blocks: [{ text: '段' }, { search: 'q' }], stop: 'pause_turn', usage: { input_tokens: 1000, output_tokens: 20000 } });
-  const l = await send(id2, 'x'); ok(l.done.state === 'max' && api.calls.length === 2 && l.done.cost <= 1 && /額度/.test(l.done.note), '續跑到一半額度用完：停下來並說明', [api.calls.length, l.done]);
-  reset({ HI_DAY_ADMIN: 'abc' }); ok((await J(call(ADMIN, 'GET', '/hi/me')))[1].cap_today === 5, '上限寫錯就用預設值');
-  const old = await newChat(); await send(old, 'x'); sq.prepare('UPDATE hi_usage SET hold = 5, at = ?').run(Date.now() - 3600e3);
-  ok((await send(old, 'y')).done.state === 'done', '當掉留下的舊預留半小時後不算');
+console.log('登入後併入、七天後刪除');
+{
+  reset(OPEN); const g = browser('1.1.1.1'), id = await g.open(), u = addUser('u1', { google_sub: 'G' }); api.script = () => ({ blocks: [{ code: 'x', files: [['表.csv', 'a', 'text/csv']] }, { text: 'ok' }] });
+  const f = (await g.send(id, '訪客問的')).done.files[0], used = spent("kind='guest'").v;
+  ok((await g.call('GET', '/hi/files/' + f.id)).status === 200, '訪客可以下載產生的檔案');
+  api.script = () => ({ blocks: [{ hang: true }] }); const busy = g.send(id, 'x'); await until(() => dos.inst(id).turn);
+  await g.me(u); ok((await get(id, u)).error === 'not_found', '訪客那一輪還在跑：先不併'); await g.call('POST', `/hi/chats/${id}/stop`, {}); await busy;
+  const me = await g.me(u); ok((await get(id, u)).msgs.length === 4 && me.left_pct === 100 && (await call(u, 'GET', '/hi/files/' + f.id)).status === 200, '登入後對話與檔案都在帳號裡，額度不併', me);
+  api.script = () => ({ blocks: [{ text: '接著' }] }); ok((await send(id, '繼續', {}, u)).done.state === 'done' && !api.violations.length, '　　可以接著問（歷史沒被改過）', api.violations);
+  ok((await J(g.call('GET', '/hi/chats')))[1].chats.length === 0 && (await g.me()).kind === 'guest' && spent("kind='guest'").v >= used, '　　登出後清單是空的，訪客額度沒有重來');
+  const a = await g.open(), b = await g.open(), c = await g.open(); api.script = b => ({ blocks: b.messages.length < 2 && /檔/.test(JSON.stringify(b.messages)) ? [{ code: 'x', files: [['1.csv', 'a', 'text/csv']] }, { text: 'ok' }] : [{ text: 'ok' }] });
+  await g.send(a, 'x'); await g.send(b, '檔'); await g.send(c, 'x'); const left = api.files.size, money = spent('1').v;
+  sq.prepare('UPDATE hi_chats SET updated_at = ? WHERE id IN (?, ?, ?)').run(Date.now() - 8 * 86400e3, a, b, id); await hiMaintain(env); await dos.ring(b);
+  const n = t => sq.prepare(`SELECT COUNT(*) n FROM ${t} WHERE ${t === 'hi_chats' ? 'id' : 'chat_id'} IN (?, ?)`).get(a, b).n;
+  ok(['hi_chats', 'hi_msgs', 'hi_data', 'hi_files'].every(t => n(t) === 0) && api.files.size === left - 1 && (await g.call('GET', '/hi/chats/' + c)).status === 200 && (await get(id, u)).id === id && spent('1').v === money, '7 天沒動的訪客對話連檔案一起刪；其他人的、較新的、用量紀錄都留著', [n('hi_msgs'), api.files.size, left]);
 }
 
 console.log('檔案');

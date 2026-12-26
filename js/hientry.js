@@ -1,4 +1,4 @@
-/* 本站 → PRO SEK"AI"（hi.html，網址 /prosekai；以下簡稱 hi）的進場與返回，以及播放器的交接。只有看得到入口的人（目前是管理員，見 js/app.js 的 hiOn）才載，一般訪客不會下載這支。
+/* 本站 → PRO SEK"AI"（hi.html，網址 /prosekai；以下簡稱 hi）的進場與返回，以及播放器的交接。滑過、聚焦或點到入口才載（js/app.js 的 hiNear），開站不會下載這支。
    - 進場：支援跨頁 View Transitions 的瀏覽器，按下的那個入口跟 hi.html 的輸入框同名（hi-box），會放大延伸成輸入框；
      不支援的淡出約 0.2 秒，換頁照常進行，不等動畫。減少動態時直接切換。
    - 返回：hi 的「回資源中心」是退回上一筆歷史（js/hi.js），原頁多半還在瀏覽器的返回快取，捲動位置原封不動；
@@ -9,12 +9,12 @@ const CSS = '@view-transition{navigation:auto}'
   + '::view-transition-old(hi-box),::view-transition-new(hi-box){height:100%;width:100%;object-fit:none;object-position:-1px -1px;animation-duration:.2s}'
   + '::view-transition-old(root),::view-transition-new(root){animation-duration:.3s}'
   + 'html.hi-out body{opacity:0;transition:opacity .2s ease-out}';
-const HOT = ['/js/hi.js?v=0ff07df6a5', '/js/himd.js?v=3224eaa99a', '/js/hichar.js?v=e6ca4041f8', '/css/hichar.css?v=fe9b536dca'];
+const HOT = ['/js/hi.js?v=0b41d7f739', '/js/himd.js?v=65f4cbb809', '/js/hichar.js?v=e6ca4041f8', '/css/hichar.css?v=fe9b536dca'];
 let named = null, on = false;
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function leave(el) {
-  try { sessionStorage.setItem('hi-from', '1'); localStorage.setItem('hi-ok', '1'); } catch (e) {}   // hi-ok：看得到入口就是能用，hi.html 不必等確認身分才畫輸入框，第一次進場也接得上
+  try { sessionStorage.setItem('hi-from', '1'); } catch (e) {}
   if (still()) return;
   let s = document.getElementById('hi-vt'); if (!s) { s = document.createElement('style'); s.id = 'hi-vt'; document.head.appendChild(s); }
   s.textContent = CSS;
@@ -30,8 +30,8 @@ function back() {
     try { sessionStorage.removeItem('hi-from'); } catch (e) {}
   }, 700);
 }
-/* ⌘K 搜尋選到 hi 時用（沒有按鈕可以放大） */
-export function open(url) { leave(null); location.href = url; }
+/* ⌘K 搜尋選到 hi（沒有按鈕可以放大），或這支還沒載到就點了入口（el） */
+export function open(url, el) { leave(el); location.href = url; }
 export function mount(url, app) {
   if (on) return; on = true;
   import('/js/himusicback.js?v=cd5404c058').then(m => m.mount(app)).catch(() => {});   // 在聊天頁播的完整版，回來接著播

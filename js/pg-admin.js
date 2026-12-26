@@ -184,6 +184,7 @@ export function pgAdminMembers() {
             })(),
             admPendingN: pend.length,
             admNoPending: pend.length === 0,
+            admHi: (h => (h && h.kinds ? [['guest', '訪客'], ['user', '登入者'], ['admin', '管理員']].map(([k, n]) => { const x = h.kinds[k] || {}; return n + ' US$' + (+x.usd || 0).toFixed(2) + '（' + (x.asks || 0) + ' 題）'; }).join('　') + '　每月上限 US$' + h.cap_month + '（不含管理員）' : ''))((s.admUsage || {}).hi),   // PRO SEK"AI" 本月花費（GET /admin/usage 的 hi）
             admUserRows: pend.map(u => {
               /* 自動審核的結果。分兩塊呈現且順序不能反:上面是程式碼列印的事實,
                  下面才是 AI 對自由文字的意見 —— 管理員的判斷會被他讀到的第一段話
