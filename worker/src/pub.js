@@ -1,6 +1,6 @@
 /* 公開個人頁：持卡、B30、推角，本人按「公開」才有，預設不公開。
 
-   - 登入且核准的人：
+   - 登入且沒被停權的人：
        GET  /api/pub        自己的狀態 { pub: { slug, url, parts, updated_at } | null }
        POST /api/pub        { data } 公開或更新內容（第一次公開時產生一個亂數網址，之後更新沿用同一個）
        POST /api/pub/off    取消公開：整筆刪掉，網址立刻失效；之後再公開會是新的網址
@@ -64,7 +64,7 @@ function slugNew() {
 }
 const pubUrl = (env, slug) => String((env && env.OAUTH_BASE) || 'https://games.project-sekai-center.com').replace(/\/+$/, '') + '/u/' + slug;
 
-/* /api/pub*。呼叫端（api.js）已經確認登入、核准、Origin。 */
+/* /api/pub*。呼叫端（api.js）已經確認登入、沒被停權、Origin。 */
 export async function handlePubApi(req, env, url, user, out, readJson) {
   const db = env.DB, p = url.pathname, m = req.method;
   await schema(db);

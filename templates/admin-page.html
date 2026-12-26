@@ -25,40 +25,8 @@
       <sc-if value="{{ dashIsRating }}"><div class="set-card adm-card"><div id="rt-adm"></div></div></sc-if>
       <!-- 站內公告（依伺服器、語言顯示；Worker 的 /admin/ann）：表單與列表由 js/admann.js 畫進 #ann-adm -->
       <sc-if value="{{ dashIsAnn }}"><div class="set-card adm-card"><div id="ann-adm"></div></div></sc-if>
-      <!-- 待審核最重要，放在總覽最上方；其他區塊依分頁顯示，不再每個分頁底下都接同一串 -->
+      <!-- 要處理的放在總覽最上方；其他區塊依分頁顯示，不再每個分頁底下都接同一串 -->
       <sc-if value="{{ dashIsOverview }}">
-      <div class="set-card adm-card">
-        <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:9px">待審核申請（{{ admPendingN }}）</div>
-        <sc-if value="{{ admNoPending }}"><div style="font-size:13px;color:var(--text-3);padding:8px 0">目前沒有待審核的申請。</div></sc-if>
-        <sc-for list="{{ admUserRows }}" as="u" hint-placeholder-count="3">
-          <div style="display:flex;gap:11px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)">
-            <img alt="" src="{{ u.pic }}" referrerpolicy="no-referrer" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--border)" onerror="{{ onImgErr }}" data-fb="hidden">
-            <div style="flex:1;min-width:150px">
-              <div class="u-ffc14">{{ u.name }}</div>
-              <div class="u-fc2">{{ u.email }}　{{ u.when }}</div>
-              <div style="font-size:12px;color:var(--text-2);margin-top:3px">{{ u.note }}</div>
-            </div>
-            <button type="button" onClick="{{ onApprove }}" data-id="{{ u.id }}" class="set-btn set-btn-p">核准</button>
-            <button type="button" onClick="{{ onReject }}" data-id="{{ u.id }}" class="set-btn">拒絕</button>
-            <sc-if value="{{ u.hasReview }}">
-              <div style="flex-basis:100%;margin-top:7px">
-                <div style="padding:10px 13px;border-radius:var(--r-md);background:var(--card-2);border:1px solid var(--border)">
-                  <div style="font-size:12px;font-weight:800;color:{{ u.verdictColor }};margin-bottom:4px">自動審核：{{ u.verdict }}</div>
-                  <div style="font-size:12px;color:var(--text-2);line-height:1.8;white-space:pre-line">{{ u.checkText }}</div>
-                </div>
-                <sc-if value="{{ u.hasAi }}">
-                  <div style="margin-top:6px;padding:10px 13px;border-radius:var(--r-md);background:color-mix(in oklab,#ffb86b 11%,transparent);border:1px dashed var(--border)">
-                    <div style="font-size:11px;font-weight:800;color:var(--text-3);margin-bottom:3px">AI 對自由文字的意見（判斷對象是申請者填的字，可能被操弄，不可作為核准依據）</div>
-                    <div style="font-size:12px;color:var(--text-2);line-height:1.8;white-space:pre-line">{{ u.aiText }}</div>
-                  </div>
-                </sc-if>
-              </div>
-            </sc-if>
-          </div>
-        </sc-for>
-        <div style="font-size:12px;color:var(--accent-deep);margin-top:8px">{{ admMsg }}</div>
-      </div>
-
       <sc-if value="{{ crHasPend }}">
         <div class="set-card adm-card">
           <div class="adm-t">待入帳的點數訂單（{{ crPendN }}）</div>
@@ -79,26 +47,6 @@
         </div>
       </sc-if>
 
-      <sc-if value="{{ admHasAuto }}">
-        <div class="set-card adm-card">
-          <div class="adm-t">自動核准，待你覆核（{{ admAutoN }}）</div>
-          <div style="font-size:12px;color:var(--text-3);line-height:1.75;margin-bottom:7px">
-            這些帳號通過了自動審核，但還沒有人真的看過。在你按下確認之前，它們的 AI 用量被壓在試用額度，
-            所以就算自動審核誤放行了誰，損失也有上限。確認後才恢復正常額度。
-          </div>
-          <sc-for list="{{ admAutoRows }}" as="u" hint-placeholder-count="2">
-            <div style="display:flex;gap:11px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)">
-              <img alt="" src="{{ u.pic }}" referrerpolicy="no-referrer" style="width:30px;height:30px;border-radius:50%;border:1px solid var(--border)" onerror="{{ onImgErr }}" data-fb="hidden">
-              <div style="flex:1;min-width:150px">
-                <div class="u-ffc12">{{ u.name }}</div>
-                <div class="u-fc2">{{ u.email }}　自動核准於 {{ u.when }}</div>
-              </div>
-              <button type="button" onClick="{{ onApprove }}" data-id="{{ u.id }}" class="set-btn set-btn-p">確認（解除試用）</button>
-              <button type="button" onClick="{{ onReject }}" data-id="{{ u.id }}" class="set-btn">撤銷</button>
-            </div>
-          </sc-for>
-        </div>
-      </sc-if>
       <sc-if value="{{ admStatErr }}">
         <div style="padding:12px 15px;border-radius:var(--r-md);background:color-mix(in oklab,#e0576a 10%,transparent);color:var(--text-2);font-size:13px;line-height:1.7;margin-bottom:12px">{{ admStatErr }}</div>
       </sc-if>
@@ -165,6 +113,8 @@
       <!-- 使用者 -->
       <sc-if value="{{ dashIsUsers }}">
         <div class="set-card adm-card">
+          <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:6px">帳號一建立就能用，不需要審核。停權的排在最前面。</div>
+          <div role="status" style="font-size:12px;color:var(--accent-deep)">{{ admMsg }}</div>
           <sc-if value="{{ dashUsersNone }}"><div class="adm-empty">沒有使用者資料（或還沒載入成功，可按「重新整理」）。</div></sc-if>
           <sc-for list="{{ dashUserRows }}" as="u" hint-placeholder-count="6">
             <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)">
@@ -172,6 +122,8 @@
               <span class="u-fc2">{{ u.email }}</span>
               <span style="font-size:12px;font-weight:700;color:{{ u.statusFg }}">{{ u.status }}</span>
               <span class="u-fc2">{{ u.when }}</span>
+              <sc-if value="{{ u.canBlock }}"><button type="button" onClick="{{ onUserStatus }}" data-id="{{ u.id }}" data-v="rejected" class="set-btn">停權</button></sc-if>
+              <sc-if value="{{ u.canRestore }}"><button type="button" onClick="{{ onUserStatus }}" data-id="{{ u.id }}" data-v="approved" class="set-btn">恢復</button></sc-if>
             </div>
           </sc-for>
         </div>
@@ -638,7 +590,7 @@
       </sc-if>
       </sc-if>
       <sc-if value="{{ dashIsOverview }}">
-      <div class="set-card adm-card" style="font-size:12px;color:var(--text-3);line-height:1.8">AI 助手在「說明與社群 → AI 助手」，一般已核准的使用者也能用（每日有用量上限）。<button type="button" onClick="{{ onGo }}" data-p="assistant" class="set-btn" style="margin-left:6px">前往站內助手 →</button><a href="{{ hiHref }}" data-hi class="set-btn" style="margin-left:6px;text-decoration:none" translate="no">PRO SEK“AI” →</a><sc-if value="{{ admHi }}"><div>PRO SEK"AI" 本月：{{ admHi }}</div></sc-if></div>
+      <div class="set-card adm-card" style="font-size:12px;color:var(--text-3);line-height:1.8">AI 助手在「說明與社群 → AI 助手」，登入的使用者也能用（每日有用量上限）。<button type="button" onClick="{{ onGo }}" data-p="assistant" class="set-btn" style="margin-left:6px">前往站內助手 →</button><a href="{{ hiHref }}" data-hi class="set-btn" style="margin-left:6px;text-decoration:none" translate="no">PRO SEK“AI” →</a><sc-if value="{{ admHi }}"><div>PRO SEK"AI" 本月：{{ admHi }}</div></sc-if></div>
       </sc-if>
     </sc-if>
   </div>

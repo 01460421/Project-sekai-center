@@ -419,14 +419,14 @@ export function boot(app) {
   // 錯誤訊息（講清楚原因＋重試／回報）與離線提示：包住主程式的 _toast，主程式本身不加字
   const em = import(new URL('/js/errmsg.js?v=c0ec202bcf', location.origin).href).then(m => { m.mount(app); return m; });
   em.catch(() => {});
-  later(() => import(new URL('/js/haptics.js?v=0de3cb50b2', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 震動回饋：語意化（選取／開關／成功／錯誤…）、節流、設定頁「震動回饋」；app._haptic 改由它接手
+  later(() => import(new URL('/js/haptics.js?v=501ff5a783', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 震動回饋：語意化（選取／開關／成功／錯誤…）、節流、設定頁「震動回饋」；app._haptic 改由它接手
   import(new URL('/js/amp.js?v=0f3dfa317a', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
   later(() => import(new URL('/js/gloss.js?v=71a8052007', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 術語後面的小問號（點了跳出一句話解釋，不換頁）
   import(new URL('/js/guide.js?v=0f62c1c80f', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新手導引：卡池「該抽哪個」、角色詳情的推薦卡與劇情入口、首頁「你上次看到這裡」
   import(new URL('/js/uxfix.js?v=201103b75c', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 介面細節：計算中心數字欄範圍提示、設定頁分類跳轉標出目前區段、不存在網址的提示、後台限管理員、頁首小圖示載不到時換站徽
   later(() => import(new URL('/js/hires.js?v=e3338d3937', location.origin).href).then(m => m.mount()).catch(() => {}));   // 放大顯示的歌曲封面換高畫質原圖
   import(new URL('/js/songsearch.js?v=860456b68e', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 歌曲搜尋也比對中文譯名、英文名、暱稱與羅馬拼音
-  later(() => import(new URL('/js/gsearch.js?v=38b9448ba0', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站搜尋（頁首搜尋／⌘K）：分組、譯名、羅馬拼音、繁簡互通、最近搜尋
+  later(() => import(new URL('/js/gsearch.js?v=1da592c612', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站搜尋（頁首搜尋／⌘K）：分組、譯名、羅馬拼音、繁簡互通、最近搜尋
   import(new URL('/js/colframe.js?v=9ca26dbe44', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 收集室邊框分頁：依活動分組＋預覽圖
   import(new URL('/js/mine.min.js?v=03363cf107', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 收藏延伸：卡池 PU 持有對照與結束提醒、卡片比較與綜合力、服裝來源、收集率圓環圖與 JSON 匯出入、角色串連、抽卡紀錄
   import(new URL('/js/cdgrow.min.js?v=ad323a743d', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 卡片詳情的培育試算、同一期與同角色的卡

@@ -1,5 +1,5 @@
 /* ---------- 帳號與社群：設定跨裝置自動同步、公開個人頁、年度回顧 ----------
-   做法同 js/mailset.js：匯出一個回傳成員物件的函式，登入核准後或進「我的帳號」時 loadSocial() 動態載入，
+   做法同 js/mailset.js：匯出一個回傳成員物件的函式，登入後或進「我的帳號」時 loadSocial() 動態載入，
    Object.assign 到 App 上（方法裡的 this 就是 App）。主程式（app.min.js）不帶這些。
    模板在 templates/account.html 的「雲端同步」「公開個人頁」「年度回顧」三張卡（sy*／pb*／yr* 開頭的值，socVals）。
 

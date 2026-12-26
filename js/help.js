@@ -128,7 +128,7 @@ export function helpMembers() {
       rank: [['現在 T100 多少', 'ask'], ['榜線預測怎麼看', 'ask']], home: [['現在的活動', 'ask'], ['現在 T1000 多少', 'ask']],
       calc: [['跑哪首歌最快', 'ask'], ['活動 P怎麼算', 'ask']], cards: [['怎麼篩選卡片', 'ask'], ['收集率在哪裡', 'ask']],
       haruki: [['怎麼匯入 Haruki 資料', 'ask'], ['組卡推薦怎麼用', 'ask']], gacha: [['現在有哪些卡池', 'ask'], ['抽卡天井', 'ask']],
-      account: [['帳號審核要多久', 'ask'], ['AI 助手怎麼用', 'ask']], jpnow: [['日服現在的活動', 'ask'], ['日服 T100', 'ask']],
+      account: [['帳號需要審核嗎', 'ask'], ['AI 助手怎麼用', 'ask']], jpnow: [['日服現在的活動', 'ask'], ['日服 T100', 'ask']],
     };
     const base = (by[p] || by.home).map(([l, k]) => ({ l, k, a: l }));
     return base.concat([{ l: jp ? '切回台服' : '切到日服', k: 'srv', a: jp ? 'tw' : 'jp' }, { l: '我要給建議／回報問題', k: 'tab', a: 'msg' }]);
@@ -191,11 +191,11 @@ export function helpMembers() {
     }
     if (/審核|审核|核准|帳號|账号|登入|登录|註冊|注册/.test(n)) {
       const me = this.state.me;
-      const st = !me ? '你目前沒有登入。' : me.status === 'approved' ? '你的帳號已核准，站上功能都能用。' : me.status === 'pending' ? '你的帳號正在等管理員核准，通常一天內會處理；等不及可以到「留言」問 omega。' : '你的帳號目前不能使用需要核准的功能，有疑問請到「留言」問 omega。';
-      return { text: st + '\n登入用 Google 或 Discord；登入後設定與持卡會雲端同步，核准後可以用偵測訂閱與 AI 助手。', acts: [{ l: '我的帳號', k: 'go', a: 'account' }].concat(me ? [{ l: '問 omega', k: 'tab', a: 'msg' }] : this.hpLoginActs()) };
+      const st = !me ? '你目前沒有登入。' : me.status === 'rejected' ? '這個帳號已停權。' : '你已登入，站上功能都能用。';
+      return { text: st + '\n登入用 Google 或 Discord；不需要審核，登入後設定與持卡會雲端同步，也能用偵測訂閱與 AI 助手。', acts: [{ l: '我的帳號', k: 'go', a: 'account' }].concat(me ? [{ l: '問 omega', k: 'tab', a: 'msg' }] : this.hpLoginActs()) };
     }
     if (/^(ai|助手|額度|额度)|ai助手|ai額度|問ai|问ai/.test(n)) {
-      return { text: 'AI 助手會自己查站上的資料（榜線、卡池、你的卡、教學）再回答，也能做多步驟規劃。要登入且帳號核准，每天 20 次，台灣時間 00:00 重置。', acts: [{ l: '打開 AI 助手', k: 'tab', a: 'ai' }] };
+      return { text: 'AI 助手會自己查站上的資料（榜線、卡池、你的卡、教學）再回答，也能做多步驟規劃。要登入，每天 20 次，台灣時間 00:00 重置。', acts: [{ l: '打開 AI 助手', k: 'tab', a: 'ai' }] };
     }
     if (/切到日服|切換日服|切换日服|日服模式|看日服|切回台服|台服模式/.test(n)) {
       const toJp = !/台服/.test(n);
@@ -338,7 +338,7 @@ export function helpMembers() {
       return { text: '你要找的應該是「' + (this.PAGES[f.page] || [f.title])[0] + '」' + (f.kind === 'feat' && f.title !== (this.PAGES[f.page] || [])[0] ? '裡的「' + f.title + '」' : '') + '。' + (acts.length > 1 ? '也可能是下面這幾個：' : ''), acts };
     }
     if (acts.length) return { text: '我不太確定你要的是哪一個，最接近的是這幾個：', acts: acts.concat(aiOk ? [{ l: '交給 AI 助手回答', k: 'ai', a: q }] : []) };
-    return { text: '這題我答不出來' + (aiOk ? '，交給 AI 助手吧：它會自己查站上的資料。' : '。登入並通過審核後可以問 AI 助手；或是留言給 omega。'),
+    return { text: '這題我答不出來' + (aiOk ? '，交給 AI 助手吧：它會自己查站上的資料。' : '。登入後可以問 AI 助手；或是留言給 omega。'),
       acts: (aiOk ? [{ l: '交給 AI 助手回答', k: 'ai', a: q }] : (me ? [] : this.hpLoginActs())).concat([{ l: '留言給 omega', k: 'tab', a: 'msg' }]) };
   },
   async hpAsk(text) {
@@ -511,7 +511,7 @@ export function helpMembers() {
       hpTipOn: !!s.hpTip && !open, hpTipText: s.hpTipText || '需要幫忙嗎？找功能、查榜線，問我就好',
       hpFabLabel: open ? '關閉小幫手' : '小幫手：快速回答、AI 助手與留言給 omega',
       hpPanelBottom: mob ? '0px' : 'calc(' + fabBottom + ' + 70px)',
-      hpStatus: tab === 'ai' ? (aiOk ? (s.admBusy ? 'AI 助手正在查資料…' : 'AI 助手待命中 · 會自己查站上的資料') : '登入並核准後可以使用') : tab === 'msg' ? 'omega 通常一天內回覆 · 回覆會亮紅點' : '即時回覆 · 不用登入、不花額度',
+      hpStatus: tab === 'ai' ? (aiOk ? (s.admBusy ? 'AI 助手正在查資料…' : 'AI 助手待命中 · 會自己查站上的資料') : '登入後可以使用') : tab === 'msg' ? 'omega 通常一天內回覆 · 回覆會亮紅點' : '即時回覆 · 不用登入、不花額度',
       hpTabs: [['bot', '快速回答'], ['ai', 'AI 助手'], ['msg', '留言']].map(([v, n]) => ({ v, n, on: tab === v, cls: tab === v ? 'on' : '', dot: v === 'msg' && unread > 0 && tab !== 'msg' })),
       hpTabX: ({ bot: '0%', ai: '100%', msg: '200%' })[tab],
       hpIsBot: tab === 'bot', hpIsAi: tab === 'ai', hpIsMsg: tab === 'msg',

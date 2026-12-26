@@ -113,7 +113,7 @@ class Component extends DCLogic {
     const seq = this._langSeq = (this._langSeq || 0) + 1;
     if (v === 'zh-TW' && !this._i18n) return;
     try {
-      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=3b6f6d4525');
+      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=b6e3140e7d');
       /* 英文、日文的全站詞典（各約一兩百 KB）只有選了那個語言才下載；簡中另有一份幾 KB 的逐句修正（其餘由 OpenCC 轉） */
       const DICTS = { en: () => import(scData('i18n-en.js')), ja: () => import(scData('i18n-ja.js')), 'zh-CN': () => import(scData('i18n-zh-hans.js')) };
       let dict = null;
@@ -355,11 +355,11 @@ class Component extends DCLogic {
     accuracy: ['預測準確度', '每一期在 25／50／75／90% 進度的榜線預測，跟結算後的終線差多少'],
     car:      ['私車排班', '菜根機器人的車隊班表：多車分開排班（不限車數）、報班與推手標記（Discord 或綁定 QQ 登入）'],
     bot:      ['菜根機器人', '車隊排班、查榜、點歌的機器人：Discord、QQ、網頁三邊同步，附指令清單圖'],
-    admin:    ['管理後台', '使用者審核、站台統計與金鑰'],
+    admin:    ['管理後台', '使用者管理、站台統計與金鑰'],
     botadm:   ['機器人管理', '查看機器人所在的伺服器並調整設定'],
     assistant:['AI 助手', '用問的就好：榜線、卡池、編組、規劃，它會自己去查站上的資料'],
     notices:  ['通知', '偵測訂閱觸發時的站內通知'],
-    qa:       ['提問所', '提問與討論串；看不用登入，發文要核准的帳號'],
+    qa:       ['提問所', '提問與討論串；看不用登入，發文要登入'],
     cardlib:  ['卡片技能庫', '逐張卡的技能敘述與各等級數值（官方 master 資料）'],
     art:      ['卡面下載', '超高清原圖直連（特訓前後與去背立繪，官方素材庫）'],
     wlsup:    ['WL 後排加成', 'World Link 支援隊伍加成試算與最佳組合；終章另有主隊與總加成試算'],
@@ -547,7 +547,7 @@ class Component extends DCLogic {
     wlsup: ['./js/pg-wlsup.min.js?v=73d2a9a8b9', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
     analysis: ['./js/pg-analysis.min.js?v=d9c1f6571f', 'pgAnalysisMembers', ['analysis'], ['analysis']],
     borderdb: ['./js/pg-borderdb.min.js?v=6905006c4e', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
-    admin: ['./js/pg-admin.min.js?v=bf5fba319c', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
+    admin: ['./js/pg-admin.min.js?v=61eff106ff', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
     botadm: ['./js/pg-botadm.min.js?v=dc3bcb96ca', 'pgBotadmMembers', ['botadm'], ['botadm']],   // 機器人管理（伺服器清單、設定、管理動作、紀錄；權限由 /api/botadmin/* 決定）
     calc: ['./js/pg-calc.min.js?v=743b87812b', 'pgCalcMembers', ['calc'], ['calc']],
     gachasim: ['./js/pg-gachasim.min.js?v=783191a6f1', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
@@ -720,7 +720,7 @@ class Component extends DCLogic {
     ctrlNow: 0, ctrlGoal: 3000,   // 控分:目前/目標活動P(用途是最後微調,差額通常幾百~幾千)
     wlCh: 0, pastWlCh: 0, pastMore: false, wlOpen: 0, wlTier: 100,
     // 帳號:me=null 代表未登入,undefined 代表還沒問過後端
-    me: undefined, meErr: '', applyNote: '', watches: [], wEvents: [], wBusy: '',
+    me: undefined, meErr: '', watches: [], wEvents: [], wBusy: '',
     bb: 'sekai', bg: '', bt: 'set',   // 機器人管理：哪個機器人、哪個伺服器、哪個分頁（網址鍵，手機按返回回清單）
     carAs: '',   // 站長以管理員身分看某個菜根伺服器的車隊頁（網址 carAs=<gid>；後端只認站長）
     /* 私車排班：g＝車隊 gid、car＝第幾車（1～99，車數不限；機器人只留 99 台的保險上限），兩者都進網址（?page=car&g=…&car=2）；carMe＝/car/api/car/me 的結果 */
@@ -742,11 +742,11 @@ class Component extends DCLogic {
     hpReady: false, hpOpen: false, hpClosing: false, hpTab: 'bot', hpMsgs: [], hpText: '', hpTyping: false, hpTip: false,   // 線上客服（js/help.js）
     hpAiText: '', hpThreads: null, hpThread: null, hpPosts: null, hpThInfo: null, hpMsgText: '', hpNewCat: '', hpSending: false, hpMsgErr: '', hpUnread: 0,
     jpCards: [], jpChars: [], jpLoad: false, jpErr: '',
-    applyUid: '', applyLv: 0, acCheck: null, acNonce: '', acVerifyMsg: '',
-    acApplyBusy: false, acVerifyBusy: false, admAuto: [],
+    applyUid: '', acUidMsg: '', acNonce: '', acVerifyMsg: '',
+    acApplyBusy: false, acVerifyBusy: false,
     credits: null, crMsg: '', crBusy: false, crPend: [],
     usage: null, admUsage: null, aiQuota: null,
-    wForm: null, admUsers: [], admStats: null, admAsk: '', admReply: '', admBusy: false, admMsg: '',
+    wForm: null, admStats: null, admAsk: '', admReply: '', admBusy: false, admMsg: '',
     aiMsgs: [], aiErr: '', watchKinds: null, caps: {}, acSyncMsg: '',
     // 雙路並行:同一題同時問 Claude 與 Gemini。預設關,開了成本大約翻倍
     aiDual: (() => { try { return localStorage.getItem('sekai-ai-dual') === '1'; } catch (e) { return false; } })(),
@@ -4127,12 +4127,12 @@ class Component extends DCLogic {
   }
 
   /* ---------- AI 助手（延後載入，程式在 js/ai.js） ----------
-     只有登入且核准的使用者用得到，一般訪客不必下載那 500 KB。
+     只有登入的使用者用得到，一般訪客不必下載那 500 KB。
      用到 AI 成員之前先 await this.loadAi()；renderVals 讀 AI_TEMPLATES 之類的要加 || []。 */
   async loadAi() {
     if (!this._aiReady) {
       this.loadSyslog(); this.loadAliases(); this.loadChangelog();   // 助手的「找功能／更新記錄」會搜尋 SYSLOG、ALIASES 與 CHANGELOG
-      this._aiReady = import('./js/ai.min.js?v=6e5f6410c1').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
+      this._aiReady = import('./js/ai.min.js?v=b901eb4269').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
         .catch(e => { this._aiReady = null; this._toast('AI 模組載入失敗，請重新整理'); throw e; });
     }
     return this._aiReady;
@@ -4151,7 +4151,7 @@ class Component extends DCLogic {
   loadHelp() {
     if (!this._hpReady) {
       this.loadAliases();
-      this._hpReady = import('./js/help.js?v=7b05c9ebb2').then(m => { Object.assign(this, m.helpMembers.call(this)); this.setState({ hpReady: true }); this.hpInit(); return true; })
+      this._hpReady = import('./js/help.js?v=7760d1d132').then(m => { Object.assign(this, m.helpMembers.call(this)); this.setState({ hpReady: true }); this.hpInit(); return true; })
         .catch(e => { this._hpReady = null; throw e; });
     }
     return this._hpReady;
@@ -4168,7 +4168,7 @@ class Component extends DCLogic {
       /* 載入失敗要記在 state（hzLoadErr）：以前只跳一下提示，頁面卻一直停在「載入 Haruki 專區…」，要離開再進來才會重試。
          模板看 hzLoadFail 顯示失敗說明與重試鈕（onHzRetry）；重新開始載入時先清掉 */
       if (this.state.hzLoadErr) this.setState({ hzLoadErr: false });
-      this._hzReady = import('./js/haruki.js?v=ba9bf34445').then(m => { Object.assign(this, m.hzMembers.call(this)); this.setState({ hzReady: true }); this.hzInit(); return true; })
+      this._hzReady = import('./js/haruki.js?v=211023d9ba').then(m => { Object.assign(this, m.hzMembers.call(this)); this.setState({ hzReady: true }); this.hzInit(); return true; })
         .catch(e => { this._hzReady = null; this.setState({ hzLoadErr: true }); this._toast('Haruki 專區載入失敗，請重新整理'); throw e; });
     } else if (this.state.hzReady && this.hzInit) this.hkSuiteMeta().then(meta => this.setState({ hzMeta: meta })).catch(() => {});
     return this._hzReady;
@@ -4429,7 +4429,7 @@ class Component extends DCLogic {
 
   /* PRO SEK"AI"（hi.html，獨立的 AI 聊天頁）：入口人人看得到。轉場、預載與播放器交接在 js/hientry.js，滑過、聚焦或點入口才載，開站不多抓東西 */
   hiHref() { return this._pathMode() ? '/prosekai' : '/hi.html'; }
-  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=3c621c7f39').catch(e => { this._hiP = null; throw e; })); }
+  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=45dde14604').catch(e => { this._hiP = null; throw e; })); }
   hiUp() { return this.hiMod().then(m => { m.mount(this.hiHref(), this); this._hiOk = true; return m; }); }
   hiNear(e) {
     const a = !this._hiOk && e.target && e.target.closest && e.target.closest('[data-hi]'); if (!a) return;
@@ -4459,21 +4459,15 @@ class Component extends DCLogic {
       this.setState({ me: d && d.user ? d.user : null, meErr: '' });
       if (this.state.page === 'account' && d && d.user) this.loadMailSet(1);
       if (this.state.page === 'admin' && d && d.user && d.user.is_admin) { this.loadAdmin(); this.loadDash(); }   // 直接開後台時，等身分確認後才抓
-      /* 把後端存著的申請內容帶回表單,並在完全沒填過時用本機綁定的 Player ID 補上 ——
-         多數人早就在其他頁綁過了,不該叫他再打一次十九位數字。
+      /* 帳號裡存的玩家 ID 帶回綁定欄位；沒存過就用本機設定的 Player ID 補上。
          只在欄位還是空的時候補,否則使用者清空欄位會被一直塞回去。 */
       const mu = (d && d.user) || null;
-      if (mu && mu.status === 'pending') {
+      if (mu) {
         this.setState(st => {
-          const patch = {};
-          if (!st.applyUid) {
-            let local = '';
-            try { local = localStorage.getItem('sekai-app-pid') || ''; } catch (er) {}
-            patch.applyUid = mu.apply_uid || local || '';
-          }
-          if (!st.applyLv && mu.apply_level) patch.applyLv = +mu.apply_level;
-          if (!st.applyNote && mu.apply_note) patch.applyNote = mu.apply_note;
-          return patch;
+          if (st.applyUid) return {};
+          let local = '';
+          try { local = localStorage.getItem('sekai-app-pid') || ''; } catch (er) {}
+          return { applyUid: mu.apply_uid || local || '' };
         });
       }
       if (d && d.user && d.user.status === 'approved') { this.loadSocial().then(() => { if (this.state.page === 'account') { this.pbLoad(); this.pbRefresh(); } return this.syncStart(); }).catch(() => this.pullCloud()); this.loadNotices(); this.loadCredits(); this.loadUsage();
@@ -4959,7 +4953,7 @@ class Component extends DCLogic {
   layoutSave(next) {
     this.setState({ layout: next });
     try { localStorage.setItem('sekai-layout', JSON.stringify(next)); } catch (e) {}
-    // 登入且已核准就順手同步到雲端；連按好幾下只送最後一次
+    // 登入就順手同步到雲端；連按好幾下只送最後一次
     clearTimeout(this._layoutPush);
     this._layoutPush = setTimeout(() => {
       if (this.state.me && this.state.me.status === 'approved') { this.pushCloud().catch(() => {}); }
@@ -5458,19 +5452,19 @@ class Component extends DCLogic {
   }
 
   /* 「我的帳號」的 Email 通知設定在 js/mailset.js（進頁才載，同 admhealth.js）；載好就抓 /api/mail */
-  /* 設定跨裝置自動同步、公開個人頁、年度回顧（js/social.js）：登入核准或進「我的帳號」時才載 */
+  /* 設定跨裝置自動同步、公開個人頁、年度回顧（js/social.js）：登入後或進「我的帳號」時才載 */
   loadSocial() {
-    return this._socMod || (this._socMod = import('./js/social.min.js?v=e9983b7a41').then(m => { Object.assign(this, m.socialMembers()); this.setState({ socV: Date.now() }); return this; })
+    return this._socMod || (this._socMod = import('./js/social.min.js?v=39f231b5e5').then(m => { Object.assign(this, m.socialMembers()); this.setState({ socV: Date.now() }); return this; })
       .catch(e => { this._socMod = null; throw e; }));
   }
   loadMailSet(force) {
     if (!force && !this.state.me) return;
-    (this._msMod || (this._msMod = import('./js/mailset.js?v=b71e4a58a6').then(m => { Object.assign(this, m.mailSetMembers()); })
+    (this._msMod || (this._msMod = import('./js/mailset.js?v=a2045f34a6').then(m => { Object.assign(this, m.mailSetMembers()); })
       .catch(e => { this._msMod = null; this.teleErr('module mailset.js：' + ((e && e.message) || ''), 'dat'); }))).then(() => this.loadMailData && this.loadMailData());
   }
   /* 後台「系統健康」分頁的整理在 js/admhealth.js（同 admtele.js） */
   loadAdmHealth() {
-    return this._ahMod || (this._ahMod = import('./js/admhealth.js?v=2707bd6338').then(m => { Object.assign(this, m.admHealthMembers()); })
+    return this._ahMod || (this._ahMod = import('./js/admhealth.js?v=8c8aa8a36c').then(m => { Object.assign(this, m.admHealthMembers()); })
       .catch(e => { this._ahMod = null; this.teleErr('module admhealth.js：' + ((e && e.message) || ''), 'dat'); }));
   }
 
@@ -5515,12 +5509,8 @@ class Component extends DCLogic {
   async loadAdmin() {
     if (!this.state.me || !this.state.me.is_admin) return;   // 還不知道是不是管理員（/api/me 未回）或不是管理員，就不打 /admin/*（只會 403）；loadMe 回來後會再叫一次
     try {
-      /* 自動核准的帳號也要撈:它們的 status 已經是 approved,不會出現在待審核清單裡,
-         但仍在試用額度下、也還沒有人真的看過。不撈的話管理員在產品裡永遠找不到它們。 */
       // 這些都是讀取：各加 20 秒逾時，連線卡住時不必等到 240 秒的保底才看到錯誤
-      const [u, ap, st, co, au] = await Promise.all([
-        this.api('/admin/users?status=pending', { timeout: 20000 }),
-        this.api('/admin/users?status=approved', { timeout: 20000 }),
+      const [st, co, au] = await Promise.all([
         this.api('/admin/stats', { timeout: 20000 }),
         this.api('/admin/credits/orders', { timeout: 20000 }).catch(() => null),
         this.api('/admin/usage', { timeout: 20000 }).catch(() => null),
@@ -5530,11 +5520,9 @@ class Component extends DCLogic {
         this.api('/admin/yt-inst', { timeout: 20000 }).catch(() => null),
         this.api('/admin/survey', { timeout: 20000 }).catch(() => null),
         import('./js/survey.js?v=a70c058db0').then(m => m.QUESTIONS).catch(() => []),
-      ]).then(r => { this._svQ = r[10] || []; this.setState({ admSecrets: (r[5] && r[5].secrets) || null, admLyrLog: r[6] || null, admAsrJob: r[7] || null, admYtInst: r[8] || null, admSurvey: (r[9] && typeof r[9].n === 'number') ? r[9] : null }); return r; });   // 問卷統計格式不對（例如回 {}）就當沒有，免得 renderVals 讀 v.dev.m 整站崩潰
+      ]).then(r => { this._svQ = r[8] || []; this.setState({ admSecrets: (r[3] && r[3].secrets) || null, admLyrLog: r[4] || null, admAsrJob: r[5] || null, admYtInst: r[6] || null, admSurvey: (r[7] && typeof r[7].n === 'number') ? r[7] : null }); return r; });   // 問卷統計格式不對（例如回 {}）就當沒有，免得 renderVals 讀 v.dev.m 整站崩潰
       this.setState({ crPend: (co && co.orders) || [], admUsage: au || null });
-      const auto = ((ap && ap.users) || []).filter(x => String(x.reviewed_by || '') === 'system:auto');
-      this.setState({ admUsers: (u && u.users) || [], admAuto: auto,
-        admStats: (st && st.stats) || st || null });
+      this.setState({ admStats: (st && st.stats) || st || null });
     } catch (e) { this.setState({ admStats: { error: e.message } }); }
   }
   /* ---------- 逐局紀錄查詢（名字或 ID） ----------
@@ -7304,7 +7292,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=545e512233').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=acbc1800c8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=61a0bc2dc0').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=acbc1800c8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -9221,7 +9209,7 @@ class Component extends DCLogic {
       if (!code) return;
       u.searchParams.delete('auth_error');
       history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash);
-      const MSG = { discord_taken: '這個 Discord 已綁在另一個網站帳號上' };
+      const MSG = { discord_taken: '這個 Discord 已綁在另一個網站帳號上', signup_limit: '這個網路今天建立的新帳號太多，請明天再試或換一個網路。' };
       const msg = MSG[code] || ('登入失敗（' + String(code).replace(/[^\w-]/g, '').slice(0, 30) + '）');
       setTimeout(() => this._toast(msg, 6000), 400);
     } catch (e) {}
@@ -10893,12 +10881,12 @@ class Component extends DCLogic {
           qaThLoad: !!s.qaOpen && !t && !s.qaThErr, qaThErrOn: !t && !!s.qaThErr, qaThFail: s.qaThErr === 'fail', qaThErrTxt: s.qaThErr === 'gone' ? '主題不存在或已刪除' : '讀取失敗',
           qaMoreOn: !!s.qaMore && !s.qaLoad && !s.qaErr && !!(s.qaList || []).length,
           /* 主題頁不能回覆的原因 */
-          qaNoReply: !t || s.qaCanPost ? '' : t.locked ? '主題已鎖定，不能回覆' : !me ? '登入並核准後可回覆' : me.status !== 'approved' ? '帳號核准後可回覆' : '這個帳號目前不能回覆', qaNoReplyIn: !!t && !t.locked && !me,
+          qaNoReply: !t || s.qaCanPost ? '' : t.locked ? '主題已鎖定，不能回覆' : !me ? '登入後可回覆' : me.status === 'rejected' ? '帳號已停權，不能回覆' : '這個帳號目前不能回覆', qaNoReplyIn: !!t && !t.locked && !me,
           qaMsgOut: !!s.qaMsg && !(t && s.qaCanPost), qaMsgC: s.qaBusy ? 'var(--accent-deep)' : 'var(--bad)',   // 處理中以外的訊息都是失敗原因
           qaLoading: !!s.qaLoad, qaNone: !s.qaLoad && !s.qaErr && !(s.qaList || []).length,
           qaCanPost: !!s.qaCanPost, qaLoggedOut: !me,
-          qaPending: !!(me && me.status !== 'approved'),
-          qaNoPerm: !!(me && me.status === 'approved' && !s.qaCanPost && !s.qaLoad && !s.qaErr),   // 已核准卻不能發文：要說原因，不能什麼都不顯示
+          qaBlocked: !!(me && me.status === 'rejected'),
+          qaNoPerm: !!(me && me.status === 'approved' && !s.qaCanPost && !s.qaLoad && !s.qaErr),   // 帳號正常卻不能發文：要說原因，不能什麼都不顯示
           qaHasMsg: !!s.qaMsg && !s.qaOpen, qaErrOn: !!s.qaErr,
           qaPostOff: !!s.qaBusy || !String(s.qaTitle || '').trim() || !String(s.qaBody || '').trim(),
           qaBodyCount: String(s.qaBody || '').length + ' / 4000',
@@ -10975,7 +10963,7 @@ class Component extends DCLogic {
         return {
           acLoading: me === undefined,
           acLoggedOut: me === null,
-          acPending: !!(me && me.status !== 'approved'),
+          acBlocked: !!(me && me.status === 'rejected'),   // 停權；新帳號一建立就能用，沒有審核中
           acReady: !!(me && me.status === 'approved'),
           acPic: (me && me.picture) || '',
           // 沒頭像時顯示名字首字圓塊（以前是破圖）；名稱依序退回帳號、Email 前綴
@@ -11143,37 +11131,13 @@ class Component extends DCLogic {
               crMsg: s.crMsg || '',
             };
           })(),
-          applyNote: s.applyNote || '',
-          applyNoteCount: (s.applyNote || '').length + ' / 100 字',
           applyUid: s.applyUid || '',
           ...(() => { const bad = !!s.applyErr && !/^\d{15,20}$/.test(String(s.applyUid || '').replace(/\D/g, '')); return { acUidBad: bad ? 'true' : 'false', acUidBd: bad ? 'var(--bad)' : 'var(--border)', acUidErr: bad ? '玩家 id 應為 15～20 位數字。' : '' }; })(),
-          // data-num 會把空字串轉成 0,所以 0 要顯示成空的,不然欄位裡會杵著一個 0
-          applyLv: s.applyLv ? String(s.applyLv) : '',
-          acApplyBtn: s.acApplyBusy ? '送出中…' : '送出申請',
+          acApplyBtn: s.acApplyBusy ? '儲存中…' : '儲存', acUidMsg: s.acUidMsg || '',
           ...(() => {
-            /* 送出後的系統檢查結果。模板不能寫三元或 ||,所以文案在這裡就組好。
-               外部 API 失敗時的措辭要明確講「不是你的問題」—— 否則使用者會
-               一直重送,而每次重送都是一次外部抓取。 */
-            const ck = s.acCheck;
-            let t = '';
-            if (ck) {
-              if (ck.exists === 'yes') {
-                t = '已找到這個遊戲帳號';
-                if (ck.api_level != null) t += '（遊戲內等級 ' + ck.api_level + '）';
-                t += '，已自動核准。';
-                if (ck.level_match === false) t += '（你填的等級和遊戲內對不上，不影響核准，但會一併記給管理員。）';
-              } else if (ck.exists === 'no') {
-                t = '查無此遊戲帳號（' + (ck.reason || '') + '）。申請還是收下了，但需要管理員人工確認 —— 如果是打錯了，改好再送一次會快很多。';
-              } else {
-                t = '目前無法確認（' + (ck.reason || '') + '）。這是外部資料來源的問題，不是你填錯，系統稍後會自動重試。';
-              }
-              if (ck.note_cleaned) t += '　（你填的文字含有不可見字元，已清除。）';
-            }
             const meU = me || {};
             const nonce = s.acNonce || meU.verify_nonce || '';
             return {
-              acCheckShow: !!ck,
-              acCheckText: t,
               acVerifyShow: !!meU.apply_uid,
               acVerified: !!meU.uid_verified,
               acNotVerified: !!meU.apply_uid && !meU.uid_verified,
@@ -12627,26 +12591,17 @@ class Component extends DCLogic {
       onAiNew: () => this.loadAi().then(() => this.newChat()).catch(() => {}),
       onApply: async () => {
         if (this.state.acApplyBusy) return;              // 後端有冷卻,連點只會換來 429
-        /* 先把上一輪的檢查結果拿掉。它就顯示在錯誤訊息正下方,不清的話
-           使用者會看到「送出失敗」配上一則「已找到這個遊戲帳號」——
-           而那是他上次填錯的那組 id 的結果。 */
-        this.setState({ acCheck: null });
         const uid = String(this.state.applyUid || '').replace(/\D/g, '');
-        const lv = String(this.state.applyLv || '').trim() === '' ? null : +this.state.applyLv;
         /* 前端先擋一次,純粹是為了不浪費使用者的冷卻額度 ——
            真正的驗證在後端,這裡擋不住的東西那邊照樣會擋。 */
-        if (!/^\d{15,20}$/.test(uid)) { this.setState({ wBusy: '', applyErr: 1 }, () => { const el = document.querySelector('input[data-k="applyUid"]'); if (el) el.focus(); }); return; }
-        if (lv != null && !(lv >= 1 && lv <= 999)) { this.setState({ wBusy: '玩家等級應為 1～999 的整數（也可以留空）。' }); return; }
-        this.setState({ acApplyBusy: true, wBusy: '送出中…' });
+        if (!/^\d{15,20}$/.test(uid)) { this.setState({ acUidMsg: '', applyErr: 1 }, () => { const el = document.querySelector('input[data-k="applyUid"]'); if (el) el.focus(); }); return; }
+        this.setState({ acApplyBusy: true, applyErr: 0, acUidMsg: '儲存中…', acVerifyMsg: '' });
         try {
-          const r = await this.api('/api/apply', { method: 'POST', timeout: 45000,   // 後端查一次遊戲帳號（5 秒逾時）；不給的話用保底 240 秒，連線卡住時「送出中…」會鎖四分鐘
-            body: { uid, level: lv, note: this.state.applyNote || '' } });
-          const passed = !!(r && r.status === 'approved');
-          this.setState({ acCheck: (r && r.check) || null,
-            wBusy: passed ? '查到帳號，已自動核准，歡迎使用！' : '已送出。目前查不到這個帳號，系統會再確認一次並通知管理員。' });
+          const r = await this.api('/api/apply', { method: 'POST', timeout: 45000, body: { uid } });   // 後端查一次遊戲帳號（5 秒逾時）；不給的話用保底 240 秒，連線卡住時會鎖四分鐘
+          const ck = (r && r.check) || {};
+          this.setState({ acUidMsg: ck.exists === 'yes' ? '已儲存，找到這個遊戲帳號。' : ck.exists === 'no' ? '已儲存，但查無此遊戲帳號，請確認 ID 有沒有打錯。' : '已儲存。目前查不到遊戲資料，不影響使用。' });
           await this.loadMe();
-          if (passed) this._toast('帳號已核准');
-        } catch (e) { this.setState({ wBusy: '送出失敗：' + (e.message || '') }); }
+        } catch (e) { this.setState({ acUidMsg: '儲存失敗：' + (e.message || '') }); }
         this.setState({ acApplyBusy: false });
       },
       onArtUnit: e => this.setState({ artUnit: e.currentTarget.dataset.v, artChar: 'all', artPage: 1 }),

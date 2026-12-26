@@ -8,9 +8,10 @@
    另外同一個 nonce 放在只屬於這個瀏覽器的 oauth_n cookie,回呼時兩者要對得上,
    否則攻擊者可以把自己的 state＋code 塞給受害者,讓受害者登入成攻擊者（登入 CSRF）。 */
 
-import { upsertGoogleUser, getUser, userByDiscord, createDiscordUser, linkDiscordSafe } from './db.js';
+import { upsertGoogleUser, getUser, autoApprove, userByDiscord, createDiscordUser, linkDiscordSafe } from './db.js';
 import { snapAfterOAuth } from './botadm-snap.js';
 import { keepIds } from './hi-who.js';
+import { ipKey, clientIp } from './accounts.js';
 
 const enc = new TextEncoder();
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -68,7 +69,8 @@ export function readCookie(req, name) {
   return m ? m[1] : null;
 }
 
-/* 目前登入者。回 null 代表未登入；不在這裡判斷核准狀態，交給呼叫端決定。
+/* 目前登入者。回 null 代表未登入；停權（rejected）與否交給呼叫端決定。
+   改成免審核之前建立、還停在 pending 的帳號，在這裡順手升為 approved（條件式 UPDATE，不會動到 rejected）。
    session 版本：cookie 的 v 要等於 users.session_ver（改密碼／重設／解綁時 +1）,
    舊 cookie 就此失效。反正每次都要 getUser,比對版本不多花一次 D1。
    017 遷移還沒跑時 users 沒有這個欄位（undefined）→ 不比對,行為同舊版。 */
@@ -79,6 +81,10 @@ export async function currentUser(req, env) {
   const u = await getUser(env.DB, obj.u);
   if (!u) return null;
   if (u.session_ver != null && (Number(obj.v) || 0) !== (Number(u.session_ver) || 0)) return null;
+  if (u.status === 'pending') {
+    try { await autoApprove(env.DB, u.id); return (await getUser(env.DB, u.id)) || u; }
+    catch (e) { console.error('autoApprove', e && e.message); }   // 寫不進去不能擋住登入，下一次請求再試
+  }
   return u;
 }
 
@@ -263,12 +269,16 @@ export async function handleAuth(req, env, url) {
     const left = oauthCookie(mine.filter(x => x !== st.n));
     const code = url.searchParams.get('code');
     if (!code) return html('缺少 code', 400);
+    /* 同一個網路今天建立的新帳號太多（db.js 的 claimSignup）：不建帳號、不發 session */
+    const tooMany = () => bounce(withParam(site + safePath(st.r), 'auth_error', 'signup_limit'),
+      '這個網路今天建立的新帳號太多，請明天再試或換一個網路。已有帳號的人可以照常登入。');
     const withNonce = r => { r.headers.append('Set-Cookie', left); return r; };
     try {
       if (isG) {
         const prof = await googleExchange(env, code);
         if (!prof.emailVerified) return html('這個 Google 帳號的信箱尚未驗證，無法用來接收通知。', 400);
-        const user = await upsertGoogleUser(env.DB, prof, env.ADMIN_EMAIL);
+        const user = await upsertGoogleUser(env.DB, prof, env.ADMIN_EMAIL, ipKey(clientIp(req)));
+        if (user && user.limited) return withNonce(tooMany());
         const res = bounce(site + safePath(st.r));
         res.headers.append('Set-Cookie', await issueSession(env, user));
         return withNonce(res);
@@ -276,7 +286,8 @@ export async function handleAuth(req, env, url) {
       if (st.m === 'login') {
         const d = await discordExchange(env, code);
         let user = await userByDiscord(env.DB, d.id);
-        if (!user) user = await createDiscordUser(env.DB, d);
+        if (!user) user = await createDiscordUser(env.DB, d, ipKey(clientIp(req)));
+        if (user && user.limited) return withNonce(tooMany());
         if (!user) return html('建立帳號失敗，請重新登入。', 500);
         /* 機器人管理要用的「我管理的伺服器」快照：趁手上還有 token 時問一次（最多 10 秒、絕不讓登入失敗）。
            token 只用在這個請求，之後照舊丟掉。見 botadm-snap.js。 */

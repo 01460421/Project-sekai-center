@@ -71,7 +71,7 @@ AI_MODEL = "claude-opus-5"
 # 留空讓 worker 自動挑這把金鑰可用的最新型號（見 gemini.js 的 pickGeminiModel）。真的要固定再填回來。
 # 2026-09 起額度單位改成「操作」:一次提問／一次截圖辨識算一次,裡面跑幾輪都做到完。
 # 每人每日 AI_OPS_USER 次,台灣時間 00:00 重置;管理員不限。AI_OPS_AUTO 有設才生效
-# (自動核准、未人工覆核的帳號)。AI_CAP_USER／AI_CAP_ADMIN 已停用,留著只是紀錄。
+# (新帳號、管理員沒有手動核准過的)。AI_CAP_USER／AI_CAP_ADMIN 已停用,留著只是紀錄。
 # 注意:雙路並行一次操作會同時打兩家,錢大約是單路的兩倍,但仍算「一次操作」。
 # 若之後把 dual 開放給所有人,這個數字要重新評估。
 AI_OPS_USER = "20"
@@ -124,18 +124,9 @@ BOT_API_BASE = "https://pjsk-bot.gsat-english.workers.dev"
 BOT_OWNER_UIDS = ""
 CAIBOT_OWNER = ""
 
-# 申請自動審核。
-# AI_REVIEW_MODEL 跟站內助手分開:這裡只是判斷一句話是不是廣告或亂填,
-# 不需要助手那種要查表、要交叉比對的能力,而它是每個申請者都會觸發一次的。
-# AUTO_APPROVE 預設開啟(2026-09-17,站主要求「輸入的 id 有帳號即通過」):
-# 送出申請時查外部 API,帳號存在就當場核准;查不到才留給管理員,永遠不會自動拒絕。
-# 所有權驗證、等級比對、AI 判定仍照跑並寫進通知,但只是給管理員看的訊號,不擋人。
-# 設成 "0" 可退回純人工審核。
-# AI_CAP_AUTO 是自動核准帳號的試用額度:自動放行的帳號沒有人看過,
-# 而以 AI_CAP_USER=400 計,一個惡意帳號當天最多能燒掉 $55;壓在 20 次就是 $3,
-# 等管理員事後覆核(在後台按核准，reviewed_by 就會變成他)才升到正常額度。
-AI_REVIEW_MODEL = "claude-haiku-4-5-20251001"
-AUTO_APPROVE = "1"
+# 帳號一建立就能用，沒有申請審核（2026-12，站長要求）。停權與恢復在後台「使用者」分頁。
+# 這不影響 AI 額度：每日次數看上面的 AI_OPS_USER／AI_OPS_AUTO，站台總量看 AI_CAP_SITE。
+# AI_CAP_AUTO 已停用，留著只是紀錄。
 AI_CAP_AUTO = "20"
 
 # AI 點數方案（beta）。預設關閉 —— 開之前請先設定 PAY_INSTRUCTIONS，

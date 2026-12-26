@@ -56,6 +56,7 @@ jobs:
           node worker/test/story.mjs
           node worker/test/watchgacha.mjs
           node worker/test/apidb.mjs
+          node worker/test/autopass.mjs
           node worker/test/push.mjs
           node worker/test/chats.mjs
           node worker/test/tasks.mjs
