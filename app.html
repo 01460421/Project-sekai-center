@@ -5,7 +5,7 @@
 <base href="/">   <!-- 2.0 網址有兩三層（/event/rank/borderdb），相對路徑（./js/…、data/…）一律從站根算 -->
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="./css/tokens.css?v=0000000000">
+<link rel="stylesheet" href="./css/tokens.css?v=0d94460a0f">
 <script>/* 主題:在畫面繪製前套用已存的偏好,避免深/淺色閃爍。顯示版本（sekai-skin）不是原版就掛 skin-<版本>，這些版本不掛 tone／合鳴 */
 try{var _ua=navigator.userAgent,_de=document.documentElement;if(/iP(hone|ad|od)/.test(_ua)||(/Macintosh/.test(_ua)&&navigator.maxTouchPoints>1))_de.classList.add('os-ios');else if(/Android/.test(_ua))_de.classList.add('os-android');if(/audiotest/.test(location.search))window.__atest=1;}catch(e){}
 /* 快速開關的字級放大／高對比／減少動態（a-fz／a-hc／a-rm，js/gx.js）：畫面前掛上；減少動態時 JS 問 prefers-reduced-motion 一律答「要減少」 */
@@ -15,21 +15,21 @@ var _k=localStorage.getItem('sekai-skin'),_s=/^(literary|stage|notebook|idol|str
 var _c=localStorage.getItem('sekai-tone');if(_c&&_c!=='aurora'&&!_s)document.documentElement.classList.add('tone-'+_c);
 var _v=localStorage.getItem('sekai-visual');if(_v==='ensemble'&&!_s)document.documentElement.classList.add('style-ensemble');
 /* 顯示版本／合鳴的樣式拆在 css/skins.css：有用到才載（js/app.js 畫完第一次之後會把它搬到 <body> 最後，排在主樣式表後面） */
-if(_s||(_v==='ensemble')){var _l=document.createElement('link');_l.id='sc-skins';_l.rel='stylesheet';_l.href='./css/skins.css?v=0000000000';document.head.appendChild(_l);}}catch(e){}
+if(_s||(_v==='ensemble')){var _l=document.createElement('link');_l.id='sc-skins';_l.rel='stylesheet';_l.href='./css/skins.css?v=bcba47e86a';document.head.appendChild(_l);}}catch(e){}
 /* 首頁主視覺立繪（LCP）：js/app.js 記下的當期網址，解析到這裡就預載 */
 try{var _h=JSON.parse(localStorage.getItem('sekai-hero'));if(_h&&_h.e>Date.now()&&/^\/(app(\.html)?)?$/.test(location.pathname)&&!/page=(?!home)|srv=jp/.test(location.search)&&localStorage.getItem('sekai-srv')!=='jp'){_l=document.createElement('link');_l.rel='preload';_l.as='image';_l.href=_h.u;_l.fetchPriority='high';document.head.appendChild(_l);}}catch(e){}</script>
 <script>/* 自帶 React（首頁不依賴 unpkg）：把 dc-runtime 的 CDN 網址映射到本站 vendor 檔 */
-window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js":"/vendor/react.production.min.js?v=0000000000","https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js":"/vendor/react-dom.production.min.js?v=0000000000"};</script>
-<script src="./support.js?v=0000000000"></script>
+window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js":"/vendor/react.production.min.js?v=d949f1c368","https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js":"/vendor/react-dom.production.min.js?v=35f4f974f4"};</script>
+<script src="./support.js?v=b4b9f24fc9"></script>
 <script>/* 資料檔網址：戳記查 data/stamps.js 的 SC_DATA_V（那個檔每次都向伺服器確認，每日資料更新只改它，主程式不用跟著換新）。
    一律組成絕對網址：js/ai.min.js 是獨立模組，'./data/…' 在它裡面會解析成 /js/data/…（404）。查不到戳記時用整點時間當版本，不會黏住一年期快取 */
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
-<link rel="preload" href="./js/app.min.js?v=0000000000" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=e3a43fd8c1" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
-<link rel="preload" href="/vendor/react.production.min.js?v=0000000000" as="script">
-<link rel="preload" href="/vendor/react-dom.production.min.js?v=0000000000" as="script">
+<link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
+<link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
 <link rel="preconnect" href="https://api.hisekai.org" crossorigin>
 <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
 <link rel="preconnect" href="https://storage.sekai.best">
@@ -49,7 +49,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://project-sekai-center.com/#org","name":"SEKAI 資源中心","url":"https://project-sekai-center.com/","logo":{"@type":"ImageObject","url":"https://project-sekai-center.com/icons/icon-512.png","width":512,"height":512}},{"@type":"WebSite","@id":"https://project-sekai-center.com/#site","name":"Project SEKAI 資源中心","alternateName":"SEKAI 中心","url":"https://project-sekai-center.com/","publisher":{"@id":"https://project-sekai-center.com/#org"},"inLanguage":"zh-Hant-TW"}]}</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 字型表由 app.js 在首次畫面後才載，不搶頻寬 -->
-<noscript><link href="./css/fonts.css?v=0000000000" rel="stylesheet"></noscript>
+<noscript><link href="./css/fonts.css?v=04d34c69c7" rel="stylesheet"></noscript>
 <!-- 分享預覽（og／twitter）與標題要放在真正的 <head>：連結預覽的爬蟲不跑 JS，也不讀 <template> 內容。
      各頁的標題與預覽圖由 js/app.js 進頁後改寫這幾個標籤。 -->
 <title>SEKAI 資源中心 — App</title>
@@ -64,8 +64,8 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=0000000000">
-<script src="./js/sb-fallback.js?v=0000000000" defer></script>
-<link rel="stylesheet" href="./css/polish.css?v=0000000000">
+<script src="./js/sb-fallback.js?v=4f13342548" defer></script>
+<link rel="stylesheet" href="./css/polish.css?v=a3ac3a28e7">
 </head>
 <body>
 <!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
@@ -2484,228 +2484,228 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 活動總覽 ========== -->
   <sc-if value="{{ isEvent }}">
-    <sc-tpl src="templates/event.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/event.html?v=c98bce17a1"></sc-tpl>
   </sc-if>
 
   <!-- ========== 收藏與待辦 ========== -->
   <sc-if value="{{ isFavs }}">
-    <sc-tpl src="templates/favs.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/favs.html?v=4bf9a4952a"></sc-tpl>
   </sc-if>
 
   <!-- ========== 日曆 ========== -->
   <sc-if value="{{ isCalendar }}">
-    <sc-tpl src="templates/calendar.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/calendar.html?v=516dcfae46"></sc-tpl>
   </sc-if>
 
   <!-- ========== 卡池 ========== -->
   <sc-if value="{{ isGacha }}">
-    <sc-tpl src="templates/gacha.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/gacha.html?v=ef16d9c41f"></sc-tpl>
   </sc-if>
 
   <!-- ========== 歌曲 ========== -->
   <sc-if value="{{ isSongs }}">
-    <sc-tpl src="templates/songs.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/songs.html?v=54ee27a0c1"></sc-tpl>
   </sc-if>
 
   <!-- ========== 排名 ========== -->
   <sc-if value="{{ isRank }}">
-    <sc-tpl src="templates/rank.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/rank.html?v=48d38fc724"></sc-tpl>
   </sc-if>
 
   <!-- ========== 計算中心 ========== -->
   <sc-if value="{{ isCalc }}">
-    <sc-tpl src="templates/calc.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/calc.html?v=d2af9be498"></sc-tpl>
   </sc-if>
 
   <!-- ========== 進階計算（綜合力 · 組卡 · 跑榜，iframe 內嵌完整引擎） ========== -->
   <sc-if value="{{ isDeckPro }}">
-    <sc-tpl src="templates/deck-pro.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/deck-pro.html?v=b305cec371"></sc-tpl>
   </sc-if>
   <!-- 豆森工作室：獨立頁 mystudio.html 內嵌（?embed=1 隱藏它自己的頂欄、回報高度）；直接開 /mystudio 也行 -->
   <sc-if value="{{ isMystudio }}">
-    <sc-tpl src="templates/mystudio.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/mystudio.html?v=1b8ddd12d8"></sc-tpl>
   </sc-if>
   <!-- 帳號分析：站內原生頁（js/pg-profile.js 建畫面）；舊的 /profile、profile.html?id=… 會轉址到這裡 -->
   <sc-if value="{{ isProfile }}">
-    <sc-tpl src="templates/profile.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/profile.html?v=1623d74f45"></sc-tpl>
   </sc-if>
   <!-- 存石規劃：獨立頁 plan.html 內嵌（?embed=1 隱藏它自己的頂欄、回報高度）；直接開 /plan 也行 -->
   <sc-if value="{{ isPlan }}">
-    <sc-tpl src="templates/plan.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/plan.html?v=8753a6b6d3"></sc-tpl>
   </sc-if>
   <!-- 名片拼圖：獨立頁 namecard.html 內嵌（?embed=1）；直接開 /namecard 也行 -->
   <sc-if value="{{ isNamecard }}">
-    <sc-tpl src="templates/namecard.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/namecard.html?v=12ca3e15e5"></sc-tpl>
   </sc-if>
 
   <!-- ========== 儲值分析（商城 CP 值 · 智慧推薦，iframe 內嵌完整引擎） ========== -->
   <sc-if value="{{ isShop }}">
-    <sc-tpl src="templates/shop.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/shop.html?v=4e90b4d4c9"></sc-tpl>
   </sc-if>
 
   <!-- ========== B30 產生器（iframe 內嵌完整引擎） ========== -->
   <sc-if value="{{ isB30 }}">
-    <sc-tpl src="templates/b30.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/b30.html?v=310f2b2b90"></sc-tpl>
   </sc-if>
 
   <!-- ========== 教學大全 ========== -->
   <sc-if value="{{ isTut }}">
-    <sc-tpl src="templates/tut.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/tut.html?v=4e3160ea56"></sc-tpl>
   </sc-if>
 
   <!-- ========== 資源 ========== -->
   <sc-if value="{{ isRes }}">
-    <sc-tpl src="templates/res.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/res.html?v=586d93c214"></sc-tpl>
   </sc-if>
 
   <!-- ========== 榜線資料庫 ========== -->
   <sc-if value="{{ isBorderDB }}">
-    <sc-tpl src="templates/border-db.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/border-db.html?v=81f2026f5e"></sc-tpl>
   </sc-if>
 
   <!-- ========== 我的帳號 ========== -->
   <!-- ========== 登入卡（私車排班／我的帳號 未登入時共用） ========== -->
-  <sc-if value="{{ lgShow }}"><sc-tpl src="templates/m-login.html?v=0000000000"></sc-tpl></sc-if>
+  <sc-if value="{{ lgShow }}"><sc-tpl src="templates/m-login.html?v=315320d10b"></sc-tpl></sc-if>
 
   <!-- ========== 私車排班 ========== -->
   <sc-if value="{{ isCar }}">
-    <sc-tpl src="templates/car.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/car.html?v=aaf5343062"></sc-tpl>
   </sc-if>
 
   <!-- 菜根機器人：介紹與指令清單圖 -->
   <sc-if value="{{ isBot }}">
-    <sc-tpl src="templates/bot.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/bot.html?v=0472b0385c"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isAccount }}">
-    <sc-tpl src="templates/account.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/account.html?v=2a0598c616"></sc-tpl>
   </sc-if>
 
   <!-- Haruki 專區：程式在 js/haruki.js，組卡引擎在 js/hk-deck-worker.js -->
   <sc-if value="{{ isHaruki }}">
-    <sc-tpl src="templates/haruki.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/haruki.html?v=6775b45c0d"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isWlsup }}">
-    <sc-tpl src="templates/wlsup.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/wlsup.html?v=52a37abf08"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isArt }}">
-    <sc-tpl src="templates/art.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/art.html?v=faf23a28fe"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isCardlib }}">
-    <sc-tpl src="templates/cardlib.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/cardlib.html?v=71d3ca82aa"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isDolls }}">
-    <sc-tpl src="templates/dolls.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/dolls.html?v=25663b64f0"></sc-tpl>
   </sc-if>
 
   <!-- ========== 豆森生日派對（慶典之花） ========== -->
   <sc-if value="{{ isBdayParty }}">
-    <sc-tpl src="templates/bday-party.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/bday-party.html?v=4abb657c45"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isBonusCards }}">
-    <sc-tpl src="templates/bonus-cards.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/bonus-cards.html?v=faf751a763"></sc-tpl>
   </sc-if>
 
   <!-- ========== 樞紐頁（手機五入口） ========== -->
   <sc-if value="{{ isHub }}">
-    <sc-tpl src="templates/hub.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/hub.html?v=c06fbec2e4"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isLookup }}">
-    <sc-tpl src="templates/lookup.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/lookup.html?v=38edc7004f"></sc-tpl>
   </sc-if>
 
   <!-- 活動資料：任一期活動的時程、加成、活動卡、排名獎勵（data/event-info.js） -->
   <!-- ========== 日服現況（日服模式的首頁也是這一頁；資料：data/jp-now.js＋Worker 日服中繼） ========== -->
   <sc-if value="{{ isJpNow }}">
-    <sc-tpl src="templates/jp-now.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/jp-now.html?v=181e8d64f4"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isSched }}">
-    <sc-tpl src="templates/sched.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/sched.html?v=4f0859e903"></sc-tpl>
   </sc-if>
   <sc-if value="{{ isEvinfo }}">
-    <sc-tpl src="templates/evinfo.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/evinfo.html?v=f8fc3327f2"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isDistrib }}">
-    <sc-tpl src="templates/distrib.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/distrib.html?v=dd2e87550a"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isSkillMult }}">
-    <sc-tpl src="templates/skill-mult.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/skill-mult.html?v=878f958bfc"></sc-tpl>
   </sc-if>
 
   <!-- ========== WL3 綜合力計算器（程式在 js/wl3pow.js，資料在 data/wl3-power.js） ========== -->
   <sc-if value="{{ isWl3pow }}">
-    <sc-tpl src="templates/wl3pow.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/wl3pow.html?v=a5254df3b6"></sc-tpl>
   </sc-if>
 
   <!-- ========== WL3 專區（程式在 js/wl3zone.js，資料在 data/wl3-zone.js） ========== -->
   <sc-if value="{{ isWl3 }}">
-    <sc-tpl src="templates/wl3.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/wl3.html?v=446a04981d"></sc-tpl>
   </sc-if>
 
   <!-- ========== 通知 ========== -->
   <sc-if value="{{ isQa }}">
-    <sc-tpl src="templates/qa.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/qa.html?v=4585a35389"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isNotices }}">
-    <sc-tpl src="templates/notices.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/notices.html?v=19f5a5937a"></sc-tpl>
   </sc-if>
 
   <!-- ========== 站內助手 ========== -->
   <sc-if value="{{ isAssistant }}">
-    <sc-tpl src="templates/assistant.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/assistant.html?v=bafefa6dc7"></sc-tpl>
   </sc-if>
 
   <!-- ========== 管理後台 ========== -->
   <sc-if value="{{ isAdminPage }}">
-    <sc-tpl src="templates/admin-page.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/admin-page.html?v=74dbba05dd"></sc-tpl>
   </sc-if>
 
   <!-- ========== 機器人管理（伺服器清單、設定、管理動作、紀錄） ========== -->
   <sc-if value="{{ isBotadm }}">
-    <sc-tpl src="templates/botadm.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/botadm.html?v=7821296204"></sc-tpl>
   </sc-if>
 
   <!-- ========== 製作與致謝 ========== -->
   <sc-if value="{{ isCredits }}">
-    <sc-tpl src="templates/credits.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/credits.html?v=f94bedb8f4"></sc-tpl>
   </sc-if>
 
-<sc-if value="{{ isSettings }}"><sc-tpl src="templates/settings.html?v=0000000000"></sc-tpl></sc-if>
+<sc-if value="{{ isSettings }}"><sc-tpl src="templates/settings.html?v=e9f513fb37"></sc-tpl></sc-if>
 
 
   <!-- ========== 活動回顧 ========== -->
   <sc-if value="{{ isRecap }}">
-    <sc-tpl src="templates/recap.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/recap.html?v=254afc0d7a"></sc-tpl>
   </sc-if>
 
   <!-- ========== 預測準確度 ========== -->
   <sc-if value="{{ isAccuracy }}">
-    <sc-tpl src="templates/accuracy.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/accuracy.html?v=3726495337"></sc-tpl>
   </sc-if>
 
   <!-- ========== 系統狀態 ========== -->
   <sc-if value="{{ isStatus }}">
-    <sc-tpl src="templates/status.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/status.html?v=14ed25265e"></sc-tpl>
   </sc-if>
 
   <!-- ========== 3D 試衣間 ========== -->
   <sc-if value="{{ isCos3d }}">
-    <sc-tpl src="templates/cos3d.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/cos3d.html?v=c4e671bdfa"></sc-tpl>
   </sc-if>
 
   <!-- ========== Android App 下載 ========== -->
   <sc-if value="{{ isAndroid }}">
-    <sc-tpl src="templates/android.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/android.html?v=854e6e41be"></sc-tpl>
   </sc-if>
 
   <!-- ========== 練歌房（畫面由 js/karaoke.js 自己畫，這裡只給一個掛載點） ========== -->
@@ -2715,67 +2715,67 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== Mac App 下載 ========== -->
   <sc-if value="{{ isMacPg }}">
-    <sc-tpl src="templates/mac.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/mac.html?v=562311c543"></sc-tpl>
   </sc-if>
   <sc-if value="{{ isWinPg }}">
-    <sc-tpl src="templates/windows.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/windows.html?v=a1d39b3a1e"></sc-tpl>
   </sc-if>
 
-  <sc-if value="{{ isTeamPower }}"><sc-tpl src="templates/teampower.html?v=0000000000"></sc-tpl></sc-if>
-  <sc-if value="{{ isSharezone }}"><sc-tpl src="templates/sharezone.html?v=0000000000"></sc-tpl></sc-if>
-  <sc-if value="{{ isWallpaper }}"><sc-tpl src="templates/wallpaper.html?v=0000000000"></sc-tpl></sc-if>
-  <sc-if value="{{ isTwpend }}"><sc-tpl src="templates/twpend.html?v=0000000000"></sc-tpl></sc-if>
+  <sc-if value="{{ isTeamPower }}"><sc-tpl src="templates/teampower.html?v=67a3e2d746"></sc-tpl></sc-if>
+  <sc-if value="{{ isSharezone }}"><sc-tpl src="templates/sharezone.html?v=481060bdee"></sc-tpl></sc-if>
+  <sc-if value="{{ isWallpaper }}"><sc-tpl src="templates/wallpaper.html?v=cc41440caa"></sc-tpl></sc-if>
+  <sc-if value="{{ isTwpend }}"><sc-tpl src="templates/twpend.html?v=a2d5b34a83"></sc-tpl></sc-if>
   <!-- ========== 抽卡模擬 ========== -->
   <sc-if value="{{ isGachaSim }}">
-    <sc-tpl src="templates/gacha-sim.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/gacha-sim.html?v=95cf325c0d"></sc-tpl>
   </sc-if>
 
   <!-- ========== 收集室（貼圖／稱號圖鑑） ========== -->
   <sc-if value="{{ isCollect }}">
-    <sc-tpl src="templates/collect.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/collect.html?v=6c1e670284"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isDbPage }}">
-    <sc-tpl src="templates/db-page.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/db-page.html?v=054a45a4c6"></sc-tpl>
   </sc-if>
 
   <!-- ========== 小遊戲：猜角色／猜封面（共用引擎 qz） ========== -->
   <sc-if value="{{ isQuiz }}">
-    <sc-tpl src="templates/quiz.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/quiz.html?v=230a870f03"></sc-tpl>
   </sc-if>
 
   <!-- ========== 貼圖製作器 ========== -->
   <sc-if value="{{ isStickers }}">
-    <sc-tpl src="templates/stickers.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/stickers.html?v=510be5963b"></sc-tpl>
   </sc-if>
 
   <!-- 樂曲追加圖產生器（程式在 js/maker.js，進頁才載） -->
   <sc-if value="{{ isSongcard }}">
-    <sc-tpl src="templates/songcard.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/songcard.html?v=e38ec50333"></sc-tpl>
   </sc-if>
 
   <!-- 譜面預覽產生器（程式在 js/maker.js，進頁才載） -->
   <sc-if value="{{ isChart }}">
-    <sc-tpl src="templates/chart.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/chart.html?v=673c548aa1"></sc-tpl>
   </sc-if>
-  <sc-if value="{{ isChartSim }}"><sc-tpl src="templates/chartsim.html?v=0000000000"></sc-tpl></sc-if>
+  <sc-if value="{{ isChartSim }}"><sc-tpl src="templates/chartsim.html?v=5240d6d8a1"></sc-tpl></sc-if>
 
   <!-- ========== 分析中心 ========== -->
   <sc-if value="{{ isAnalysis }}">
-    <sc-tpl src="templates/analysis.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/analysis.html?v=6d29122633"></sc-tpl>
   </sc-if>
 
   <!-- ========== 收集率 ========== -->
   <sc-if value="{{ isRate }}">
-    <sc-tpl src="templates/rate.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/rate.html?v=7d676884df"></sc-tpl>
   </sc-if>
 
   <!-- ========== 功能介紹／更新紀錄 ========== -->
   <sc-if value="{{ isWhatsNew }}">
-    <sc-tpl src="templates/whats-new.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/whats-new.html?v=420e9ba7ac"></sc-tpl>
   </sc-if>
   <sc-if value="{{ isUpdates }}">
-    <sc-tpl src="templates/updates.html?v=0000000000"></sc-tpl>
+    <sc-tpl src="templates/updates.html?v=f6a4fe4208"></sc-tpl>
   </sc-if>
 
   <!-- 脈絡教學：依當前頁面帶出相關的教學條目 -->
@@ -2829,7 +2829,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </div><!-- /shell：固定浮層移出 flex 容器，避免行動版網址列/視窗變動時底部欄位移 -->
 
 <!-- ========== 全局音樂播放器（收合式浮動） ========== -->
-<sc-if value="{{ playerOn }}"><sc-tpl src="templates/m-player.html?v=0000000000"></sc-tpl></sc-if>
+<sc-if value="{{ playerOn }}"><sc-tpl src="templates/m-player.html?v=f4997aaea6"></sc-tpl></sc-if>
 
 <sc-if value="{{ srvSwitching }}"><div class="srv-switching" aria-live="polite"><div class="srv-sw-card"><span class="srv-sw-spin"></span>{{ srvSwitchTo }}</div></div></sc-if>
 <sc-if value="{{ langHintOn }}"><div class="lang-hint" translate="no" role="status"><span>{{ langHintText }}</span><button type="button" class="y" onClick="{{ onLangHintYes }}">{{ langHintYes }}</button><button type="button" onClick="{{ onLangHintNo }}">{{ langHintNo }}</button><span class="lh-srv" role="radiogroup" aria-label="{{ langHintSrv }}">{{ langHintSrv }}<sc-for list="{{ langSrvChips }}" as="k" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{ k.on }}" onClick="{{ onGuideSrv }}" data-v="{{ k.v }}">{{ k.n }}</button></sc-for></span></div></sc-if>
@@ -2841,7 +2841,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <svg class="hp-i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
   <sc-if value="{{ hpBadgeOn }}"><span class="hp-badge">{{ hpBadge }}</span></sc-if>
 </button>
-<sc-if value="{{ hpPanel }}"><sc-tpl src="templates/m-helper.html?v=0000000000"></sc-tpl></sc-if>
+<sc-if value="{{ hpPanel }}"><sc-tpl src="templates/m-helper.html?v=1de8d121fe"></sc-tpl></sc-if>
 
 <!-- iPhone 觸覺回饋：Safari 不支援 navigator.vibrate，但點一下系統開關（input switch）會震一下；js/app.js 的 _haptic 用它 -->
 <label id="scHap" aria-hidden="true" style="position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"><input type="checkbox" switch tabindex="-1"></label>
@@ -2862,40 +2862,40 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 <!-- ========== 更多（行動版彈層） ========== -->
-<sc-if value="{{ sheetOpen }}"><sc-tpl src="templates/m-more.html?v=0000000000"></sc-tpl></sc-if>
+<sc-if value="{{ sheetOpen }}"><sc-tpl src="templates/m-more.html?v=783e039113"></sc-tpl></sc-if>
 
 <!-- ========== 排名詳情（點排名列） ========== -->
-<sc-if value="{{ detailOpen }}"><sc-tpl src="templates/m-detail.html?v=0000000000"></sc-tpl></sc-if>
+<sc-if value="{{ detailOpen }}"><sc-tpl src="templates/m-detail.html?v=2d07c297cf"></sc-tpl></sc-if>
 
 <!-- ========== 私車排班：座位／標記彈出框（桌機貼在點擊處，手機變底部抽屜） ========== -->
-<sc-if value="{{ carPopShow }}"><sc-tpl src="templates/m-carpop.html?v=0000000000"></sc-tpl></sc-if>
+<sc-if value="{{ carPopShow }}"><sc-tpl src="templates/m-carpop.html?v=7ad6761652"></sc-tpl></sc-if>
 
 <!-- ========== 私車排班：標籤盤管理（僅管理員） ========== -->
-<sc-if value="{{ carTagMgrShow }}"><sc-tpl src="templates/m-cartag.html?v=0000000000"></sc-tpl></sc-if>
+<sc-if value="{{ carTagMgrShow }}"><sc-tpl src="templates/m-cartag.html?v=a71049505a"></sc-tpl></sc-if>
 
 <!-- ========== QQ 驗證碼（註冊／加綁／重設密碼共用） ========== -->
-<sc-if value="{{ qqShow }}"><sc-tpl src="templates/m-qq.html?v=0000000000"></sc-tpl></sc-if>
+<sc-if value="{{ qqShow }}"><sc-tpl src="templates/m-qq.html?v=2f51ae3a3d"></sc-tpl></sc-if>
 
 <!-- ========== 我的編組詳情（自動算加成） ========== -->
-<sc-if value="{{ deckOpen }}"><sc-tpl src="templates/m-deck.html?v=0000000000"></sc-tpl></sc-if>
+<sc-if value="{{ deckOpen }}"><sc-tpl src="templates/m-deck.html?v=3127032418"></sc-tpl></sc-if>
 
 <!-- ========== 卡池詳情（PU 卡面/技能） ========== -->
-<sc-if value="{{ gachaOpen }}"><sc-tpl src="templates/m-gacha.html?v=0000000000"></sc-tpl></sc-if>
+<sc-if value="{{ gachaOpen }}"><sc-tpl src="templates/m-gacha.html?v=c842938f1a"></sc-tpl></sc-if>
 
 <!-- ========== 歌曲詳情（封面＋各難度） ========== -->
-<sc-if value="{{ songOpen }}"><sc-tpl src="templates/m-song.html?v=0000000000"></sc-tpl></sc-if>
+<sc-if value="{{ songOpen }}"><sc-tpl src="templates/m-song.html?v=45a9b56a33"></sc-tpl></sc-if>
 
 <!-- ========== 收集室：項目詳情 ========== -->
-<sc-if value="{{ colPickOpen }}"><sc-tpl src="templates/m-colpick.html?v=0000000000"></sc-tpl></sc-if>
+<sc-if value="{{ colPickOpen }}"><sc-tpl src="templates/m-colpick.html?v=f9c7f4e107"></sc-tpl></sc-if>
 
 <!-- ========== 圖鑑詳情視窗（角色／家具／素材／一格漫畫／虛擬 Live 共用） ========== -->
-<sc-if value="{{ dbPickOpen }}"><sc-tpl src="templates/m-dbpick.html?v=0000000000"></sc-tpl></sc-if>
+<sc-if value="{{ dbPickOpen }}"><sc-tpl src="templates/m-dbpick.html?v=24acf310c7"></sc-tpl></sc-if>
 
 <!-- ========== 自訂首頁面板：版面／資訊顯示（全站設定在「設定」頁） ========== -->
-<sc-if value="{{ homeCfgOpen }}"><sc-tpl src="templates/m-homecfg.html?v=0000000000"></sc-tpl></sc-if>
+<sc-if value="{{ homeCfgOpen }}"><sc-tpl src="templates/m-homecfg.html?v=a101e48c1b"></sc-tpl></sc-if>
 
 <!-- ========== 功能引導（第一次進站，js/overlay.js 排隊打開；略過＝不再顯示） ========== -->
-<sc-if value="{{ guideOpen }}"><sc-tpl src="templates/m-guide.html?v=0000000000"></sc-tpl></sc-if>
+<sc-if value="{{ guideOpen }}"><sc-tpl src="templates/m-guide.html?v=46e213c13d"></sc-tpl></sc-if>
 
 <!-- ========== 全站提示 ========== -->
 <sc-if value="{{ errBar }}">
@@ -2911,13 +2911,13 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 <!-- ========== 鍵盤快捷鍵說明（按 ? 開關） ========== -->
-<sc-if value="{{ kbHelpOpen }}"><sc-tpl src="templates/m-kbhelp.html?v=0000000000"></sc-tpl></sc-if>
+<sc-if value="{{ kbHelpOpen }}"><sc-tpl src="templates/m-kbhelp.html?v=c6b07050ac"></sc-tpl></sc-if>
 
 <!-- ========== ⌘K 指令面板 ========== -->
-<sc-if value="{{ cmdkOpen }}"><sc-tpl src="templates/m-cmdk.html?v=0000000000"></sc-tpl></sc-if>
+<sc-if value="{{ cmdkOpen }}"><sc-tpl src="templates/m-cmdk.html?v=9c3ad84657"></sc-tpl></sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=0000000000"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=e3a43fd8c1"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>
