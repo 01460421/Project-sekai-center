@@ -47,6 +47,14 @@ r = R({ song: '這首歌不存在啦啦啦' }); ok('找不到歌', !r.ok && !r.t
 r = R({ char: ['皮卡丘'] }); ok('不認得的角色回錯誤', !r.ok && r.error && /皮卡丘/.test(r.note), r);
 r = R({ char: ['VBS'], count: 3 }); ok('團名：SEKAI ver. 三首不重複', r.tracks.length === 3 && new Set(r.tracks.map(t => t.id)).size === 3 && r.tracks.every(t => t.type === 's' && t.chars.some(c => c >= 9 && c <= 12)), r);
 r = R({ count: 99 }); ok('最多 20 首', r.tracks.length === 20 || (r.tracks.length < 20 && /只有/.test(r.note)), r.tracks.length);
+/* 日服先行：台服還沒有的歌也找得到、播得到，並講明；音檔走日服目錄。用自己做的列，不受台服之後上線影響 */
+{ const J = HI_VOCALS.concat([[99001, 'テスト先行曲', 0, 120, 0, [['vs_9901_01', 'v', [21], 0, 2]]], [99002, 'テスト未来曲', 0, 120, 0, [['vs_9902_01', 'v', [21], Math.ceil(now / 36e5) + 48, 2]]]]), jd = musicDb(J, HI_OUTSIDE, SONG_ALIAS);
+  let z = pickMusic(jd, { song: 'テスト先行曲' }, { self: 21, now }), t = z.tracks[0];
+  ok('日服先行曲播得到並標明', z.ok && z.exact && t.jp === 1 && t.tw === 0 && /sekai-jp-assets/.test(t.cover) && /日服先行/.test(musicText(z)), z);
+  ok('前端也認得，不會跑去台服目錄', track(t).jp === 1 && track(t).tw === 0 && table(J, HI_OUTSIDE).by.vs_9901_01.jp === 1);
+  z = pickMusic(jd, { song: 'テスト未来曲' }, { self: 21, now }); ok('日服也還沒上線的不播', !z.ok && /還沒上線/.test(z.note), z);
+  ok('台服已有的歌不標日服先行', !/日服先行/.test(musicText(R({ song: 'ロキ' })))); }
+ok('曲目表收得到日服先行的歌', HI_VOCALS.some(r => r[5].every(v => v[4] === 2)) && HI_VOCALS.every(r => { const f = r[5].map(v => v[4] === 2 ? 1 : 0); return f.every((x, i) => !i || x >= f[i - 1]); }));
 ok('控制動作不帶曲目', ['next', 'pause', 'stop'].every(x => { const z = R({ action: x }); return z.ok && !z.tracks.length && z.action === x; }) && R({ action: 'dance' }).error);
 /* 用自己做的時間：把一個版本改成明天才上線 */
 const V = JSON.parse(JSON.stringify(HI_VOCALS)), row = V.find(x => x[0] === 2)[5].find(v => v[0] === 'an_0002_01'); row[3] = Math.ceil(now / 36e5) + 24;

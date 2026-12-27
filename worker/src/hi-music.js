@@ -4,7 +4,7 @@
      → { ok, action, tracks, full, exact, note, error }
        exact=false：找不到完全符合的，tracks 是最接近的，note 說明差在哪；ok=false：連接近的都沒有，note 是原因；
        error：參數看不懂（讓模型改參數再叫一次）
-   musicPart(r) → 訊息裡的 PART { t:'music', action, full, tracks:[{ id, vocal_id, title, singers, type, chars, cover, bpm, fil, tw }] }
+   musicPart(r) → 訊息裡的 PART { t:'music', action, full, tracks:[{ id, vocal_id, title, singers, type, chars, cover, bpm, fil, tw, jp }] }
                   前端 js/himusic.js：剛收到用 run(part)，畫卡片用 renderCard(part)
    musicText(r) → 給模型的 tool_result 文字（只有歌名、演唱者、版本與說明，沒有網址）
    MUSIC_TOOL   → 工具定義（唯一來源是 js/hitools.js，這裡轉出去給 tests/himusic.mjs） */
@@ -32,7 +32,7 @@ export function musicDb(vocals, outside, alias) {
   const songs = vocals.map(r => {
     const al = String((alias || {})[r[0]] || '').split('|'), names = [r[1]].concat(al.slice(1)).filter(Boolean);
     return { id: r[0], title: r[1], keys: names.map(key).filter(Boolean), raw: names, rom: [al[0], r[1]].map(x => loose(romaji(x))).filter(x => x.length > 2), jkt: r[2] || 'jacket_s_' + String(r[0]).padStart(3, '0'), bpm: r[3] || 0, fil: r[4] || 0,
-      vocals: r[5].map(v => ({ abn: v[0], type: v[1], chars: v[2] || [], singers: (v[2] || []).map(name).filter(Boolean), at: (v[3] || 0) * HOUR, tw: v[4] || 0 })) };
+      vocals: r[5].map(v => ({ abn: v[0], type: v[1], chars: v[2] || [], singers: (v[2] || []).map(name).filter(Boolean), at: (v[3] || 0) * HOUR, tw: v[4] === 1 ? 1 : 0, jp: v[4] === 2 ? 1 : 0 })) };
   });
   const out = {}; Object.keys(outside || {}).forEach(k => { out[key(outside[k])] = +k; });
   return { songs, out, name };
@@ -73,9 +73,9 @@ export function findSongs(db, q) {
   return out.sort((a, b) => b.p - a.p || a.x.title.length - b.x.title.length || a.x.id - b.x.id);
 }
 
-const toTrack = (x, v) => ({ id: x.id, vocal_id: v.abn, title: x.title, singers: v.singers, type: v.type, chars: v.chars, bpm: x.bpm, fil: x.fil, tw: v.tw,
+const toTrack = (x, v) => ({ id: x.id, vocal_id: v.abn, title: x.title, singers: v.singers, type: v.type, chars: v.chars, bpm: x.bpm, fil: x.fil, tw: v.tw, jp: v.jp,   // jp＝日服先行：台服還沒有這個版本
   cover: 'https://storage.pjsk.moe/sekai-' + (v.tw ? 'tw' : 'jp') + '-assets/thumbnail/music_jacket/' + x.jkt + '.webp' });
-const say = v => (v.singers.length ? v.singers.join('、') + '（' + TNAME[v.type] + '）' : TNAME[v.type]);
+const say = v => (v.singers.length ? v.singers.join('、') + '（' + TNAME[v.type] + '）' : TNAME[v.type]) + (v.jp ? '（日服先行）' : '');
 const day = ms => { const d = new Date(ms + 8 * HOUR); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
 
 export function pickMusic(db, input, ctx) {
@@ -94,13 +94,13 @@ export function pickMusic(db, input, ctx) {
 
   /* ---- 指定歌名 ---- */
   if (a.song != null && String(a.song).trim()) {
-    const hit = findSongs(db, a.song); if (!hit.length) return done([], false, '台服歌單裡找不到「' + a.song + '」');
+    const hit = findSongs(db, a.song); if (!hit.length) return done([], false, '台服與日服的歌單裡都找不到「' + a.song + '」');
     const same = hit.filter(h => h.p === hit[0].p), ids = want.length ? want : w.unit ? [] : null;
     const fits = v => live(v) && (!type || v.type === type) && (!ids || (w.unit && !want.length ? v.chars.some(i => w.unit.ids.includes(i)) : has(v, want)));
     const x = (same.find(h => h.x.vocals.some(fits)) || same.find(h => h.x.vocals.some(live)) || same[0]).x;   // 同名的歌：挑有要的版本的那首
     const all = x.vocals.filter(live), ok = all.filter(fits), more = hit.filter(h => h.x !== x && h.p >= .8).slice(0, 3).map(h => '《' + h.x.title + '》');
     const guess = (hit[0].p < SAME ? '沒有完全同名的歌，選了最像的《' + x.title + '》。' : '') + (more.length && hit[0].p < 1 ? '也可能是' + more.join('、') + '。' : '');
-    if (!all.length) { const t = Math.min(...x.vocals.map(v => v.at)); return done([], false, '《' + x.title + '》台服還沒上線' + (isFinite(t) ? '（' + day(t) + '）' : '')); }
+    if (!all.length) { const t = Math.min(...x.vocals.map(v => v.at)); return done([], false, '《' + x.title + '》還沒上線' + (isFinite(t) ? '（' + day(t) + '）' : '')); }
     if (ok.length) {
       const mine = !ids && ok.filter(v => v.chars.includes(self) && v.type !== 'f'), v = mine && mine.length ? best(mine, [self]) : ids && want.length ? best(ok, want) : ok.find(z => z.type === (type || 's')) || ok[0];
       return done([[x, v]], hit[0].p >= SAME, guess);
@@ -108,7 +108,7 @@ export function pickMusic(db, input, ctx) {
     /* 沒有要的版本：先放寬版本、再放寬到其中一位、同團，最後才是 SEKAI／VIRTUAL SINGER */
     const soon = x.vocals.filter(v => !live(v) && (!type || v.type === type) && want.length && has(v, want))[0], us = want.map(unitOf);
     const v = best(all.filter(z => want.length && has(z, want)), want) || all.find(z => z.type !== 'f' && z.chars.some(i => want.includes(i))) || all.find(z => z.type === 's' && z.chars.some(i => us.includes(unitOf(i)) && i <= 20)) || all.find(z => z.type === 's') || all[0];
-    const lack = '《' + x.title + '》' + (soon ? names + '的版本台服 ' + day(soon.at) + ' 才上線' : '沒有' + (names || (w.unit ? w.unit.name : '')) + (want.length > 1 ? '合唱' : '') + '的' + (type ? TNAME[type] : '版本'));
+    const lack = '《' + x.title + '》' + (soon ? names + '的版本' + (soon.jp ? '日服 ' : '台服 ') + day(soon.at) + ' 才上線' : '沒有' + (names || (w.unit ? w.unit.name : '')) + (want.length > 1 ? '合唱' : '') + '的' + (type ? TNAME[type] : '版本'));
     return done([[x, v]], false, guess + lack + '，改放' + say(v) + '。現有版本：' + all.filter(z => z.type !== 'i').map(say).join('；'));
   }
 
@@ -131,7 +131,7 @@ export function pickMusic(db, input, ctx) {
 export const musicPart = r => ({ t: 'music', action: r.action, full: !!r.full, tracks: r.tracks });
 export function musicText(r) {
   const o = { ok: r.ok, action: r.action };
-  if (r.tracks.length) { o.exact = r.exact; o.playing = r.full ? '完整版' : '精華約 30 秒'; o.tracks = r.tracks.map(t => ({ title: t.title, singers: t.singers.join('、'), version: TNAME[t.type], id: t.id })); }
+  if (r.tracks.length) { o.exact = r.exact; o.playing = r.full ? '完整版' : '精華約 30 秒'; o.tracks = r.tracks.map(t => ({ title: t.title, singers: t.singers.join('、'), version: TNAME[t.type], id: t.id, jp_only: t.jp ? '日服先行，台服還沒有這個版本' : undefined })); }
   if (r.note) o.note = r.note;
   return JSON.stringify(o);
 }
