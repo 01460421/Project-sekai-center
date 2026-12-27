@@ -179,7 +179,7 @@ class Component extends DCLogic {
     ['sekai-gc-in', '抽卡模擬：天井期望的輸入'], ['sekai-shop-owned', '儲值分析：已購買'], ['sekai-shop-price-ov', '儲值分析：自填價格'],
     ['sekai-shop-roleid', '儲值分析：官網 role_id'], ['sekai-shop-webcart', '儲值分析：選購清單'],
     ['sekai-shop-owned-jp', '儲值分析：已購買（日服）'], ['sekai-shop-price-ov-jp', '儲值分析：自填價格（日服）'],
-    ['sekai-base-ep', 'EP 計算器設定'], ['sekai-teampower', '組隊綜合力：隊伍與加成'], ['sekai-sharezone', '分享專區：圖片配色'], ['sekai-wallpaper', '桌布專區：上次的設定與自己存的組合'], ['sekai-cards-lv', '收集率：專精與技能等級'], ['sekai-cards-lv-jp', '收集率：專精與技能等級（日服）'], ['sekai-hk-asset', 'Haruki 專區：素材節點'], ['sekai-hk-respick', 'Haruki 專區：今日資源選了哪些'], ['sekai-theme', '主題'], ['sekai-tone', '配色風格'], ['sekai-visual', '視覺模式'], ['sekai-skin', '顯示版本'], ['sekai-unit', '團體主題色'], ['sekai-srv', '伺服器（台服／日服）'], ['sekai-jpnm', '日服模式的人名寫法'], ['sekai-home-mode', '首頁模式（新手／衝榜）'], ['sekai-tut-done', '教學大全：看完的條目'], ['sekai-last-seen', '首頁：你上次看到這裡'], ['sekai-sfx', '播放器：音效設定'], ['sekai-lang', '介面語言']
+    ['sekai-base-ep', 'EP 計算器設定'], ['sekai-teampower', '組隊綜合力：隊伍與加成'], ['sekai-sharezone', '分享專區：圖片配色'], ['sekai-wallpaper', '桌布專區：上次的設定與自己存的組合'], ['sekai-cards-lv', '收集率：專精與技能等級'], ['sekai-cards-lv-jp', '收集率：專精與技能等級（日服）'], ['sekai-hk-asset', 'Haruki 專區：素材節點'], ['sekai-hk-respick', 'Haruki 專區：今日資源選了哪些'], ['sekai-bgm', '背景音樂：開關'], ['sekai-bgm-v', '背景音樂：音量'], ['sekai-theme', '主題'], ['sekai-tone', '配色風格'], ['sekai-visual', '視覺模式'], ['sekai-skin', '顯示版本'], ['sekai-unit', '團體主題色'], ['sekai-srv', '伺服器（台服／日服）'], ['sekai-jpnm', '日服模式的人名寫法'], ['sekai-home-mode', '首頁模式（新手／衝榜）'], ['sekai-tut-done', '教學大全：看完的條目'], ['sekai-last-seen', '首頁：你上次看到這裡'], ['sekai-sfx', '播放器：音效設定'], ['sekai-lang', '介面語言']
   ];
   bkCollect() {
     const d = {};
@@ -738,6 +738,7 @@ class Component extends DCLogic {
       return j ? { wlsLeader: +j.leader || 0, wlsFm: Array.isArray(j.fm) ? j.fm : null, wlsFattr: +j.attr || 5, wlsFunit: +j.unit || 5, wlsFtitle: j.title !== false } : {}; } catch (e) { return {}; } })(),
     jpNow: null, jnErr: '', jnLive: null, jnBrd: null, jnLiveErr: '', jnLiveAt: 0,      // 日服現況（data/jp-now.js＋Worker 日服中繼）
     srvMenu: false, srvSwitching: '', lang: 'zh-TW', langHint: '',
+    bgm: (() => { try { return localStorage.getItem('sekai-bgm') === '1'; } catch (e) { return false; } })(),   // 全站背景音樂（js/bgm.js，打開才載）
     introOff: (() => { try { return localStorage.getItem('sekai-intro') === 'off'; } catch (e) { return false; } })(),   // 開場動畫自動播放關掉了沒                        // 頁首的伺服器／語言切換器
     hpReady: false, hpOpen: false, hpClosing: false, hpTab: 'ai', hpMsgs: [], hpText: '', hpTyping: false, hpTip: false, hpUnread: 0,   // 右下角小窗（js/help.js、js/hidock.js）
     jpCards: [], jpChars: [], jpLoad: false, jpErr: '',
@@ -980,6 +981,7 @@ class Component extends DCLogic {
     // 這個執行環境的 setState 是同步的：先 setState({page}) 再 go()，go() 就看不出「換了頁」（最近前往、聚焦搜尋都靠它）
     if (this._isPage(sp)) { this.go(sp, { silent: true }); delete up.page; if (Object.keys(up).length) this.setState(up); if (up.songId) { this.loadSongBpm(); this.loadSongMeta(); } }
     // 首頁右半的遊戲通知要公告資料；延後一點抓，先讓活動與排名先畫出來
+    if (this.state.bgm) this._idle(() => this._bgm().catch(() => {}));
     if (this.state.page === 'home') this._idle(() => { if (this.state.page === 'home') this.loadNews(); });
     // 返回鍵：照網址把分頁與篩選還原，不再另推一筆歷史
     this._pop = () => {
@@ -4188,6 +4190,10 @@ class Component extends DCLogic {
 
   /* 第一次畫面出來：收掉 app.html 的開機畫面（#boot），再開始抓字型。
      字型以前跟主程式同時下載，慢速網路下兩邊搶頻寬，主程式晚一秒到；現在等畫面出來才抓，display=swap 先用系統字型。 */
+  _bgm() {
+    window.__bgmBusy = () => !!(this._audio && !this._audio.paused);
+    return import(new URL('/js/bgm.js?v=36b94d94cc', location.origin).href).then(() => { if (!this._bgmL) { this._bgmL = 1; addEventListener('sekai-bgm', () => { const b = window.__bgm.state(); this.setState({ bgm: b.on }); if (b.fail && b.on) this._toast('背景音樂載入失敗，請稍後再試'); }); } return window.__bgm; });
+  }
   /* 瀏覽器閒下來再做（最晚 ms 毫秒）；沒有 requestIdleCallback（Safari）就晚一點用 setTimeout */
   _idle(fn, ms = 3000) { if (window.requestIdleCallback) requestIdleCallback(() => fn(), { timeout: ms }); else setTimeout(fn, Math.min(ms, 1200)); }
   /* 圖片載完才淡入：插進畫面時還沒載完的 <img> 先透明，load／error 後 0.4 秒淡入；已經在快取裡的照常直接顯示。
@@ -12899,6 +12905,9 @@ class Component extends DCLogic {
       onSetJump: e => { const el = document.getElementById(e.currentTarget.dataset.id); if (el) { const smooth = this.props.motion !== 'subtle'; try { el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }); } catch (er) { el.scrollIntoView(); } } },
       onSetHomeCfg: () => { this.go('home'); this.setState({ homeCfg: true, homeCfgTab: 'info' }); },
       onIntroAuto: () => { const off = !this.state.introOff; try { if (off) localStorage.setItem('sekai-intro', 'off'); else { localStorage.removeItem('sekai-intro'); localStorage.removeItem('sekai-intro-day'); } } catch (e) {} this.setState({ introOff: off }); },
+      bgmOn: !!s.bgm, bgmOff: !s.bgm, bgmTitle: s.bgm ? '背景音樂：開' : '背景音樂：關', bgmLabel: s.bgm ? '開' : '關', bgmFg: s.bgm ? 'var(--accent-deep)' : 'var(--text-2)', bgmVolOn: !!s.bgm && !this._one(), bgmVol: (() => { try { const v = parseFloat(localStorage.getItem('sekai-bgm-v')); return v >= 0 ? Math.round(v * 100) : 50; } catch (e) { return 50; } })(),
+      onBgm: () => { const v = !this.state.bgm; this.setState({ bgm: v }); this._bgm().then(b => b.set(v)).catch(() => { this.setState({ bgm: !v }); this._toast('背景音樂載入失敗，請稍後再試'); }); },
+      onBgmVol: e => { const v = +e.target.value / 100; if (window.__bgm) window.__bgm.volume(v); },
       introAutoLabel: s.introOff ? '每天自動播放：關' : '每天自動播放：開', introAutoOn: !s.introOff,
       onPushToggle: async () => {
         const s = this.state; if (s.pushBusy) return;
