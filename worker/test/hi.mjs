@@ -629,11 +629,11 @@ console.log('其他輸入');
 
 console.log('範圍、語氣與工具清單');
 {
-  reset(); const id = await newChat(); await send(id, 'x'); const b = api.calls[0].body, sys = b.system[0].text;
+  reset(); const id = await newChat(); await send(id, 'x'); const b = api.calls[0].body, sys = b.system.map(x => x.text).join('\n\n');
   ok(/只回答《世界計畫/.test(sys) && /其他一律不答，包括作業/.test(sys) && /用自己的口吻婉拒一句/.test(sys) && /不用任何工具/.test(sys) && /硬套名目/.test(sys), '範圍規則在 system 裡');
-  ok(sys.startsWith('你是 PRO SEK"AI" 裡的初音未來（') && !/你是 hi|一般閒聊|角色扮演/.test(sys), '開頭是角色；跟角色聊天不在拒答範圍');
+  ok(b.system[0].text.startsWith('工作規則') && b.system[1].text.startsWith('你是 PRO SEK"AI" 裡的初音未來（') && !/你是 hi|一般閒聊|角色扮演/.test(sys), '共用說明在前、角色在後；跟角色聊天不在拒答範圍');
   ok(/未成年[^\n]*不做戀愛或性相關/.test(sys) && /1925/.test(sys) && /說明自己是玩家自製的 AI/.test(sys) && /不貼歌詞/.test(sys), '界線、求助專線、承認是 AI、不貼歌詞');
-  ok(/■小標/.test(sys) && /玩家自製，非官方公告/.test(sys) && /365 天/.test(sys) && Object.keys(CHARS).every(k => personaText(k).length < 2300) && sys.length < 5800, '公告版面、非官方、一年內；長度有節制', sys.length);
+  ok(/■小標/.test(sys) && /玩家自製，非官方公告/.test(sys) && /365 天/.test(sys) && Object.keys(CHARS).every(k => personaText(k).length < 2300) && sys.length < 6200, '公告版面、非官方、一年內；長度有節制', sys.length);
   const web = b.tools.filter(t => /^web_/.test(t.type || ''));
   ok(web.length === 2 && web.every(t => JSON.stringify(t.allowed_domains) === JSON.stringify(WEB_DOMAINS)) && WEB_DOMAINS.every(d => /^[a-z0-9.-]+\.[a-z]+$/.test(d)), '搜尋與讀網頁都帶可信網域清單');
   const now = b.tools.filter(t => !t.defer_loading), later = b.tools.filter(t => t.defer_loading), size = l => JSON.stringify(l).length;
@@ -841,10 +841,12 @@ console.log('角色與年級');
   const B = api.calls.map(c => c.body), ctx = b => b.messages[b.messages.length - 1].content.find(x => x.text && x.text.startsWith('<context>')).text;
   ok(B.every(b => b.model === 'claude-sonnet-5-6') && rs.every(r => r.done.state === 'done') && !api.violations.length, '同一對話可以換年級；沒帶就沿用上次的', [B.map(b => b.model), api.violations]);
   ok(B.map(b => b.max_tokens).join() === '32000,32000,64000,64000,32000' && B.map(b => b.output_config.effort).join() === 'low,medium,high,high,low' && B.every(b => b.fallbacks === 'default' && b.context_management.edits[0].trigger.value === 150000), '三個年級的輸出上限、強度、fallbacks、壓縮門檻各自正確');
-  ok(B.every(b => JSON.stringify([b.system, b.tools]) === JSON.stringify([B[0].system, B[0].tools])) && new Set(api.calls.map(c => c.head.get('anthropic-beta'))).size === 1 && B[0].system[0].text.startsWith('你是 PRO SEK"AI" 裡的東雲彰人'), '換年級時 system、tools、標頭都不變');
+  ok(B.every(b => JSON.stringify([b.system, b.tools]) === JSON.stringify([B[0].system, B[0].tools])) && new Set(api.calls.map(c => c.head.get('anthropic-beta'))).size === 1 && B[0].system[1].text.startsWith('你是 PRO SEK"AI" 裡的東雲彰人'), '換年級時 system、tools、標頭都不變');
   const hist = c => { const s = c.text; return s.slice(s.indexOf('"system"'), s.lastIndexOf(']')); };
   ok(api.calls.every((c, i) => !i || hist(c).startsWith(hist(api.calls[i - 1]))), '換年級也不改歷史：前一次是下一次的前綴');
   ok(ctx(B[0]).includes(gradeNote('akito', 1)) && ctx(B[1]).includes(gradeNote('akito', 2)) && gradeNote('akito', 1) !== gradeNote('akito', 2), '年級對應的時期放在當則訊息');
+  { const o = (await mk({ char: 'miku', grade: 2 }))[1].id; await send(o, '問'); const x = api.calls.pop().body, y = B[0];
+    ok(x.system.length === 2 && x.system[0].text === y.system[0].text && x.system[1].text !== y.system[1].text && JSON.stringify(x.tools) === JSON.stringify(y.tools) && x.system.every(z => z.cache_control), '換角色時工具與共用說明是同一個前綴，快取共用得到'); }
   ok(rs.map(r => r.done.grade + r.done.model).join() === '1claude-sonnet-5-6,2claude-sonnet-5-6,3claude-sonnet-5-6,3claude-sonnet-5-6,1claude-sonnet-5-6', 'done 帶當時的年級與模型');
   ok(rs.every(r => near(r.done.cost, (1000 * 2 + 200 * 10) / 1e6)), '照 Sonnet 5.6 的價', rs.map(r => r.done.cost));
   let c = await get(id); const row = (await J(call(ADMIN, 'GET', '/hi/chats')))[1].chats.find(x => x.id === id);
@@ -877,7 +879,7 @@ console.log('舊資料（加角色以前的表與對話）');
   const c = await get(a); ok(c.msgs[1].grade === 3 && c.msgs[1].model === MODEL && !('grade' in c.msgs[0]), '舊回答補上年級與模型', c.msgs);
   const r = await send(a, '接著問'), r2 = await send(b, '還沒送過的舊對話');
   ok(r.done.state === 'done' && api.calls[0].body.model === 'claude-sonnet-5-6' && api.calls[0].body.system[0].text === '你是 hi' && api.calls[0].body.tools.length === tools.length && api.calls[0].text.includes('舊答'), '舊對話接得下去，凍結的說明與工具不變', r.done);
-  ok(r2.done.state === 'done' && api.calls[1].body.system[0].text.startsWith('你是 PRO SEK"AI" 裡的初音未來') && !api.violations.length, '沒送過的舊對話用新的說明', api.violations);
+  ok(r2.done.state === 'done' && api.calls[1].body.system[1].text.startsWith('你是 PRO SEK"AI" 裡的初音未來') && !api.violations.length, '沒送過的舊對話用新的說明', api.violations);
   _resetHi(); ok((await J(call(ADMIN, 'GET', '/hi/chats')))[1].chats.length === 2, '重新啟動後不會重複加欄位');
 }
 

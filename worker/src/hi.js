@@ -78,7 +78,10 @@ const MAX_LINKS = 48;                  // 一則回答最多附幾個站上素�
 const MIN_OUT = 3000;                  // 剩下的額度連這麼多輸出都付不起就不開始
 
 /* ---------- 給模型的固定內容 ----------
-   system＝角色段（hi-persona.js）＋這段，每個對話第一次送出時凍結。這段每位角色都一樣，語氣一律交給角色段 */
+   system＝這段＋角色段（hi-persona.js），每個對話第一次送出時凍結。這段每位角色都一樣，語氣一律交給角色段。
+   順序不能反過來：快取照前綴比對，工具＋這段放前面，換角色、換人、開新對話都共用同一份（實際花費約七成是寫快取）。
+   加上這個順序以前的對話只有 system 一段，照舊送 */
+const sysParts = s => (s.base ? [s.base, s.system] : [s.system]);
 const SYSTEM = `工作規則（每位角色都一樣）
 
 範圍
@@ -115,6 +118,13 @@ const SYSTEM = `工作規則（每位角色都一樣）
 - 站上的圖片、手冊、安裝檔用 site_files，會自動附在回答下面，版權說明頁面會加，不必重複；不要自己寫素材網址，找不到就說沒有。
 - 使用者要報表、試算表、簡報、文件或圖表時，用程式產生檔案。要做成表的站上資料，在程式裡呼叫 site_data 取得，不要手抄。檔案存到 $OUTPUT_DIR，並在同一個指令裡 ls "$OUTPUT_DIR" 確認；不要給沙盒路徑。含中文的圖表與 PDF 先確認有中文字型。
 - 不提供：其他人的帳號資料、後台與統計、金鑰、機器人程式碼、網站沒公開的檔案。
+
+省用量（不影響正確與完整）
+- 已經知道的、這段對話查過的，直接用，不要再查一次或為了確認重查。閒聊、打招呼、問你自己的事不用任何工具。
+- 要查好幾樣時，在同一次一起呼叫，不要一樣一樣來；參數填到剛好夠用的範圍（指定活動、角色、伺服器、筆數），不要先抓整份再挑。
+- 站上工具答得出來就不上網；需要上網時先搜一次，夠用就停，只讀最相關的一頁。
+- 沒有要求檔案或圖表時不要跑程式做。
+- 先答使用者問的，不重複題目、不重述查詢過程、同一件事不講兩遍；延伸內容用一句話提示他可以再問。使用者要求詳細時再完整展開。
 
 寫法
 - 口吻照角色段。查資料、計算與教學的版面學台服遊戲公告：第一行直接講結論；內容多時用「■小標」分段、「・」列細項，限制放最後的「■注意事項」。一兩句答得完的就一兩句，閒聊與聊劇情不要排成公告。
@@ -633,7 +643,7 @@ export class HiChat {
     };
     if (own) { t.view.byok = own.info(); t.view.model = own.model; }
     let sys; try { sys = JSON.parse(chat.sys); } catch (e) {}
-    t.sys = sys || { system: personaText(char) + '\n\n' + SYSTEM, tools: toolset((await all(db, "SELECT k FROM hi_cache WHERE k LIKE 'web:%' AND at > ?", Date.now() - KEEP)).map(x => x.k.slice(4)), !guest ? WEB : grade === 1 ? WEB_GUEST : null) };
+    t.sys = sys || { base: SYSTEM, system: personaText(char), tools: toolset((await all(db, "SELECT k FROM hi_cache WHERE k LIKE 'web:%' AND at > ?", Date.now() - KEEP)).map(x => x.k.slice(4)), !guest ? WEB : grade === 1 ? WEB_GUEST : null) };
     hist.forEach(m => m.content.forEach(x => noteAges(t, x)));   // 引用前幾則搜到的頁面時，日期也要對得到
 
     const pics = fromCut(hist).reduce((n, m) => n + m.content.filter(isImage).length, files.filter(f => f.kind === 'image').length), show = retry || pics <= MAX_IMAGES;
@@ -1033,7 +1043,7 @@ export class HiChat {
     if (e.status !== 400 || !web) return false;
     const bad = web.allowed_domains.filter(d => new RegExp('(?:^|[^\\w.-]|www\\.)' + d.replace(/\./g, '\\.') + '(?![\\w-]|\\.\\w)', 'i').test(msg));   // pjsekai.com 不能對到 tw-pjsekai.com
     if (!bad.length) return false;
-    t.sys = { system: t.sys.system, tools: webTools(t.sys.tools, web.allowed_domains.filter(d => !bad.includes(d))) };
+    t.sys = { base: t.sys.base, system: t.sys.system, tools: webTools(t.sys.tools, web.allowed_domains.filter(d => !bad.includes(d))) };
     if (t.hist.concat(t.raw).some(m => m.role === 'assistant')) t.unbind = true;
     t.warm = 0;   // 前綴變了，快取作廢
     const db = this.env.DB;
@@ -1053,7 +1063,7 @@ export class HiChat {
     if (/country|user_location|timezone/i.test(msg) && T.some(x => x.user_location)) tools = T.map(x => { const y = Object.assign({}, x); delete y.user_location; return y; });
     else if (/web[ _](search|fetch)\b.*not enabled|allowed_domains|country|user_location/i.test(msg)) tools = T.filter(x => !isWeb(x));
     else return false;
-    t.sys = { system: t.sys.system, tools };
+    t.sys = { base: t.sys.base, system: t.sys.system, tools };
     if (t.hist.concat(t.raw).some(m => m.role === 'assistant')) t.unbind = true;
     t.warm = 0;   // 前綴變了，快取作廢
     await run(this.env.DB, 'UPDATE hi_chats SET sys = ? WHERE id = ? AND user_id = ?', JSON.stringify(t.sys), t.chat, t.user).catch(() => {});
@@ -1070,7 +1080,7 @@ export class HiChat {
       if (why && !t.why) { t.why = why; t.ac.abort(); }
     }, 5e3);
     try {
-      await callProvider(t.byok, { system: t.sys.system, tools: t.sys.tools, max_tokens: t.out, messages: fromCut(t.hist.concat(t.raw)) }, {
+      await callProvider(t.byok, { system: sysParts(t.sys).join('\n\n'), tools: t.sys.tools, max_tokens: t.out, messages: fromCut(t.hist.concat(t.raw)) }, {
         signal: t.ac.signal, onBeat: () => { last = Date.now(); },
         onEvent: ev => { if (ev.type === 'content_block_start') seen = true; this.onEvent(t, st, ev); },
       });
@@ -1093,8 +1103,8 @@ export class HiChat {
     const env = this.env;
     const body = Object.assign(gradeRequest(t.grade, { out: t.out, unbind: t.unbind, kind: t.kind }), {
       stream: true,
-      cache_control: { type: 'ephemeral' },   // 自動放在最後一個區塊；system 另放一個，壓縮之後前綴還能用
-      system: [{ type: 'text', text: t.sys.system, cache_control: { type: 'ephemeral' } }],
+      cache_control: { type: 'ephemeral' },   // 自動放在最後一個區塊；system 的共用段與角色段各放一個（上限四個），壓縮之後前綴還能用
+      system: sysParts(t.sys).map(text => ({ type: 'text', text, cache_control: { type: 'ephemeral' } })),
       tools: t.sys.tools,
       messages: fromCut(t.hist.concat(t.raw)),
     });
