@@ -23737,5 +23737,17 @@
 "PRO SEK“AI” 年級調整": "PRO SEK “AI” year levels updated",
 "登入後，一、二、三年生改用同一個模型，差在思考程度：低、中、高": "After signing in, 1st, 2nd and 3rd year now use the same model with low, medium and high thinking levels",
 "沒登入時的一年生和試用題數不變": "1st year and the number of trial questions stay the same without signing in",
-"登入後，一、二、三年生改用同一個模型，差在思考程度：低、中、高。沒登入時的一年生和試用題數不變。": "After signing in, 1st, 2nd and 3rd year now use the same model with low, medium and high thinking levels. 1st year and the number of trial questions stay the same without signing in."
+"登入後，一、二、三年生改用同一個模型，差在思考程度：低、中、高。沒登入時的一年生和試用題數不變。": "After signing in, 1st, 2nd and 3rd year now use the same model with low, medium and high thinking levels. 1st year and the number of trial questions stay the same without signing in.",
+"全站背景音樂": "Site-wide background music",
+"頁首的喇叭按鈕或設定頁可以打開背景音樂，換頁時繼續播，預設關閉": "Turn on background music from the speaker button in the header or in Settings; it keeps playing across pages and is off by default",
+"播歌、練歌、譜面模擬或劇情語音開始時自動停，結束後接著播；切到別的分頁也會停": "It pauses for songs, karaoke, the chart simulator and story voices, then resumes; it also pauses when you switch tabs",
+"頁首的喇叭按鈕或設定頁可以打開背景音樂，換頁時繼續播，預設關閉。播歌、練歌、譜面模擬或劇情語音開始時自動停，結束後接著播；切到別的分頁也會停。": "Turn on background music from the speaker button in the header or in Settings; it keeps playing across pages and is off by default. It pauses for songs, karaoke, the chart simulator and story voices, then resumes; it also pauses when you switch tabs.",
+"背景音樂": "Background music",
+"背景音樂：開": "Background music: on",
+"背景音樂：關": "Background music: off",
+"背景音樂音量": "Background music volume",
+"背景音樂：開關": "Background music: on/off",
+"背景音樂：音量": "Background music: volume",
+"背景音樂載入失敗，請稍後再試": "Background music failed to load. Please try again later",
+"《Radiant Variations II — Rising Finale》循環播放。播歌、練歌或看劇情時自動停，結束後接著播": "Loops “Radiant Variations II — Rising Finale”. Pauses for songs, karaoke and stories, then resumes"
 }

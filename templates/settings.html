@@ -128,6 +128,13 @@
       </div>
     </div></sc-if>
     <div class="set-row">
+      <div class="set-k">背景音樂<small>《Radiant Variations II — Rising Finale》循環播放。播歌、練歌或看劇情時自動停，結束後接著播</small></div>
+      <div class="set-v" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="set-btn" role="switch" onClick="{{ onBgm }}" aria-checked="{{ bgmOn }}">{{ bgmLabel }}</button>
+        <sc-if value="{{ bgmVolOn }}"><input type="range" min="5" max="100" step="5" value="{{ bgmVol }}" onInput="{{ onBgmVol }}" aria-label="背景音樂音量" style="width:150px;min-height:44px;accent-color:var(--accent)"></sc-if>
+      </div>
+    </div>
+    <div class="set-row">
       <div class="set-k">開場動畫<small>每天第一次從首頁進站時播一次，隨時可以略過</small></div>
       <div class="set-v" style="display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" class="set-btn" onClick="{{ onIntroAuto }}" aria-pressed="{{ introAutoOn }}">{{ introAutoLabel }}</button>
