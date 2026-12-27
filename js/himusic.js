@@ -48,12 +48,12 @@ export function loadTable() {
 export function table(rows, outside) {
   const list = [], by = {}, name = c => NAMES[c] || (outside || {})[c] || '';
   rows.forEach(r => r[5].forEach(v => {
-    const t = { id: r[0], abn: v[0], title: r[1], type: v[1], chars: v[2] || [], jkt: r[2] || '', bpm: r[3] || 0, fil: r[4] || 0, at: (v[3] || 0) * HOUR, tw: v[4] || 0 };
+    const t = { id: r[0], abn: v[0], title: r[1], type: v[1], chars: v[2] || [], jkt: r[2] || '', bpm: r[3] || 0, fil: r[4] || 0, at: (v[3] || 0) * HOUR, tw: v[4] === 1 ? 1 : 0, jp: v[4] === 2 ? 1 : 0 };
     t.singers = t.chars.map(name).filter(Boolean); list.push(t); by[t.abn] = t;
   }));
   return { list, by };
 }
-const open = t => !t.at || t.at <= Date.now();   // 台服還沒上線的版本不列
+const open = t => !t.at || t.at <= Date.now();   // 還沒上線的版本不列（日服先行的看日服時間）
 /* 面板的清單。Another Vocal、全部＝這位角色唱的；SEKAI、VIRTUAL SINGER＝這位角色唱過的歌的那個版本 */
 export function listFor(db, char, tab) {
   const all = db.list.filter(open), mine = all.filter(t => t.chars.indexOf(char) >= 0 && t.type !== 'i');
@@ -70,7 +70,7 @@ export function track(x) {
   const abn = String(x.abn || x.vocal_id || '');
   if (!/^[\w-]{3,40}$/.test(abn)) return null;
   const d = DB && DB.by[abn], m = /\/(jacket_s_\w+)\.(?:webp|png)$/.exec(x.cover || ''), s = x.singers;
-  return Object.assign({ id: +x.id || 0, abn, title: String(x.title || ''), type: x.type || '', chars: x.chars || [], jkt: x.jkt || (m ? m[1] : ''), bpm: +x.bpm || 0, fil: +x.fil || 0, tw: x.tw ? 1 : 0,
+  return Object.assign({ id: +x.id || 0, abn, title: String(x.title || ''), type: x.type || '', chars: x.chars || [], jkt: x.jkt || (m ? m[1] : ''), bpm: +x.bpm || 0, fil: +x.fil || 0, tw: x.tw ? 1 : 0, jp: x.jp ? 1 : 0,
     singers: Array.isArray(s) ? s.map(String) : s ? [String(s)] : [] }, d);
 }
 
@@ -365,7 +365,7 @@ export function createMusic(o) {
     nod();
   }
   function row(t, click) {
-    const r = el('button', 'mu-row'), b = el('b', '', t.title), g = el('span', 'mu-go'), sub = [t.type && t.type !== 'a' ? TYPES[t.type] : '', t.singers.join('、')].filter(Boolean).join('・');
+    const r = el('button', 'mu-row'), b = el('b', '', t.title), g = el('span', 'mu-go'), sub = [t.jp ? tr('日服先行') : '', t.type && t.type !== 'a' ? TYPES[t.type] : '', t.singers.join('、')].filter(Boolean).join('・');
     r.setAttribute('translate', 'no'); r.appendChild(cover(t, 'mu-cv')); r.appendChild(el('span', 'mu-t', '', [b, el('span', '', sub)])); r.appendChild(g);
     r.__abn = t.abn; r.__t = t; rowState(r);
     r.onclick = () => { if (E._cur && E._cur.t.abn === t.abn && E._audio) { if (E.state.playAbn) M.pause(); else M.resume(); } else click(t); M.unlock(); };

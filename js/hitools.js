@@ -121,7 +121,7 @@ export const HI_TOOLS = [
   F('get_wl_exchange', 'borderdb wl3', 'World Link 交換所：品項、單價、上限與全部換滿要多少徽章。', { round: S('WL2 或 WL3，省略＝最新一屆'), chapter: I('只看某章，0＝綜合'), chapter_count: I('這屆幾章；六章的要給 6') }),
 
   /* ---------- 歌曲、收集、商城、說明 ---------- */
-  F('get_songs', 'songs starmap.html', '查歌曲：等級、音符數、曲長、活動倍率、團體、作曲者，並取得 song_id。', { q: S('日文曲名或作曲者關鍵字'), id: I('歌曲 id'), unit: S('', ['ln', 'mmj', 'vbs', 'wxs', 'n25', 'vs']), difficulty: DIFF, sort: S('level 等級高到低、notes 音符多到少、newest 最新、shortest 最短', ['id', 'level', 'notes', 'newest', 'shortest']), limit: I('預設 20，上限 100'), offset: OFF }),
+  F('get_songs', 'songs starmap.html', '查歌曲：等級、音符數、曲長、活動倍率、團體、作曲者，並取得 song_id。台服與日服先行曲都查得到，標 jp_only 的是台服還沒有的歌；問日服最新的歌改用 site_data 的 songs 加 server: jp。', { q: S('日文曲名或作曲者關鍵字'), id: I('歌曲 id'), unit: S('', ['ln', 'mmj', 'vbs', 'wxs', 'n25', 'vs']), difficulty: DIFF, sort: S('level 等級高到低、notes 音符多到少、newest 最新、shortest 最短', ['id', 'level', 'notes', 'newest', 'shortest']), limit: I('預設 20，上限 100'), offset: OFF }),
   F('get_chart_consts', 'b30 songs', '譜面定數（非官方難易度表，只有 EXPERT、MASTER、APPEND）。',
     { q: S('曲名'), song_id: I('歌曲 id'), difficulty: S('', ['master', 'append', 'expert']), const_min: N('定數下限'), const_max: N('定數上限'), level_min: I('遊戲內等級下限'), level_max: I('遊戲內等級上限'), pool: S('問台服就給 tw', ['all', 'tw', 'jp']), sort: S('預設 const_desc', ['const_desc', 'const_asc', 'level_desc', 'level_asc', 'song_id']), limit: I('預設 20，上限 100'), offset: OFF }),
   F('get_b30', 'b30', '使用者的 B30 與「下一張打哪最划算」。成績來自 B30 頁的手動勾選，沒勾會回錯誤（不是 0 分）。', { target: S('fc 先打到 FC、ap 補 AP', ['all', 'fc', 'ap']), max_const: N('只建議定數以下'), pool: S('', ['all', 'tw', 'jp']), suggest_limit: I('建議幾首，預設 15，上限 50') }),
@@ -142,7 +142,7 @@ export const HI_TOOLS = [
       kind: S('event 活動、unit 主線、card 卡片、talk 區域對話、self 個人、special 特別；省略＝talk 以外都找', ['event', 'unit', 'card', 'talk', 'self', 'special']),
       ref: S('要讀的那一話，用目錄給的，如 event:188:3；只給 event:188 會列出全部話名'), find: S('搭配 ref：只要含這個詞或這位說話者的台詞與前後一句'),
       from: I('搭配 ref：從第幾句開始，接著讀用 next_from'), spoiler_ok: B('使用者已經同意看台服還沒開放的劇情才給 true') }),
-  W('play_music', 'songs', '在聊天室播放遊戲歌曲。預設播官方精華約 30 秒，使用者說「整首」「完整版」才給 full。只說「放你的歌」時不必給 song 和 char，會從你自己的 Another Vocal 選。要某人唱的給 char；合唱給多位。回傳實際選到的曲目，exact 是 false 代表不是使用者要的那個版本，要照 note 說清楚。next、pause、stop 控制正在播的。',
+  W('play_music', 'songs', '在聊天室播放遊戲歌曲，日服先行的歌也能播。預設播官方精華約 30 秒，使用者說「整首」「完整版」才給 full。只說「放你的歌」時不必給 song 和 char，會從你自己的 Another Vocal 選。要某人唱的給 char；合唱給多位。回傳實際選到的曲目，exact 是 false 代表不是使用者要的那個版本，要照 note 說清楚。next、pause、stop 控制正在播的。',
     { action: S('play 立刻播；queue 接在後面', ['play', 'queue', 'next', 'pause', 'stop']), song: S('歌名、譯名、暱稱或歌曲 id'), char: L('string', '演唱角色的代稱或名字，例如 ["akito","an"]'),
       vocal: S('版本；沒指定就不要給', ['another', 'sekai', 'virtual', 'any']), count: I('沒指定歌名時要幾首 1～20，預設 1'), full: B('播完整版') }, ['action']),
   /* ---------- 目前頁面、車隊、給站長 ---------- */

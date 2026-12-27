@@ -9,7 +9,7 @@
 
    只跑 js/hitools.js 裡 where:'browser' 的工具；它們都是唯讀的，另外把這一頁的 localStorage／sessionStorage 寫入整個關掉，
    工具就算順手存東西也動不到使用者的設定。站上既有 AI 助手的行為不變：要修的地方都只改這一頁裡的實例。 */
-import { HI_TOOLS } from '/js/hitools.js?v=cb82f19d99';
+import { HI_TOOLS } from '/js/hitools.js?v=ce565f79fa';
 
 if (!document.body) document.documentElement.appendChild(document.createElement('body'));   // app.html 停在 <head>，有些工具會用到 body
 const TOOLS = {};
@@ -34,7 +34,7 @@ class Headless {
 }
 /* 主程式用行內 <script> 建：裡面的 import('./js/…') 要照文件的 <base> 解析，用 new Function 會變成相對於這支檔案 */
 let mk = null;
-const make = () => mk || (mk = fetch('/js/app.min.js?v=3130512667').then(r => { if (!r.ok) throw new Error('主程式載入失敗（' + r.status + '）'); return r.text(); }).then(src => {
+const make = () => mk || (mk = fetch('/js/app.min.js?v=728e48dab9').then(r => { if (!r.ok) throw new Error('主程式載入失敗（' + r.status + '）'); return r.text(); }).then(src => {
   const s = document.createElement('script');
   s.textContent = 'window.__hiApp=function(DCLogic){' + src + '\nreturn Component}';
   document.head.appendChild(s); s.remove();
@@ -126,6 +126,14 @@ async function songId(A, q) {
   const r = S.resolve(q, A.state.songs.map(x => ({ id: x.id, title: x.title })));
   return r ? r.x : null;
 }
+/* 曲庫含台服還沒有的歌（jp），原本的工具沒講；published 是日服日期 */
+function jpOnly(A, r) {
+  let n = 0;
+  (r.songs || []).forEach(s => { const x = A.state.songs.find(y => y.id === s.id); if (x && x.jp) { s.jp_only = true; s.jp_status = x.published > Date.now() ? '日服已公布、還沒上線' : '日服已上線'; n++; } });
+  (r.songs || []).forEach(s => { const x = !s.jp_only && A.state.songs.find(y => y.id === s.id); if (x && x.published > Date.now()) s.tw_status = '台服還沒上線，published 是台服預定日期'; });
+  if (n) r.jp_note = 'jp_only 的歌台服還沒有，published 是日服日期；回答時要說是日服先行';
+  return r;
+}
 /* 教學：工具要整串字完全包含才算，整句問會查無；改用相鄰兩字比對，照命中比例排 */
 function tutorial(A, q) {
   const flat = t => String(t || '').replace(/<[^>]+>/g, ' ').toLowerCase(), k = flat(q).replace(/[\s,，。？?！!、]+/g, '');
@@ -197,14 +205,15 @@ const FIX = {
     return base(input);
   },
   async get_songs(A, input, base) {
-    const r = await base(input); if (r.error || r.total || !input.q) return r;
-    const x = await songId(A, input.q); return x ? Object.assign(await base({ id: x.id, difficulty: input.difficulty }), { matched_by: '譯名、暱稱或羅馬拼音' }) : r;
+    let r = await base(input); if (r.error) return r;
+    if (!r.total && input.q) { const x = await songId(A, input.q); if (x) r = Object.assign(await base({ id: x.id, difficulty: input.difficulty }), { matched_by: '譯名、暱稱或羅馬拼音' }); }
+    return jpOnly(A, r);
   },
   async search_anything(A, input, base) {
     await until(() => !A.state.songLoad, 8000);
-    const r = await base(input); if (r.error || (r.songs || []).length || (input.kinds && !input.kinds.includes('song'))) return r;
+    const r = await base(input); if (r.error || (r.songs || []).length || (input.kinds && !input.kinds.includes('song'))) return jpOnly(A, r);
     const x = await songId(A, input.q); if (x) { r.songs = [{ id: x.id, title: x.title }]; r.found = (r.found || 0) + 1; delete r.near_misses; delete r.note; }
-    return r;
+    return jpOnly(A, r);
   },
   async search_tutorial(A, input, base) {
     const r = await base(input);
