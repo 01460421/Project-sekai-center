@@ -9,6 +9,8 @@
    · 所以引擎的元素完全不接，照原本的方式播、當時鐘（下一首、進度、鎖定畫面、守門員都認它）；另外用兩個固定的「分身」audio
      放同一首、對齊同一秒，只有分身接進 Web Audio。分身確定有聲音了，才把原本那個調到 0（iPhone 音量唯讀，改用靜音）交叉過去。
    · 任何一步不行（載不到、沒有 CORS、AudioContext 停了、卡住、手機切到背景），把原本那個調回來就是原音，不必重新 play()，不會沒有聲音。
+   · Safari 的分身不用 audio 元素：它接進 Web Audio 後，每改一次播放速度（對時要用）或緩衝不足就斷一下。改成整首抓下來解碼、
+     用 AudioBufferSource 播（bufEl，介面跟 audio 元素一樣），整條在音訊執行緒，不會斷。變速播放、很長的音檔仍用 audio 元素。
    · 兩個分身：交叉淡入時前後兩首各用一個。引擎的淡入淡出、睡眠定時器改的是元素的 volume，這裡攔下來同時套到分身的音量。
 
    訊號圖 buildGraph(ctx, 設定) 是純函式，OfflineAudioContext 也能跑（tests/soundfx.mjs 用它量數字）：
@@ -156,6 +158,7 @@ const binds = [], twins = [], rigs = new Map(), seen = new WeakSet(), failed = n
 let ctx = null, G = null, an = null, zbuf = null, tapN = null, trimT = 0, tickT = 0, idleT = 0, offT = 0, why = '', told = false, H = {};
 const now = () => performance.now(), UA = typeof navigator === 'undefined' ? '' : navigator.userAgent;
 const IOS = /iP(hone|ad|od)/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), MOB = IOS || /Android|Mobi/i.test(UA);   // 手機切到背景時 AudioContext 會停
+const SAF = IOS || (/Safari\//.test(UA) && !/Chrom|Android|Edg/.test(UA));
 const VOL = typeof HTMLMediaElement === 'undefined' ? null : Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume');
 let volOK = null; const canVol = () => { if (volOK == null) { try { const a = document.createElement('audio'); a.volume = .4; volOK = Math.abs(a.volume - .4) < .01; } catch (e) { volOK = false; } } return volOK; };   // iPhone 的音量唯讀
 const tr = s => { try { return H.tr ? H.tr(s) : s; } catch (e) { return s; } };
@@ -176,6 +179,39 @@ function tap() {
   return tapN;
 }
 
+/* 整首解碼好的分身。只做這個檔案用得到的 audio 介面；跳位置時新舊兩段交叉 30 毫秒，沒有喀聲 */
+function bufEl(out) {
+  const L = {}, B = { buf: true, paused: true, ended: false, seeking: false, error: null, readyState: 0, duration: NaN };
+  let data = null, src = null, g = null, at = 0, t0 = 0, k = 1, url = '', seq = 0, ab = null;
+  const fire = n => { const q = seq; setTimeout(() => { if (q === seq) (L[n] || []).forEach(f => f()); }, 0); };
+  const pos = () => src ? Math.min(data.duration, at + Math.max(0, ctx.currentTime - t0) * k) : at;
+  const cut = () => { if (!src) return; const t = ctx.currentTime, o = src, h = g; at = pos(); src = g = null; o.onended = () => { try { h.disconnect(); } catch (e) {} }; h.gain.cancelScheduledValues(t); h.gain.setTargetAtTime(0, t, .01); try { o.stop(t + .08); } catch (e) {} };
+  const run = () => {
+    cut(); if (!data) return; if (at >= data.duration) { B.ended = B.paused = true; return; }
+    const o = ctx.createBufferSource(), h = ctx.createGain(), t = ctx.currentTime + .005; o.buffer = data; o.playbackRate.value = k; h.gain.setValueAtTime(0, t); h.gain.linearRampToValueAtTime(1, t + .03); o.connect(h); h.connect(out);
+    o.onended = () => { if (src !== o) return; at = data.duration; src = g = null; B.ended = B.paused = true; }; src = o; g = h; t0 = t; o.start(t, at);
+  };
+  const clear = () => { seq++; if (ab) { try { ab.abort(); } catch (e) {} ab = null; } cut(); data = null; at = 0; B.paused = true; B.ended = false; B.error = null; B.readyState = 0; B.duration = NaN; };
+  B.addEventListener = (n, f) => { (L[n] = L[n] || []).push(f); };
+  B.removeAttribute = () => { url = ''; };
+  B.load = () => {
+    clear(); if (!url) return; const q = seq; try { ab = new AbortController(); } catch (e) {}
+    fetch(url, { mode: /^blob:/.test(url) ? 'same-origin' : 'cors', credentials: 'omit', signal: ab ? ab.signal : undefined }).then(x => { if (!x.ok) throw 0; return x.arrayBuffer(); })
+      .then(b => q === seq ? new Promise((y, n) => { const p = ctx.decodeAudioData(b, y, n); if (p && p.catch) p.catch(n); }) : null)   // 舊 Safari 只有回呼
+      .then(d => { if (q !== seq || !d) return; ab = null; data = d; B.duration = d.duration; B.readyState = 4; fire('loadedmetadata'); }, () => { if (q === seq) { ab = null; B.error = { code: 4 }; fire('error'); } });
+  };
+  B.play = () => { if (B.paused) { B.paused = false; B.ended = false; run(); fire('playing'); } return Promise.resolve(); };
+  B.pause = () => { cut(); B.paused = true; };
+  Object.defineProperties(B, {
+    src: { get: () => url, set: v => { clear(); url = v; } },
+    currentTime: { get: pos, set: v => { const on = !B.paused; if (on) cut(); at = Math.max(0, +v || 0); B.ended = false; if (on) run(); } },
+    playbackRate: { get: () => k, set: v => { if (src) { at = pos(); t0 = Math.max(t0, ctx.currentTime); } k = v; if (src) src.playbackRate.value = v; } }
+  });
+  return B;
+}
+/* 這首用哪一種分身：變速時要保持音高，只有 audio 元素做得到；超過 12 分鐘的解碼後太佔記憶體 */
+const pick = (tw, el) => SAF && Math.abs(el.playbackRate - 1) < .001 && !(el.duration > 720) ? tw.b : tw.m;
+
 /* 啟動：建 AudioContext 與兩個分身。gest＝在使用者的點擊裡（iPhone 只在這時放行） */
 function start(gest) {
   clearTimeout(offT); offT = 0; clearTimeout(idleT);
@@ -184,11 +220,12 @@ function start(gest) {
     try { try { ctx = new C({ latencyHint: 'playback' }); } catch (e) { ctx = new C(); } G = buildGraph(ctx, get()); } catch (e) { try { ctx && ctx.close(); } catch (er) {} ctx = G = null; why = '這個瀏覽器不支援音效處理，播放的是原音'; return false; }
     an = ctx.createAnalyser(); an.fftSize = 256; zbuf = new Uint8Array(256); G.input.connect(an); G.output.connect(ctx.destination);
     for (let i = 0; i < 2; i++) {
-      const a = new Audio(), g = ctx.createGain(), tw = { a, g, rig: null, own: 0, ul: !IOS }; a.__sbOwn = true; a.crossOrigin = 'anonymous'; a.preload = 'auto'; g.gain.value = 0; ctx.createMediaElementSource(a).connect(g); g.connect(G.input); twins.push(tw);
-      a.addEventListener('error', () => { if (tw.rig && a.error && a.error.code !== 1) next(tw.rig); });
-      ['playing', 'seeked', 'canplay', 'loadedmetadata'].forEach(k => a.addEventListener(k, () => { if (tw.rig) step(tw.rig); }));
+      const a = new Audio(), g = ctx.createGain(), tw = { a, m: a, b: null, g, rig: null, own: 0, ul: !IOS }; a.__sbOwn = true; a.crossOrigin = 'anonymous'; a.preload = 'auto'; g.gain.value = 0; ctx.createMediaElementSource(a).connect(g); g.connect(G.input); twins.push(tw);
+      if (SAF) { tw.b = bufEl(g); tw.b.addEventListener('error', () => { if (tw.rig && tw.a === tw.b) next(tw.rig); }); ['playing', 'loadedmetadata'].forEach(k => tw.b.addEventListener(k, () => { if (tw.rig && tw.a === tw.b) step(tw.rig); })); }
+      a.addEventListener('error', () => { if (tw.rig && tw.a === a && a.error && a.error.code !== 1) next(tw.rig); });
+      ['playing', 'seeked', 'canplay', 'loadedmetadata'].forEach(k => a.addEventListener(k, () => { if (tw.rig && tw.a === a) step(tw.rig); }));
       /* 不是自己停的：耳機拔掉、來電之類的系統暫停。原本那個也跟著停，不要突然從喇叭出聲 */
-      a.addEventListener('pause', () => { const r = tw.rig; if (r && r.wet && !a.ended && now() - tw.own > 800 && !r.el.paused && !r.el.ended && ctx.state === 'running' && !document.hidden) r.el.pause(); });
+      a.addEventListener('pause', () => { const r = tw.rig; if (r && tw.a === a && r.wet && !a.ended && now() - tw.own > 800 && !r.el.paused && !r.el.ended && ctx.state === 'running' && !document.hidden) r.el.pause(); });
     }
     ctx.onstatechange = () => { if (ctx.state !== 'running') { rigs.forEach(r => { if (!r.el.paused) dryNow(r); }); } else rigs.forEach(r => step(r)); paint(); };
     ['touchend', 'pointerup', 'click', 'keydown'].forEach(k => addEventListener(k, gesture, { capture: true, passive: true }));
@@ -203,8 +240,8 @@ function gesture() {
   if (ctx.state !== 'running' && (playing() || !warm)) wake();
   warm = true;
   if (IOS) twins.forEach(tw => {   // 每個分身都要在點擊裡放過一次，之後換歌才放得出來
-    if (tw.ul || tw.busy) return; tw.busy = true; if (tw.rig) { if (!tw.rig.sAt) align(tw.rig); const p = tw.a.play(); if (p) p.then(() => { tw.ul = true; tw.busy = false; if (tw.rig) step(tw.rig); }, () => { tw.busy = false; }); return; }
-    tw.own = now(); tw.a.src = silence(); const p = tw.a.play(), off = ok => { tw.ul = ok; tw.busy = false; if (!tw.rig) { tw.own = now(); tw.a.pause(); } }; if (p && p.then) p.then(() => off(true), () => off(false));
+    if (tw.ul || tw.busy) return; tw.busy = true; if (tw.rig && tw.a === tw.m) { if (!tw.rig.sAt) align(tw.rig); const p = tw.a.play(); if (p) p.then(() => { tw.ul = true; tw.busy = false; if (tw.rig) step(tw.rig); }, () => { tw.busy = false; }); return; }
+    tw.own = now(); tw.m.src = silence(); const p = tw.m.play(), off = ok => { tw.ul = ok; tw.busy = false; if (!tw.rig || tw.a !== tw.m) { tw.own = now(); tw.m.pause(); } }; if (p && p.then) p.then(() => off(true), () => off(false));
   });
 }
 let hush = '', warm = false;
@@ -228,7 +265,7 @@ function watch(el) {
   on('pause', r => { if (r) { hold(r.tw); idle(); } }); on('ended', r => { if (r) { hold(r.tw); idle(); } });
   on('waiting', r => { if (r && !el.seeking) { r.stall = now(); r.stAt = el.currentTime; hold(r.tw); } });
   on('seeking', r => { if (r) { align(r); r.badAt = 0; } }); on('seeked', r => { if (r) { align(r); step(r); } });
-  on('ratechange', r => { if (r) rate(r, 0); }); on('volumechange', r => { if (r) level(r); });
+  on('ratechange', r => { if (!r) return; if (pick(r.tw, el) !== r.tw.a) { drop(r); claim(el); } else rate(r, 0); }); on('volumechange', r => { if (r) level(r); });
   el.addEventListener('emptied', () => { const r = rigs.get(el); if (r) drop(r); });   // 換網址、被引擎丟掉：還原成原本的樣子
 }
 function claim(el) {
@@ -238,8 +275,8 @@ function claim(el) {
   let r = rigs.get(el);
   if (r && r.url !== url) { drop(r); r = null; }
   if (!r) {
-    let tw = twins.find(t => !t.rig) || twins.find(t => !current(t.rig.el)) || twins[0]; if (tw.rig) drop(tw.rig);
-    r = { el, tw, url, v: VOL.get.call(el), k: 1, wet: false, tries: 0, lead: .05, at: now(), sAt: 0, badAt: 0, zero: 0, list: sources(url), ramp: 0 }; tw.rig = r; rigs.set(el, r); why = '';
+    let tw = twins.find(t => !t.rig) || twins.find(t => !current(t.rig.el)) || twins[0]; if (tw.rig) drop(tw.rig); tw.a = pick(tw, el);
+    r = { el, tw, url, v: VOL.get.call(el), k: 1, wet: false, tries: 0, lead: tw.a.buf ? 0 : .05, dz: 0, fix: 0, at: now(), sAt: 0, badAt: 0, zero: 0, list: sources(url), ramp: 0 }; tw.rig = r; rigs.set(el, r); why = '';
     if (canVol()) Object.defineProperty(el, 'volume', { configurable: true, get: () => r.v, set: v => { VOL.set.call(el, v * r.k); r.v = +v; level(r); } });
     next(r);
   }
@@ -269,7 +306,7 @@ const again = () => { if (active() && ctx) binds.forEach(b => claim(b.E._audio))
 function say(s) { why = s; paint(); if (!told) { told = true; try { H.toast && H.toast(tr(s)); } catch (e) {} } }
 
 const lat = () => Math.min(.3, +ctx.outputLatency || 0);   // Web Audio 多出來的延遲：分身先走這麼多，聽到的位置才對得上歌詞
-function align(r) { const a = r.tw.a, t = r.el.currentTime + (r.el.paused ? 0 : lat() + r.lead); r.sAt = now(); r.at0 = 0; try { a.currentTime = isFinite(a.duration) ? Math.min(t, a.duration) : t; } catch (e) {} }
+function align(r) { const a = r.tw.a, t = r.el.currentTime + (r.el.paused ? 0 : lat() + r.lead); r.sAt = now(); r.at0 = 0; r.dz = 0; r.fix = 0; try { a.currentTime = isFinite(a.duration) ? Math.min(t, a.duration) : t; } catch (e) {} }
 function rate(r, d) { const k = r.el.playbackRate * (1 - Math.max(-.008, Math.min(.008, d / 4))); try { r.tw.a.preservesPitch = r.el.preservesPitch; if (Math.abs(r.tw.a.playbackRate - k) > 1e-4) r.tw.a.playbackRate = k; } catch (e) {} }
 function hold(tw) { if (!tw.a.paused) { tw.own = now(); tw.a.pause(); } }
 function level(r) { r.tw.g.gain.setTargetAtTime(r.wet ? (canVol() ? (r.el.muted ? 0 : r.v) : 1) : 0, ctx.currentTime, .035); }
@@ -286,27 +323,33 @@ function drop(r) {
   clearInterval(r.ramp); clearTimeout(r.re); r.k = 1; r.wet = false; vizHold(r, false); rigs.delete(r.el);
   if (canVol()) { try { delete r.el.volume; VOL.set.call(r.el, Math.max(0, Math.min(1, r.v))); } catch (e) {} } else r.el.muted = false;
   const tw = r.tw, a = tw.a; tw.rig = null; tw.g.gain.setTargetAtTime(0, ctx.currentTime, .015);
-  tw.own = now(); setTimeout(() => { if (tw.rig) return; tw.own = now(); a.pause(); a.removeAttribute('src'); a.load(); }, 90); idle();
+  tw.own = now(); setTimeout(() => { if (tw.rig && tw.a === a) return; tw.own = now(); a.pause(); a.removeAttribute('src'); a.load(); }, 90); idle();
 }
 /* 對齊、出聲、退回：所有事件與每 0.25 秒都走這裡 */
 function step(r) {
   const el = r.el, a = r.tw.a, t = now(); if (rigs.get(el) !== r) return;
   if (r.stall && (el.currentTime > r.stAt + .05 || (el.readyState >= 3 && t - r.stall > 300))) r.stall = 0;   // 有的瀏覽器緩衝完沒補 playing：原本的元素有在走就繼續，不然會一直無聲
-  if (el.paused || el.ended || r.stall) { hold(r.tw); return; }
+  if (el.paused || el.ended || (r.stall && !(a.buf && t - r.stall < 1200))) { hold(r.tw); return; }   // 整首都在手上的，原本的元素短暫緩衝時照播
   if (ctx.state !== 'running') { wake(); if (r.wet) { if (!r.badAt) r.badAt = t; else if (t - r.badAt > 500) dryNow(r); } return; }   // 剛按播放、正在叫醒：等半秒，叫不醒就用原音
-  if (a.readyState < 1) { if (r.wet) setWet(r, false); if (t - r.at > 15000) { r.slow = true; next(r); } return; }
+  if (a.readyState < 1) { if (r.wet) setWet(r, false); if (t - r.at > (a.buf ? 45000 : 15000)) { r.slow = true; next(r); } return; }
+  if (r.stall && !a.paused) return;
   if (a.paused && !a.ended) { r.tw.own = t; if (!r.sAt) align(r); const p = a.play(); if (p && p.catch) p.catch(e => { if (e && e.name === 'NotAllowedError' && rigs.get(el) === r) { r.tw.ul = false; dryNow(r); } }); }
-  const d = a.currentTime - el.currentTime - lat(), run = !a.paused && !a.seeking && !el.seeking && a.readyState >= 3 && el.readyState >= 2;
+  const d = a.currentTime - el.currentTime - lat(), run = !a.paused && !a.seeking && !el.seeking && a.readyState >= 3 && (a.buf || el.readyState >= 2);
   if (run && !r.at0) r.at0 = t;
   if (!run) { if (r.wet) { if (!r.badAt) r.badAt = t; else if (t - r.badAt > 600) setWet(r, false); } else if (t - r.at > 15000 && a.readyState < 3) { r.slow = true; next(r); } return; }
   r.badAt = 0;
-  if (r.wet) { if (Math.abs(d) > .3) { setWet(r, false); r.tries = 0; align(r); } else rate(r, Math.abs(d) > .025 ? d : 0); }
+  if (r.wet) {
+    /* 對時看平滑後的差，差很多才動、動了就固定幅度修到夠近為止：每次改速度都可能聽得出來，不能跟著時間讀數的抖動一直改 */
+    r.dz += (d - r.dz) * .15;
+    if (a.buf ? Math.abs(d) > 1 || (Math.abs(r.dz) > .25 && t - r.sAt > 1500) : Math.abs(d) > .3) { if (!a.buf) { setWet(r, false); r.tries = 0; } align(r); return; }
+    const f = Math.abs(r.dz) > .06 ? Math.sign(r.dz) : r.fix && r.dz * r.fix > .015 ? r.fix : 0; if (f !== r.fix) { r.fix = f; rate(r, f * .02); }
+  }
   else if (t - r.at0 > 130) {   // 剛跳過去的頭一下時間還不準，等它走穩再量
     if (Math.abs(d) > .04 && r.tries < 5) { r.tries++; r.lead = Math.max(-.2, Math.min(.5, r.lead - d)); align(r); }
     else if (Math.abs(d) > .5) { r.tries = 0; r.lead = .05; align(r); } else { r.at = t; rate(r, 0); setWet(r, true); }
   } else { clearTimeout(r.re); r.re = setTimeout(() => step(r), 140); }
   /* 一直是全 0：多半是讀不到資料，退回原音（歌曲開頭的空白最多約 9 秒，不會誤判） */
-  if (r.wet && r.v > .05 && current(el)) { an.getByteTimeDomainData(zbuf); if (zbuf.every(x => x === 128)) { if (!r.zero) r.zero = t; else if (t - r.zero > 15000) fail(r, true); } else r.zero = 0; }
+  if (r.wet && !a.buf && r.v > .05 && current(el)) { an.getByteTimeDomainData(zbuf); if (zbuf.every(x => x === 128)) { if (!r.zero) r.zero = t; else if (t - r.zero > 15000) fail(r, true); } else r.zero = 0; }
 }
 function kick() {
   if (tickT) return; tickT = setTimeout(function f() { tickT = 0; if (!active()) return; rigs.forEach(r => step(r)); if (playing()) tickT = setTimeout(f, 250); }, 60);

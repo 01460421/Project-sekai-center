@@ -23728,5 +23728,10 @@
 "目前暫時不能用自己的金鑰，請稍後再試。": "You cannot use your own key right now. Please try again later.",
 "改用本站額度": "Use site quota",
 "這則沒有用到你的金鑰，用的是本站額度。請重新整理後再試。": "This answer did not use your key; it used the site quota. Please reload the page and try again.",
-"這則的附檔已經讀不到，請重新附加後再送出。": "The attachments in this message can no longer be read. Please attach them again and send."
+"這則的附檔已經讀不到，請重新附加後再送出。": "The attachments in this message can no longer be read. Please attach them again and send.",
+"等化器播放修正、小窗位置修正": "Equalizer playback and small window fixes",
+"Safari（iPhone、iPad、Mac）開啟等化器或環繞音效時，改成先載好整首再處理，修正音樂斷斷續續": "On Safari (iPhone, iPad, Mac), the equalizer and surround effect now process the fully loaded song, fixing choppy playback",
+"每首歌開頭會先播原音，載好後自動接上音效": "Each song starts with the original sound, and the effect joins once loading finishes",
+"iPad 上右下角小窗不再伸進狀態列，標題列按得到": "On iPad, the bottom-right window no longer extends under the status bar, so its header can be tapped",
+"Safari（iPhone、iPad、Mac）開啟等化器或環繞音效時，改成先載好整首再處理，修正音樂斷斷續續。每首歌開頭會先播原音，載好後自動接上音效。iPad 上右下角小窗不再伸進狀態列，標題列按得到。": "On Safari (iPhone, iPad, Mac), the equalizer and surround effect now process the fully loaded song, fixing choppy playback. Each song starts with the original sound, and the effect joins once loading finishes. On iPad, the bottom-right window no longer extends under the status bar, so its header can be tapped."
 }
