@@ -121,7 +121,7 @@ export const HI_TOOLS = [
   F('get_wl_exchange', 'borderdb wl3', 'World Link 交換所：品項、單價、上限與全部換滿要多少徽章。', { round: S('WL2 或 WL3，省略＝最新一屆'), chapter: I('只看某章，0＝綜合'), chapter_count: I('這屆幾章；六章的要給 6') }),
 
   /* ---------- 歌曲、收集、商城、說明 ---------- */
-  F('get_songs', 'songs starmap.html', '查歌曲：等級、音符數、曲長、活動倍率、團體、作曲者，並取得 song_id。台服與日服先行曲都查得到，標 jp_only 的是台服還沒有的歌。', { q: S('日文曲名或作曲者關鍵字'), id: I('歌曲 id'), unit: S('', ['ln', 'mmj', 'vbs', 'wxs', 'n25', 'vs']), difficulty: DIFF, sort: S('level 等級高到低、notes 音符多到少、newest 最新、shortest 最短', ['id', 'level', 'notes', 'newest', 'shortest']), limit: I('預設 20，上限 100'), offset: OFF }),
+  F('get_songs', 'songs starmap.html', '查歌曲：等級、音符數、曲長、活動倍率、團體、作曲者，並取得 song_id。台服與日服先行曲都查得到，標 jp_only 的是台服還沒有的歌；問日服最新的歌改用 site_data 的 songs 加 server: jp。', { q: S('日文曲名或作曲者關鍵字'), id: I('歌曲 id'), unit: S('', ['ln', 'mmj', 'vbs', 'wxs', 'n25', 'vs']), difficulty: DIFF, sort: S('level 等級高到低、notes 音符多到少、newest 最新、shortest 最短', ['id', 'level', 'notes', 'newest', 'shortest']), limit: I('預設 20，上限 100'), offset: OFF }),
   F('get_chart_consts', 'b30 songs', '譜面定數（非官方難易度表，只有 EXPERT、MASTER、APPEND）。',
     { q: S('曲名'), song_id: I('歌曲 id'), difficulty: S('', ['master', 'append', 'expert']), const_min: N('定數下限'), const_max: N('定數上限'), level_min: I('遊戲內等級下限'), level_max: I('遊戲內等級上限'), pool: S('問台服就給 tw', ['all', 'tw', 'jp']), sort: S('預設 const_desc', ['const_desc', 'const_asc', 'level_desc', 'level_asc', 'song_id']), limit: I('預設 20，上限 100'), offset: OFF }),
   F('get_b30', 'b30', '使用者的 B30 與「下一張打哪最划算」。成績來自 B30 頁的手動勾選，沒勾會回錯誤（不是 0 分）。', { target: S('fc 先打到 FC、ap 補 AP', ['all', 'fc', 'ap']), max_const: N('只建議定數以下'), pool: S('', ['all', 'tw', 'jp']), suggest_limit: I('建議幾首，預設 15，上限 50') }),

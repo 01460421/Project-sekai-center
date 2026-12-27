@@ -171,7 +171,8 @@ async function songs(env, { jp, now }) {
   return s.R.filter(r => !(jp && r[0] >= 11000)).map(r => {
     const a = String(at.SONG_ATTR[r[0]] || ''), b = bpm.SONG_BPM[r[0]] || [], m = me.SONG_META[r[0]] || [], mv = parseInt(a[0] || '0', 16), names = String(al.SONG_ALIAS[r[0]] || '').split('|');
     const o = { id: r[0], title: r[1], title_tw: m[0] || '', aliases: names.slice(1), composer: r[2], lyricist: m[4] || '', arranger: m[5] || '', units: String(r[4] || '').split(',').filter(Boolean).map(u => UNIT[u] || u),
-      singers: [...a.slice(3)].map(c => ch[c.charCodeAt(0) - 96]).filter(Boolean), published: tw(r[3]), status: r[11] && r[3] <= now ? (jp ? '已上線' : '日服先行') : r[3] > now ? '未上線' : '已上線' };
+      singers: [...a.slice(3)].map(c => ch[c.charCodeAt(0) - 96]).filter(Boolean), published: jp && !r[11] ? '' : tw(r[3]), status: jp && !r[11] ? '已上線' : r[3] > now ? '未上線' : r[11] && !jp ? '日服先行' : '已上線' };
+    if (jp && !r[11]) o.tw_date = tw(r[3]);   // 索引裡只有台服日期；查日服時不能當成日服日期拿去排「最新」
     DIFF.forEach((d, i) => { const v = (r[5] || [])[i]; if (v != null) { o['lv_' + d] = v; o['notes_' + d] = (r[6] || [])[i]; } });
     return Object.assign(o, { bpm: b[0] || null, len: b[3] || null, mv: MV.filter((_, i) => mv & (1 << i)), original: a[1] === '1', unlock: UNLOCK[a[2]] || '', url: '/db/songs?pick=song:' + r[0],
       _kana: names[0], _jkt: r[10] === null ? '' : r[10] || 'jacket_s_' + String(r[0]).padStart(3, '0') });
