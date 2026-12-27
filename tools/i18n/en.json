@@ -23046,9 +23046,9 @@
 "這個帳號目前無法使用": "This account can’t use this yet",
 "PRO SEK\"AI\" 的對話": "PRO SEK\"AI\" chats",
 "開啟 PRO SEK\"AI\"": "Open PRO SEK\"AI\"",
-"對話存在本站，可以自行刪除；沒登入的對話 7 天後自動刪除。內容會送到 Anthropic（美國）處理，選三年生時 Anthropic 會保留 30 天；請勿輸入個人資料。沒登入時以雜湊後的網路位址計算試用額度，不存原始位址": "Chats are stored on this site and you can delete them yourself; chats made without signing in are deleted after 7 days. Content is sent to Anthropic (US) for processing, and Anthropic keeps it for 30 days when you pick 3rd year; please don’t enter personal information. Without signing in, trial usage is counted by a hashed network address; the original address is not stored",
+"對話存在本站，可以自行刪除；沒登入的對話 7 天後自動刪除。內容會送到 Anthropic（美國）處理，Anthropic 最多保留 30 天；請勿輸入個人資料。沒登入時以雜湊後的網路位址計算試用額度，不存原始位址": "Chats are stored on this site and you can delete them yourself; chats made without signing in are deleted after 7 days. Content is sent to Anthropic (US) for processing, and Anthropic keeps it for up to 30 days; please don’t enter personal information. Without signing in, trial usage is counted by a hashed network address; the original address is not stored",
 "對話存在本站，可以自行刪除；沒登入的對話 7 天後自動刪除。": "Chats are stored on this site and you can delete them yourself; chats made without signing in are deleted after 7 days.",
-"內容會送到 Anthropic（美國）處理，選三年生時 Anthropic 會保留 30 天；請勿輸入個人資料。": "Content is sent to Anthropic (US) for processing, and Anthropic keeps it for 30 days when you pick 3rd year; please don’t enter personal information.",
+"內容會送到 Anthropic（美國）處理，Anthropic 最多保留 30 天；請勿輸入個人資料。": "Content is sent to Anthropic (US) for processing, and Anthropic keeps it for up to 30 days; please don’t enter personal information.",
 "沒登入時以雜湊後的網路位址計算試用額度，不存原始位址": "Without signing in, trial usage is counted by a hashed network address; the original address is not stored",
 "一次最多 {0} 個字": "Up to {0} characters at a time",
 "今天的試用額度用完了，登入後每月都有額度": "Today’s trial quota is used up. Sign in for a monthly quota",
@@ -23733,5 +23733,9 @@
 "Safari（iPhone、iPad、Mac）開啟等化器或環繞音效時，改成先載好整首再處理，修正音樂斷斷續續": "On Safari (iPhone, iPad, Mac), the equalizer and surround effect now process the fully loaded song, fixing choppy playback",
 "每首歌開頭會先播原音，載好後自動接上音效": "Each song starts with the original sound, and the effect joins once loading finishes",
 "iPad 上右下角小窗不再伸進狀態列，標題列按得到": "On iPad, the bottom-right window no longer extends under the status bar, so its header can be tapped",
-"Safari（iPhone、iPad、Mac）開啟等化器或環繞音效時，改成先載好整首再處理，修正音樂斷斷續續。每首歌開頭會先播原音，載好後自動接上音效。iPad 上右下角小窗不再伸進狀態列，標題列按得到。": "On Safari (iPhone, iPad, Mac), the equalizer and surround effect now process the fully loaded song, fixing choppy playback. Each song starts with the original sound, and the effect joins once loading finishes. On iPad, the bottom-right window no longer extends under the status bar, so its header can be tapped."
+"Safari（iPhone、iPad、Mac）開啟等化器或環繞音效時，改成先載好整首再處理，修正音樂斷斷續續。每首歌開頭會先播原音，載好後自動接上音效。iPad 上右下角小窗不再伸進狀態列，標題列按得到。": "On Safari (iPhone, iPad, Mac), the equalizer and surround effect now process the fully loaded song, fixing choppy playback. Each song starts with the original sound, and the effect joins once loading finishes. On iPad, the bottom-right window no longer extends under the status bar, so its header can be tapped.",
+"PRO SEK“AI” 年級調整": "PRO SEK “AI” year levels updated",
+"登入後，一、二、三年生改用同一個模型，差在思考程度：低、中、高": "After signing in, 1st, 2nd and 3rd year now use the same model with low, medium and high thinking levels",
+"沒登入時的一年生和試用題數不變": "1st year and the number of trial questions stay the same without signing in",
+"登入後，一、二、三年生改用同一個模型，差在思考程度：低、中、高。沒登入時的一年生和試用題數不變。": "After signing in, 1st, 2nd and 3rd year now use the same model with low, medium and high thinking levels. 1st year and the number of trial questions stay the same without signing in."
 }
