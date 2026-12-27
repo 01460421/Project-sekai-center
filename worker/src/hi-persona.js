@@ -7,7 +7,7 @@
    - personaText(key)：system prompt 的角色段。同一個角色永遠回同一段文字；對話第一次送出時跟其他段一起凍結進 hi_chats.sys。
    - gradeNote(key, grade)：放進「當則使用者訊息」的 <context>，不放 system。
      同一個對話可以換年級，system 一改，之前的思考就對不上（400），快取也整段作廢。
-   - GRADES[n]：模型與固定參數。gradeRequest(n, { out, unbind })：這個年級的請求欄位，直接併進 messages 請求。
+   - GRADES[n]：模型與固定參數。gradeOf(n, kind)：照身分取設定。gradeRequest(n, { out, unbind, kind })：這個年級的請求欄位，直接併進 messages 請求。
    - BETAS、BETA_BINDING：anthropic-beta 標頭。
    - LONG_PROMPT：提示太長時加倍計價的模型（價格本身在 pricing.js）。
 
@@ -23,8 +23,8 @@ export const isGrade = n => typeof n === 'number' && own(GRADES, n);
    以下各項查自 claude-api skill（2.1.358），括號是檔名與章節：
    - 模型 id、100 萬上下文、輸出上限 128K：三個都一樣（shared/models.md，Current Models）。
    - effort 三個都收 low～max，預設都是 medium（model-migration.md，三個模型各自的 Choosing an effort level）。
-     一年生不用 low：Haiku 在 low 比較會漏查、提早收尾（同檔 Migrating to Claude Haiku 5.5，Choosing an effort level）。
-     三年生用 high 是照「最仔細」選的，官方建議從 medium 起測；覺得太花額度就改這裡。
+     2026-12-27 站長指定：三個年級都用 Sonnet 5.6，差在 effort 低／中／高。
+     沒登入的訪客一年生維持 Haiku 5.5（每人只有 0.1 美元，Sonnet 的單價是 20 倍，一題就用完）。它不用 low：Haiku 在 low 比較會漏查、提早收尾（同檔 Migrating to Claude Haiku 5.5，Choosing an effort level）。
    - thinking：Opus 5.6 與 Sonnet 5.6 關不掉，Haiku 5.5 可以關；三個都收 {type:'adaptive'}，所以一律送這個。
      block_binding 也只能配 adaptive（同檔 Haiku 節 Breaking change 5）。
    - fallbacks：Opus 5.6、Sonnet 5.6 可用 'default'（同檔兩節的 Safeguards and fallback）。
@@ -41,10 +41,13 @@ export const isGrade = n => typeof n === 'number' && own(GRADES, n);
    - 取樣參數、預填、強制 tool_choice：三個都不要送（Haiku 收強制 tool_choice，另外兩個會 400）。
    - 資料保留：Opus 5.6 要求組織開 30 天保留，Sonnet 5.6 與 Haiku 5.5 不用（models.md 的模型說明）。 */
 export const GRADES = {
-  1: { grade: 1, label: '一年生', say: '快速省額度', model: 'claude-haiku-5-5', effort: 'medium', max: 32000, fallback: false, compactAt: 90000 },
+  1: { grade: 1, label: '一年生', say: '快速省額度', model: 'claude-sonnet-5-6', effort: 'low', max: 32000, fallback: true, compactAt: 150000 },
   2: { grade: 2, label: '二年生', say: '均衡', model: 'claude-sonnet-5-6', effort: 'medium', max: 32000, fallback: true, compactAt: 150000 },
-  3: { grade: 3, label: '三年生', say: '最仔細', model: 'claude-opus-5-6', effort: 'high', max: 64000, fallback: true, compactAt: 150000 },
+  3: { grade: 3, label: '三年生', say: '最仔細', model: 'claude-sonnet-5-6', effort: 'high', max: 64000, min: 16000, fallback: true, compactAt: 150000 },   // min：剩下的額度付不起這麼多輸出就不開始，高強度光是思考就會用掉好幾千
 };
+const GUEST1 = Object.assign({}, GRADES[1], { model: 'claude-haiku-5-5', effort: 'medium', fallback: false, compactAt: 90000 });
+/* 這個人的這個年級實際用哪組設定。kind：'guest'／'user'／'admin'。模型、價格、壓縮門檻一律從這裡拿，不要直接讀 GRADES */
+export const gradeOf = (n, kind) => (kind === 'guest' && n === 1 ? GUEST1 : GRADES[n]);
 /* 三個年級送同一組標頭：Haiku 雖然不送 fallbacks，歷史裡可能有其他年級留下的 fallback 區塊 */
 export const BETAS = 'server-side-fallback-2026-07-01,compact-2026-01-12,thinking-token-count-2026-05-13';
 export const BETA_BINDING = 'thinking-binding-controls-2026-08-01';
@@ -52,8 +55,8 @@ export const COMPACT_MIN_OUT = 16000;
 const NO_COMPACT = 900000;
 
 /* out：這次的輸出上限（額度不夠時會比 max 小）；unbind：歷史對不上時請 API 丟掉那些思考 */
-export function gradeRequest(n, { out, unbind } = {}) {
-  const g = GRADES[n], max = Math.min(g.max, out || g.max);
+export function gradeRequest(n, { out, unbind, kind } = {}) {
+  const g = gradeOf(n, kind), max = Math.min(g.max, out || g.max);
   return Object.assign({
     model: g.model, max_tokens: max,
     output_config: { effort: g.effort },

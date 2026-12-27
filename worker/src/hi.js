@@ -41,13 +41,13 @@ import { siteData, siteFiles, siteTerm, musicData, Say } from './hi-data.js';
 import { readStory } from './hi-story.js';
 import { pickMusic, musicPart, musicText } from './hi-music.js';
 import { CHARS } from './hi-chars.js';
-import { personaText, gradeNote, gradeRequest, publicChars, isChar, isGrade, GRADES, BETAS, BETA_BINDING, LONG_PROMPT, COMPACT_MIN_OUT, DEFAULT_CHAR, DEFAULT_GRADE, OLD_CHAT } from './hi-persona.js';
+import { personaText, gradeNote, gradeRequest, publicChars, isChar, isGrade, GRADES, gradeOf, BETAS, BETA_BINDING, LONG_PROMPT, COMPACT_MIN_OUT, DEFAULT_CHAR, DEFAULT_GRADE, OLD_CHAT } from './hi-persona.js';
 import { HI_TOOLS, HI_PAGES, pageUrl } from '../../js/hitools.js';
 import { Byok, ByokErr, callProvider, testKey, attachBlocks, claimByok, forStore, regionClosed, cacheId, BYOK_OUT, BYOK_LIVE, BYOK_RPM } from './hi-byok.js';
 
 const API = 'https://api.anthropic.com/v1/';
 const VERSION = '2026-10-21';
-export const MODEL = GRADES[3].model;   // 認不得的模型照最貴的這個計價
+export const MODEL = 'claude-opus-5-6';   // 認不得的模型照這個計價（比各年級的都貴）；加上年級以前的回答也是它
 
 export const MAX_FILE = 20 * 1024 * 1024, MAX_FILES = 8, MAX_TEXT = 100000;
 const MAX_JSON = 1024 * 1024, MAX_ATTACH = 3 * 1024 * 1024;   // 用自己的金鑰時附圖跟著請求本體走；再大，Worker 的 CPU 時間可能不夠解析
@@ -266,7 +266,7 @@ function apiErr(status, body) {
   const e = (body && body.error) || {}, type = String(e.type || ''), msg = String(e.message || ''), code = String((e.details && e.details.error_code) || '');
   const mk = (c, m, o) => Object.assign(new HiErr(status || 502, c, m), { api: msg, kind: type, bad: false, retry: false }, o);
   if (/credit balance|billing/i.test(msg) || type === 'billing_error' || code === 'enforced_spend_limit_reached') return mk('no_credit', 'AI 帳戶的餘額用完了，請站長儲值後再試。');
-  /* 三年生的模型要求組織開 30 天資料保留，沒開的話內容正確也一律 400 */
+  /* 有的模型（fallback 換到的也算）要求組織開 30 天資料保留，沒開的話內容正確也一律 400 */
   if (/data retention/i.test(msg)) return mk('no_model', '這個年級目前不能用，請改選別的年級，並請站長檢查 AI 帳號的資料保留設定。');
   /* 403 forbidden＝使用者的連線地區不在 Anthropic 的供應範圍（看的是使用者的網路位置，不是機房；實測失敗的全是 HK）。
      這是供應商的地區限制：不繞路、不重試，把話說清楚就好 */
@@ -364,8 +364,8 @@ const webOf = tools => {
 /* left 美元夠這次呼叫寫多少輸出。out＝輸出上限，usd＝要預留的錢。
    warm：同一輪上一次呼叫剛放進快取的長度，幾秒後再送是讀取價；真的沒命中時由串流中的估算擋。
    加倍計價看的是整個提示，上網讀進來的也在同一次呼叫裡，所以一起算。 */
-function plan(env, grade, tokens, warm, web, left) {
-  const g = GRADES[grade], p = rate(g.model, env, tokens + web.tokens);
+function plan(env, g, tokens, warm, web, left) {
+  const p = rate(g.model, env, tokens + web.tokens);
   let inUsd = ((tokens - warm) * p[2] + warm * p[3] + web.tokens * p[2] + tokens * REREAD * p[3]) / 1e6 + web.search * SEARCH_USD;
   /* 夠長會先壓縮：多一次輸入與摘要輸出，另外計價。額度付不起壓縮時把輸出壓到門檻以下，gradeRequest 就不會壓縮 */
   const pack = tokens >= g.compactAt ? (tokens * p[2] + COMPACT_MIN_OUT * p[1]) / 1e6 : 0, fit = () => Math.min(g.max, Math.floor((left - inUsd) / p[1] * 1e6));
@@ -375,6 +375,8 @@ function plan(env, grade, tokens, warm, web, left) {
   return { out, usd: inUsd + out * p[1] / 1e6 };
 }
 
+/* 新的一輪至少要付得起多少輸出才開始；已經開始的（接著呼叫）只要夠寫完就好 */
+const need = (g, started) => (!started && g.min) || MIN_OUT;
 const FRESH = 21000;   // 新對話的一則短問題，輸入當作幾個 token
 
 /* 把預留寫進去。檢查與寫入在同一句 SQL，兩輪同時開始也不會都過。同時幾輪與每分鐘次數只擋新的一輪 */
@@ -404,13 +406,13 @@ async function tooMany(env, t) {
 /* 預留這次呼叫估計會花的錢，回傳可以用的輸出上限；額度不夠就丟錯。t.usd 是這一輪已經花掉的 */
 async function reserve(env, t, tokens) {
   t.tokens = tokens; t.side = 0;
-  const web = webOf(t.sys.tools), warm = Math.min(t.warm, tokens), room = (B, k) => (B.length ? least(B, k)[k] - t.usd : Infinity);
+  const g = gradeOf(t.grade, t.kind), g1 = gradeOf(1, t.kind), web = webOf(t.sys.tools), warm = Math.min(t.warm, tokens), min = need(g, t.usd > 0), room = (B, k) => (B.length ? least(B, k)[k] - t.usd : Infinity);
   for (let i = 0; i < 3; i++) {
-    const B = await budget(env, t, t.day, t.use), p = plan(env, t.grade, tokens, warm, web, room(B, 'left'));
-    if (p.out < MIN_OUT) {
-      if (plan(env, t.grade, tokens, warm, web, room(B, 'free')).out >= MIN_OUT) break;   // 錢還夠，只是被其他進行中的回答預留住
-      if (t.grade > 1 && plan(env, 1, tokens, 0, web, room(B, 'free')).out >= MIN_OUT) throw new HiErr(429, 'grade_too_big', `剩下的額度不夠用${GRADES[t.grade].label}，可以改用一年生。`, { grade: 1 });
-      if (tokens > FRESH && plan(env, 1, FRESH, 0, web, room(B, 'free')).out >= MIN_OUT) throw new HiErr(429, 'cap_chat', '這個對話（含附檔）太長，剩下的額度不夠接著問。開新對話還可以再問。');
+    const B = await budget(env, t, t.day, t.use), p = plan(env, g, tokens, warm, web, room(B, 'left'));
+    if (p.out < min) {
+      if (plan(env, g, tokens, warm, web, room(B, 'free')).out >= min) break;   // 錢還夠，只是被其他進行中的回答預留住
+      if (t.grade > 1 && plan(env, g1, tokens, 0, web, room(B, 'free')).out >= MIN_OUT) throw new HiErr(429, 'grade_too_big', `剩下的額度不夠用${g.label}，可以改用一年生。`, { grade: 1 });
+      if (tokens > FRESH && plan(env, g1, FRESH, 0, web, room(B, 'free')).out >= MIN_OUT) throw new HiErr(429, 'cap_chat', '這個對話（含附檔）太長，剩下的額度不夠接著問。開新對話還可以再問。');
       throw capErr(least(B, 'free'));
     }
     if (await claim(env, t, p.usd)) return p.out;
@@ -623,9 +625,9 @@ export class HiChat {
     const att = ownTry(() => attachBlocks(own ? b.attach : null));
     const base = retry ? chat.ctx0 : chat.ctx;   // 這則以前的長度。重做會丟掉舊回答（可能含壓縮摘要），所以要用當時的，不能用之後的
     const t = {
-      base, chat: b.chat, user: b.user, kind: b.kind, qq: b.qq, ip: b.ip, use: newId(), day: twDay(), usd: 0, hold: 0, side: 0, warm: 0, char, grade, byok: own, max: own ? BYOK_OUT : GRADES[grade].max,
+      base, chat: b.chat, user: b.user, kind: b.kind, qq: b.qq, ip: b.ip, use: newId(), day: twDay(), usd: 0, hold: 0, side: 0, warm: 0, char, grade, byok: own, max: own ? BYOK_OUT : gradeOf(grade, b.kind).max,
       ask: ask.id, hist, raw: [], container: chat.container || '', unbind: !!chat.unbind, ctx: base, t0: Date.now(),
-      view: { id: newId(), role: 'assistant', at: Date.now(), parts: [], files: [], sources: [], state: 'done', cost: 0, grade, model: GRADES[grade].model },
+      view: { id: newId(), role: 'assistant', at: Date.now(), parts: [], files: [], sources: [], state: 'done', cost: 0, grade, model: gradeOf(grade, b.kind).model },
       steps: new Map(), subs: new Set(), ac: new AbortController(), why: '', title: '', think: 0,
       calls: new Map(), terms: 0, ages: new Map(), tab: b.tab || '',
     };
@@ -1089,7 +1091,7 @@ export class HiChat {
   async call(t) {
     if (t.byok) return this.callOwn(t);
     const env = this.env;
-    const body = Object.assign(gradeRequest(t.grade, { out: t.out, unbind: t.unbind }), {
+    const body = Object.assign(gradeRequest(t.grade, { out: t.out, unbind: t.unbind, kind: t.kind }), {
       stream: true,
       cache_control: { type: 'ephemeral' },   // 自動放在最後一個區塊；system 另放一個，壓縮之後前綴還能用
       system: [{ type: 'text', text: t.sys.system, cache_control: { type: 'ephemeral' } }],
@@ -1102,7 +1104,7 @@ export class HiChat {
 
     let seen = false, sent = false, last = Date.now();
     const st = { blocks: [], json: {}, usage: {}, model: body.model, stop: '', chars: 0, thought: 0, read: 0, first: 0, again: 0, wrote: 0, next: 0, ended: false,
-      pack: t.tokens >= GRADES[t.grade].compactAt && body.max_tokens >= COMPACT_MIN_OUT, sum: 0 };   // chars、thought、read：收到的字、思考、網頁各約幾個 token；first：開頭的提示長度；again、wrote：重讀幾次、重讀時已經寫了多少；pack：可能會壓縮，sum：摘要約幾個 token
+      pack: t.tokens >= gradeOf(t.grade, t.kind).compactAt && body.max_tokens >= COMPACT_MIN_OUT, sum: 0 };   // chars、thought、read：收到的字、思考、網頁各約幾個 token；first：開頭的提示長度；again、wrote：重讀幾次、重讀時已經寫了多少；pack：可能會壓縮，sum：摘要約幾個 token
     const watch = setInterval(() => {
       const why = Date.now() - last > IDLE_MS ? 'idle' : Date.now() - t.t0 > TURN_MS ? 'long' : '';
       if (why && !t.why) { t.why = why; t.ac.abort(); }
@@ -1488,9 +1490,9 @@ async function meOf(env, u) {
   }
   if (u.kind === 'user') await noteIds(env, u.id);
   const B = await budget(env, { kind: u.kind, qq: u.qq, user: u.id, ip: u.ip }, day), low = least(B, 'free'), mine = Math.min(...B.filter(b => b.code === (u.qq && u.kind === 'user' ? 'cap_qq' : 'cap_' + u.kind)).map(b => b.free));
-  const web = g => webOf(toolset([], u.kind !== 'guest' ? WEB : g === 1 ? WEB_GUEST : null)), fit = [1, 2, 3].filter(g => plan(env, g, FRESH, 0, web(g), low.free).out >= MIN_OUT);
+  const web = g => webOf(toolset([], u.kind !== 'guest' ? WEB : g === 1 ? WEB_GUEST : null)), fit = [1, 2, 3].filter(n => { const g = gradeOf(n, u.kind); return plan(env, g, FRESH, 0, web(n), low.free).out >= need(g); });
   /* 連一年生都放不下的零頭不算剩下的：不然會顯示還剩一成多卻不能問 */
-  const one1 = plan(env, 1, FRESH, 0, web(1), Infinity), dust = one1.usd - (one1.out - MIN_OUT) * rate(GRADES[1].model, env, 0)[1] / 1e6, cap = u.kind === 'guest' ? c.guest : u.qq ? c.qq : c.user;
+  const one1 = plan(env, gradeOf(1, u.kind), FRESH, 0, web(1), Infinity), dust = one1.usd - (one1.out - MIN_OUT) * rate(gradeOf(1, u.kind).model, env, 0)[1] / 1e6, cap = u.kind === 'guest' ? c.guest : u.qq ? c.qq : c.user;
   const e = fit.length ? null : capErr(low);
   return Object.assign(o, { left_pct: Math.max(0, Math.min(100, Math.ceil((mine - dust) / Math.max(1e-9, cap - dust) * 100 - 1e-6))) || 0, reset_at: u.kind === 'user' && !u.qq ? nextMonth(day) : null,
     block: e && e.code, block_message: e && e.text, block_reset: e ? low.reset : null, fit });
