@@ -802,8 +802,8 @@ export function mount(app) {
     if (v && v.scale > 1.05 && (m || kb)) return;
     if (!m) {   // 平板橫放叫出螢幕鍵盤時，面板夾在看得見的範圍裡
       const k = !!v && v.scale <= 1.05 && window.innerHeight - v.height > 120;
-      if (k) { s.top = Math.round(v.offsetTop) + 8 + 'px'; s.height = Math.min(680, Math.round(v.height) - 16) + 'px'; s.bottom = 'auto'; s.maxHeight = 'none'; }
-      else { const B = app.hpBase(app.state).hpFabBottom; s.top = s.height = ''; s.bottom = 'calc(' + B + ' + 70px)'; s.maxHeight = 'calc(100vh - ' + B + ' - 82px - var(--ov-fab,0px))'; }
+      if (k) { s.top = 'calc(' + (Math.round(v.offsetTop) + 8) + 'px + env(safe-area-inset-top,0px))'; s.height = 'min(680px,calc(' + (Math.round(v.height) - 16) + 'px - env(safe-area-inset-top,0px)))'; s.bottom = 'auto'; s.maxHeight = 'none'; }
+      else { const B = app.hpBase(app.state).hpFabBottom; s.top = s.height = ''; s.bottom = 'calc(' + B + ' + 70px)'; s.maxHeight = 'calc(100vh - ' + B + ' - 82px - var(--ov-fab,0px) - env(safe-area-inset-top,0px))'; }   // 加到主畫面的 iPad：狀態列蓋在頁面上，要讓開
       key(k); return;
     }
     const H = Math.round(v ? v.height : window.innerHeight), T = Math.round(v ? v.offsetTop : 0);

@@ -322,7 +322,7 @@ const tr = x => { try { return A && A._introTr ? A._introTr(x) : x; } catch (e) 
 /* 音樂波紋（js/viz.js）：開站就先載（引擎建 audio 前要先帶 crossOrigin），全螢幕打開才開始分析、畫 */
 let vizP = null, vizM = null; const viz = fn => { vizP = vizP || import(new URL('/js/viz.js?v=6697e58fe4', location.origin).href).then(m => { m.init(A, { tr, toast, loadBpm, curSong }); return (vizM = m); }, () => null); vizP.then(m => { try { m && fn && fn(m); } catch (e) {} }); };
 /* 音效（js/soundfx.js：環繞音效、10 段 EQ）：打開面板或之前已經開著才載；沒開就完全不碰播放 */
-let fxP = null; const fx = () => fxP || (fxP = import(new URL('/js/soundfx.js?v=73d61b726e', location.origin).href).then(m => { m.bind(A, { tr, toast }); return m; }, e => { fxP = null; throw e; }));
+let fxP = null; const fx = () => fxP || (fxP = import(new URL('/js/soundfx.js?v=2c07b75e40', location.origin).href).then(m => { m.bind(A, { tr, toast }); return m; }, e => { fxP = null; throw e; }));
 const fxOn = () => { try { const c = JSON.parse(localStorage.getItem('sekai-sfx') || 'null'); return !!(c && (c.s || c.e)); } catch (e) { return false; } };
 const fxOpen = (btn, host) => fx().then(m => m.openPanel(btn, host), e => errShow(e, { what: '音效', module: true }));
 const $ = (s, r) => (r || document).querySelector(s);
