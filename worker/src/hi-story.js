@@ -18,6 +18,7 @@ import { readConst, Say } from './hi-data.js';
 import { STORY_PATH } from './story.js';
 import { CHARS } from './hi-chars.js';
 import { norm } from '../../js/songsearch.js';
+import { hourly } from './fresh.js';
 
 const HOUR = 3600e3, DAY = 24 * HOUR, TZ = 8 * HOUR;
 const HOSTS = ['storage.pjsk.moe', 'storage.sekai.best'];
@@ -36,7 +37,7 @@ export function _resetStory() { idx = null; idxP = null; scripts.clear(); }
 
 const siteBase = env => String(env.SITE_BASE || 'https://project-sekai-center.com').replace(/\/+$/, '');
 async function constants(env, file, ...names) {
-  const r = await fetch(siteBase(env) + '/data/' + file, { headers: { 'user-agent': 'project-sekai-center/1.0 hi' }, signal: AbortSignal.timeout(15e3), cf: { cacheTtl: 3600, cacheEverything: true } });
+  const r = await fetch(hourly(siteBase(env) + '/data/' + file), { headers: { 'user-agent': 'project-sekai-center/1.0 hi' }, signal: AbortSignal.timeout(15e3), cf: { cacheTtl: 3600, cacheEverything: true } });
   if (!r.ok) throw new Error('site ' + r.status);
   const src = await r.text();
   return names.map(n => readConst(src, n));

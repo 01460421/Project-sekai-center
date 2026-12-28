@@ -7,6 +7,7 @@
    要加一張表：在 TABLES 加一列（說明、欄位、rows）。要加一種素材：在 KINDS 加一列。 */
 import { norm, romaji, loose, sim, FUZZ_MIN } from '../../js/songsearch.js';
 import { musicDb } from './hi-music.js';
+import { hourly } from './fresh.js';
 
 const TZ = 8 * 3600e3, HOUR = 3600e3;
 const MAX_SRC = 3e6;             // 快取的原始檔總字數；解析後大約是它的數倍
@@ -100,7 +101,7 @@ export async function load(env, file, ...names) {
   if (Date.now() - (dead.get(file) || 0) < DEAD) return down(new Error('site down'));
   let v; busy.set(file, Date.now());
   try {
-    const r = await fetch(siteBase(env) + '/' + file, { headers: { 'user-agent': 'project-sekai-center/1.0 hi' }, signal: AbortSignal.timeout(15e3), cf: { cacheTtl: 3600, cacheEverything: true } });
+    const r = await fetch(hourly(siteBase(env) + '/' + file), { headers: { 'user-agent': 'project-sekai-center/1.0 hi' }, signal: AbortSignal.timeout(15e3), cf: { cacheTtl: 3600, cacheEverything: true } });
     if (!r.ok) throw new Error('site ' + r.status);
     const src = await r.text();
     v = Object.assign({}, old && old.v);
