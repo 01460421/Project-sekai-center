@@ -2,8 +2,9 @@
 """產生 data/gachas-jp.js：網站切到「日服」時的卡池列表（卡池頁、活動日曆、活動頁的當期卡池、抽卡模擬用）。
 
 形狀跟 data/sekai-data.js 的 GACHAS（台服預測卡池，手工維護）一樣，前端換 import 就能用：
-  GACHAS = [{s, e, id, n, t, note, ch, u, eid, et, ech}, …]
+  GACHAS = [{s, e, sa, ea, id, n, t, note, ch, u, eid, et, ech}, …]
     s / e  開始／結束日（日本時間 UTC+9，'YYYY/MM/DD'）
+    sa / ea  開始／結束的時刻（epoch 分鐘）：截止多半是 11:59，只有日期會差半天，「/」查詢用它算剩多久
     id     卡池 id（字串；卡池、卡片、活動 id 兩服共用）
     n      卡池名（日服原名）
     t      池型：FES池／普通限定池／常駐池／生日池／復刻限定池／World Link池／World Link支援池／有償池／免費池／新手池／選角池／其他
@@ -211,12 +212,12 @@ def main():
             et = 'World Link' if e['eventType'] == 'world_bloom' else '混活' if (e.get('unit') or 'none') == 'none' else '箱活'
         if et == '箱活' and not u:   # 沒有虛擬歌手的箱活也要能用團體篩選
             u.append(UNIT_LABEL.get(e.get('unit'), ''))
-        rows.append({'s': ymd(g['startAt']), 'e': ymd(g['endAt']), 'id': str(g['id']), 'n': name, 't': t, 'note': note,
+        rows.append({'s': ymd(g['startAt']), 'e': ymd(g['endAt']), 'sa': g['startAt'] // 60000, 'ea': g['endAt'] // 60000, 'id': str(g['id']), 'n': name, 't': t, 'note': note,
                      'ch': '全員' if len(ch) >= len(CH_SHORT) else ', '.join(ch), 'u': ', '.join(u), 'eid': str(e['id']) if e else '', 'et': et, 'ech': ech_of(e) if e else ''})
 
     body = json.dumps(rows, ensure_ascii=False, separators=(',', ':'))
     text = (f'/* 由 tools/build-gachas-jp.py 產生,勿手改。日服卡池列表（{since_year}/01/01 起，日本時間），形狀同 data/sekai-data.js 的 GACHAS：\n'
-            '   {s 開始, e 結束, id, n 名稱, t 池型, note 自動備註, ch PU 角色簡稱, u 虛擬歌手副團, eid 同期活動, et 活動類型, ech 活動主角／WL 團} */\n'
+            '   {s 開始, e 結束, sa／ea 開始與結束的時刻（epoch 分鐘）, id, n 名稱, t 池型, note 自動備註, ch PU 角色簡稱, u 虛擬歌手副團, eid 同期活動, et 活動類型, ech 活動主角／WL 團} */\n'
             f'export const GACHAS={body};\n')
     if OUT.exists() and OUT.read_text(encoding='utf-8') == text:
         print(f'內容無變化,不更新 {OUT.name}（{len(rows)} 池）')

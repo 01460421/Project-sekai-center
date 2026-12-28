@@ -15,6 +15,7 @@ on:
     paths:
       - 'worker/**'
       - 'js/hitools.js'
+      - 'js/hicmd.js'
       - 'js/songsearch.js'
       - 'data/ai-providers.js'
 concurrency:

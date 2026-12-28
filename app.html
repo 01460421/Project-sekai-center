@@ -12,12 +12,16 @@ window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?
 try{if(sessionStorage.getItem("hi-from")){var _y=document.createElement("style");_y.id="hi-vt";_y.textContent="@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}";document.head.appendChild(_y)}}catch(e){}</script>
 <meta name="referrer" content="no-referrer">
 <script>/* hi 聊天頁的工具橋接（js/hibridge.js）：只有被自己的頁面用 iframe 帶 ?hibridge=1 打開才走這裡。停掉後面整頁的解析與下載，只載戳記表與橋接：沒有介面、也不會跑主程式的開機 */
-if(parent!==window&&/[?&]hibridge=1(&|$)/.test(location.search)){window.stop();["./data/stamps.js","./js/hibridge.js?v=ce62ef91b1"].forEach(function(u,i){var s=document.createElement("script");s.async=false;if(i)s.type="module";s.src=u;document.head.appendChild(s)})}</script>
+if(parent!==window&&/[?&]hibridge=1(&|$)/.test(location.search)){window.stop();["./data/stamps.js","./js/hibridge.js?v=a1f88371e3"].forEach(function(u,i){var s=document.createElement("script");s.async=false;if(i)s.type="module";s.src=u;document.head.appendChild(s)})}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="stylesheet" href="./css/tokens.css?v=0d94460a0f">
 <script>/* 主題:在畫面繪製前套用已存的偏好,避免深/淺色閃爍。顯示版本（sekai-skin）不是原版就掛 skin-<版本>，這些版本不掛 tone／合鳴 */
 try{var _ua=navigator.userAgent,_de=document.documentElement;if(/iP(hone|ad|od)/.test(_ua)||(/Macintosh/.test(_ua)&&navigator.maxTouchPoints>1))_de.classList.add('os-ios');else if(/Android/.test(_ua))_de.classList.add('os-android');if(/audiotest/.test(location.search))window.__atest=1;}catch(e){}
 /* 快速開關的字級放大／高對比／減少動態（a-fz／a-hc／a-rm，js/gx.js）：畫面前掛上；減少動態時 JS 問 prefers-reduced-motion 一律答「要減少」 */
+/* iPad 加到主畫面、以視窗顯示：左上角有系統控制鈕，掛 win-ctl 讓開（css/polish.css；js/app.js 的 _winCtl 在改變大小時重判）。60＝狀態列高度的餘裕 */
+window.scWinCtl=function(){try{var s=screen,a=Math.min(s.width,s.height),z=Math.max(s.width,s.height),w=innerWidth,h=innerHeight;
+return (navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)&&navigator.maxTouchPoints>1&&/iPad|Macintosh/.test(navigator.userAgent)&&!((w===a&&h>z-60)||(w===z&&h>a-60))}catch(e){return false}};
+if(window.scWinCtl())document.documentElement.classList.add('win-ctl');
 try{var _w=JSON.parse(localStorage.getItem('sekai-sw'))||{};['fz','hc','rm'].forEach(function(k){if(_w[k]===1)_de.classList.add('a-'+k)});var _mm=window.matchMedia;if(_mm)window.matchMedia=function(q){if(_de.classList.contains('a-rm'))q=String(q).replace(/\(\s*prefers-reduced-motion\s*:\s*(reduce|no-preference)\s*\)/g,function(m,v){return v<'r'?'not all':'all'});return _mm.call(window,q)}}catch(e){}
 try{var _t=(localStorage.getItem('sekai-theme')||localStorage.getItem('sekai-app-theme'));if(_t==='dark')document.documentElement.classList.add('theme-dark');else if(_t==='light')document.documentElement.classList.add('theme-light');
 var _k=localStorage.getItem('sekai-skin'),_s=/^(literary|stage|notebook|idol|street|park|void|track)$/.test(_k||'');if(_s){document.documentElement.classList.add('skin-'+_k);if(/^(notebook|idol|street|park|void|track)$/.test(_k))document.documentElement.classList.add('skin-sekai');}
@@ -30,7 +34,7 @@ try{var _h=JSON.parse(localStorage.getItem('sekai-hero'));if(_h&&_h.e>Date.now()
 <script>/* 自帶 React（首頁不依賴 unpkg）：把 dc-runtime 的 CDN 網址映射到本站 vendor 檔 */
 window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js":"/vendor/react.production.min.js?v=d949f1c368","https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js":"/vendor/react-dom.production.min.js?v=35f4f974f4"};</script>
 <script src="./support.js?v=b4b9f24fc9"></script>
-<link rel="preload" href="./js/app.min.js?v=ce03810f52" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=e2c19bdbaa" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -69,7 +73,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=0000000000">
 <script src="./js/sb-fallback.js?v=4f13342548" defer></script>
-<link rel="stylesheet" href="./css/polish.css?v=c839a4d7da">
+<link rel="stylesheet" href="./css/polish.css?v=16ed5d3505">
 </head>
 <body>
 <!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
@@ -1315,6 +1319,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .hp-fab[data-state="open"] .hp-dots{opacity:0;transform:rotate(90deg) scale(.5)}
 .hp-fab .hp-dots i{position:absolute;top:10.55px;width:2.7px;height:2.7px;border-radius:50%;background:var(--cta);animation:hpDot 1.8s ease-in-out infinite;will-change:transform}
 .hp-fab .hp-dots i:nth-child(1){left:7.65px}.hp-fab .hp-dots i:nth-child(2){left:11.65px;animation-delay:.18s}.hp-fab .hp-dots i:nth-child(3){left:15.65px;animation-delay:.36s}
+.hp-dot{position:absolute;top:0;right:0;width:14px;height:14px;border-radius:50%;background:#ef4458;border:2px solid var(--bg);box-sizing:border-box}
 .hp-badge{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:var(--r-pill);background:#ef4458;color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;border:2px solid var(--bg);animation:hpPop .5s cubic-bezier(.34,1.8,.44,1)}
 @keyframes hpFabIn{from{opacity:0;transform:scale(.3) rotate(-30deg)}to{opacity:1;transform:none}}
 @keyframes hpRing{0%{transform:scale(1);opacity:.45}70%,100%{transform:scale(1.55);opacity:0}}
@@ -2098,7 +2103,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     </div>
     </sc-if>
 
-    <!-- PRO SEK“AI” 介紹卡（自訂首頁的 hi 區塊，右上角的叉＝把這個區塊收起來）：輸入框就是聊天頁輸入框的「起點」，按送出或範例時放大過去（js/hientry.js）。
+    <!-- PRO SEK“AI” 介紹卡（自訂首頁的 hi 區塊，右上角的叉＝把這個區塊收起來）：按送出或範例就在這張卡的位置原地聊（js/app.js 的 hiAsk）；載不到時放大成整頁（js/hientry.js）。
          精簡模式也看得到。不用 <form>：選字的 Enter 要由 onHiKey 自己擋，舊 Safari 的表單會直接送出 -->
     <sc-if value="{{ homeShow.hi }}">
     <section class="hic" style="order:{{ homeOrd.hi }}" aria-label="PRO SEK“AI”">
@@ -2118,6 +2123,8 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
         .hic-eg{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
         .hic-eg button{min-height:36px;padding:6px 13px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
         .hic-eg button:hover{border-color:var(--accent-solid)}
+        .hic-eg.off>button{display:none}
+        .hic-eg .hic-re{border-color:var(--accent-solid);color:var(--accent-deep)}
         .hic-eg small{display:flex;flex-wrap:wrap;flex:1 0 100%;gap:0 14px;font-size:12px;line-height:1.6;color:var(--text-3)}
         .hic-x{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--text-3);cursor:pointer}
         .hic-x:hover{background:var(--card-2);color:var(--ink)}
@@ -2128,8 +2135,9 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
       <img class="hic-sd" src="{{ hiSd }}" width="84" height="84" loading="lazy" decoding="async" alt="">
       <h2 class="hic-h"><b translate="no">PRO SEK<i>“AI”</i></b><span>想問什麼？</span></h2>
       <div class="hic-m">
-        <div class="hic-box" data-hi><input type="text" onKeyDown="{{ onHiKey }}" placeholder="問世界計畫的任何問題" aria-label="問世界計畫的任何問題" maxlength="2000" autocomplete="off" enterkeyhint="send"><button type="button" class="hic-go" onClick="{{ onHiGo }}" aria-label="送出" title="送出"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button></div>
-        <div class="hic-eg"><button type="button" data-hi onClick="{{ onHiEg }}">這期活動怎麼打？</button><button type="button" data-hi onClick="{{ onHiEg }}">幫我排最強隊伍</button><button type="button" data-hi onClick="{{ onHiEg }}">現在該抽哪個卡池？</button><!-- 從這裡送出的人還沒看過聊天頁那句說明，所以卡上也要寫 --><small><span>玩家自製，不是官方</span><span>對話會送到 Anthropic 處理，請勿輸入個人資料</span></small></div>
+        <div class="hic-box" data-hi><input type="text" onKeyDown="{{ onHiKey }}" onInput="{{ onHiType }}" placeholder="問世界計畫，或輸入 / 出圖" aria-label="問世界計畫的任何問題" maxlength="2000" autocomplete="off" enterkeyhint="send"><button type="button" class="hic-go" onClick="{{ onHiGo }}" aria-label="送出" title="送出"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button></div>
+        <sc-if value="{{ hiSl }}"><div class="hic-eg hic-sl" role="group" aria-label="常用指令"><button type="button" data-hi data-q="/今天" onClick="{{ onHiEg }}">/今天</button><button type="button" data-hi data-q="/榜線" onClick="{{ onHiEg }}">/榜線</button><button type="button" data-hi data-q="/前百" onClick="{{ onHiEg }}">/前百</button><button type="button" data-hi data-q="/時速榜" onClick="{{ onHiEg }}">/時速榜</button><button type="button" data-hi data-q="/現在卡池" onClick="{{ onHiEg }}">/現在卡池</button><button type="button" data-hi data-q="/新歌" onClick="{{ onHiEg }}">/新歌</button><button type="button" class="hic-re" data-hi data-q="/目錄" onClick="{{ onHiEg }}">全部指令</button><small><span>也可以直接打想看的，例如「/奏的四星卡」</span></small></div></sc-if>
+        <div class="{{ hiEgC }}"><sc-if value="{{ hiHas }}"><button type="button" class="hic-re" data-hi onClick="{{ onHiBack }}">接著聊</button></sc-if><button type="button" data-hi data-q="/今天" onClick="{{ onHiEg }}">/今天</button><button type="button" data-hi data-q="/榜線" onClick="{{ onHiEg }}">/榜線</button><button type="button" data-hi data-q="/我的排名" onClick="{{ onHiEg }}">/我的排名</button><button type="button" data-hi data-q="幫我排最強隊伍" onClick="{{ onHiEg }}">幫我排最強隊伍</button><!-- 從這裡送出的人還沒看過聊天頁那句說明，所以卡上也要寫 --><small><span>玩家自製，不是官方</span><span>對話會送到 Anthropic 處理，請勿輸入個人資料</span></small></div>
       </div>
       <button type="button" class="hic-x" onClick="{{ onHiHide }}" aria-label="關閉這張卡片" title="關閉這張卡片"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
     </section>
@@ -2834,6 +2842,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <svg class="hp-i-chat" viewBox="0 0 24 24" fill="none"><path d="M12 3.5c-4.97 0-9 3.36-9 7.5 0 2.2 1.14 4.18 2.96 5.55L5.4 20.2c-.1.42.34.75.72.55l3.9-2.1c.63.12 1.29.2 1.98.2 4.97 0 9-3.36 9-7.5S16.97 3.5 12 3.5z" fill="currentColor"></path></svg><span class="hp-dots" aria-hidden="true"><i></i><i></i><i></i></span>
   <svg class="hp-i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
   <sc-if value="{{ hpBadgeOn }}"><span class="hp-badge">{{ hpBadge }}</span></sc-if>
+  <sc-if value="{{ hiDotOn }}"><span class="hp-dot" role="img" aria-label="有新的回答"></span></sc-if>
 </button>
 <sc-if value="{{ hpPanel }}"><sc-tpl src="templates/m-helper.html?v=2daa853add"></sc-tpl></sc-if>
 
@@ -2911,7 +2920,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ cmdkOpen }}"><sc-tpl src="templates/m-cmdk.html?v=188e7a1f43"></sc-tpl></sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=ce03810f52"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=e2c19bdbaa"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

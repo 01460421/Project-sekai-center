@@ -242,6 +242,10 @@ details>summary:has(.chv){list-style:none}details>summary:has(.chv)::-webkit-det
   /* 頁首與語言提示列也內縮到同一條右緣，整頁右邊對齊，浮動鈕留在右側空欄 */
   :root:is(:not(.sw-no-hp),:not(.sw-no-amp)) :is(.app-head,.lang-hint){padding-right:max(clamp(14px,3vw,32px),84px)!important}}
 
+/* iPad 以視窗顯示（加到主畫面）：系統控制鈕蓋在左上角約 84×44，手機版型讓頁首、桌機版型讓側欄讓開（win-ctl 由 app.html 與 js/app.js 的 _winCtl 判斷） */
+@media (max-width:900px){:root.win-ctl .app-head{padding-left:84px!important}}
+@media (min-width:901px){:root.win-ctl .side-nav{padding-top:calc(52px + env(safe-area-inset-top,0px))!important}}
+
 /* 首頁「當期跑榜」小窗：iframe 載完之前疊一層骨架，不再是一大片空白格線 */
 .ifr-w{position:relative}
 .ifr-sk{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;padding:6px 2px;background:var(--card);pointer-events:none}
@@ -961,7 +965,7 @@ details.mt-more .mt-more-in>.set-btn{min-height:44px;justify-content:flex-start}
    （客服鈕 600px 以下只在有未讀時出現，js/gx.js；排名頁的重新載入鈕會浮在左下，那頁照舊留高）。
    活動群組頁自己留給客服鈕的 76px 在手機上跟 .sc-page 的底部留白重複，拿掉 */
 @media (max-width:600px){
-  :root:not(:has(.amp-mini:not(.idle),.amp-mini.disc,.hp-fab .hp-badge,.seg-tabs [data-v="live"])) .sc-page{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
+  :root:not(:has(.amp-mini:not(.idle),.amp-mini.disc,.hp-fab :is(.hp-badge,.hp-dot),.seg-tabs [data-v="live"])) .sc-page{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
   .sc-page :is(.cal-page,.sd-page,.wz-page,.wls-page,.wp-page){padding-bottom:0}
 }
 /* ===== 精簡模式（html.cmp；手機預設開，js/app.js 的 compactOn／_cmpPost） =====

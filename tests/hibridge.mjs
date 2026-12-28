@@ -30,6 +30,13 @@ ok('教學：整句問得到', (await call('search_tutorial', { q: '新手第一
 const all = (await call('get_collection_rate')).out.overall;
 ok('收集率分母不含未上線的卡', all.owned === 5 && all.total === (await call('browse_cards', { limit: 1 })).out.library_total, all);
 ok('日服是另一份，不動使用者的伺服器設定', (await call('get_collection_rate', { server: 'jp' })).out.overall.total > all.total);
+{ /* 只走「/」的圖、站上圖表、歷屆榜線的伺服器 */
+  const D = (o) => call('draw_chart', o), first = r => (r.chart.blocks.find(b => b.t === 'bars') || { v: [{}] }).v[0].t, seq = []; for (const s of ['tw', 'jp', 'tw', 'jp']) { const r = await D({ chart: 'history', tier: 100, server: s }); seq.push(r.chart ? first(r) + r.chart.sub.slice(0, 2) : r.output); }
+  ok('台、日、台、日問歷屆榜線，兩份不互相蓋掉', seq[0] === seq[2] && seq[1] === seq[3] && seq[0] !== seq[1] && /台服$/.test(seq[0]) && /日服$/.test(seq[1]), seq);
+  ok('新代號的參數自己驗', [{ chart: 'grow', arg: 5 }, { chart: 'grow', rar: 5 }, { chart: 'crank', from: 1.5 }, { chart: 'grow', evil: 1 }, { chart: '__proto__' }, { chart: 'today' }, { chart: 'grow', arg: 'x'.repeat(41) }].length === (await Promise.all([{ chart: 'grow', arg: 5 }, { chart: 'grow', rar: 5 }, { chart: 'crank', from: 1.5 }, { chart: 'grow', evil: 1 }, { chart: '__proto__' }, { chart: 'today' }, { chart: 'grow', arg: 'x'.repeat(41) }].map(D))).filter(r => r.is_error).length);
+  const z = await D({ chart: 'zone', zone: 'rewards' }), y = await D({ chart: 'zone', zone: 'rewards', event_id: 189 }); ok('站上圖表帶接續指令；指定期數不畫成本期', z.chart.q === '/活動排名獎勵' && z.chart.next.length > 0 && y.is_error && y.chart.kind !== 'zone' && y.out.next[0][1] === '/獎勵 189', [z.chart, y.out]);
+  const m = await D({ chart: 'mycards', arg: '' }), l = await D({ chart: 'mycards', arg: '缺卡' }), i = await D({ chart: 'mine' }); ok('我的卡：有勾過就給收集率與缺卡；沒綁 ID 給說明圖', m.chart.blocks[0].v[0][1] === 5 && m.chart.blocks[1].rows[0][1] === '5' && l.chart.blocks[0].v.length === 12 && i.chart.blocks[0].t === 'empty', [m.chart && m.chart.blocks, l.output, i.chart]);
+}
 ok('沒綁 ID 說清楚並附連結', /綁定/.test((await call('get_my_status')).out.error));
 { /* 車隊：橋接裡用真的 carApi，機器人是假的 */
   let reply = { guilds: [] }, st = 200; const G = 'https://games.project-sekai-center.com', seen = [];
