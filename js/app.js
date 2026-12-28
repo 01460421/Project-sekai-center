@@ -740,7 +740,7 @@ class Component extends DCLogic {
     srvMenu: false, srvSwitching: '', lang: 'zh-TW', langHint: '',
     bgm: (() => { try { return localStorage.getItem('sekai-bgm') === '1'; } catch (e) { return false; } })(),   // 全站背景音樂（js/bgm.js，打開才載）
     introOff: (() => { try { return localStorage.getItem('sekai-intro') === 'off'; } catch (e) { return false; } })(),   // 開場動畫自動播放關掉了沒                        // 頁首的伺服器／語言切換器
-    hpReady: false, hpOpen: false, hpClosing: false, hpTab: 'ai', hpMsgs: [], hpText: '', hpTyping: false, hpTip: false, hpUnread: 0,   // 右下角小窗（js/help.js、js/hidock.js）
+    hpReady: false, hpOpen: false, hpClosing: false, hpTab: 'ai', hpMsgs: [], hpText: '', hpTyping: false, hpTip: false, hpUnread: 0, hiDot: false, hiSl: false,   // 右下角小窗（js/help.js、js/hidock.js）
     jpCards: [], jpChars: [], jpLoad: false, jpErr: '',
     applyUid: '', acUidMsg: '', acNonce: '', acVerifyMsg: '',
     acApplyBusy: false, acVerifyBusy: false,
@@ -1007,6 +1007,7 @@ class Component extends DCLogic {
     this._langInit();
     this.hkBoot();   // Haruki 工具箱 OAuth：處理授權回呼、讀 client 設定
     this.mq = window.matchMedia('(max-width: 900px)');
+    this._winCtl(); window.addEventListener('resize', () => this._winCtl());
     this._mobileGestures();
     this._msInit();
     this._snapInit(); this._snapRestore(); this._sbIdleInit();
@@ -1403,6 +1404,14 @@ class Component extends DCLogic {
   _topH() {
     const h = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--head-h')) || 58, l = document.querySelector('.lang-hint');
     return h + (l && getComputedStyle(l).position === 'fixed' ? l.offsetHeight : 0);
+  }
+  /* iPad 加到主畫面、以視窗顯示時，系統的三顆控制鈕直接蓋在頁面左上角，safe-area 不含它：判斷出來就讓頁首（≤900px）或側欄讓開。
+     打字時不重判：鍵盤會讓高度變小。app.html 開頭有同一段，第一次繪製前先判一次；要改兩邊一起改 */
+  _winCtl() {
+    const a = document.activeElement;
+    if (document.body.classList.contains('kb-open') || (a && /^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(a.tagName))) return;
+    const f = window.scWinCtl, r = document.documentElement; if (!f) return;
+    const on = f(); if (on !== r.classList.contains('win-ctl')) { r.classList.toggle('win-ctl', on); this._measureHead(); }
   }
   _measureHead() {
     try { const h = document.querySelector('.app-head'); if (h) document.documentElement.style.setProperty('--head-h', Math.round(h.getBoundingClientRect().height) + 'px'); } catch (e) {}
@@ -4159,7 +4168,7 @@ class Component extends DCLogic {
   }
   /* 小窗裡的 PRO SEK“AI”：外殼、頁面工具與確認卡在 js/hidock.js，第一次打開小窗才載 */
   dockMod() {
-    return this._dockP || (this._dockP = import('./js/hidock.js?v=bfd966967e').then(m => (this._dock = m.mount(this))).catch(e => { this._dockP = null; throw e; }));
+    return this._dockP || (this._dockP = import('./js/hidock.js?v=401d6af40c').then(m => (this._dock = m.mount(this))).catch(e => { this._dockP = null; throw e; }));
   }
   /* 模組還沒載入時的右下角按鈕：只要位置與點擊 */
   hpBase(s) {
@@ -4438,17 +4447,29 @@ class Component extends DCLogic {
 
   /* PRO SEK"AI"（hi.html，獨立的 AI 聊天頁）：入口人人看得到。轉場、預載與播放器交接在 js/hientry.js，滑過、聚焦或點入口才載，開站不多抓東西 */
   hiHref() { return this._pathMode() ? '/prosekai' : '/hi.html'; }
-  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=2f4fbd36ed').catch(e => { this._hiP = null; throw e; })); }
+  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=9f129975a5').catch(e => { this._hiP = null; throw e; })); }
   hiUp() { return this.hiMod().then(m => { m.mount(this.hiHref(), this); this._hiOk = true; return m; }); }
   hiNear(e) {
+    if ((e.type === 'focusin' || e.pointerType === 'touch') && !this._dockP && e.target && e.target.closest && e.target.closest('.hic [data-hi]')) this.dockMod().catch(() => {});   // 首頁卡片在原地聊：點到才載小窗的程式
     const a = !this._hiOk && e.target && e.target.closest && e.target.closest('[data-hi]'); if (!a) return;
     if (e.type !== 'click' || !a.href) { this.hiUp().catch(() => {}); return; }
     if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault(); this.goHi(a);   // 還沒載到就點了：載好再走，轉場與播放器才接得上
   }
   /* 首頁介紹卡送出：要問的字放 sessionStorage（不放網址，才不會留在歷史、也不能從別的網站帶進來），聊天頁讀完就刪（js/hi.js）。空白＝只進聊天頁 */
+  /* 卡片送出：在原地聊（js/hidock.js 的 inline，跟右下角小窗同一個 iframe）。3 秒內載不到、畫面太矮：照舊整頁過去。一次只走一邊 */
   hiAsk(e, t) {
-    const b = e.currentTarget.closest('.hic').querySelector('.hic-box'); t = String(t == null ? b.firstChild.value : t).trim();
+    const b = e.currentTarget.closest('.hic').querySelector('.hic-box'), i = b.querySelector('input'); t = String(t == null ? i.value : t).trim();
+    if (!t) { this.goHi(b); return; }
+    if (this._hiBusy) return;
+    if (this.state.hiSl) this.setState({ hiSl: false });
+    this._hiBusy = true; i.value = t.slice(0, 2000);   // 確定送出才清掉
+    let over = false; const end = ok => { if (over) return; over = true; clearTimeout(tm); this._hiBusy = false; if (!ok) this._hiFull(b, t); };
+    const tm = setTimeout(() => end(false), 3000);
+    this.dockMod().then(d => { if (!over) end(d.inline(t)); }).catch(() => end(false));
+  }
+  hiHas() { try { return /^[\w-]{1,64}$/.test(sessionStorage.getItem('hi-dock-c') || ''); } catch (e) { return false; } }   // 小窗裡有聊到一半的對話
+  _hiFull(b, t) {
     try { if (t) sessionStorage.setItem('hi-ask', JSON.stringify({ t, at: Date.now() })); else sessionStorage.removeItem('hi-ask'); } catch (er) {}
     this.goHi(b);
   }
@@ -7321,7 +7342,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=d37ddb97f8').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=acbc1800c8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=5d00496469').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=acbc1800c8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -11479,7 +11500,7 @@ class Component extends DCLogic {
           noticeCount: fresh.length > 9 ? '9+' : fresh.length, noticeTitle: fresh.length ? fresh[0].t : '', noticeDate: fresh.length ? fresh[0].d : '',
           noticeMore: fresh.length > 1 ? '＋' + (fresh.length - 1) + ' 項' : '',
           /* 自訂首頁面板 */
-          homeCfgOpen: !!s.homeCfg, hiSd: this.hiSd(), parkShow: s.parkShow !== false,   // 首頁普羅公園宣傳卡（按叉關掉才藏）
+          homeCfgOpen: !!s.homeCfg, hiSd: this.hiSd(), hiHas: this.hiHas(), hiSl: !!s.hiSl, hiEgC: 'hic-eg' + (s.hiSl ? ' off' : ''), hiDotOn: !!s.hiDot, parkShow: s.parkShow !== false,   // 首頁普羅公園宣傳卡（按叉關掉才藏）
           /* 以前第三個分頁「資料設定」放的是全站設定（ID、主題、顯示版本、備份），已經搬到獨立的「設定」頁 */
           cfgTabs: [['layout', '版面'], ['info', '資訊顯示']].map(([v, n]) => Object.assign({ v, n }, chip((s.homeCfgTab || 'layout') === v))),
           cfgIsLayout: (s.homeCfgTab || 'layout') !== 'info', cfgIsInfo: s.homeCfgTab === 'info',
@@ -12563,7 +12584,9 @@ class Component extends DCLogic {
       onNoticeDismiss: e => { e.stopPropagation(); this.markLogSeen(); },
       onHomeCfg: () => this.setState(st => ({ homeCfg: !st.homeCfg })),
       onHiKey: e => { if (e.key !== 'Enter' || e.keyCode === 229 || (e.nativeEvent || e).isComposing) return; e.preventDefault(); this.hiAsk(e); },   // 229：輸入法選字的 Enter（Safari 的 isComposing 已經是 false）
-      onHiGo: e => this.hiAsk(e), onHiEg: e => this.hiAsk(e, e.currentTarget.textContent),
+      onHiBack: e => { const b = e.currentTarget.closest('.hic').querySelector('.hic-box'); this.dockMod().then(d => { if (!d.inline('')) this.goHi(b); }).catch(() => this.goHi(b)); },   // 接著聊：打開剛才那個對話
+      onHiType: e => { const on = /^\s*[\/／]/.test(e.target.value); if (on !== !!this.state.hiSl) this.setState({ hiSl: on }); },   // 打「/」就列常用指令
+      onHiGo: e => this.hiAsk(e), onHiEg: e => this.hiAsk(e, e.currentTarget.dataset.q || e.currentTarget.textContent),
       onHiHide: () => { this.layoutToggle('home', 'hi'); this._toast('已收起，在「自訂首頁」可以再打開'); },
       onParkHide: () => { this.teleTrack('ck', { m: 'park-close' }); try { localStorage.setItem('sekai-park-hide', '1'); } catch (e) {} this.setState({ parkShow: false }); },
       onParkJoin: () => { this.teleTrack('ck', { m: 'park-discord' }); this._teleFlush(); },   // 不擋連結：照樣開新分頁，送出點擊紀錄

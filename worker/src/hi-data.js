@@ -86,26 +86,30 @@ export function readConst(src, name) {
 
 /* ---------- 抓檔與快取 ---------- */
 const cache = new Map();   // 檔名 → { at, size, v: {名稱: 值} }
-export function _resetData() { cache.clear(); }
+/* 讀不到的檔 30 秒內直接當失敗，不要每一句都再等一次。busy：正在抓的檔與開始時間，查詢逾時的時候用來認出是誰卡住 */
+const dead = new Map(), busy = new Map(), DEAD = 30e3;
+export function _resetData() { cache.clear(); dead.clear(); busy.clear(); }
+export function stuck(ms) { busy.forEach((at, f) => { if (Date.now() - at >= ms) dead.set(f, Date.now()); }); }
 const siteBase = env => String(env.SITE_BASE || 'https://project-sekai-center.com').replace(/\/+$/, '');
-async function load(env, file, ...names) {
+export async function load(env, file, ...names) {
   const old = cache.get(file);
-  if (old && Date.now() - old.at < HOUR && names.every(n => n in old.v)) return old.v;
-  let v;
+  const got = v => { if (env && env._built) env._built[file] = v.BUILT || (v.SCHED_FORECAST || v.TW_PENDING || {}).built || ''; return v; };   // 這次查詢用到的檔是哪一天的，圖上要標
+  if (old && Date.now() - old.at < HOUR && names.every(n => n in old.v)) return got(old.v);
+  /* env._down 有給就記下讀不到的檔：「/」查詢靠它分辨是看不懂還是資料讀不到 */
+  const down = e => { if (old && names.every(n => n in old.v)) return old.v; if (env && env._down) env._down.push(file); throw e; };   // 舊的還能用就先用
+  if (Date.now() - (dead.get(file) || 0) < DEAD) return down(new Error('site down'));
+  let v; busy.set(file, Date.now());
   try {
     const r = await fetch(siteBase(env) + '/' + file, { headers: { 'user-agent': 'project-sekai-center/1.0 hi' }, signal: AbortSignal.timeout(15e3), cf: { cacheTtl: 3600, cacheEverything: true } });
     if (!r.ok) throw new Error('site ' + r.status);
     const src = await r.text();
     v = Object.assign({}, old && old.v);
-    for (const n of names) v[n] = readConst(src, n);
-    cache.delete(file); cache.set(file, { at: Date.now(), size: src.length, v });
-  } catch (e) {
-    if (old && names.every(n => n in old.v)) return old.v;   // 舊的還能用就先用
-    throw e;
-  }
+    for (const n of names) { try { v[n] = readConst(src, n); } catch (e) { if (n !== 'BUILT') throw e; v[n] = ''; } }   // 建置日期只拿來標示，沒有就算了
+    cache.delete(file); cache.set(file, { at: Date.now(), size: src.length, v }); dead.delete(file);
+  } catch (e) { dead.set(file, Date.now()); return down(e); } finally { busy.delete(file); }
   let sum = 0; cache.forEach(c => { sum += c.size; });
   for (const [k, c] of cache) { if (sum <= MAX_SRC || k === file) break; cache.delete(k); sum -= c.size; }
-  return v;
+  return got(v);
 }
 
 /* 播歌用的曲目（play_music）。整理一次要算每首歌名的羅馬拼音，資料沒換就沿用 */
@@ -117,28 +121,29 @@ export async function musicData(env) {
 }
 
 /* ---------- 名稱對照 ---------- */
-const UNIT = { light_sound: 'Leo/need', idol: 'MORE MORE JUMP!', street: 'Vivid BAD SQUAD', theme_park: 'Wonderlands×Showtime', school_refusal: '25時、Nightcord見。', piapro: '虛擬歌手',
+export const UNIT = { light_sound: 'Leo/need', idol: 'MORE MORE JUMP!', street: 'Vivid BAD SQUAD', theme_park: 'Wonderlands×Showtime', school_refusal: '25時、Nightcord見。', piapro: '虛擬歌手',
   ln: 'Leo/need', mmj: 'MORE MORE JUMP!', vbs: 'Vivid BAD SQUAD', wxs: 'Wonderlands×Showtime', n25: '25時、Nightcord見。', vs: '虛擬歌手', other: '其他', none: '混團', '': '混團' };
 const UNIT_SAY = { 'Leo/need': 'ln leoneed 雷歐 樂團', 'MORE MORE JUMP!': 'mmj 偶像 桃跳', 'Vivid BAD SQUAD': 'vbs 街頭', 'Wonderlands×Showtime': 'wxs ws 劇團 遊樂園', '25時、Nightcord見。': 'n25 niigo 25時 25 二五 夜可', '虛擬歌手': 'vs v家 piapro 虛擬歌手 v' };
 const ATTR = { cute: '可愛（粉）', cool: '帥氣（藍）', pure: '純真（綠）', happy: '快樂（橘）', mysterious: '神秘（紫）' };
 const SUPPLY = { normal: '常駐', birthday: '生日', term_limited: '期間限定', colorful_festival_limited: '七彩慶典限定（CFes）', bloom_festival_limited: '絢爛慶典限定（BFes）', unit_event_limited: 'World Link 限定', collaboration_limited: '聯動限定' };
 const EVTYPE = { marathon: '馬拉松', cheerful_carnival: '嘉年華', world_bloom: 'World Link' };
 const LIVETYPE = { normal: '一般', cheerful_carnival: '嘉年華', beginner: '新手', archive: '重播', streaming: '直播', connect_live: '連線 Live' };
-const RAR = r => (r === 9 ? '生日' : '★' + r);
+export const RAR = r => (r === 9 ? '生日' : '★' + r);
 const DIFF = ['easy', 'normal', 'hard', 'expert', 'master', 'append'];
-const FAR = 3786912000000;       // 2090 年：遊戲拿更晚的日期當「沒有期限」的佔位
-const tw = ms => (!ms ? '' : ms > FAR ? '常駐' : new Date(ms + TZ).toISOString().slice(0, 16).replace('T', ' '));
+export const FAR = 3786912000000;       // 2090 年：遊戲拿更晚的日期當「沒有期限」的佔位
+export const tw = ms => (!ms ? '' : ms > FAR ? '常駐' : new Date(ms + TZ).toISOString().slice(0, 16).replace('T', ' '));
 const day = s => String(s || '').replace(/\//g, '-');
 const span2 = (s, e, now) => (now < s ? '未開始' : now < e ? '進行中' : '已結束');
 const sfx = jp => (jp ? '-jp' : '');
+const soft = (p, v) => p.catch(() => v);   // 少這個檔只少一塊
 
-async function base(env, jp) {
-  const c = await load(env, `data/cards-index${sfx(jp)}.js`, 'UNITS', 'ATTRS', 'SUPPLY', 'CARDS', 'CHARAS');
+export async function base(env, jp) {
+  const c = await load(env, `data/cards-index${sfx(jp)}.js`, 'UNITS', 'ATTRS', 'SUPPLY', 'CARDS', 'CHARAS', 'BUILT');
   const ch = {}; c.CHARAS.forEach(x => { ch[x[0]] = x[1]; });
   return { c, ch, names: ids => (ids || []).map(i => ch[i] || '#' + i) };
 }
 /* 技能敘述樣板 → 文字（同 js/app.js 的 skillText）；算不出來的（依角色等級而定）留「…」 */
-function skillText(k, lv) {
+export function skillText(k, lv) {
   if (!k) return '';
   const eff = k[1] || {}, row = id => ((eff[id] || {}).lv || [])[lv - 1] || {};
   return String(k[0] || '').replace(/\{\{([\d,]+);(\w+)\}\}/g, (m, ids, t) => {
@@ -154,43 +159,55 @@ function skillText(k, lv) {
 /* ---------- 表 ----------
    rows(env, {jp, now, a}) 回物件陣列。時間一律台灣時間文字，篩選與排序直接比字串；有還沒上線、預測的資料一定帶 status。
    say(列) 是只給關鍵字比對、不輸出的同義詞。 */
+/* 原團成員的團；支援某團的虛擬歌手另外看 support_unit */
+const HOME = id => ['Leo/need', 'MORE MORE JUMP!', 'Vivid BAD SQUAD', 'Wonderlands×Showtime', '25時、Nightcord見。'][Math.ceil(id / 4) - 1] || '虛擬歌手';
+/* 技能分類：看效果樣板，不看俗稱。judge 判定強化、heal 體力恢復、score 只加分 */
+const skType = k => (!k ? '' : /轉為PERFECT/.test(k[0]) ? 'judge' : /體力恢復/.test(k[0]) ? 'heal' : 'score');
 async function cards(env, { jp, now }) {
   const [{ c, ch }, x] = await Promise.all([base(env, jp), load(env, `data/cards-extra${sfx(jp)}.js`, 'CARD_EXTRA', 'SKILLS')]);
   return c.CARDS.map(r => {
     const e = x.CARD_EXTRA[r[0]] || [], at = (e[1] || 0) * 1000;
-    return { id: r[0], name: r[7], char: ch[r[1]], rarity: RAR(r[2]), attr: ATTR[c.ATTRS[r[3]]], supply: SUPPLY[c.SUPPLY[r[4]]], support_unit: r[5] >= 0 ? UNIT[c.UNITS[r[5]]] : '',
+    return { id: r[0], name: r[7], char: ch[r[1]], rarity: RAR(r[2]), attr: ATTR[c.ATTRS[r[3]]], supply: SUPPLY[c.SUPPLY[r[4]]], unit: HOME(r[1]), support_unit: r[5] >= 0 ? UNIT[c.UNITS[r[5]]] : '',
       power: (e[2] || 0) + (e[3] || 0) + (e[4] || 0) + (e[5] || 0) + (e[6] || 0) + (e[7] || 0), skill: skillText(x.SKILLS[e[0]], 4), skill_name: e[9] || '', skill_trained: e[10] ? skillText(x.SKILLS[e[10]], 4) : '',
       quote: e[8] && e[8] !== '-' ? e[8] : '', release: tw(at), status: at && at <= now ? '已上線' : '未上線', url: '/db/cards?pick=card:' + r[0],
-      _abn: r[8], _art: r[9] !== 0 && r[10] !== 0, _done: r[10] === 1, _r: r[2] };
+      _abn: r[8], _art: r[9] !== 0 && r[10] !== 0, _done: r[10] === 1, _r: r[2], _c: r[1], _at: at, _p: [(e[2] || 0) + (e[5] || 0), (e[3] || 0) + (e[6] || 0), (e[4] || 0) + (e[7] || 0)], _k: x.SKILLS[e[0]], _k2: x.SKILLS[e[10]], _sk: skType(x.SKILLS[e[0]]) };
   });
 }
 const MV = ['3D', '2D', '原曲 MV', '靜態圖'], UNLOCK = { i: '一開始就有', s: '唱片行交換', g: '領取禮物', t: '看主線劇情', x: '無法取得', o: '其他' };
 async function songs(env, { jp, now }) {
-  const [s, at, bpm, al, me, { ch }] = await Promise.all([load(env, 'data/songs-index.js', 'R'), load(env, 'data/song-attr.js', 'SONG_ATTR'), load(env, 'data/song-bpm.js', 'SONG_BPM'),
-    load(env, 'data/song-alias.js', 'SONG_ALIAS'), load(env, 'data/song-meta.js', 'SONG_META'), base(env, false)]);
-  return s.R.filter(r => !(jp && r[0] >= 11000)).map(r => {
-    const a = String(at.SONG_ATTR[r[0]] || ''), b = bpm.SONG_BPM[r[0]] || [], m = me.SONG_META[r[0]] || [], mv = parseInt(a[0] || '0', 16), names = String(al.SONG_ALIAS[r[0]] || '').split('|');
+  /* 只有歌曲索引是必要的，其他檔讀不到就少那一塊。日服：索引裡 r[11]＝台服還沒有、r[12]＝日服上線的整點（小時）、r[13] r[14]＝日服才有的 APPEND 等級與音符數；
+     兩個都沒有的是台服獨有的歌。日服改過的等級在官方對照表，這裡就換掉，清單、篩選、分布都用同一份 */
+  const [s, at, bpm, al, me, ch, O] = await Promise.all([load(env, 'data/songs-index.js', 'R', 'BUILT'), soft(load(env, 'data/song-attr.js', 'SONG_ATTR'), { SONG_ATTR: {} }), soft(load(env, 'data/song-bpm.js', 'SONG_BPM'), { SONG_BPM: {} }),
+    soft(load(env, 'data/song-alias.js', 'SONG_ALIAS'), { SONG_ALIAS: {} }), soft(load(env, 'data/song-meta.js', 'SONG_META'), { SONG_META: {} }), soft(base(env, false).then(b => b.ch), {}), jp ? soft(load(env, 'data/official-levels-jp.js', 'OFFICIAL_LV').then(x => x.OFFICIAL_LV), {}) : {}]);
+  return s.R.filter(r => !jp || r[11] || r[12]).map(r => {
+    const a = String(at.SONG_ATTR[r[0]] || ''), b = bpm.SONG_BPM[r[0]] || [], m = me.SONG_META[r[0]] || [], mv = parseInt(a[0] || '0', 16), names = String(al.SONG_ALIAS[r[0]] || '').split('|'), when = jp && !r[11] ? r[12] * 36e5 : r[3];
     const o = { id: r[0], title: r[1], title_tw: m[0] || '', aliases: names.slice(1), composer: r[2], lyricist: m[4] || '', arranger: m[5] || '', units: String(r[4] || '').split(',').filter(Boolean).map(u => UNIT[u] || u),
-      singers: [...a.slice(3)].map(c => ch[c.charCodeAt(0) - 96]).filter(Boolean), published: jp && !r[11] ? '' : tw(r[3]), status: jp && !r[11] ? '已上線' : r[3] > now ? '未上線' : r[11] && !jp ? '日服先行' : '已上線' };
-    if (jp && !r[11]) o.tw_date = tw(r[3]);   // 索引裡只有台服日期；查日服時不能當成日服日期拿去排「最新」
-    DIFF.forEach((d, i) => { const v = (r[5] || [])[i]; if (v != null) { o['lv_' + d] = v; o['notes_' + d] = (r[6] || [])[i]; } });
-    return Object.assign(o, { bpm: b[0] || null, len: b[3] || null, mv: MV.filter((_, i) => mv & (1 << i)), original: a[1] === '1', unlock: UNLOCK[a[2]] || '', url: '/db/songs?pick=song:' + r[0],
+      singers: [...a.slice(3)].map(c => ch[c.charCodeAt(0) - 96]).filter(Boolean), published: tw(when), status: when > now ? '未上線' : r[11] && !jp ? '日服先行' : '已上線' };
+    if (jp && !r[11]) o.tw_date = tw(r[3]);
+    DIFF.forEach((d, i) => { let v = (r[5] || [])[i], n = (r[6] || [])[i]; if (jp && i === 5 && v == null && r[13]) { v = r[13]; n = r[14]; } const x = (O[r[0]] || {})[d]; if (v != null) { if (x != null) { v = parseInt(x, 10); if (/\+/.test(x)) (o._plus = o._plus || {})[d] = 1; } o['lv_' + d] = v; o['notes_' + d] = n; } });
+    return Object.assign(o, { bpm: b[0] || null, len: b[3] || null, mv: MV.filter((_, i) => mv & (1 << i)), original: a[1] === '1', unlock: UNLOCK[a[2]] || '', url: '/db/songs?pick=song:' + r[0], _at: when, _jpo: !!r[11],
       _kana: names[0], _jkt: r[10] === null ? '' : r[10] || 'jacket_s_' + String(r[0]).padStart(3, '0') });
   });
 }
 async function events(env, { jp, now }) {
-  const [e, b] = await Promise.all([load(env, `data/event-info${sfx(jp)}.js`, 'EVENT_INFO'), base(env, jp)]);
-  const out = e.EVENT_INFO.ev.map(r => ({ id: r[0], name: r[1], type: EVTYPE[r[2]] || r[2], unit: UNIT[r[3]] || r[3], attr: ATTR[r[11]] || '', bonus_chars: b.names([...new Set((r[12] || []).map(x => x[0]))]),
+  const [e, b, z, B, J] = await Promise.all([load(env, `data/event-info${sfx(jp)}.js`, 'EVENT_INFO', 'BUILT'), base(env, jp), base(env, false), ...[jp, true].map(x => load(env, `data/borders-db${sfx(x)}.js`, 'BORDERS_DB').then(r => r.BORDERS_DB.events, () => []))]);
+  /* 主角：歷屆榜線資料記的那一位。台服還沒辦的用日服同一期（兩服編號與活動相同）。查不到就留空，不拿加成角色代替。
+     兩服的檔都用台灣簡稱，所以先對到角色編號，再換成這一服的名字 */
+  const nick = {}, lead = {}; Object.keys(z.ch).forEach(i => { const n = z.ch[i]; nick[n] = i; if (/^[^A-Z]{3,5}$/.test(n)) [n.slice(-1), n.slice(-2), n.slice(-3)].forEach(k => { if (!(k in nick)) nick[k] = i; }); }); ['VBS', '25', 'WXS', 'LN', 'MMJ', 'L/N'].forEach(u => { nick[u + '未來'] = 21; });
+  J.concat(B).forEach(x => { const i = nick[x.chara]; if (i && b.ch[i]) lead[x.id] = b.ch[i]; });
+  /* 進行中那一期還沒有榜線紀錄：日服看同期卡池記的主角 */
+  if (jp) { nick['初音'] = 21; (await soft(load(env, 'data/gachas-jp.js', 'GACHAS').then(r => r.GACHAS), [])).forEach(g => { const i = nick[g.ech]; if (g.eid && !lead[g.eid] && g.et !== 'World Link' && i && b.ch[i]) lead[g.eid] = b.ch[i]; }); }
+  const out = e.EVENT_INFO.ev.map(r => ({ id: r[0], name: r[1], type: EVTYPE[r[2]] || r[2], unit: UNIT[r[3]] || r[3], attr: ATTR[r[11]] || '', lead: lead[r[0]] || '', bonus_chars: b.names([...new Set((r[12] || []).map(x => x[0]))]),
     start: tw(r[5]), end: tw(r[6]), result: tw(r[8]), status: span2(r[5], r[6], now), cards: (r[13] || []).map(c => ({ id: c[0], char: b.ch[c[1]], rarity: RAR(c[2]), name: c[5], from: c[8] ? '活動商店' : '抽卡' })),
-    chapters: (r[15] || []).map(c => ({ no: c[0], char: b.ch[c[1]] || '終章', start: tw(c[2]), end: tw(c[3]) })), url: '/event/event/evinfo?eiId=' + r[0], _abn: r[4], _rw: r[14] }));
+    chapters: (r[15] || []).map(c => ({ no: c[0], char: b.ch[c[1]] || '終章', start: tw(c[2]), end: tw(c[3]) })), url: '/event/event/evinfo?eiId=' + r[0], _abn: r[4], _rw: r[14], _s: r[5], _e: r[6], _live: r[20] || 0, _pct: r[21] || [] }));
   if (jp) return out;
   /* 還沒進主資料的未來活動：排程預測（日服同一天加一年） */
-  const f = (await load(env, 'data/schedule-forecast.js', 'SCHED_FORECAST')).SCHED_FORECAST;
+  const f = await soft(load(env, 'data/schedule-forecast.js', 'SCHED_FORECAST').then(r => r.SCHED_FORECAST), null); if (!f) return out;
   f.evFuture.forEach(r => {
-    const i = f.evInfo[r[0]] || [], st = r[5] === 'tw' ? '未開始（已公布）' : '預測';
-    const old = out.find(x => x.id === r[0]); if (old) { if (old.status === '未開始') old.status = st; return; }
-    out.push({ id: r[0], name: r[1], type: EVTYPE[r[2]] || r[2], unit: '', attr: ATTR[i[0]] || '', bonus_chars: b.names((i[1] || []).map(x => x[0])), start: tw(r[3]), end: tw(r[4]), result: '', status: st,
-      cards: (i[2] || []).map(c => ({ id: c[0], char: b.ch[c[1]], rarity: RAR(c[2]) })), chapters: [], url: '/event/schedule/sched' });
+    const i = f.evInfo[r[0]] || [], st = r[5] === 'tw' ? '未開始' : '預測';
+    const old = out.find(x => x.id === r[0]); if (old) return;   // 主資料已經有的就是已公布
+    out.push({ id: r[0], name: r[1], type: EVTYPE[r[2]] || r[2], unit: '', attr: ATTR[i[0]] || '', lead: lead[r[0]] || '', bonus_chars: b.names((i[1] || []).map(x => x[0])), start: tw(r[3]), end: tw(r[4]), result: '', status: st,
+      cards: (i[2] || []).map(c => ({ id: c[0], char: b.ch[c[1]], rarity: RAR(c[2]) })), chapters: [], url: '/event/schedule/sched', _s: r[3], _e: r[4], _abn: '', _pct: [] });
   });
   return out;
 }
@@ -207,30 +224,35 @@ async function borders(env, { jp }) {
   const row = (r, tiers) => { const o = { event_id: Math.floor(+r.id), chapter: r.round ? r.name : '', name: r.round ? (t[Math.floor(+r.id)] || {}).name || r.round : r.name, type: r.round || r.type, days: r.days, end: day((t[Math.floor(+r.id)] || {}).end) }; tiers.forEach((n, i) => { if (r.t[i] != null) o['t' + n] = r.t[i]; }); return Object.assign(o, { url: '/event/rank/borderdb' }); };
   return B.borders.map(r => row(r, B.tiers)).concat(B.wl.map(r => row(r, B.wlTiers)));
 }
-const GACAT = { pickup: 'PU 池', rerun: '復刻', birthday: '生日', newyear: '新春', pass: '通行證', select: '自選', beginner: '新手', normal: '一般' };
+/* 兩份來源的類型代碼不同，統一成一套中文；慶典看名稱（新春、週年的慶典池在來源裡不算慶典） */
+const GACAT = { pickup: 'PU', rerun: '復刻', birthday: '生日', newyear: '新春', pass: '通行證', select: '自選', beginner: '新手', normal: '其他', anniv: '週年', gift: '有償', wl: 'World Link', fes: '慶典',
+  FES池: '慶典', 有償池: '有償', 普通限定池: '限定', 生日池: '生日', 常駐池: '常駐', 復刻限定池: '復刻', 'World Link支援池': 'World Link 支援', 'World Link池': 'World Link', 免費池: '免費', 新手池: '新手', 選角池: '自選' };
+const gaType = (t, n) => (/絢爛慶典|ブルームフェス/.test(n) ? '絢爛慶典' : /七彩慶典|カラフルフェス/.test(n) ? '七彩慶典' : /新手|初心者/.test(n) ? '新手' : /免費招募|無料ガチャ/.test(n) ? '免費' : GACAT[t] || t);
 async function gachas(env, { jp, now }) {
   const list = (await load(env, jp ? 'data/gachas-jp.js' : 'data/sekai-data.js', 'GACHAS')).GACHAS, out = [], have = new Set(), b = await base(env, jp);
-  const add = o => { if (!o.id) delete o.id; else if (have.has(o.id)) return; else have.add(o.id); out.push(o); };   // 編號 0＝日服還沒公布、只有推估的池
+  const known = new Map(list.map(g => [+g.id, g.t])), add = o => { if (o.id >= 10000) return;   // 回歸玩家專用的池，一般玩家看不到
+    if (!o.id) delete o.id; else if (have.has(o.id)) return; else have.add(o.id); out.push(o); };   // 編號 0＝日服還沒公布、只有推估的池
   if (!jp) {
     /* 排程檔有精確到分鐘的時間與 PU 卡，優先用；整理表補更早的 */
-    const f = (await load(env, 'data/schedule-forecast.js', 'SCHED_FORECAST')).SCHED_FORECAST;
-    f.gaNow.concat(f.gaFuture).forEach(r => add({ id: r[0], name: r[1], type: GACAT[r[3]] || r[3], start: tw(r[4]), end: tw(r[5]), status: span2(r[4], r[5], now) + (r[9] === 'tw' ? '' : '（預測）'),
+    const f = await soft(load(env, 'data/schedule-forecast.js', 'SCHED_FORECAST').then(r => r.SCHED_FORECAST), { gaNow: [], gaFuture: [] });
+    f.gaNow.concat(f.gaFuture).forEach(r => add({ id: r[0], name: r[1], type: gaType(known.get(r[0]) === undefined || known.get(r[0]) === '其他' ? r[3] : known.get(r[0]), r[1]), start: tw(r[4]), end: tw(r[5]), status: span2(r[4], r[5], now) + (r[9] === 'tw' || r[4] <= now ? '' : '（預測）'),
       pickup: (r[6] || []).map(c => ({ card_id: c[0], char: b.ch[c[1]], rarity: RAR(c[2]) })), event_id: r[7] || null, url: '/event/schedule/gacha' + (r[0] ? '?pick=gacha:' + r[0] : '') }));
   }
-  const pk = (await load(env, `data/gacha-pickups${sfx(jp)}.js`, 'GACHA_PICKUPS')).GACHA_PICKUPS;
+  const pk = await soft(load(env, `data/gacha-pickups${sfx(jp)}.js`, 'GACHA_PICKUPS').then(r => r.GACHA_PICKUPS), {});
   list.forEach(g => {
-    const s = Date.parse(day(g.s) + 'T00:00:00Z') - TZ, e = Date.parse(day(g.e) + 'T23:59:00Z') - TZ;
-    add({ id: +g.id, name: g.mn || g.n, type: g.t, start: day(g.s), end: day(g.e), status: span2(s, e, now), pickup: ((pk[g.id] || {}).cards || []).map(c => ({ card_id: c[0], char: b.ch[c[1]], rarity: RAR(c[2]), name: c[5] })),
+    /* sa、ea 是精確時刻（分鐘）。沒有的只知道日期：start、end 就只給日期，不補時分，畫面也不可算「剩幾小時」 */
+    const s = g.sa ? g.sa * 6e4 : Date.parse(day(g.s) + 'T00:00:00Z') - TZ, e = g.ea ? g.ea * 6e4 : Date.parse(day(g.e) + 'T23:59:00Z') - TZ;
+    add({ id: +g.id, name: g.mn || g.n, type: gaType(g.t, g.mn || g.n), start: g.sa ? tw(s) : day(g.s), end: g.ea ? tw(e) : day(g.e), status: span2(s, e, now), pickup: ((pk[g.id] || {}).cards || []).map(c => ({ card_id: c[0], char: b.ch[c[1]], rarity: RAR(c[2]), name: c[5] })),
       event_id: +g.eid || null, url: '/event/schedule/gacha?pick=gacha:' + g.id });
   });
   return out;
 }
 async function pending(env, { now }) {
-  const [p, { ch }] = await Promise.all([load(env, 'data/tw-pending.js', 'TW_PENDING'), base(env, true)]), P = p.TW_PENDING, st = (s, at) => (s === 'tw' ? '台服已公布' : at < now ? '推估的日期已過，還沒上線' : '依日服推估');
+  const [p, { ch }] = await Promise.all([load(env, 'data/tw-pending.js', 'TW_PENDING'), base(env, false)]), P = p.TW_PENDING, st = (s, at) => (s === 'tw' ? '台服遊戲資料已有' : at < now ? '未定（推估的日期已過，還沒上線）' : '依日服推估'), due = (s, at) => (s !== 'tw' && at < now ? '' : tw(at));
   return [].concat(
-    P.songs.map(r => ({ kind: '歌曲', id: r[0], name: r[1], by: r[2], jp_date: tw(r[3]), tw_date: tw(r[4]), status: st(r[5], r[4]) })),
-    P.cards.map(r => ({ kind: '卡片', id: r[0], name: r[4], by: ch[r[1]] + ' ' + RAR(r[2]), jp_date: tw(r[6]), tw_date: tw(r[7]), status: st(r[8], r[7]) })),
-    P.events.map(r => ({ kind: '活動', id: r[0], name: r[1], by: EVTYPE[r[2]] || r[2], jp_date: tw(r[4]), tw_date: tw(r[5]), status: st(r[6], r[5]) })),
+    P.songs.map(r => ({ kind: '歌曲', id: r[0], name: r[1], by: r[2], jp_date: tw(r[3]), tw_date: due(r[5], r[4]), status: st(r[5], r[4]), _jkt: r[6] || '' })),
+    P.cards.map(r => ({ kind: '卡片', id: r[0], name: r[4], by: ch[r[1]] + ' ' + RAR(r[2]), _abn: r[5], _r: r[2], _c: r[1], jp_date: tw(r[6]), tw_date: due(r[8], r[7]), status: st(r[8], r[7]) })),
+    P.events.map(r => ({ kind: '活動', id: r[0], name: r[1], by: EVTYPE[r[2]] || r[2], jp_date: tw(r[4]), tw_date: due(r[6], r[5]), status: st(r[6], r[5]) })),
   ).map(o => Object.assign(o, { url: '/event/schedule/twpend' }));
 }
 async function lives(env, { jp, now }) {
@@ -238,7 +260,7 @@ async function lives(env, { jp, now }) {
   return l.LIVES.map(r => {
     const s = r.sch || [], all = (s[2] || []).map(m => s[0] + m * 60e3), next = all.find(x => x > now);
     return { id: r.id, name: r.n, type: LIVETYPE[r.ty] || r.ty, start: tw(r.s), end: tw(r.e), status: span2(r.s, r.e, now), shows: all.length, first_show: tw(all[0]), next_show: tw(next), minutes: s[1] || null,
-      setlist: (r.set || []).map(x => x[1]), chars: b.names(r.ch), url: '/event/schedule/lives' };
+      setlist: (r.set || []).map(x => x[1]), chars: b.names(r.ch), url: '/event/schedule/lives', _all: all, _s: r.s, _e: r.e };
   });
 }
 async function costumes(env, { now }) {
@@ -249,15 +271,16 @@ async function costumes(env, { now }) {
 async function fixtures(env, { jp }) {
   const f = await load(env, `data/fixtures-index${sfx(jp)}.js`, 'FIX_GENRES', 'FIX_SUBS', 'FIX_TAGS', 'FIX_MATS', 'FIXTURES'), G = Object.fromEntries(f.FIX_GENRES), S = Object.fromEntries(f.FIX_SUBS);
   return f.FIXTURES.map(r => ({ id: r[0], name: r[1], genre: G[r[2]] || '', sub: S[r[3]] || '', tags: r[4].map(t => (f.FIX_TAGS[t] || [])[0]).filter(Boolean), size: (r[5] || []).join('×'), desc: r[8] || '',
-    materials: (r[10] || []).map(m => ((f.FIX_MATS[m[0]] || [])[0] || '#' + m[0]) + ' ×' + m[1]), craftable: !!r[12], free_blueprint: !!r[14], url: '/db/mysekai?pick=fix:' + r[0], _abn: r[6], _g: r[2] }));
+    _m: (r[10] || []).map(m => { const x = f.FIX_MATS[m[0]] || []; return [x[1] || '', x[0] || '', m[1]]; }), materials: (r[10] || []).map(m => ((f.FIX_MATS[m[0]] || [])[0] || '#' + m[0]) + ' ×' + m[1]), craftable: !!r[12], free_blueprint: !!r[14], url: '/db/mysekai?pick=fix:' + r[0], _abn: r[6], _g: r[2] }));
 }
 async function exchanges(env, { now }) {
   const x = await load(env, 'data/exchanges.js', 'EX_SHOPS', 'EX_NAMES'), out = [], N = x.EX_NAMES;
-  const it = a => ((N[a[0]] || {})[a[1]] || { jewel: '水晶', coin: '虛擬硬幣' }[a[0]] || a[0] + ' #' + a[1]) + ' ×' + a[2];
+  const ch = (await base(env, false)).ch, odd = { jewel: () => '水晶', coin: () => '虛擬硬幣', virtual_coin: () => '虛擬硬幣', character_rank_exp: i => (ch[i] || '') + '角色經驗', mysekai_blueprint: i => (N.mysekai_blueprint_jp || {})[i] || '家具藍圖 #' + i, avatar_coordinate: i => '虛擬 Live 服裝 #' + i };
+  const it = a => ((N[a[0]] || {})[a[1]] || (odd[a[0]] ? odd[a[0]](a[1]) : '道具 #' + a[1])) + ' ×' + a[2];
   x.EX_SHOPS.forEach(s => s[6].forEach(r => {
     const g = {}; (r[1] || []).forEach(c => { (g[c[3] || 0] = g[c[3] || 0] || []).push(it(c)); });
     const S = (r[5] || s[3] || 0) * 1000, E = (r[6] || s[4] || 0) * 1000;
-    out.push({ shop_id: s[0], shop: s[2], get: r[7] || (r[2] || []).map(it).join('、') || '（內容未知）', cost: Object.values(g).map(a => a.join('＋')).join(' 或 '), limit: r[3] || null, refresh: r[4] === 'none' ? '' : r[4], start: tw(S), end: E ? tw(E) : '常駐', status: E ? span2(S, E, now) : '進行中', url: '/db/items/exchanges?pick=ex:' + s[0] });
+    out.push({ shop_id: s[0], shop: s[2], get: r[7] || (r[2] || []).map(it).join('、') || '（內容未知）', cost: Object.values(g).map(a => a.join('＋')).join(' 或 '), limit: r[3] || null, refresh: r[4] === 'none' ? '' : r[4], start: tw(S), end: E ? tw(E) : '常駐', status: E ? span2(S, E, now) : '進行中', url: '/db/items/exchanges?pick=ex:' + s[0], _get: r[2] || [], _cost: r[1] || [] });
   }));
   return out;
 }
@@ -273,7 +296,7 @@ async function stories(env, { jp, now }) {
 async function wl3(env, { now }) {
   const [w, { ch }] = await Promise.all([load(env, 'data/wl3-zone.js', 'WL3Z'), base(env, false)]), W = w.WL3Z;
   return W.events.flatMap(e => e.ch.map(c => {
-    const o = { event_id: e.id, event: e.tw || e.jp, chapter: c[0], char: ch[c[1]] || '終章', jp_start: tw(c[2]), jp_end: tw(c[3]), tw_start: tw(c[4]), tw_end: tw(c[5]), status: (e.twOff ? '台服已公布' : '台服時間為推估') + '，' + span2(c[4], c[5], now) };
+    const o = { event_id: e.id, event: e.tw || e.jp, chapter: c[0], char: ch[c[1]] || '終章', jp_start: tw(c[2]), jp_end: tw(c[3]), tw_start: tw(c[4]), tw_end: tw(c[5]), status: (e.twOff ? '台服遊戲資料已有' : '台服時間為推估') + '，' + span2(c[4], c[5], now) };
     (c[6] || []).forEach((v, i) => { o['jp_t' + W.tiers[i]] = v; });
     return Object.assign(o, { limited_cards: W.cards.filter(x => x[7] === e.id && x[1] === c[1]).map(x => x[0] + ' ' + (x[6] || x[5])), url: '/event/wl' });
   }));
@@ -288,30 +311,32 @@ async function updates(env) {
 }
 /* 某段期間的全部事項：活動、卡池、虛擬 Live、豆森活動、應援活動 */
 async function agenda(env, o) {
-  const jp = o.jp, now = o.now, [e, g, l, m, s, b] = await Promise.all([events(env, o), gachas(env, o), lives(env, o), load(env, `data/mysekai-events${sfx(jp)}.js`, 'MS_EVENTS'), load(env, `data/support-events${sfx(jp)}.js`, 'SUPPORT_EVENTS'), base(env, jp)]);
-  const row = kind => x => ({ kind, name: x.name, start: x.start, end: x.end, status: x.status, url: x.url });
+  const jp = o.jp, now = o.now, [e, g, l, m, s, b] = await Promise.all([events(env, o), gachas(env, o), soft(lives(env, o), []), soft(load(env, `data/mysekai-events${sfx(jp)}.js`, 'MS_EVENTS'), { MS_EVENTS: [] }), soft(load(env, `data/support-events${sfx(jp)}.js`, 'SUPPORT_EVENTS'), { SUPPORT_EVENTS: [] }), base(env, jp)]);
+  const row = kind => x => ({ kind, name: x.name, start: x.start, end: x.end, status: x.status, url: x.url, _id: x.id || 0, _x: x });
+  /* 常駐與開著一年以上的不是「行程」 */
+  const long = x => !x.end || x.end === '常駐' || Date.parse(x.end.slice(0, 10)) - Date.parse(x.start.slice(0, 10)) > 365 * 864e5;
   return [].concat(e.map(row('活動')), g.map(row('卡池')), l.map(row('虛擬 Live')),
     m.MS_EVENTS.map(x => ({ kind: x.k === 'bday' ? '豆森生日派對' : '豆森百景', name: x.n || (b.ch[x.ch] || '') + '生日派對', start: tw(x.s), end: tw(x.e), status: span2(x.s, x.e, now), url: '/db/mysekai/bdayparty' })),
-    s.SUPPORT_EVENTS.map(x => ({ kind: '應援活動', name: '第 ' + x.n + ' 回應援活動', start: tw(x.s), end: tw(x.agg), status: span2(x.s, x.agg, now), url: '/tool/calc' })));
+    s.SUPPORT_EVENTS.map(x => ({ kind: '應援活動', name: '第 ' + x.n + ' 回應援活動', start: tw(x.s), end: tw(x.agg), status: span2(x.s, x.agg, now), url: '/tool/calc' }))).filter(x => !long(x));
 }
 
-const cardSay = r => r.rarity.replace('★', '') + '星 ' + ['', '一', '二', '三', '四'][+r.rarity.slice(1) || 0] + '星 ' + (UNIT_SAY[r.support_unit] || '');
+const cardSay = r => r.rarity.replace('★', '') + '星 ' + ['', '一', '二', '三', '四'][+r.rarity.slice(1) || 0] + '星 ' + (UNIT_SAY[r.unit] || '') + ' ' + (UNIT_SAY[r.support_unit] || '');
 const unitSay = r => [].concat(r.units || r.unit || []).map(u => UNIT_SAY[u] || '').join(' ');
 /* 說明與欄位也會給模型看（table:"list"），所以寫短。q：關鍵字比對哪些欄；who：角色欄；
    future：上線日欄位——沒指定要未上線的，就先不列還沒上線的，免得「最新的四星」答成明年才出的卡；sort：沒指定排序時的順序；brief：沒指定 fields 時給哪些欄 */
-const TABLES = {
-  cards: { rows: cards, about: '卡片：滿等綜合力 power、Lv4 技能、取得類別、上線日', q: ['name', 'char', 'attr', 'rarity', 'supply', 'support_unit', 'skill_name', 'quote'], say: cardSay, who: 'char', future: 'release', sort: '-release', brief: ['id', 'name', 'char', 'rarity', 'attr', 'supply', 'power', 'skill', 'release', 'status', 'url'] },
+export const TABLES = {
+  cards: { rows: cards, about: '卡片：滿等綜合力 power、Lv4 技能、取得類別、上線日', q: ['name', 'char', 'attr', 'rarity', 'supply', 'unit', 'support_unit', 'skill_name', 'quote'], say: cardSay, who: 'char', future: 'release', sort: '-release', brief: ['id', 'name', 'char', 'rarity', 'attr', 'supply', 'power', 'skill', 'release', 'status', 'url'] },
   songs: { rows: songs, about: '歌曲：各難度等級 lv_* 與音符數 notes_*、BPM、秒數 len、MV、原創 original、演唱角色 singers', q: ['title', 'title_tw', 'aliases', 'composer', 'units', 'singers'], say: unitSay, future: 'published', sort: '-published', brief: ['id', 'title', 'title_tw', 'composer', 'units', 'published', 'status', 'lv_expert', 'lv_master', 'lv_append', 'bpm', 'len', 'url'] },
-  events: { rows: events, about: '歷代與未來活動：類型、團體、加成角色 bonus_chars 與屬性、時間、活動卡 cards、WL 章節 chapters', q: ['name', 'type', 'unit', 'attr', 'bonus_chars'], say: unitSay, who: 'bonus_chars', sort: '-start', brief: ['id', 'name', 'type', 'unit', 'attr', 'bonus_chars', 'start', 'end', 'status', 'url'] },
+  events: { rows: events, about: '歷代與未來活動：類型、團體、加成角色 bonus_chars 與屬性、時間、活動卡 cards、WL 章節 chapters', q: ['name', 'type', 'unit', 'attr', 'bonus_chars'], say: unitSay, who: 'bonus_chars', sort: '@near', brief: ['id', 'name', 'type', 'unit', 'attr', 'lead', 'bonus_chars', 'start', 'end', 'status', 'url'] },
   event_rewards: { rows: rewards, about: '某一期的排名獎勵（where 必填 event_id；可加 rank 查某名次）', q: ['rewards'], sort: 'rank_from' },
   borders: { rows: borders, about: '歷代最終榜線 t1～t100000（WL 每章一列，看 chapter 與 type）', q: ['name', 'chapter', 'type'], sort: '-event_id' },
-  gachas: { rows: gachas, about: '卡池：類型、時間、PU 卡 pickup、對應活動', q: ['name', 'type', 'pickup'], sort: '-start', brief: ['id', 'name', 'type', 'start', 'end', 'status', 'pickup', 'event_id', 'url'] },
+  gachas: { rows: gachas, about: '卡池：類型、時間、PU 卡 pickup、對應活動', q: ['name', 'type', 'pickup'], sort: '@near', brief: ['id', 'name', 'type', 'start', 'end', 'status', 'pickup', 'event_id', 'url'] },
   tw_pending: { rows: pending, about: '日服有、台服還沒有的歌曲、卡片、活動，與台服上線日', q: ['kind', 'name', 'by'], sort: 'tw_date' },
-  agenda: { rows: agenda, about: '某段期間的所有事項：活動、卡池、虛擬 Live、豆森、應援（用 start、end 篩期間；沒篩就只給還沒結束的）', q: ['kind', 'name'], sort: 'start' },
-  lives: { rows: lives, about: '虛擬 Live：場次、下一場 next_show、歌單、出演角色', q: ['name', 'type', 'setlist', 'chars'], who: 'chars', sort: '-start' },
-  costumes: { rows: costumes, about: '台服 3D 服裝：來源、可穿角色、部位、相關卡', q: ['name', 'from', 'chars', 'parts', 'designer'], who: 'chars', sort: '-date' },
+  agenda: { rows: agenda, about: '某段期間的所有事項：活動、卡池、虛擬 Live、豆森、應援（用 start、end 篩期間；沒篩就只給還沒結束的）', q: ['kind', 'name'], sort: '@near' },
+  lives: { rows: lives, about: '虛擬 Live：場次、下一場 next_show、歌單、出演角色', q: ['name', 'type', 'setlist', 'chars'], who: 'chars', sort: '@near' },
+  costumes: { rows: costumes, about: '台服 3D 服裝：來源、可穿角色、部位、相關卡', q: ['name', 'from', 'chars', 'parts', 'designer'], who: 'chars', future: 'date', sort: '-date' },
   fixtures: { rows: fixtures, about: '豆森家具：分類、標籤、尺寸、製作素材', q: ['name', 'genre', 'sub', 'tags', 'materials', 'desc'], sort: 'id' },
-  exchanges: { rows: exchanges, about: '台服兌換所的每個項目：得到 get、花費 cost、上限、期間', q: ['shop', 'get', 'cost'], sort: '-start' },
+  exchanges: { rows: exchanges, about: '台服兌換所的每個項目：得到 get、花費 cost、上限、期間', q: ['shop', 'get', 'cost'], sort: '@near' },
   stories: { rows: stories, about: '活動劇情的大綱與各話標題（沒有全文）', q: ['name', 'outline', 'episodes'], sort: '-event_id', brief: ['event_id', 'name', 'status', 'outline', 'episodes', 'url'] },
   wl3: { rows: wl3, about: 'World Link 3 每一章：角色、日服與台服時間、日服終線、限定卡', q: ['event', 'char', 'limited_cards'], sort: 'event_id' },
   tutorials: { rows: tutorials, about: '教學問答：名詞、養成、車隊、衝榜、練習', q: ['question', 'answer', 'category'] },
@@ -354,21 +379,26 @@ function search(rows, T, q) {
 const cmp = (a, b) => (a == null || a === '' ? 1 : b == null || b === '' ? -1 : typeof a === 'number' && typeof b === 'number' ? a - b : String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0);
 const pub = r => { const o = {}; Object.keys(r).forEach(k => { if (k[0] !== '_') o[k] = r[k]; }); return o; };
 
+/* 進行中（快結束的先）→ 未開始（近到遠）→ 已結束（近到遠） */
+const near = rows => { const g = r => (/^進行中/.test(r.status) ? 0 : /^已結束/.test(r.status) ? 2 : 1), end = r => (!r.end || r.end === '常駐' ? '9' : r.end); return rows.slice().sort((x, y) => { const a = g(x), b = g(y); return a !== b ? a - b : a === 0 ? cmp(end(x), end(y)) : a === 1 ? cmp(x.start, y.start) : cmp(y.start, x.start); }); };
 /* 篩選＋排序，回完整的列（含內部欄）；site_files 的卡面也用它 */
-async function select(env, table, a) {
+export async function select(env, table, a) {
   const T = Object.prototype.hasOwnProperty.call(TABLES, table) && TABLES[table];
   if (!T) throw new Say('沒有這張表。可用：' + TABLE_NAMES.join('、'));
-  let rows = await T.rows(env, { jp: a.server === 'jp', now: Date.now(), a });
+  let rows = await T.rows(env, { jp: a.server === 'jp', now: a.now || Date.now(), a });
   const cols = [...new Set(rows.slice(0, 400).concat(rows.slice(-50)).flatMap(r => Object.keys(r)))].filter(k => k[0] !== '_'), W = Object.assign({}, a.where);
   if (table === 'event_rewards' && W.rank != null) { const n = +W.rank; rows = rows.filter(r => r.rank_from <= n && n <= r.rank_to); delete W.rank; }
   const need = (k, w) => { if (!cols.includes(k)) throw new Say(`${table} 沒有「${k}」欄（${w}）。可用：${cols.join('、')}`); };
   for (const k of Object.keys(W)) { need(k, 'where'); rows = rows.filter(r => has(r[k], W[k])); }
   let hidden = 0;
-  if (table === 'agenda' && !W.start && !W.end && !W.status) rows = rows.filter(r => r.status !== '已結束');
+  if (table === 'agenda' && !a.span && !W.start && !W.end && !W.status) rows = rows.filter(r => r.status !== '已結束');
+  /* 有起訖的表用「期間重疊」：進行中的也算在內 */
+  if (a.span) rows = rows.filter(r => r.start && r.start.slice(0, 10) <= a.span[1] && (!r.end || r.end === '常駐' || r.end.slice(0, 10) >= a.span[0]));
   if (a.q) rows = search(rows, T, a.q);
-  if (T.future && a.server !== 'jp' && !['id', 'status', T.future].some(k => k in W)) { const all = rows.length; rows = rows.filter(r => r.status === '已上線' || (a.q && r.status === '日服先行')); hidden = all - rows.length; }
+  if (T.future && !['id', 'status', T.future].some(k => k in W)) { const all = rows.length; rows = rows.filter(r => r.status === '已上線' || (a.q && r.status === '日服先行')); hidden = all - rows.length; }
   const sort = a.sort || (a.q && T === TABLES.songs ? '' : T.sort) || '', key = sort.replace(/^-/, '');
-  if (key) { need(key, 'sort'); const s = sort[0] === '-' ? -1 : 1, blank = v => v == null || v === ''; rows = rows.slice().sort((x, y) => (blank(x[key]) || blank(y[key]) ? cmp(x[key], y[key]) : s * cmp(x[key], y[key]))); }
+  if (key === '@near') rows = near(rows);
+  else if (key) { need(key, 'sort'); const s = sort[0] === '-' ? -1 : 1, blank = v => v == null || v === ''; rows = rows.slice().sort((x, y) => (blank(x[key]) || blank(y[key]) ? cmp(x[key], y[key]) : s * cmp(x[key], y[key]))); }
   return { rows, cols, T, hidden };
 }
 
@@ -384,7 +414,7 @@ export async function siteData(env, a) {
     out.push(o);
   }
   const next = off + out.length < rows.length ? off + out.length : undefined;
-  return { table: a.table, server: a.server === 'jp' ? 'jp' : 'tw', total: rows.length, returned: out.length, next_offset: next, unreleased_hidden: hidden ? `另有 ${hidden} 筆台服還沒上線的沒列出；要看就在 where 加 status` : undefined, more_fields: a.fields || want.length === cols.length ? undefined : cols.filter(k => !want.includes(k)), rows: out };
+  return { table: a.table, server: a.server === 'jp' ? 'jp' : 'tw', total: rows.length, note: a.server === 'jp' && a.table === 'songs' ? '等級是日服 7.2.0 之後的數值' : undefined, returned: out.length, next_offset: next, unreleased_hidden: hidden ? `另有 ${hidden} 筆${a.server === 'jp' ? '日服' : '台服'}還沒上線的沒列出；要看就在 where 加 status` : undefined, more_fields: a.fields || want.length === cols.length ? undefined : cols.filter(k => !want.includes(k)), rows: out };
 }
 
 /* ---------- 素材與檔案 ----------
@@ -396,7 +426,7 @@ const file = (name, url, thumb) => { const ext = /\.(\w+)$/.exec(url)[1]; return
 const own = (rows, a) => rows.filter(r => !a.q || norm(a.q).length === 0 || String(a.q).split(/\s+/).every(w => norm(r.name).includes(norm(w))));
 /* 查表的素材：先篩選排序，再把每一列變成一個或多個檔案 */
 const from = (table, make, mod) => async (env, a) => (await select(env, table, Object.assign({}, a, { where: Object.assign({}, a.where, a.ids && a.ids.length ? { id: a.ids } : {}) }, mod))).rows.flatMap(r => make(r, a));
-const KINDS = {
+export const KINDS = {
   card_art: { about: '卡面高清原圖（variant：normal 特訓前、trained 特訓後、cutout 去背、cutout_trained；省略＝特訓前後都給）', get: from('cards', (r, a) => {
     if (!r._art) return [];
     const T = r._r === 3 || r._r === 4 || r._done, dir = ART + '/character/member/' + r._abn, cut = ART + '/character/member_cutout/' + r._abn, th = ART + '/thumbnail/chara/' + r._abn;
@@ -458,73 +488,4 @@ export async function siteTerm(env, term) {
     t.forEach(r => { if (norm(r.question).includes(k)) add('教學', r.question, 0, '中'); });
   }
   return out;
-}
-
-/* ---------- 白話 → 查表出圖（「/」指令，不經過 AI） ----------
-   text 裡有哪張表的關鍵字、哪些條件（難度等級、月份、期數、排序、張數）；剩下的字當關鍵字比對。
-   對不到任何一筆就回空陣列，由呼叫端交給 AI。回 [spec 的材料]，一次最多 4 張。 */
-const PIC_COLS = {
-  cards: ['卡片', r => (r._art === false ? '' : 'thumbnail/chara/' + r._abn + (r._r === 3 || r._r === 4 || r._done ? '_after_training' : '_normal') + '.webp'), r => r.char, r => r.rarity + ' ' + num(r.power)],
-  songs: ['歌曲', r => 'thumbnail/music_jacket/' + r._jkt + '.webp', r => r.title, r => ['lv_master', 'lv_append'].map((k, i) => (r[k] ? 'MA'[i] + r[k] : '')).filter(Boolean).join(' ')],
-  costumes: ['服裝', r => { const p = r._parts && (r._parts.body || r._parts.head || r._parts.hair); return p && p[0] ? 'thumbnail/costume/' + p[0][1] + '.webp' : ''; }, r => r.name, r => r.from],
-  fixtures: ['豆森家具', r => (r._g === 7 || r._g === 8 ? '' : 'mysekai/thumbnail/fixture/' + r._abn + '_1.webp'), r => r.name, r => r.genre],
-};
-const num = v => (v == null ? '—' : v >= 1e8 ? (v / 1e8).toFixed(2) + '億' : v >= 1e6 ? Math.round(v / 1e4) + '萬' : v.toLocaleString('en-US')), short = v => String(v || '').replace(/^20\d\d-/, '').replace(/ 00:00$/, '').replace(/^0/, '').replace('-0', '/').replace('-', '/'), list = v => [].concat(v || []).join('、');
-const COLS = {
-  cards: [['卡片', r => r.name], ['角色', r => r.char], ['屬性', r => r.attr.replace(/（.*/, '')], ['綜合力', r => num(r.power)], ['取得', r => r.supply.replace(/（.*/, '')], ['上線', r => r.release.slice(0, 10)]],
-  songs: [['歌曲', r => r.title], ['作曲', r => r.composer], ['EX', r => String(r.lv_expert || '—')], ['MA', r => String(r.lv_master || '—')], ['AP', r => String(r.lv_append || '—')], ['BPM', r => String(r.bpm || '—')], ['秒', r => String(r.len ? Math.round(r.len) : '—')]],
-  events: [['期', r => '#' + r.id], ['活動', r => r.name || '（預測）'], ['型態', r => r.type], ['屬性', r => (r.attr || '—').replace(/（.*/, '')], ['開始', r => r.start.slice(0, 10)], ['狀態', r => r.status]],
-  borders: [['期', r => '#' + r.event_id], ['活動', r => r.name], ['T100', r => num(r.t100)], ['T500', r => num(r.t500)], ['T1000', r => num(r.t1000)], ['T5000', r => num(r.t5000)]],
-  gachas: [['卡池', r => r.name], ['類型', r => r.type], ['期間', r => short(r.start) + '～' + short(r.end)], ['狀態', r => r.status]],
-  tw_pending: [['項目', r => r.name], ['類別', r => r.kind], ['日服', r => r.jp_date.slice(0, 10)], ['台服', r => String(r.tw_date || '—').slice(0, 10)]],
-  agenda: [['事項', r => r.name], ['類別', r => r.kind], ['期間', r => short(r.start) + '～' + short(r.end)], ['狀態', r => r.status]],
-  lives: [['虛擬 Live', r => r.name], ['開始', r => r.start.slice(0, 10)], ['場次', r => String(r.shows || '—')], ['出演', r => list(r.chars)]],
-  costumes: [['服裝', r => r.name], ['來源', r => r.from], ['部位', r => list(r.parts)], ['上線', r => String(r.date || '').slice(0, 10)]],
-  fixtures: [['家具', r => r.name], ['分類', r => r.genre + (r.sub ? '・' + r.sub : '')], ['製作素材', r => list(r.materials)]],
-  exchanges: [['得到', r => r.get], ['花費', r => r.cost], ['上限', r => String(r.limit || '不限')], ['兌換所', r => r.shop]],
-  stories: [['期', r => '#' + r.event_id], ['活動劇情', r => r.name], ['狀態', r => r.status]],
-  wl3: [['活動', r => r.event], ['章', r => String(r.chapter)], ['角色', r => r.char], ['台服開始', r => String(r.tw_start || '—').slice(0, 10)], ['日服 T100', r => num(r.jp_t100)], ['日服 T1000', r => num(r.jp_t1000)]],
-  event_rewards: [['名次', r => (r.rank_from === r.rank_to ? 'T' + r.rank_from : 'T' + r.rank_from + '～' + r.rank_to)], ['獎勵', r => list(r.rewards)]],
-};
-const TITLES = { events: '活動', borders: '歷屆榜線', gachas: '卡池', tw_pending: '台服尚未實裝', agenda: '行程', lives: '虛擬 Live', exchanges: '兌換所', stories: '活動劇情', wl3: 'World Link 3', event_rewards: '排名獎勵', tutorials: '教學', updates: '更新紀錄' };
-const WORDS = [['tw_pending', /未實裝|還沒實裝|日服先行|台服沒有/], ['wl3', /wl3|world ?link ?3/i], ['event_rewards', /排名獎勵|獎勵/], ['borders', /歷屆榜線|榜線/], ['gachas', /卡池|招募|轉蛋/], ['lives', /虛擬 ?live|演唱會|虛擬演唱會/i], ['costumes', /服裝|衣服|髮型|頭飾/], ['fixtures', /家具|傢俱/], ['exchanges', /兌換所?|交換所?/], ['stories', /劇情/], ['updates', /更新紀錄|網站更新/], ['stamp', /貼圖|表情/], ['tutorials', /教學|攻略|新手/], ['agenda', /行程|日程|行事曆|有什麼活動|有哪些活動/], ['cards', /卡片|卡面|卡牌|卡/], ['songs', /歌曲|歌單|歌|曲子|樂曲|譜面|曲/], ['events', /活動/]];
-const DAY = { cards: 'release', songs: 'published', events: 'start', gachas: 'start', agenda: 'start', lives: 'start', costumes: 'date', tw_pending: 'tw_date' }, ZH = '零一二三四五六七八九十';
-export async function tableSpecs(env, text, jp) {
-  let s = ' ' + String(text || '').normalize('NFKC').replace(/^\s*\/\s*/, '').replace(/日服|台服|臺服/g, ' ').trim() + ' '; const where = {}, tags = [], now = new Date(Date.now() + TZ); let sort = '', want = 0, span = null, table = '';
-  const take = (re, f) => { const m = re.exec(s); if (m) { s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length); f(m); } return !!m; };
-  for (const [k, re] of WORDS) if (take(re, () => { table = k; })) break;
-  take(/第?\s*(\d{1,3})\s*期|#(\d{1,3})/, m => { const n = +(m[1] || m[2]); where[/^(borders|event_rewards|stories|wl3)$/.test(table) ? 'event_id' : 'id'] = n; if (!table) table = 'events'; tags.push('第 ' + n + ' 期'); });
-  take(/(easy|normal|hard|expert|master|append|紅譜|紫譜|彩譜|ex|ma|ap)?\s*(\d{1,2})\s*(?:級|等)/i, m => { const d = { 紅譜: 'expert', ex: 'expert', 紫譜: 'master', ma: 'master', 彩譜: 'append', ap: 'append' }[String(m[1] || '').toLowerCase()] || String(m[1] || 'master').toLowerCase(); where['lv_' + d] = +m[2]; if (!table) table = 'songs'; tags.push(d.toUpperCase() + ' ' + m[2]); });
-  take(/(?:(20\d\d)\s*年)?\s*(\d{1,2}|十[一二]?|[一二三四五六七八九])\s*月(?:份)?(?:\s*(\d{1,2})\s*日)?/, m => { const mo = /\d/.test(m[2]) ? +m[2] : m[2][0] === '十' ? 10 + (m[2][1] ? ZH.indexOf(m[2][1]) : 0) : ZH.indexOf(m[2]); if (mo < 1 || mo > 12) return; const y = m[1] ? +m[1] : now.getUTCFullYear() + (mo < now.getUTCMonth() + 1 - 6 ? 1 : 0), a = y + '-' + String(mo).padStart(2, '0'); span = m[3] ? [a + '-' + m[3].padStart(2, '0'), a + '-' + m[3].padStart(2, '0')] : [a + '-01', a + '-31']; tags.push(y + ' 年 ' + mo + ' 月' + (m[3] ? m[3] + ' 日' : '')); if (!table) table = 'agenda'; });
-  if (!span) take(/今天|明天|本週|這週|下週|今年|明年/, m => { const d = n => new Date(now.getTime() + n * 864e5).toISOString().slice(0, 10), y = now.getUTCFullYear(), w = (now.getUTCDay() + 6) % 7; span = { 今天: [d(0), d(0)], 明天: [d(1), d(1)], 本週: [d(-w), d(6 - w)], 這週: [d(-w), d(6 - w)], 下週: [d(7 - w), d(13 - w)], 今年: [y + '-01-01', y + '-12-31'], 明年: [y + 1 + '-01-01', y + 1 + '-12-31'] }[m[0]]; tags.push(m[0]); if (!table) table = 'agenda'; });
-  [[/綜合力(?:最高|排行|由高到低)|最強/, '-power', 'cards'], [/音符(?:最多|排行)|note ?最多/i, '-notes_master', 'songs'], [/bpm ?(?:最高|最快|排行)|最快/i, '-bpm', 'songs'], [/bpm ?最低|最慢/i, 'bpm', 'songs'], [/最長/, '-len', 'songs'], [/最短/, 'len', 'songs'], [/最難/, '-lv_master', 'songs'], [/最簡單/, 'lv_master', 'songs']].some(x => (!table || table === x[2]) && take(x[0], m => { sort = x[1]; table = x[2]; tags.push(m[0]); }));
-  take(/最新|最近/, () => { tags.push('最新'); }); if (take(/最舊|最早|最老/, () => { tags.push('最早'); }) && DAY[table]) sort = DAY[table];
-  take(/前\s*(\d{1,3})|(\d{1,3})\s*(?:張|首|個|筆|件)/, m => { want = Math.min(60, +(m[1] || m[2])); });
-  s = s.replace(/([一二三四1-4])\s*星(?:卡)?/g, (_, n) => ' ' + (ZH.indexOf(n) > 0 ? ZH.indexOf(n) : n) + '星 ').replace(/[的和跟與及有]|幫我|請|給我|我要|我想|想看|看看|看|列出|顯示|畫成?|所有|全部|哪些|哪幾|什麼|清單|列表|一覽|圖片|圖表|圖|表|目前|現在|一下|嗎|呢|[?？!！，,。、]/g, ' ');
-  s = s.replace(/([粉藍綠橘紫])(?:色|屬性?)/g, ' $1 ');
-  const q = s.split(/\s+/).filter(Boolean).join(' '), test = async t => {
-    if (t === 'stamp') { const r = await KINDS.stamp.get(env, { q }); return { rows: r }; }
-    const w = Object.assign({}, where); if (span && DAY[t]) w[DAY[t]] = { min: span[0], max: span[1] };
-    if (t === 'event_rewards' && w.event_id == null) return { rows: [] };
-    try { const r = await select(env, t, { q, where: w, sort: sort || undefined, server: jp ? 'jp' : 'tw' }); if (t === 'songs' && q && r.rows.length && r.rows.length <= 5) { const k = norm(q.split(' ')[0]); if (!r.rows.some(x => [x.title, x.title_tw, x._kana, ...(x.aliases || [])].some(n => norm(n || '').includes(k))) && !r.rows.some(x => norm([x.composer, list(x.units), list(x.singers)].join(' ')).includes(k))) return { rows: [] }; } return r; } catch (e) { return { rows: [] }; }
-  };
-  const go = table ? [table] : q && q.length <= 30 ? ['cards', 'songs', 'events', 'costumes', 'gachas', 'fixtures', 'lives', 'exchanges', 'tutorials'] : [], out = [];
-  if (table && !q && !tags.length && !want && !/^(gachas|events|agenda|lives|songs|cards|tw_pending|wl3|borders|updates|costumes|fixtures)$/.test(table)) return [];
-  for (const t of go) { if (out.length >= 4) break; const r = await test(t); if (!r.rows.length) continue; const o = shape(t, r.rows, [q, ...tags].filter(Boolean).join('・'), want); if (o) out.push(o); }
-  return out;
-}
-function shape(t, rows, what, want) {
-  const total = rows.length, P = PIC_COLS[t];
-  if (t === 'stamp') { const l = rows.slice(0, want || 36); return { title: '貼圖', sub: (what ? what + '・' : '') + '共 ' + total + ' 張' + (total > l.length ? '，列出 ' + l.length + ' 張' : ''), blocks: [{ t: 'pics', n: 6, v: l.map(r => { const m = /stamp\/[\w/]+\.webp$/.exec(r.url), x = r.name.replace(/^貼圖-|-\d+\.webp$/g, ''); return [m ? m[0] : '', x, '']; }) }] }; }
-  if (t === 'tutorials' || t === 'updates') { const l = rows.slice(0, Math.min(8, want || 6)); return { title: TITLES[t], sub: (what ? what + '・' : '') + '共 ' + total + ' 則', blocks: [{ t: 'steps', v: l.map(r => (t === 'updates' ? [r.date + ' ' + r.title, r.text] : [r.question, String(r.answer).replace(/\n+/g, ' ').slice(0, 240)])) }] }; }
-  const C = COLS[t]; if (!C) return null; const blocks = [], n = want || (P ? 24 : 30);
-  if (P) blocks.push({ t: 'pics', n: rows.length > 12 ? 6 : 0, v: rows.slice(0, n).map(r => [P[1](r) || '', P[2](r) || '', P[3](r) || '']) });
-  const l = rows.slice(0, P ? Math.min(n, 14) : n); blocks.push({ t: 'table', head: C.map(c => c[0]), al: C.map((c, i) => (i && /^(綜合力|T\d+|日服 T\d+|EX|MA|AP|BPM|秒|上限|場次)$/.test(c[0]) ? 'r' : 'l')).join(''), rows: l.map(r => C.map(c => String(c[1](r) || '—').slice(0, 60))) });
-  if (blocks[0].n === 0) delete blocks[0].n;
-  return { title: P ? P[0] : TITLES[t], sub: (what ? what + '・' : '') + '共 ' + total + ' 筆' + (total > n ? '，列出前 ' + n + ' 筆' : ''), blocks };
-}
-/* make_chart 的圖片格：編號 → [圖片路徑, 名稱, 副標] */
-export async function picMaker(env, jp) {
-  const [c, s, b] = await Promise.all([select(env, 'cards', { server: jp ? 'jp' : 'tw', where: { status: ['已上線', '未上線'] } }), select(env, 'songs', { server: 'jp', where: { status: ['已上線', '未上線'] } }), base(env, false)]), C = new Map(c.rows.map(r => [r.id, r])), S = new Map(s.rows.map(r => [r.id, r]));
-  return (k, id) => { if (k === 'char') return b.ch[id] ? ['/img/gx/sd_' + id + '.webp', b.ch[id], ''] : null; const t = k === 'song' ? 'songs' : 'cards', r = (k === 'song' ? S : C).get(id), P = PIC_COLS[t]; return r ? [P[1](r), P[2](r), P[3](r)] : null; };
 }

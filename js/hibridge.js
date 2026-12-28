@@ -9,8 +9,13 @@
 
    只跑 js/hitools.js 裡 where:'browser' 的工具；它們都是唯讀的，另外把這一頁的 localStorage／sessionStorage 寫入整個關掉，
    工具就算順手存東西也動不到使用者的設定。站上既有 AI 助手的行為不變：要修的地方都只改這一頁裡的實例。 */
-import { HI_TOOLS } from '/js/hitools.js?v=197e6abc7a';
-import { ZONE_CHARTS } from '/js/hicmd.js?v=0fa8dbedd1';
+import { HI_TOOLS } from '/js/hitools.js?v=ecb9f9b2c1';
+import * as CMD from '/js/hicmd.js?v=b9c892a245';
+const { ZONE_CHARTS } = CMD;
+/* 動態載入：失敗隔一秒換個查詢字串再試一次（有些瀏覽器會記住失敗的結果） */
+const imp = u => import(u).catch(() => new Promise(ok => setTimeout(ok, 1000)).then(() => import(u + (u.includes('?') ? '&' : '?') + 'r=' + Date.now())));
+/* 給使用者看的錯誤只放行自己寫的中文句子；瀏覽器的英文錯誤會帶檔案網址，換成固定的一句，原文留在 console */
+const plainErr = e => { const m = String((e && e.message) || e || ''); if (/^[「『（\u4e00-\u9fff]/.test(m) && !/https?:|\/js\/|\/data\//.test(m)) return m; console.warn('橋接：' + m); return '資料沒載入完，請重試'; };
 
 if (!document.body) document.documentElement.appendChild(document.createElement('body'));   // app.html 停在 <head>，有些工具會用到 body
 const TOOLS = {};
@@ -26,6 +31,9 @@ let srv = 'tw';
 const get0 = Storage.prototype.getItem;
 Storage.prototype.getItem = function (k) { return k === 'sekai-srv' ? srv : get0.call(this, k); };
 Storage.prototype.setItem = Storage.prototype.removeItem = Storage.prototype.clear = function () {};
+/* 台服與日服的歷屆榜線檔都掛在同一個全域 BORDERS_DB，先載的那一份會被另一服拿去用。這裡各存一份，讀的時候給這次的伺服器 */
+const BDB = {};
+Object.defineProperty(window, 'BORDERS_DB', { configurable: true, get: () => BDB[srv], set: v => { const c = document.currentScript; BDB[c && c.src ? (/borders-db-jp/.test(c.src) ? 'jp' : 'tw') : srv] = v; } });
 
 /* ---------- 沒有畫面的 Component ---------- */
 class Headless {
@@ -35,7 +43,7 @@ class Headless {
 }
 /* 主程式用行內 <script> 建：裡面的 import('./js/…') 要照文件的 <base> 解析，用 new Function 會變成相對於這支檔案 */
 let mk = null;
-const make = () => mk || (mk = fetch('/js/app.min.js?v=ce03810f52').then(r => { if (!r.ok) throw new Error('主程式載入失敗（' + r.status + '）'); return r.text(); }).then(src => {
+const make = () => mk || (mk = fetch('/js/app.min.js?v=e2c19bdbaa').then(r => { if (!r.ok) throw new Error('主程式載入失敗（' + r.status + '）'); return r.text(); }).then(src => {
   const s = document.createElement('script');
   s.textContent = 'window.__hiApp=function(DCLogic){' + src + '\nreturn Component}';
   document.head.appendChild(s); s.remove();
@@ -122,7 +130,7 @@ const me = async A => { if (A.state.pid && !A._hiMe) { A._hiMe = 1; await A.load
 
 /* 歌名：AI 工具只比對日文原名；沒結果時用全站搜尋那一套（譯名、暱稱、羅馬拼音） */
 async function songId(A, q) {
-  const S = await import('/js/songsearch.js?v=860456b68e');
+  const S = await imp('/js/songsearch.js?v=860456b68e');
   await Promise.all([S.ready(), A.loadSongs()]); await until(() => A.state.songs.length, 10000);
   const r = S.resolve(q, A.state.songs.map(x => ({ id: x.id, title: x.title })));
   return r ? r.x : null;
@@ -131,8 +139,8 @@ async function songId(A, q) {
 async function lastSeen(A, id) {
   try {
     const r = await A.fetchT(A.GAMES_API + '/haruki/' + (srv === 'jp' ? 'jp/' : '') + 'event/live/user/' + encodeURIComponent(id), { headers: { Accept: 'application/json' } }, 12000), d = r.ok ? await r.json() : null, t = d && d.tracked && d.trace; if (!t || !t.n) return null;
-    const sum = a => (a || []).reduce((x, y) => x + y, 0), at = t.t0 + sum(t.dt), z = new Date((at + (srv === 'jp' ? 9 : 8) * 3600) * 1000).toISOString().slice(0, 16).replace('T', ' ');
-    return { tier: 'T' + (t.r0 + sum(t.dr)), at: z + (srv === 'jp' ? '（日本時間）' : '（台灣時間）'), score_then: t.s0 + sum(t.ds), name: ((d.current || {}).userData || {}).name || '' };
+    const sum = a => (a || []).reduce((x, y) => x + y, 0), at = t.t0 + sum(t.dt), z = new Date((at + 8 * 3600) * 1000).toISOString().slice(0, 16).replace('T', ' ');
+    return { tier: 'T' + (t.r0 + sum(t.dr)), at: z + '（台灣時間）', score_then: t.s0 + sum(t.ds), name: ((d.current || {}).userData || {}).name || '' };
   } catch (e) { return null; }
 }
 /* 曲庫含台服還沒有的歌（jp），原本的工具沒講；published 是日服日期 */
@@ -255,13 +263,31 @@ function check(sch, v, at) {
   return '';
 }
 
+/* 只走「/」的圖（hicmd 的 MORE_CHARTS）不在 draw_chart 的定義裡，參數另外照清單檢查 */
+const MORE = k => (CMD.MORE_CHARTS || []).find(x => x[0] === k && x[6] === 'b');
+function checkMore(v) {
+  const OK = { chart: 1, arg: x => typeof x === 'string' && x.length <= 40, from: x => Number.isInteger(x) && x >= 0 && x <= 999, to: x => Number.isInteger(x) && x >= 0 && x <= 999, rar: x => [1, 2, 3, 4, 9].includes(x), page: x => Number.isInteger(x) && x >= 1 && x <= 999, event_id: x => Number.isInteger(x) && x >= 1 && x <= 999, server: x => x === 'tw' || x === 'jp' };
+  for (const k of Object.keys(v)) { if (!Object.prototype.hasOwnProperty.call(OK, k)) return '沒有 ' + k.slice(0, 40) + ' 這個參數'; if (k !== 'chart' && v[k] != null && !OK[k](v[k])) return k + ' 的值不能用'; }
+  return '';
+}
+/* 只有台服資料的站上圖表（同 js/pg-sharezone.js 的 ONLY）；接續按鈕的短標籤 */
+const TW_ONLY = ['upcoming', 'gachas', 'saving'], brief = n => { n = n.replace(/(?:最高|最多) \d+ [首期]$|\s*\d+ [首期]$/, '').replace(/^MASTER (?=每秒)/, '').trim(); return Array.from(n).length > 10 ? n.replace(/^World Link /, 'WL ').replace(/的(?=天數|來源)/, '') : n; };
+/* 站上圖表：重畫的指令與同一類的其他圖。它們只畫當期，指定了期數就不能默默畫成本期 */
+function zoneOut(z, input) {
+  const js = srv === 'jp' ? ' 日服' : '', cat = (CMD.CATS || []).find(c => c[2].split(' ').includes('z:' + z[0])), near = cat ? cat[2].split(' ').filter(k => k.startsWith('z:') && k !== 'z:' + z[0]).map(k => ZONE_CHARTS.find(x => x[0] === k.slice(2))).filter(x => x && !(srv === 'jp' && TW_ONLY.includes(x[0]))) : [], ex = { rewards: ['獎勵', '/獎勵 '], nowbonus: ['活動加成', '/活動 '] }[z[0]];
+  if (srv === 'jp' && TW_ONLY.includes(z[0])) { const next = [['台服的', '/' + z[1]], ['日服活動', '/活動 日服'], ['日服卡池', '/現在卡池 日服']], a = '「' + z[1] + '」只有台服資料', b = '日服還沒公布之後的活動與卡池'; return { out: { error: a + '。' + b, next }, chart: { kind: 'zone-x', title: z[1], blocks: [{ t: 'empty', a, b, c: 21 }], next } }; }
+  if (input.event_id) { const next = [ex && [ex[0], ex[1] + input.event_id + js], ['第 ' + input.event_id + ' 期', '/活動 ' + input.event_id + js]].filter(Boolean), a = '「' + z[1] + '」不能指定期數', b = '這張圖只有目前的資料'; return { out: { error: a + '。' + b, next }, chart: { kind: 'zone-x', title: z[1], blocks: [{ t: 'empty', a, b, c: 21 }], next } }; }
+  const chart = { kind: 'zone', zone: z[0], srv, title: z[1], q: '/' + z[1] + js, next: near.slice(0, 4).map(x => [Array.from(brief(x[1])).slice(0, 16).join(''), '/' + x[1] + js]) };
+  return { out: { chart: z[1], drawn: true, note: '圖已經顯示給使用者' }, chart };
+}
+
 /* 配隊結果 → 契約的 team（js/hi.js 畫成一排五張）；數字全部來自工具 */
 const DECK = { optimize_deck: r => r.team, best_bonus_deck: r => r.deck, calc_team_power: r => r.cards, wl_team_advice: r => r.suggestion && r.suggestion.team };
 async function teamOf(A, name, r) {
   const list = DECK[name] && !r.error && DECK[name](r); if (!list || !list.length) return null;
   const lv = r.settings && r.settings.only_my_cards ? JSON.parse(localStorage.getItem(A.LV_KEY) || '{}') || {} : {};
   let all = A._hiAll;
-  if (list.some(x => !all.some(c => c[0] === x.card_id))) { const j = await import(scData('cards-index-jp.js')); all = all.concat(j.CARDS); }   // 日服先行卡
+  if (list.some(x => !all.some(c => c[0] === x.card_id))) { const j = await imp(scData('cards-index-jp.js')); all = all.concat(j.CARDS); }   // 日服先行卡
   const AT = ['cool', 'happy', 'mysterious', 'cute', 'pure'], out = [];
   for (const x of list) {
     const c = all.find(y => y[0] === x.card_id); if (!c) return null;
@@ -279,14 +305,15 @@ async function teamOf(A, name, r) {
 
 const PID_TOOLS = ['get_my_status', 'get_my_cards', 'analyze_player', 'get_player_games', 'get_player_profile', 'get_player_career'];
 async function run(name, input) {
-  const bad = check(TOOLS[name].input_schema, input, ''); if (bad) return { out: { error: bad } };
+  const own = name === 'draw_chart' && input && MORE(input.chart), bad = own ? checkMore(input) : check(TOOLS[name].input_schema, input, ''); if (bad) return { out: { error: bad } };
   srv = input.server === 'jp' && name !== 'get_dolls' ? 'jp' : 'tw';
   const A = await app(srv);
-  if (name === 'car_read') return { out: await (await import('/js/hicar.js?v=f0960c3d31')).run(A, input) };   // 車隊不是 aiRun 的工具，自己一支（只送 GET）
+  if (name === 'car_read') return { out: await (await imp('/js/hicar.js?v=f0960c3d31')).run(A, input) };   // 車隊不是 aiRun 的工具，自己一支（只送 GET）
   if (name === 'draw_chart') {
-    if (input.chart === 'zone') { const z = ZONE_CHARTS.find(x => x[0] === input.zone); return z ? { out: { chart: z[1], drawn: true, note: '圖已經顯示給使用者' }, chart: { kind: 'zone', zone: z[0], srv, title: z[1] } } : { out: { error: 'chart 是 zone 時要給 zone' } }; }
-    const r = await (await import('/js/hichart-build.js?v=1e2cd3c03f')).build(input.chart, input, A, (n, i) => (FIX[n] ? FIX[n](A, i, x => A.aiRun(n, Object.assign({}, x))) : A.aiRun(n, Object.assign({}, i))));
-    return r.error ? { out: { error: r.error } } : { out: r.info, chart: r.spec };
+    if (input.chart === 'zone') { const z = ZONE_CHARTS.find(x => x[0] === input.zone); return z ? zoneOut(z, input) : { out: { error: 'chart 是 zone 時要給 zone' } }; }
+    const r = await (await imp('/js/hichart-build.js?v=4756e03eb0')).build(input.chart, input, A, (n, i) => (FIX[n] ? FIX[n](A, i, x => A.aiRun(n, Object.assign({}, x))) : A.aiRun(n, Object.assign({}, i))));
+    if (r.why) console.warn('圖表：' + input.chart + '：' + r.why);
+    return r.error ? { out: { error: r.error, next: r.next }, chart: r.spec } : { out: r.info, chart: r.spec };   // 失敗時 chart 是一張說明圖
   }
   A.setState({ energy: 5 });   // 沒指定火數時，活動 P 一律用每局 5 火（25 倍）算
   if (PID_TOOLS.includes(name) && !input.uid && !A.state.pid) return { out: { error: '使用者還沒在站上綁定' + (srv === 'jp' ? '日服' : '') + '玩家 ID', links: need([['設定：綁定玩家 ID', SITE + '/me/account/settings' + (srv === 'jp' ? '?srv=jp' : '')]]) } };
@@ -306,15 +333,15 @@ function reply(m, src) {
   if (!Object.prototype.hasOwnProperty.call(TOOLS, m.name)) return send({ error: '沒有這個工具：' + String(m.name).slice(0, 60) }, true);
   tail = tail.then(() => {
     let t; const late = new Promise((_, no) => { t = setTimeout(() => no(new Error('計算超過 55 秒，請縮小範圍再試')), TIMEOUT); });
-    return Promise.race([run(m.name, m.input || {}), late]).then(r => send(r.out, r.out && r.out.error, r.team, r.chart), e => send({ error: (e && e.message) || String(e) }, true)).finally(() => clearTimeout(t));
+    return Promise.race([run(m.name, m.input || {}), late]).then(r => send(r.out, r.out && r.out.error, r.team, r.chart), e => send({ error: plainErr(e) }, true)).finally(() => clearTimeout(t));
   });
 }
 
 /* 分享專區的現成圖表：訊息裡只記代號，每次顯示都用最新資料重畫，畫好的圖片傳回聊天頁。排在同一條隊伍裡，免得跟計算搶伺服器設定 */
 function zoneDraw(m) {
   const p = tail.then(async () => {
-    srv = m.srv === 'jp' ? 'jp' : 'tw'; const A = await app(srv);
-    if (!A.szDraw) Object.assign(A, (await import('/js/pg-sharezone.min.js?v=c392a01f10')).pgSharezoneMembers());
+    if (m.srv === 'jp' && TW_ONLY.includes(m.zone)) throw new Error('這張圖只有台服資料'); srv = m.srv === 'jp' ? 'jp' : 'tw'; const A = await app(srv);
+    if (!A.szDraw) Object.assign(A, (await imp('/js/pg-sharezone.min.js?v=c392a01f10')).pgSharezoneMembers());
     const c = await A.szDraw(m.zone, srv, !!m.dark, 1);
     return new Promise((ok, no) => c.toBlob(b => { c.width = c.height = 0; if (b) ok(b); else no(new Error('圖片產生失敗')); }, 'image/png'));
   });
@@ -324,7 +351,7 @@ function zoneDraw(m) {
 addEventListener('message', e => {
   if (e.origin !== location.origin || e.source !== parent) return;
   const m = e.data;
-  if (m && m.hi === 1 && m.type === 'draw' && ZONE_CHARTS.some(z => z[0] === m.zone)) { zoneDraw(m).then(blob => e.source.postMessage({ hi: 1, type: 'drawn', id: m.id, blob }, location.origin), err => e.source.postMessage({ hi: 1, type: 'drawn', id: m.id, error: String((err && err.message) || err) }, location.origin)); return; }
+  if (m && m.hi === 1 && m.type === 'draw' && ZONE_CHARTS.some(z => z[0] === m.zone)) { zoneDraw(m).then(blob => e.source.postMessage({ hi: 1, type: 'drawn', id: m.id, blob }, location.origin), err => e.source.postMessage({ hi: 1, type: 'drawn', id: m.id, error: plainErr(err) }, location.origin)); return; }
   if (m && m.hi === 1 && m.type === 'run' && (typeof m.id === 'string' || typeof m.id === 'number')) reply(m, e.source);
 });
 parent.postMessage({ hi: 1, type: 'ready', tools: Object.keys(TOOLS) }, location.origin);

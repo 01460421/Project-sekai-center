@@ -52,7 +52,7 @@ const CSS = `
 :root.sw-no-sv :is(.sv-side,.hd-sv,.sv-entry){display:none!important}
 :root.sw-no-hp :is(.hp-fab,.hp-tip){display:none!important}
 .ms-hp{display:none}
-@media (max-width:600px){.hp-fab:not(:has(.hp-badge)),.hp-tip{display:none!important}
+@media (max-width:600px){.hp-fab:not(:has(.hp-badge,.hp-dot)),.hp-tip{display:none!important}
   .ms-hp{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 10px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
   .ms-hp svg{width:17px;height:17px;flex:none;color:var(--accent-deep,var(--accent))}
   .ms-hp i{position:absolute;top:4px;left:22px;min-width:16px;height:16px;padding:0 4px;border-radius:var(--r-pill);background:#ef4458;color:#fff;font-size:10px;font-weight:800;line-height:16px;font-style:normal;text-align:center}}
@@ -216,7 +216,7 @@ function petSync() {
   if (!APP) return;
   const on = swOn('pet');
   if (PET) { if (on) PET.mount(APP, { onClose: () => swSet('pet', false) }); else PET.unmount(); return; }
-  if (on && !petP) petP = import(new URL('/js/pet.js?v=244e5e61e0', location.origin).href).then(m => { PET = m; petSync(); }).catch(() => { petP = null; });
+  if (on && !petP) petP = import(new URL('/js/pet.js?v=f2222607bc', location.origin).href).then(m => { PET = m; petSync(); }).catch(() => { petP = null; });
 }
 /* ---------- 推角主題＋推角專屬頁入口（推角存在 localStorage['sekai-oshi']＝角色 id；頁面本體在 js/oshi.js，點了才載） ----------
    · 有選推角、而且快速開關的「團體遊戲元素」開著：側欄與空白狀態的 Q 版固定是推角，團徽／背景用推角所屬團，

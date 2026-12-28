@@ -96,6 +96,95 @@ const no = async page => { await page.click('.hd-no', { timeout: 5000 }); };
 const shot = async (page, n) => { if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/' + n + '.png' }); };
 const T = async (name, f) => { if (process.env.ONLY && name.indexOf(process.env.ONLY) < 0) return; console.log('— ' + name); try { await f(); } catch (e) { ok(false, name + ' 沒有跑完', String(e && e.stack || e)); } };
 
+/* ---------- 首頁卡片原地聊天 ---------- */
+const frReady = async p => {
+  await p.waitForFunction(() => { const f = document.querySelector('.hd-fr'); try { return f && f.contentWindow.got && f.contentWindow.got.some(m => m.type === 'env'); } catch (e) { return false; } }, null, { timeout: 8000 });
+  p.fr = p.frames().find(f => /(hi\.html|prosekai)\?dock=1/.test(f.url())); return p.fr;
+};
+const gap = p => p.evaluate(() => { const a = document.querySelector('.hd-panel').getBoundingClientRect(), h = document.querySelector('.hic').getBoundingClientRect(); return Math.max(Math.abs(a.left - h.left), Math.abs(a.top - h.top), Math.abs(a.width - h.width), Math.abs(a.height - h.height)); });
+for (const [w, h] of [[390, 844], [744, 1000], [1180, 820]]) await T('首頁內嵌 ' + w, async () => {
+  const seen = [], p = await open('/app.html?page=home', { ctx: { viewport: { width: w, height: h }, hasTouch: w < 1000 } });
+  p.on('request', r => { if (/dock=1/.test(r.url()) && r.resourceType() === 'document') seen.push(r.url()); });
+  await p.waitForSelector('.hic'); await p.waitForTimeout(400);
+  ok(!(await p.$('.hd-panel')), '開站沒有載小窗');
+  const n = await p.evaluate(() => history.length);
+  await p.fill('.hic-box input', '/榜線'); await p.click('.hic-go'); await frReady(p); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => !window.__app.state.hpOpen && document.body.style.overflow !== 'hidden' && getComputedStyle(document.body).overflowY !== 'hidden') && await p.evaluate(() => history.length) === n, '沒有經過 hpOpen，歷史長度不變');
+  if (w <= 900) ok(await p.evaluate(() => { const d = document.querySelector('.dock-bar'), r = d.getBoundingClientRect(); return r.height > 30 && !!document.elementFromPoint(innerWidth / 2, r.top + r.height / 2).closest('.dock-bar'); }), '底部列看得見、沒被蓋住');
+  ok(await gap(p) <= 1, '跟卡片對齊', await gap(p)); await shot(p, 'inline-' + w);
+  await p.evaluate(() => scrollBy(0, 300)); await p.waitForTimeout(300); ok(await gap(p) <= 1, '捲動後仍對齊', await gap(p));
+  await p.evaluate(() => { const d = document.createElement('div'); d.id = 'grow'; d.style.cssText = 'height:120px;order:-9'; document.querySelector('.hic').parentNode.prepend(d); }); await p.waitForTimeout(300); ok(await gap(p) <= 1, '上方長高後仍對齊', await gap(p));
+  await p.evaluate(() => document.getElementById('grow').remove()); await p.waitForTimeout(300); ok(await gap(p) <= 1, '上方變矮後仍對齊', await gap(p));
+  const sends = () => p.fr.evaluate(() => got.filter(m => m.type === 'send')), s1 = await sends();
+  ok(s1.length === 1 && s1[0].text === '/榜線' && s1[0].id, 'send 只送一次', s1);
+  ok(await p.fr.evaluate(() => { const e = got.filter(m => m.type === 'env').pop(); return e.inl === 1 && e.wc === 0; }), 'env 帶 inl');
+  ok(await p.evaluate(() => document.querySelector('.hic-box input').value) === '/榜線', '還沒回報：字留在輸入框');
+  await p.fr.evaluate(id => send({ type: 'sent', id, ok: 1 }), s1[0].id); await p.waitForTimeout(80);
+  ok(await p.evaluate(() => document.querySelector('.hic-box input').value) === '', 'sent 之後才清掉');
+  const born = await p.fr.evaluate(() => born);
+  await p.evaluate(() => sessionStorage.setItem('hi-dock-c', 'c1abcdef')); await p.fr.evaluate(() => send({ type: 'close' })); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => !document.documentElement.classList.contains('hi-inl') && document.querySelector('.hd-panel').hasAttribute('inert') && document.activeElement === document.querySelector(innerWidth > 900 ? '.hic-box input' : '.hic-re') && document.querySelector('.hic').getBoundingClientRect().top >= 0 && !!document.querySelector('.hic-re')), '收合：卡片回來、焦點在卡片、出現「接著聊」');
+  await shot(p, 'inline-' + w + '-closed');
+  await p.fr.evaluate(() => send({ type: 'done' })); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => { const d = document.querySelector('.hp-dot'); return !!d && d.getClientRects().length > 0; }), '沒在看時回答完成：右下按鈕亮一點');
+  await p.click('.hic-re'); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => document.documentElement.classList.contains('hi-inl') && !document.querySelector('.hp-dot')) && (await sends()).length === 1 && await gap(p) <= 1, '接著聊：同一個位置，沒有重送');
+  await p.evaluate(() => window.__app.go('songs')); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => !document.documentElement.classList.contains('hi-inl') && document.querySelector('.hd-panel').hasAttribute('inert')), '離開首頁自動收起');
+  await p.evaluate(() => window.__app.go('home')); await p.waitForSelector('.hic'); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => !document.documentElement.classList.contains('hi-inl')), '回首頁不自動展開');
+  await p.click('.hic-re'); await p.waitForTimeout(300);
+  await p.evaluate(() => window.__app.hpToggle(true)); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => { const x = document.querySelector('.hd-panel'); return !x.classList.contains('in') && x.classList.contains('hp-panel') && getComputedStyle(x).position === 'fixed'; }) && await p.fr.evaluate(() => got.filter(m => m.type === 'env').pop().inl) === 0, '內嵌時按右下按鈕：改成小窗');
+  await p.evaluate(() => window.__app.hpAct('ai', '草稿')); await p.waitForTimeout(300);
+  ok(await p.fr.evaluate(() => got.some(m => m.type === 'ask' && m.text === '草稿')) && (await sends()).length === 1, 'ask 仍是草稿');
+  ok(await p.fr.evaluate(() => born) === born && seen.length === 1, 'iframe 從頭到尾只載一次', seen);
+  ok(!p.errs.length, '沒有 JS 錯誤', p.errs); await p.context().close();
+});
+await T('放大檢視與載入失敗', async () => {
+  const p = await open('/app.html?page=calc');
+  await p.route('**/js/hichart.js*', r => r.fulfill({ contentType: 'text/javascript', body: 'export function viewer(l,i,o){(window.__z=window.__z||[]).push([l.length,i,l[0].name,typeof o.save,typeof o.share,typeof o.tr])}' }));
+  await dock(p);
+  await p.fr.evaluate(() => {
+    const b = new Blob(['x'], { type: 'image/png' }), z = (list, i) => send({ type: 'zoom', list, i });
+    z([{ blob: new Blob(['x'], { type: 'image/svg+xml' }), name: 'a' }], 0); z(Array(13).fill({ blob: b, name: 'a' }), 0); z([{ blob: new Blob([new Uint8Array(20971521)], { type: 'image/png' }), name: 'a' }], 0);
+    z('x', 0); z([], 0); z([{ blob: 'x' }], 0); z([{ blob: b, name: '榜/線' }, { blob: b, name: 'b' }], 1);
+  });
+  await p.waitForTimeout(500); const z = await p.evaluate(() => window.__z || []);
+  ok(z.length === 1 && z[0].join() === '2,1,榜 線,function,function,function', 'zoom：非 PNG、過大、超過 12 張都不收', z);
+  ok((await p.getAttribute('.hd-fr', 'allow')).includes('web-share'), 'iframe 可以分享');
+  await p.context().close();
+  const q = await open('/app.html?page=home'); await q.route('**/js/hidock.js*', r => r.abort()); await q.waitForSelector('.hic');
+  await q.evaluate(() => { window.__app.goHi = () => { window.__full = (window.__full || 0) + 1; }; });
+  await q.fill('.hic-box input', '/今天'); await q.click('.hic-go'); await q.waitForTimeout(600);
+  ok(await q.evaluate(() => window.__full === 1 && JSON.parse(sessionStorage.getItem('hi-ask')).t === '/今天'), '小窗載不到：退回整頁，字跟著過去');
+  await q.context().close();
+  const stub = x => x.evaluate(() => { window.__app.goHi = () => { window.__full = (window.__full || 0) + 1; }; });
+  const r = await open('/app.html?page=home'); await r.route(/dock=1/, x => x.fulfill({ contentType: 'text/html', body: '<p>x' })); await r.waitForSelector('.hic'); await stub(r);
+  await r.fill('.hic-box input', '/今天'); await r.click('.hic-go'); await r.waitForTimeout(5500);
+  ok(await r.evaluate(() => window.__full === 1 && !document.documentElement.classList.contains('hi-inl') && JSON.parse(sessionStorage.getItem('hi-ask')).t === '/今天'), '小窗開了卻沒有回應：退回整頁，只走一次');
+  await r.context().close();
+  const s = await open('/app.html?page=home', { ctx: { viewport: { width: 844, height: 390 } } }); await s.waitForSelector('.hic'); await stub(s);
+  await s.fill('.hic-box input', '/今天'); await s.click('.hic-go'); await s.waitForTimeout(500);
+  ok(await s.evaluate(() => window.__full === 1 && !document.querySelector('.hd-fr')), '畫面太矮：直接整頁');
+  await s.context().close();
+});
+await T('鍵盤與控制鈕', async () => {
+  const p = await open('/app.html?page=home', { ctx: { viewport: { width: 390, height: 844 }, hasTouch: true } }); await p.waitForSelector('.hic');
+  await p.fill('.hic-box input', '/今天'); await p.click('.hic-go'); await frReady(p); await p.waitForTimeout(500);
+  const h0 = await p.evaluate(() => document.querySelector('.hd-panel').offsetHeight);
+  const vv = h => p.evaluate(h => { Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => h }); visualViewport.dispatchEvent(new Event('resize')); }, h);
+  await p.evaluate(() => document.querySelector('.hd-fr').focus()); await vv(500); await p.waitForTimeout(500);
+  const k = await p.evaluate(() => { const r = document.querySelector('.hd-panel').getBoundingClientRect(); return [r.top, r.bottom, document.querySelector('.app-head').getBoundingClientRect().bottom, document.querySelector('.dock').getClientRects().length]; });
+  ok(k[0] >= k[2] - 1 && k[1] <= 501 && !k[3], '鍵盤開著：整塊在看得見的範圍，底部列收起', k); ok(await gap(p) <= 1, '鍵盤開著仍對齊');
+  ok(await p.fr.evaluate(() => got.some(m => m.type === 'kb' && m.on === true)), '通知聊天頁鍵盤開了');
+  await vv(844); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => !document.body.classList.contains('kb-open') && document.querySelector('.hd-panel').offsetHeight) === h0, '收鍵盤還原');
+  await p.evaluate(() => { document.documentElement.classList.add('win-ctl'); window.__app.hpToggle(true); }); await p.waitForTimeout(400);
+  ok(await p.fr.evaluate(() => { const e = got.filter(m => m.type === 'env').pop(); return e.wc === 1 && e.inl === 0; }), '滿版小窗通知要讓開控制鈕');
+  ok(!p.errs.length, '沒有 JS 錯誤', p.errs); await p.context().close();
+});
+
 /* ---------- 電腦版 ---------- */
 await T('外殼', async () => {
   const seen = [];

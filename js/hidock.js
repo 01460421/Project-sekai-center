@@ -2,6 +2,9 @@
 
    - 外殼：body 底下一個常駐的 .hd-panel，裡面是同源 iframe /prosekai?dock=1。關掉只是藏起來，換頁、關了再開對話都在；
      不可搬動 iframe（一搬就重載），也不可用 display:none（裡面的動畫與計時會停）。
+   - 首頁內嵌（inline）：同一個面板改成 absolute，疊在首頁卡片（.hic）的位置上，跟著頁面捲動；卡片只當空位。
+     不經過 hpOpen：不推歷史、不鎖捲動、不藏底部導覽列。狀態只掛在根元素（hi-inl、--hi-in-h），卡片由 React 管，直接改會被洗掉。
+     離開首頁、收合或打開小窗就結束內嵌；iframe 從頭到尾是同一個。
    - 訊息：{ hi: 2, type }，只收自己那個 iframe、同源的；dock 端在 js/hi.js。
    - page_read／page_act：頁面上看得見的字與元件。編號綁著元件當時的樣子（處理函式、名稱、data-*），對不上就說編號失效，不找替代品。
    - 權限（judge）：DENY 一律不行；ALLOW 裡的才免確認，其他（含看不出是什麼的）都要使用者在確認卡上按。
@@ -59,7 +62,7 @@ const LEAVE = set('onSrvPick onJnSrvGo onStarEgg');   // 會整頁重載或離�
 const LOCAL_F = '#rc-calc [data-k="t"],#rc-calc [data-k="f"]';   // 計算中心「目標精準 P」的兩格：js/race.js 自己畫的，只存本機
 const LOCAL = '.mf-btn,.mf-x,.mf-clr';   // 沒有 React 處理函式、但只動畫面的按鈕：手機的篩選面板（js/mobdb.js）
 const DENY_PAGES = set('admin botadm');
-const SHELL = '.hp-panel,.hp-fab,.hp-tip,.hp-scrim,.hd-panel,.hd-cf';
+const SHELL = '.hp-panel,.hp-fab,.hp-tip,.hp-scrim,.hd-panel,.hd-cf,.chz';   // .chz＝圖表的全螢幕檢視（js/hichart.js）
 const PRIVATE = SHELL + ',[data-hi-private],input[type=password],input[autocomplete$="password"],input[autocomplete^="cc-"],input[autocomplete="one-time-code"]';
 const SECRET = /密碼|密码|金鑰|密鑰|password|passwd|secret|token|api[\s_-]?key/i;   // 輸入框自己的名稱，不是按鈕文字
 const VIEW = /(Tab|View)$/;   // 切換檢視的分頁：跟要做的事無關，不列在確認卡上
@@ -765,36 +768,129 @@ export function mount(app) {
   panel.className = 'hd-panel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'PRO SEK“AI”'); panel.setAttribute('inert', ''); panel.setAttribute('data-state', 'closed');
   document.body.appendChild(panel);
   let fr = null, ready = false, slow = 0, vis = false, lastEnv = '', wantView = '', wantAsk = '', lastPlay = app.state.playAbn || '', baseH = 0, baseW = 0, kb = false;
+  let inl = false, slot = null, RO = null, inH = 0, inW = 0, inView = 0, inT = 0, wantSend = null, sent = null, sendN = 0;   // 首頁內嵌；wantSend：還沒交給 iframe 的那一句，sent：交了、還沒回報的
+  const root = document.documentElement;
   const mob = () => !!app.state.mobile;
   function post(m) { try { if (fr && fr.contentWindow) fr.contentWindow.postMessage(Object.assign({ hi: 2 }, m), location.origin); } catch (e) {} }
   const chatId = () => { try { const c = sessionStorage.getItem('hi-dock-c') || ''; return /^[\w-]{1,64}$/.test(c) ? c : ''; } catch (e) { return ''; } };
   function cover(late) {   // iframe 還沒好：載入中與關閉鈕；太久沒好再給重試與快速回答
     let c = panel.querySelector('.hd-ld'); if (c) c.remove();
     c = document.createElement('div'); c.className = 'hd-ld';
-    c.innerHTML = '<button type="button" class="hd-x" aria-label="關閉"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><p role="status">'
-      + (late ? '還沒載入完成' : '載入中') + '</p>' + (late ? '<div><button type="button" class="hd-re">重試</button><button type="button" class="hd-qk">快速回答</button></div>' : '');
-    c.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('hd-x')) app.hpToggle(false); else if (b.classList.contains('hd-qk')) app.hpSetTab('bot'); else build(); });
+    c.innerHTML = '<button type="button" class="hd-x" aria-label="' + (inl ? '收合' : '關閉') + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><p role="status">'
+      + (late ? '還沒載入完成' : '載入中') + '</p>' + (inl && !late ? '<div class="hd-sk" aria-hidden="true"><i></i><i></i><i></i></div>' : '') + (late ? '<div><button type="button" class="hd-re">重試</button><button type="button" class="hd-qk">快速回答</button></div>' : '');
+    c.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('hd-x')) shut(); else if (b.classList.contains('hd-qk')) quick(''); else build(); });
+    if (wantSend && !late) { const q = document.createElement('div'); q.className = 'hd-q'; q.setAttribute('translate', 'no'); q.textContent = wantSend.text; c.insertBefore(q, c.firstChild); }   // 剛送出的那一句先顯示出來
     panel.appendChild(c);
   }
   function build() {
     if (fr) fr.remove();
     ready = false; lastEnv = '';
-    fr = document.createElement('iframe'); fr.title = 'PRO SEK“AI”'; fr.className = 'hd-fr'; fr.setAttribute('allow', 'autoplay; clipboard-write; fullscreen');
+    fr = document.createElement('iframe'); fr.title = 'PRO SEK“AI”'; fr.className = 'hd-fr'; fr.setAttribute('allow', 'autoplay; clipboard-write; fullscreen; web-share');
     const c = chatId();
     fr.src = app.hiHref() + '?dock=1' + (c ? '#c=' + c : '');
     panel.appendChild(fr); cover(false);
     clearTimeout(slow); slow = setTimeout(() => { if (!ready) cover(true); }, 15000);
+    const me = fr; fr.addEventListener('load', () => setTimeout(() => { if (me === fr && !ready && inl && wantSend) full(); }, 4000));   // 頁面到了卻一直沒有回應：這一句還沒交出去，改走整頁
   }
-  const env = () => ({ type: 'env', page: curPage(), name: curName().slice(0, 40), srv: app.SRV === 'jp' ? 'jp' : 'tw', theme: /^(light|dark)$/.test(app.state.theme) ? app.state.theme : 'auto', lang: app.state.lang || 'zh-TW', me: app.state.me ? 1 : 0, unread: app.state.hpUnread || 0 });
+  const env = () => ({ type: 'env', page: curPage(), name: curName().slice(0, 40), srv: app.SRV === 'jp' ? 'jp' : 'tw', theme: /^(light|dark)$/.test(app.state.theme) ? app.state.theme : 'auto', lang: app.state.lang || 'zh-TW', me: app.state.me ? 1 : 0, unread: app.state.hpUnread || 0, inl: inl ? 1 : 0, wc: !inl && mob() && root.classList.contains('win-ctl') ? 1 : 0 });
   function sendEnv(force) { if (!ready) return; const e = env(), s = JSON.stringify(e); if (force || s !== lastEnv) { lastEnv = s; post(e); } }
   function sendOpen() {
     if (!ready || !vis) return;
     post({ type: 'open', view: wantView || 'chat', focus: mob() ? 0 : 1 }); wantView = '';
     if (!mob()) try { fr.focus({ preventScroll: true }); } catch (e) {}
     if (wantAsk) { post({ type: 'ask', text: wantAsk }); wantAsk = ''; }
+    if (wantSend) {   // 使用者在首頁卡片按了送出。只交一次；沒有回報也不重送，字留在卡片的輸入框
+      const m = sent = wantSend; wantSend = null; post({ type: 'send', text: m.text, id: m.id });
+      m.t = setTimeout(() => { if (sent === m) app._toast('還沒有送出，文字留在首頁卡片的輸入框'); }, 12000);
+    }
+  }
+  /* ---------- 首頁內嵌 ---------- */
+  const box = () => document.querySelector('.hic-box input');
+  const headH = () => { const h = document.querySelector('.app-head'); return h ? h.getBoundingClientRect().height : 0; };
+  const dockH = () => { const d = document.querySelector('.dock-bar'), r = d && d.getBoundingClientRect(); return r && r.height ? Math.max(0, window.innerHeight - r.top) : 0; };
+  const home = () => { const h = curPage() === 'home' ? document.querySelector('.hic') : null; return h && h.getClientRects().length ? h : null; };
+  function inline(text) {
+    const t = String(text || '').trim().slice(0, 2000), s = app.state;
+    if (t && (wantSend || (sent && sent.text === t))) return true;   // 連按兩下只送一次
+    const h = home(); if (!h) return false;
+    if (!(s.hpOpen && !s.hpClosing) && !inl && window.innerHeight < 500) return false;   // 太矮：照舊整頁
+    if (t) { if (sent) clearTimeout(sent.t); wantSend = { text: t, id: 's' + Date.now().toString(36) + (++sendN) }; }
+    if (s.hpOpen && !s.hpClosing) { if (s.hpTab === 'bot') app.hpSetTab('ai'); sendOpen(); return true; }   // 小窗已經開著：直接在那裡送
+    if (inl) { sendOpen(); return true; }
+    inl = vis = true; inH = 0; slot = null;
+    panel.classList.add('in'); panel.classList.remove('m', 'kb', 'hp-panel'); panel.setAttribute('role', 'region');
+    root.classList.add('hi-inl'); place();
+    if (!fr) build(); else if (!ready) cover(false);
+    panel.removeAttribute('inert'); panel.setAttribute('data-state', 'open');
+    if (window.ResizeObserver) { RO = new ResizeObserver(place); const m = document.getElementById('main'); if (m) RO.observe(m); RO.observe(slot); }   // 上面的卡片展開、收起或關掉時，位置跟著變；捲動不用管
+    clearTimeout(inT); inT = setTimeout(place, 400);
+    if (app.state.hiDot) app.setState({ hiDot: false });
+    sendEnv(); sendOpen(); see();
+    return true;
+  }
+  /* 沒有整張看得見時，把它帶到頁首下方；本來就看得到就不動 */
+  function see(el) {
+    const r = (el || panel).getBoundingClientRect(), top = headH() + 8, end = window.innerHeight - dockH() - 8;
+    if (r.top < top || r.bottom > end) window.scrollBy(0, Math.round(r.top - top));
+  }
+  function place() {
+    if (!inl) return;
+    const h = home(); if (!h) return;
+    if (h !== slot) { slot = h; if (RO) RO.observe(h); }
+    const v = window.visualViewport, z = !!v && v.scale > 1.05, W = window.innerWidth, H = window.innerHeight;
+    if (!inH || W !== inW || Math.abs(H - inView) > 120 && !kb) { inW = W; inView = H; inH = Math.max(340, Math.min(620, Math.round(H - headH() - dockH() - 24))); }   // 手機網址列伸縮不算，不然捲一下高度就跳
+    const inside = document.activeElement === fr, k = !z && !!v && inside && inView - v.height > 120;
+    if (!z && k !== kb) { kb = k; post({ type: 'kb', on: k }); document.body.classList.toggle('kb-open', k); if (k) setTimeout(() => { if (inl && kb) { root.style.setProperty('--hi-in-h', kbH() + 'px'); place(); window.scrollBy(0, Math.round(panel.getBoundingClientRect().top - headH() - 4)); } }, 60); }
+    root.style.setProperty('--hi-in-h', (kb ? kbH() : inH) + 'px');
+    const r = h.getBoundingClientRect(), b = document.body, o = getComputedStyle(b).position === 'static' ? { left: -window.pageXOffset, top: -window.pageYOffset } : b.getBoundingClientRect(), s = panel.style;
+    s.bottom = s.maxHeight = ''; s.left = r.left - o.left + 'px'; s.top = r.top - o.top + 'px'; s.width = r.width + 'px'; s.height = r.height + 'px';
+  }
+  const kbH = () => Math.max(220, Math.min(inH, Math.round(window.visualViewport.height - headH() - 8)));
+  function leaveInline(back) {
+    if (!inl) return;
+    inl = false; clearTimeout(inT); if (RO) RO.disconnect(); RO = slot = null;
+    if (kb) { kb = false; post({ type: 'kb', on: false }); document.body.classList.remove('kb-open'); }
+    root.classList.remove('hi-inl'); root.style.removeProperty('--hi-in-h');
+    panel.classList.remove('in'); panel.setAttribute('role', 'dialog');
+    const s = panel.style; s.left = s.top = s.width = s.height = '';
+    hide(false);
+    if (app.forceUpdate) app.forceUpdate();   // 卡片多一顆「接著聊」
+    let n = 0; const ret = () => {   // 收合：卡片回到看得見的地方，焦點也回卡片。手機不放進輸入框，免得鍵盤跳出來
+      const h = home(); if (!h || inl || vis) return;
+      if (!n) see(h); const i = mob() ? h.querySelector('.hic-re') || h.querySelector('.hic-go') : box();
+      try { if (fr) fr.blur(); if (i) i.focus({ preventScroll: true }); } catch (e) {}
+      if (document.activeElement !== i && ++n < 4) setTimeout(ret, 80);   // 按鈕的過場動畫會讓「看得見」晚一點才生效，那時才收得到焦點
+    };
+    if (back) setTimeout(ret, 30);
+  }
+  const win = f => app.loadHelp().then(f, () => app._toast('載入失敗，請稍後再試'));
+  const shut = () => { if (inl) leaveInline(true); else app.hpToggle(false); };
+  const quick = q => { win(() => { if (inl) { leaveInline(); app.hpToggle(true, 'bot'); } else app.hpSetTab('bot'); if (q) app.hpAsk(q); }); };
+  function full() { const m = wantSend; wantSend = null; leaveInline(); if (m && app._hiFull) app._hiFull(document.querySelector('.hic-box'), m.text); }
+  function onSent(d) {
+    const m = sent; if (!m || d.id !== m.id) return;
+    clearTimeout(m.t); sent = null;
+    const i = box(); if (i && i.value.trim().slice(0, 2000) === m.text) i.value = '';   // 0＝在聊天頁裡變成草稿，字也已經在那邊
+  }
+  /* 圖表放大：聊天頁交來 PNG，在母頁開全螢幕。只收 PNG，最多 12 張、每張 20 MB */
+  function onZoom(d) {
+    const L = d.list, i = Math.floor(+d.i);
+    if (!Array.isArray(L) || !L.length || L.length > 12 || !L.every(x => x && x.blob instanceof Blob && x.blob.type === 'image/png' && x.blob.size > 0 && x.blob.size <= 20971520)) return;
+    const list = L.map(x => ({ blob: x.blob, name: (typeof x.name === 'string' ? x.name : '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').trim().slice(0, 80) || '圖表' }));
+    import('/js/hichart.js?v=1310abd423').then(m => m.viewer(list, i >= 0 && i < list.length ? i : 0, { tr: t => app.tl(t), save: saveAs, share })).catch(() => app._toast('載入失敗，請稍後再試'));
+  }
+  function saveAs(u, name) {
+    const own = u instanceof Blob, a = document.createElement('a'); a.href = own ? URL.createObjectURL(u) : u; a.download = String(name || '圖表').replace(/\.png$/i, '') + '.png';
+    document.body.appendChild(a); a.click(); a.remove(); if (own) setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  function share(blob, name) {   // 要在按下的當下同步呼叫，中間不能等
+    const n = String(name || '圖表').replace(/\.png$/i, '') + '.png';
+    try { const f = new File([blob], n, { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(e => { if (e && e.name !== 'AbortError') saveAs(blob, n); }); return; } } catch (e) {}
+    try { navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => app._toast('已複製圖片'), () => saveAs(blob, n)); } catch (e) { saveAs(blob, n); }
   }
   /* 鍵盤與安全區：iframe 裡量不到，由這裡照 visualViewport 排好面板，再告訴 dock 鍵盤開了沒 */
   function layout() {
+    if (inl) return place();
     if (!vis) return;
     const m = mob(), v = window.visualViewport, s = panel.style;
     panel.classList.toggle('m', m);
@@ -815,6 +911,7 @@ export function mount(app) {
   function show() {
     vis = true;
     if (!fr) build();
+    if (app.state.hiDot) app.setState({ hiDot: false });
     panel.classList.add('hp-panel');   // 開著才掛：js/overlay.js、js/rate.js 用這個 class 判斷有沒有視窗擋著
     panel.removeAttribute('inert'); layout();
     requestAnimationFrame(() => { if (vis) panel.setAttribute('data-state', 'open'); });
@@ -832,6 +929,11 @@ export function mount(app) {
   function tick() {
     const s = app.state, want = !!s.hpOpen && !s.hpClosing && s.hpTab !== 'bot';
     syncGen();
+    if (inl) {
+      if (want) leaveInline();
+      else if (s.hpOpen && !s.hpClosing || !home()) { const keep = !!run && curPage() !== 'home'; leaveInline(); if (keep) win(() => app.hpToggle(true)); }   // 正在代為操作頁面而換頁：改用小窗，看得到後續
+      else { layout(); sendEnv(); return; }
+    }
     if (want !== vis) { if (want) show(); else hide(!s.hpOpen || s.hpClosing); }
     else if (vis) layout();
     sendEnv();
@@ -842,17 +944,20 @@ export function mount(app) {
   function onMsg(e) {
     const d = e.data;
     if (!fr || e.origin !== location.origin || e.source !== fr.contentWindow || !d || d.hi !== 2 || typeof d.type !== 'string') return;
-    if (/^(close|esc|expand|quick|auth)$/.test(d.type)) disarm();   // 使用者在小窗裡按的（那邊的點擊這裡收不到），不是動作引發的
+    if (/^(close|esc|expand|quick|auth|zoom)$/.test(d.type)) disarm();   // 使用者在小窗裡按的（那邊的點擊這裡收不到），不是動作引發的
     switch (d.type) {
       case 'ready': { ready = true; clearTimeout(slow); const c = panel.querySelector('.hd-ld'); if (c) c.remove(); sendEnv(true); if (kb) post({ type: 'kb', on: true }); sendOpen(); break; }
       case 'run': onRun(d); break;
       case 'cancel': onCancel(d); break;
-      case 'close': case 'esc': app.hpToggle(false); break;
+      case 'close': case 'esc': shut(); break;
       case 'expand': { const c = /^[\w-]{1,64}$/.test(d.chat) ? d.chat : ''; app.hiUp().then(m => m.open(app.hiHref() + (c ? '#c=' + c : ''), null)).catch(() => app._toast('載入失敗，請稍後再試')); break; }
-      case 'quick': { const q = d.q == null ? '' : String(d.q).slice(0, 300); app.hpSetTab('bot'); if (q) app.hpAsk(q); break; }
+      case 'quick': { const q = d.q == null ? '' : String(d.q).slice(0, 300); quick(q); break; }
       case 'auth': if (d.p === 'discord' || d.p === 'google') { try { sessionStorage.setItem('hi-dock-open', '1'); } catch (er) {} location.href = G + '/auth/' + d.p + '?r=' + encodeURIComponent(back()); } break;
       case 'me': app.loadMe(true); break;
       case 'fb': app.hpSeenSync(); break;
+      case 'sent': onSent(d); break;
+      case 'done': if (!vis && !app.state.hiDot) app.setState({ hiDot: true }); break;   // 沒在看的時候回答好了：右下角按鈕亮一點
+      case 'zoom': onZoom(d); break;
       case 'music': if (d.on && app._audio && app.state.playAbn) { app._audio.pause(); app.setState({ playAbn: '' }); } break;
     }
   }
@@ -860,18 +965,21 @@ export function mount(app) {
   const V = window.visualViewport;
   if (V) { V.addEventListener('resize', layout); V.addEventListener('scroll', layout); }
   window.addEventListener('resize', layout);
+  const focusIn = () => { if (inl) setTimeout(layout, 300); };   // 點進、離開 iframe 時母頁只收得到 blur／focus
+  window.addEventListener('blur', focusIn); window.addEventListener('focus', focusIn);
   wrapAll();
   if (app.forceUpdate) app.forceUpdate();   // 讓目前畫面上的處理函式都記到名字
 
   return {
     toggle(on) { app.hpToggle(on); },
+    inline, get inlined() { return inl; },
     view(v) { wantView = v === 'fb' ? 'fb' : 'chat'; sendOpen(); },
     get card() { return !!card; },
     back() { if (!card) return false; card.end('no'); return true; },   // 返回鍵：有確認卡就只收卡
     ask(t) { wantAsk = String(t || '').slice(0, 2000); sendOpen(); },
     tick,
     destroy() {
-      window.removeEventListener('message', onMsg); window.removeEventListener('resize', layout); if (V) { V.removeEventListener('resize', layout); V.removeEventListener('scroll', layout); }
+      window.removeEventListener('message', onMsg); window.removeEventListener('resize', layout); window.removeEventListener('blur', focusIn); window.removeEventListener('focus', focusIn); leaveInline(); if (sent) clearTimeout(sent.t); if (V) { V.removeEventListener('resize', layout); V.removeEventListener('scroll', layout); }
       if (card) card.end('cancel'); clearTimeout(slow); panel.remove(); st.remove(); fr = null; app.renderVals = rv; app._dock = null; app._dockP = null;
     },
   };
@@ -882,9 +990,13 @@ const CSS = `.hd-panel{position:fixed;right:16px;z-index:1600;width:400px;height
 .hd-panel[data-state="open"]{opacity:1;visibility:visible;transform:none;transition:opacity .18s ease,transform .18s ease,visibility 0s}
 .hd-panel.m{left:0;right:0;width:auto;margin:0;border-width:1px 0 0;border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
 .hd-panel.m.kb{padding-bottom:0}
+:root.hi-inl .hic{box-sizing:border-box;height:var(--hi-in-h);visibility:hidden;padding:0}
+.hd-panel.in,.hd-panel.in[data-state]{position:absolute;z-index:5;right:auto;bottom:auto;max-height:none;margin:0;padding:0;border-width:1px;border-radius:var(--r-lg);box-shadow:var(--sh-sm);transform:none;transition:opacity .18s ease;contain:layout paint}
+@media (max-width:600px){:root.hi-inl :is(.pet,.amp-mini.disc){opacity:0!important;visibility:hidden!important}}
 .hd-fr{flex:1;width:100%;min-height:0;border:0;display:block;background:var(--card)}
 .hd-ld{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--card);color:var(--text-2);font-size:14px}
-.hd-ld p{margin:0}.hd-ld .hd-x{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;background:none;color:var(--text-2);display:grid;place-items:center;cursor:pointer}
+.hd-ld p{margin:0}.hd-q{position:absolute;top:52px;right:12px;max-width:80%;max-height:40%;overflow:hidden;box-sizing:border-box;padding:8px 14px;border-radius:16px;background:var(--card-2);color:var(--ink);font-size:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.hd-ld .hd-sk{display:block;width:calc(100% - 40px);max-width:420px}.hd-sk i{display:block;height:14px;margin-top:10px;border-radius:7px;background:var(--card-2)}.hd-sk i:nth-child(2){width:84%}.hd-sk i:nth-child(3){width:62%}.hd-ld .hd-x{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;background:none;color:var(--text-2);display:grid;place-items:center;cursor:pointer}
 .hd-ld div button,.hd-bt button{min-height:44px;padding:0 18px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .hd-ld div{display:flex;gap:8px}
 .hd-cf{position:fixed;top:0;left:0;right:0;bottom:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,20,40,.45)}

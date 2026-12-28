@@ -37,14 +37,18 @@ import { priceOf } from './pricing.js';
 import { aiFetch } from './relay.js';
 import { injectSecrets } from './secrets.js';
 import { GUEST, SAME_USER, readGuest, guestCookie, ipHash, noteIds } from './hi-who.js';
-import { siteData, siteFiles, siteTerm, musicData, tableSpecs, picMaker, Say } from './hi-data.js';
+import { siteData, siteFiles, siteTerm, musicData, Say } from './hi-data.js';
+import { answer } from './hi-query.js';
+import { picMaker } from './hi-view.js';
 import { readStory } from './hi-story.js';
 import { pickMusic, musicPart, musicText } from './hi-music.js';
 import { CHARS } from './hi-chars.js';
 import { personaText, gradeNote, gradeRequest, publicChars, isChar, isGrade, GRADES, gradeOf, BETAS, BETA_BINDING, LONG_PROMPT, COMPACT_MIN_OUT, DEFAULT_CHAR, DEFAULT_GRADE, OLD_CHAT } from './hi-persona.js';
-import { cleanSpec, customSpec, noteSpec, helpSpec } from './hi-chart.js';
+import { cleanSpec, customSpec, noteSpec, emptySpec, cmdOk, helpSpec } from './hi-chart.js';
+/* 「/」畫圖結果裡可以留在歷史的文字：時間、分數、倍率這種寫法，或遊戲裡的固定類別 */
+const PLAIN = /^(?:[\d\s.,:：/／%×+\-–—~～TtpP天小時分秒局次億萬名位期]*|馬拉松|嘉年華|World Link|marathon|cheerful_carnival|world_bloom)$/;
 import { HI_TOOLS, HI_PAGES, pageUrl } from '../../js/hitools.js';
-import { HI_CHARTS, ZONE_CHARTS, parseCommand } from '../../js/hicmd.js';
+import { HI_CHARTS, ZONE_CHARTS, MORE_CHARTS } from '../../js/hicmd.js';
 import { Byok, ByokErr, callProvider, testKey, attachBlocks, claimByok, forStore, regionClosed, cacheId, BYOK_OUT, BYOK_LIVE, BYOK_RPM } from './hi-byok.js';
 
 const API = 'https://api.anthropic.com/v1/';
@@ -98,6 +102,7 @@ const SYSTEM = `工作規則（每位角色都一樣）
 - 看不懂使用者的詞（暱稱、縮寫、黑話、錯字）時用 lookup_term，看得懂就不要用。有把握就照那個意思答，開頭用半句帶過；有兩種以上可能就列出來問一句；查不到就說不懂這個詞。它的結果只用來理解問題，不能當答案的根據。查出來跟遊戲無關就照範圍規則婉拒。
 - 上網只查得到官方網站與幾個資料站。只採用一年內（以現在時間往回 365 天）發布或更新的內容；官方網站與百科的常設頁面沒有日期時可以用，但要寫「頁面沒有標日期」。使用者問的是一年以前的事，用站上資料，站上沒有就說明只查一年內的網路內容。使用者貼的網址讀不到時，請他改貼文字或截圖。來源互相矛盾時以官方為準並指出差異。引用網頁時在句子旁附連結。
 - 工具說「未上線」「預測」「推估」的，回答裡也要這樣講。查不到就說查不到，不要猜。
+- 回答裡不寫工具名稱與內部代號（read_story、make_chart、event:55、card:1174:1 這類）。要指出是哪篇劇情、哪張卡，寫名稱，再附工具給的網址。
 - 計算用工具或程式算，不要心算。
 - 圖：使用者要圖，或比較、排行、走勢畫成圖明顯比較清楚時，用 draw_chart 或 make_chart 直接出圖；一般問答不必畫。訊息以「/」開頭時一定要出圖，查資料的步驟越少越好，圖以外只寫一句。
 - 活動 P 一律以每局 5 火（25 倍）計算，使用者指定別的火數才改；回答要寫明用幾火。
@@ -394,13 +399,14 @@ function plan(env, g, tokens, warm, web, left) {
 const need = (g, started) => (!started && g.min) || MIN_OUT;
 const FRESH = 21000;   // 新對話的一則短問題，輸入當作幾個 token
 
-/* 把預留寫進去。檢查與寫入在同一句 SQL，兩輪同時開始也不會都過。同時幾輪與每分鐘次數只擋新的一輪 */
+/* 把預留寫進去。檢查與寫入在同一句 SQL，兩輪同時開始也不會都過。同時幾輪與每分鐘次數只擋新的一輪。
+   每分鐘次數不含 kind='byok'（免費的「/」查詢與自備金鑰）：那些不花本站額度，另有自己的上限（claimByok） */
 async function claim(env, t, hold) {
   const L = limits(env, t, t.day), now = Date.now(), old = now - STALE_MS, lim = LIMITS[t.kind];
   const r = await run(env.DB, `INSERT INTO hi_usage (id, user_id, chat_id, day, month, at, t0, usd, hold, kind, ip)
     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
     WHERE (EXISTS (SELECT 1 FROM hi_usage WHERE id = ?)
-        OR ((SELECT COUNT(*) FROM hi_usage WHERE user_id = ? AND hold > 0 AND at > ?) < ? AND (SELECT COUNT(*) FROM hi_usage WHERE user_id = ? AND day >= ? AND t0 > ?) < ?))
+        OR ((SELECT COUNT(*) FROM hi_usage WHERE user_id = ? AND hold > 0 AND at > ?) < ? AND (SELECT COUNT(*) FROM hi_usage WHERE user_id = ? AND day >= ? AND t0 > ? AND kind <> 'byok') < ?))
       ${L.map(l => `AND ${l.sql} + ? <= ? + 1e-9`).join('\n      ')}
     ON CONFLICT(id) DO UPDATE SET at = excluded.at, usd = excluded.usd, hold = excluded.hold`,
     t.use, t.user, t.chat, t.day, t.day.slice(0, 7), now, now, t.usd, hold, t.kind, t.ip || null,
@@ -413,7 +419,7 @@ async function claim(env, t, hold) {
 async function tooMany(env, t) {
   const now = Date.now(), lim = LIMITS[t.kind];
   const r = await one(env.DB, `SELECT EXISTS (SELECT 1 FROM hi_usage WHERE id = ?1) AS mine, (SELECT COUNT(*) FROM hi_usage WHERE user_id = ?2 AND hold > 0 AND at > ?3) AS live,
-    (SELECT COUNT(*) FROM hi_usage WHERE user_id = ?2 AND day >= ?4 AND t0 > ?5) AS lately`, t.use, t.user, now - STALE_MS, twDay(now - 60e3), now - 60e3);
+    (SELECT COUNT(*) FROM hi_usage WHERE user_id = ?2 AND day >= ?4 AND t0 > ?5 AND kind <> 'byok') AS lately`, t.use, t.user, now - STALE_MS, twDay(now - 60e3), now - 60e3);
   if (r.mine) return null;
   if (r.live >= lim.live) return new HiErr(429, 'cap_busy', lim.live > 1 ? `最多同時進行 ${lim.live} 個回答，等其中一個結束再送。` : '另一個回答還在進行，等它結束再送。');
   return r.lately >= lim.rpm ? new HiErr(429, 'too_fast', `一分鐘最多問 ${lim.rpm} 次，請稍等一下再送。`) : null;
@@ -636,8 +642,7 @@ export class HiChat {
     const { char, grade: was } = whoOf(chat), picked = b.grade || was, guest = b.kind === 'guest';   // 沒帶年級就沿用這個對話目前的
     /* 「/」開頭＝要圖。指令認得、或站上資料表直接查得到的，不經過 AI 也不扣額度；剩下的才交給 AI */
     const words = retry ? String((((hist[hist.length - 1] || {}).content || []).filter(x => x.type === 'text' && !x.text.startsWith('<context>')).pop() || {}).text || '') : b.text;
-    let cmd = files.length || (b.attach && b.attach.length) ? null : parseCommand(words);
-    if (cmd && cmd.ai) { const jp = /日服/.test(words), l = await tableSpecs(env, words, jp).catch(() => []); if (l.length) cmd = { specs: l.map(x => Object.assign({ kind: 'table', at: twNow() }, x, { sub: (jp ? '日服・' : '') + x.sub })) }; }
+    const cmd = files.length || (b.attach && b.attach.length) || !/^\s*[\/／]/.test(String(words)) ? null : await answer(env, words);   // 看得懂就是 { help | error | jobs | specs }；{ ai } 才交給 AI，hint 是已經認出的站上編號
     const slash = !!cmd && !!cmd.ai, grade = slash ? 1 : picked; if (cmd && !slash) delete b.byok;
     const cid = b.byok ? await cacheId(env.SESSION_SECRET, b.chat, b.byok.provider) : '', own = b.byok ? ownTry(() => new Byok(b.byok, grade, cid)) : null;
     delete b.byok;   // 之後只剩 own 裡那一份，結束時 forget()
@@ -657,7 +662,7 @@ export class HiChat {
     hist.forEach(m => m.content.forEach(x => noteAges(t, x)));   // 引用前幾則搜到的頁面時，日期也要對得到
 
     const pics = fromCut(hist).reduce((n, m) => n + m.content.filter(isImage).length, files.filter(f => f.kind === 'image').length), show = retry || pics <= MAX_IMAGES;
-    const now = new Date(Date.now() + TZ), context = { type: 'text', text: `<context>現在時間：${now.toISOString().slice(0, 16).replace('T', ' ')}（台灣，星期${'日一二三四五六'[now.getUTCDay()]}）${gradeNote(char, grade)}${slash ? '這則以「/」開頭：一定要出圖。' : ''}${pageNote(b.page)}${show ? '' : `這個對話的圖片超過 ${MAX_IMAGES} 張，這則附的圖你看不到，只放在程式環境裡；請使用者開新對話再附。`}</context>` };
+    const now = new Date(Date.now() + TZ), context = { type: 'text', text: `<context>現在時間：${now.toISOString().slice(0, 16).replace('T', ' ')}（台灣，星期${'日一二三四五六'[now.getUTCDay()]}）${gradeNote(char, grade)}${slash ? '這則以「/」開頭：一定要出圖。' + (cmd.hint ? '（站上資料已對出：' + cmd.hint + '）' : '') : ''}${pageNote(b.page)}${show ? '' : `這個對話的圖片超過 ${MAX_IMAGES} 張，這則附的圖你看不到，只放在程式環境裡；請使用者開新對話再附。`}</context>` };
     let mine;
     if (retry) {   // 重做時時間與年級可能都變了。這則後面沒有別的內容，換掉不會動到任何思考的前綴
       mine = hist.pop();
@@ -872,8 +877,9 @@ export class HiChat {
     /* 同一隊算了兩次（例如先試持卡、再算理論隊）只畫一次 */
     const ids = x => x.cards.map(k => k.id).join(), same = team && t.view.parts.some(p => p.t === 'team' && ids(p) === ids(team));
     if (team && !same) { t.view.parts.push(Object.assign({ t: 'team' }, team)); this.emit(t, 'team', team); }
+    if (b.is_error && b.chart && t.cmd && c.name === 'draw_chart' && this.addChart(t, t.only && cmdOk(t.only) && !(Array.isArray(b.chart.next) && b.chart.next.length) ? Object.assign({}, b.chart, { next: [['再試一次', t.only], ['目錄', '/目錄']] }) : b.chart)) c.shown = true;   // 「/」畫失敗時瀏覽器附的說明圖：直接給使用者。AI 那條路只看文字
     if (!b.is_error && b.chart && c.name === 'draw_chart' && !this.addChart(t, b.chart)) { c.end({ error: true, text: JSON.stringify({ error: '圖的資料不完整，或這則的圖已經到上限' }) }); return json({ ok: true }, 200); }
-    c.end(b.is_error ? { error: true, text: b.output } : { text: b.output });
+    c.end(b.is_error ? { error: true, text: b.output, shown: c.shown } : { text: b.output });
     return json({ ok: true }, 200);
   }
 
@@ -998,27 +1004,32 @@ export class HiChat {
 
   /* ---------- 圖 ---------- */
   addChart(t, spec) {
-    const s = cleanSpec(spec); if (!s || t.view.parts.filter(p => p.t === 'chart').length >= MAX_CHARTS) return false;
+    /* 「更新」鈕重畫用的指令：這則只會有這一張圖、圖自己沒帶時才補原句。原句可能是「/走勢 玩家名字」，所以只在歷史以外的地方用 */
+    const s = cleanSpec(spec && !spec.q && t.only ? Object.assign({}, spec, { q: t.only }) : spec); if (!s || t.view.parts.filter(p => p.t === 'chart').length >= MAX_CHARTS) return false;
     const p = { spec: s }; t.view.parts.push(Object.assign({ t: 'chart' }, p)); this.emit(t, 'chart', p); return true;
   }
   /* 「/」指令：不呼叫模型。即時圖要瀏覽器的計算引擎，照樣走 call；查不到也給一張說明圖。
-     結果留一句在歷史裡，之後接著聊時模型知道畫過什麼（不放玩家名稱，那是外人輸入的字） */
+     結果留一句在歷史裡，之後接著聊時模型知道畫過什麼。歷史在 assistant 角色裡，瀏覽器回來的字一律不可信（玩家名稱是外人取的）：
+     數字照留，文字只留 PLAIN 認得的樣子；失敗原因只寫固定的一句，詳細的只給畫面看 */
   async command(t) {
-    const c = t.cmd, done = [], bad = [];
-    if (c.help) { this.addChart(t, helpSpec()); done.push('指令一覽'); }
-    else if (c.error) bad.push(c.error);
-    else if (c.specs) c.specs.forEach(s => { if (this.addChart(t, s)) done.push(s.title + '（' + s.sub + '）'); });
-    else for (const [k, job] of c.jobs.slice(0, MAX_CHARTS).entries()) {
-      const id = 'cmd_' + k + '_' + newId().slice(0, 8), name = job.chart === 'zone' ? (ZONE_CHARTS.find(z => z[0] === job.zone) || [])[1] : (HI_CHARTS.find(x => x[0] === job.chart) || [])[2];
+    const c = t.cmd, done = [], bad = [], told = [], jobs = (c.jobs || []).slice(0, MAX_CHARTS), said = String(t.words).normalize('NFKC').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (jobs.length === 1 && !c.specs && !(jobs[0].who && !/^\d+$/.test(jobs[0].who)) && !(jobs[0].who2 && !/^\d+$/.test(jobs[0].who2))) t.only = said;   // 玩家名字不放進圖裡的指令
+    if (c.help) { this.addChart(t, helpSpec(c.cat)); done.push('主題目錄'); }
+    if (c.error) bad.push(c.error);
+    (c.specs || []).forEach(s => { if (this.addChart(t, s)) done.push(s.title + (s.sub ? '（' + s.sub + '）' : '')); });
+    for (const [k, job] of jobs.entries()) {
+      const id = 'cmd_' + k + '_' + newId().slice(0, 8), name = job.chart === 'zone' ? (ZONE_CHARTS.find(z => z[0] === job.zone) || [])[1] : (HI_CHARTS.concat(MORE_CHARTS).find(x => x[0] === job.chart) || [])[2];
       this.step(t, id, 'site', '畫圖：' + name + (/^\d{1,3}$/.test(job.who || '') ? ' 第 ' + job.who + ' 名' : ''));
       const r = await this.ask(t, { id, name: 'draw_chart', input: job }); this.stepDone(t, id);
       if (t.ac.signal.aborted) throw new HiErr(499, 'stopped', '');
       let o = {}; try { o = JSON.parse(r.text); } catch (e) { o = { error: r.text }; }
-      if (r.error || o.error) { const m = String(o.error || '這張圖畫不出來').slice(0, 200); if (!bad.includes(m)) bad.push(m); } else done.push(JSON.stringify(o, (key, v) => (/^(name|note|faster|slower|fastest_24h|players|top3|total)$/.test(key) ? undefined : v)).slice(0, 500));
+      if (r.error || o.error) { let m = String(o.error || '這張圖畫不出來').slice(0, 200); if (!/[\u4e00-\u9fff]/.test(m) || /https?:|\/js\//.test(m)) m = '資料沒載入完，請重試'; if (r.shown) told.push(m); else if (!bad.includes(m)) bad.push(m); } else done.push(JSON.stringify(o, (key, v) => (/^(name|note|faster|slower|fastest_24h|players|top3|total)$/.test(key) || (typeof v === 'string' && key !== 'chart' && !PLAIN.test(v)) ? undefined : v)).slice(0, 500));
     }
-    if (bad.length) this.addChart(t, noteSpec(done.length ? '有幾張沒畫出來' : '這次畫不出來', bad.join('\n') + '\n輸入「/」可以看全部指令'));
+    t.only = '';
+    const again = cmdOk(said) && !jobs.some(j => [j.who, j.who2].some(x => x && !/^\d+$/.test(x))) ? [['再試一次', said]] : [];
+    if (bad.length) this.addChart(t, done.length || told.length ? noteSpec('有幾張沒畫出來', bad.join('\n'), again.length ? again.concat([['目錄', '/目錄']]) : undefined) : emptySpec('這次畫不出來', bad[0], bad.slice(1).join('；').slice(0, 120), c.error ? undefined : again.concat([['目錄', '/目錄'], ['今天', '/今天'], ['榜線', '/榜線']])));
     if (c.note) this.addText(t, c.note);
-    t.raw.push({ role: 'assistant', content: [{ type: 'text', text: ('（用指令畫了圖給使用者：' + (done.join('；') || '沒有畫成') + (bad.length ? '。沒畫成的原因：' + bad.join('；') : '') + '）').slice(0, 4000) }] });
+    t.raw.push({ role: 'assistant', content: [{ type: 'text', text: ('（用指令畫了圖給使用者：' + (done.join('；') || '沒有畫成') + (bad.length || told.length ? '。有 ' + (bad.length + told.length) + ' 張沒畫成：' + (c.error && !jobs.length ? c.error : '資料不足或讀取失敗') : '') + '）').slice(0, 4000) }] });
     if (t.base) t.ctx = t.base + 1500;
   }
 
@@ -1683,7 +1694,6 @@ async function route(req, env, url, getUser, h) {
 }
 const countryOf = req => (req.cf ? req.cf.country || 'XX' : req.headers.get('cf-ipcountry') || '');   // 有 cf 卻沒有國家＝查不到；標頭只在沒有 cf 時（測試、本機）看
 /* 送出的是哪個分頁、開著哪一頁（小窗才有）。認不得的一律當沒有 */
-const twNow = () => { const x = new Date(Date.now() + TZ).toISOString(); return +x.slice(5, 7) + '/' + +x.slice(8, 10) + ' ' + x.slice(11, 16) + '（台灣時間）'; };
 const tabOf = v => (typeof v === 'string' && /^[\w-]{8,40}$/.test(v) ? v : '');
 const pageOf = v => (v && typeof v === 'object' && HI_PAGES.some(x => x[0] === v.id) ? { id: v.id, srv: v.srv === 'jp' ? 'jp' : 'tw' } : null);
 const noUpload = () => new HiErr(403, 'login_files', '登入後才能附檔。');
