@@ -4192,7 +4192,7 @@ class Component extends DCLogic {
      字型以前跟主程式同時下載，慢速網路下兩邊搶頻寬，主程式晚一秒到；現在等畫面出來才抓，display=swap 先用系統字型。 */
   _bgm() {
     window.__bgmBusy = () => !!(this._audio && !this._audio.paused);
-    return import(new URL('/js/bgm.js?v=36b94d94cc', location.origin).href).then(() => { if (!this._bgmL) { this._bgmL = 1; addEventListener('sekai-bgm', () => { const b = window.__bgm.state(); this.setState({ bgm: b.on }); if (b.fail && b.on) this._toast('背景音樂載入失敗，請稍後再試'); }); } return window.__bgm; });
+    return import(new URL('/js/bgm.js?v=4f11c1a002', location.origin).href).then(() => { if (!this._bgmL) { this._bgmL = 1; addEventListener('sekai-bgm', () => { const b = window.__bgm.state(); this.setState({ bgm: b.on }); if (b.fail && b.on) this._toast('背景音樂載入失敗，請稍後再試'); }); } return window.__bgm; });
   }
   /* 瀏覽器閒下來再做（最晚 ms 毫秒）；沒有 requestIdleCallback（Safari）就晚一點用 setTimeout */
   _idle(fn, ms = 3000) { if (window.requestIdleCallback) requestIdleCallback(() => fn(), { timeout: ms }); else setTimeout(fn, Math.min(ms, 1200)); }

@@ -23752,5 +23752,8 @@
 "《Radiant Variations II — Rising Finale》循環播放。播歌、練歌或看劇情時自動停，結束後接著播": "Loops “Radiant Variations II — Rising Finale”. Pauses for songs, karaoke and stories, then resumes",
 "PRO SEK“AI”：日服先行的歌也查得到、播得到": "PRO SEK“AI” can now find and play JP-first songs",
 "查歌與播歌都包含台服還沒有的日服歌曲，並標明「日服先行」": "Song lookup and playback now include songs not yet on the TW server, labelled as JP first",
-"查歌與播歌都包含台服還沒有的日服歌曲，並標明「日服先行」。": "Song lookup and playback now include songs not yet on the TW server, labelled as JP first."
+"查歌與播歌都包含台服還沒有的日服歌曲，並標明「日服先行」。": "Song lookup and playback now include songs not yet on the TW server, labelled as JP first.",
+"背景音樂改成 45 秒循環": "Background music is now a 45-second loop",
+"只留開頭 45 秒，頭尾淡入淡出後從頭接": "Trimmed to the first 45 seconds with a fade in and out before it repeats",
+"只留開頭 45 秒，頭尾淡入淡出後從頭接。": "Trimmed to the first 45 seconds with a fade in and out before it repeats."
 }
