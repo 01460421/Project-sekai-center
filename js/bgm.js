@@ -3,10 +3,11 @@
    · 其他聲音優先：播放器、練歌房、譜面模擬、劇情語音、PRO SEK“AI” 小窗的音樂一出聲就停，全部停了 1.5 秒後自己接回來。
      做法是包一層 play()（影音元素）與 AudioBufferSource.start()（20 秒以上的才算音樂，按鍵音效不算）。
    · 切到別的分頁、鎖定畫面就停，回來接著播；瀏覽器擋自動播放時，等使用者第一次點畫面。
+   · 音檔只有 45 秒，頭尾已經淡入淡出，播完從頭接（loop）。
    · iPhone／iPad 的網頁不能調音量，所以音檔本身就混得比較小聲（約 -22 LUFS），音量滑桿只在能調的裝置顯示。 */
 (function () {
   if (window.__bgm || window.top !== window) return;
-  var KEY = 'sekai-bgm', VK = 'sekai-bgm-v', TK = 'sekai-bgm-t', SRC = '/audio/bgm/radiant-variations-2.mp3?v=1';
+  var KEY = 'sekai-bgm', VK = 'sekai-bgm-v', TK = 'sekai-bgm-t', SRC = '/audio/bgm/radiant-variations-2-45s.mp3?v=1';
   var get = function (k, s) { try { return (s ? sessionStorage : localStorage).getItem(k); } catch (e) { return null; } };
   var put = function (k, v, s) { try { (s ? sessionStorage : localStorage).setItem(k, v); } catch (e) {} };
   var el = null, on = get(KEY) === '1', ready = false, fadeT = 0, backT = 0, wait = false, media = [], bufs = [], fail = false;
@@ -44,7 +45,7 @@
   function session(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} }   // ambient：不打斷使用者正在聽的其他 App，也聽靜音鍵的
   function make() {
     if (el) return; el = new Audio(); el.__sbOwn = true; el.loop = true; el.preload = 'auto'; el.src = SRC;
-    var t = parseFloat(get(TK, true)); if (t > 1) el.addEventListener('loadedmetadata', function () { if (t < el.duration - 8) el.currentTime = t; }, { once: true });
+    var t = parseFloat(get(TK, true)); if (t > 1) el.addEventListener('loadedmetadata', function () { if (t < el.duration - 5) el.currentTime = t; }, { once: true });
     el.addEventListener('error', function () { fail = true; tell(); });
   }
   function fade(to, done) {
