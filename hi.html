@@ -162,6 +162,9 @@ html:not(.at) main{overflow-y:auto}html:not(.at) .log,html:not(.at) #new2,.at:no
 .md .math{padding:4px 0;white-space:nowrap}.md .tex,.md .math{color:var(--text-strong);font-variant-numeric:tabular-nums}.md sup,.md sub{line-height:0;font-size:12px}
 
 /* 隊伍：一排五張，手機也一眼看完 */
+.chw{margin:16px 0}.cht{position:relative;margin:0;max-width:640px;border-radius:14px;overflow:hidden;background:var(--soft)}.cht>img{display:block;width:100%;height:auto;cursor:zoom-in}.cht figcaption{display:flex;justify-content:flex-end;align-items:center;gap:4px;min-height:44px;padding:0 8px;font-size:14px;color:var(--text-subtle)}
+.chz{max-width:none;max-height:none;width:100vw;height:100vh;height:100dvh;border:0;padding:0;margin:0;background:rgba(10,14,28,.94);overflow:auto}.chz>img{display:block;width:min(1200px,100%);min-width:min(960px,170vw);margin:0 auto}.chz .ib{position:fixed;top:calc(12px + env(safe-area-inset-top));right:16px;background:#fff;color:#17203a;border-radius:50%}
+.cmdm{position:absolute;left:0;right:0;bottom:calc(100% + 8px);max-height:min(320px,42vh);overflow:auto;-webkit-overflow-scrolling:touch;background:var(--bg);border:1px solid var(--line-strong);border-radius:14px;padding:6px;z-index:5}.cmdm[hidden]{display:none}.cmdm button{display:flex;gap:12px;align-items:baseline;width:100%;min-height:44px;padding:8px 12px;border-radius:10px;text-align:left;font-size:15px}.cmdm button:hover,.cmdm button:focus-visible{background:var(--soft)}.cmdm b{flex:none;color:var(--text-strong)}.cmdm span{color:var(--text-subtle);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .team{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0}
 .team h3{font-size:16px;line-height:24px;color:var(--text-strong)}
 .team dl{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:6px}.team dt{font-size:12px;line-height:16px;color:var(--text-subtle)}.team dd{font-size:16px;line-height:24px;color:var(--text-strong);font-weight:600;font-variant-numeric:tabular-nums}
@@ -266,6 +269,7 @@ aside{position:absolute;top:0;bottom:0;left:0;z-index:30;width:300px;max-width:8
       <div class="lim" id="lim" role="status" hidden><span id="limT"></span><button type="button" class="btn sm" id="limO">用自己的金鑰</button><button type="button" class="btn sm pri" id="limB">登入</button></div>
       <div id="mu"></div>
       <div class="box">
+        <div class="cmdm" id="cmdm" role="listbox" aria-label="指令" hidden></div>
         <div class="up" id="up" hidden></div>
         <textarea id="text" rows="1" aria-label="輸入訊息" maxlength="100000"></textarea>
         <div class="bar">
@@ -283,6 +287,6 @@ aside{position:absolute;top:0;bottom:0;left:0;z-index:30;width:300px;max-width:8
 <div class="sr" id="say" role="status" aria-live="polite"></div>
 <link rel="modulepreload" href="./js/hichar.js?v=e6ca4041f8">
 <script src="./js/himd.js?v=65f4cbb809" defer></script>
-<script type="module" src="./js/hi.js?v=d873cdf642"></script>
+<script type="module" src="./js/hi.js?v=b049be7cff"></script>
 </body>
 </html>

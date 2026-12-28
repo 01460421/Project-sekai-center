@@ -40,7 +40,7 @@ ok('操作頁面與開表單的只在送出的那個聊天頁跑，其他都是�
 ok('pages 都是有的頁', HI_TOOLS.every(t => t.pages.every(p => ids.includes(p))), HI_TOOLS.flatMap(t => t.pages.filter(p => !ids.includes(p)).map(p => t.name + ':' + p)));
 /* 橋接多接的參數：server 由 js/hibridge.js 換實例；wl_support_bonus 的 event_id 也是它處理的 */
 const OWN = { server: 1, 'wl_support_bonus.event_id': 1 }, bad = [];
-for (const t of HI_TOOLS.filter(x => x.where === 'browser' && x.name !== 'car_read')) {   // car_read 不走 aiRun（js/hicar.js，tests/hicar.mjs）
+for (const t of HI_TOOLS.filter(x => x.where === 'browser' && x.name !== 'car_read' && x.name !== 'draw_chart')) {   // 這兩支不走 aiRun（js/hicar.js、js/hichart-build.js，各有自己的測試）
   const o = AI[t.name]; if (!o) { bad.push(t.name + ' 不在 AI_TOOLS'); continue; }
   const P = o.input_schema.properties;
   for (const k of Object.keys(t.input_schema.properties)) {

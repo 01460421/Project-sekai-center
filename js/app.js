@@ -4438,7 +4438,7 @@ class Component extends DCLogic {
 
   /* PRO SEK"AI"（hi.html，獨立的 AI 聊天頁）：入口人人看得到。轉場、預載與播放器交接在 js/hientry.js，滑過、聚焦或點入口才載，開站不多抓東西 */
   hiHref() { return this._pathMode() ? '/prosekai' : '/hi.html'; }
-  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=b2814c6655').catch(e => { this._hiP = null; throw e; })); }
+  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=2f4fbd36ed').catch(e => { this._hiP = null; throw e; })); }
   hiUp() { return this.hiMod().then(m => { m.mount(this.hiHref(), this); this._hiOk = true; return m; }); }
   hiNear(e) {
     const a = !this._hiOk && e.target && e.target.closest && e.target.closest('[data-hi]'); if (!a) return;
@@ -6030,7 +6030,7 @@ class Component extends DCLogic {
   matchMyRank(top) {
     if (this.SRV === 'jp') return;      // 日服前百的玩家 ID 是雜湊，比對不到；改由 loadPlayerJp 查
     const me = this.ranksOf(top).find(r => this.sameUid(r.uid, this.state.pid));
-    if (!me) return;
+    if (!me) { this._mySeenLoad(top); return; }
     const st = me.stats || {};
     const cnt = k => (st[k] && st[k].count != null) ? st[k].count : null;   // 周回數(近1/3/24小時)
     this.setState(s => ({ pdata: Object.assign({}, s.pdata || {}, {
@@ -6040,6 +6040,26 @@ class Component extends DCLogic {
       myLastPlayed: me.lastPlayed || null
     }) }), () => this.contribPush());
   }
+  /* 名單裡對不到綁定的 ID：來源換成追蹤器時，名單上是雜湊 ID，本人在前百也對不到。改查單人紀錄，
+     分數與名字跟名單上某一位相同就是本人；都沒有，就記下最後一次出現的段位與時間（追蹤器只看得到前百與段位線上的人）。 */
+  async _mySeenLoad(top) {
+    const id = String(this.state.pid || ''), k = id + ':' + ((top && top.id) || ''); if (!/^\d{6,20}$/.test(id) || (this._mySeenK === k && Date.now() - (this._mySeenAt || 0) < 60000)) return;
+    this._mySeenK = k; this._mySeenAt = Date.now();
+    try {
+      const r = await this.fetchT(this.GAMES_API + '/haruki/event/live/user/' + encodeURIComponent(id), { headers: { Accept: 'application/json' } }, 12000), d = r.ok ? await r.json() : null;
+      if (String(this.state.pid) !== id) return;
+      const t = d && d.tracked && d.trace, c = (d && d.current && d.current.rankData) || {}, u = (d && d.current && d.current.userData) || {};
+      if (!t || !(+t.n > 0)) { this.setState(s => ({ pdata: Object.assign({}, s.pdata || {}, { mySeen: null }) })); return; }
+      const add = a => (a || []).reduce((x, y) => x + (+y || 0), 0), at = +t.t0 + add(t.dt), rank = +t.r0 + add(t.dr), score = +t.s0 + add(t.ds), list = this.ranksOf(this.state.live || top);
+      const me = list.find(x => +x.score === +(c.score != null ? c.score : score) && (!u.name || x.name === u.name));
+      if (me) {
+        const now = Date.now() / 1000, g = []; let q = +t.t0; (t.dt || []).forEach((x, i) => { q += +x || 0; if (+(t.ds || [])[i] > 0) g.push([q, +t.ds[i]]); });
+        const n = h => g.filter(x => x[0] >= now - h * 3600), h1 = n(1), sm = a => a.reduce((x, y) => x + y[1], 0);
+        this.setState(s => ({ pdata: Object.assign({}, s.pdata || {}, { mySeen: null, myRank: me.rank, myScore: +me.score, myLastScore: g.length ? g[g.length - 1][1] : null, mySpeed: sm(h1), myRounds1h: h1.length, myRounds3h: n(3).length, myRounds24h: n(24).length, myAvg1h: h1.length ? sm(h1) / h1.length : null, myLastPlayed: g.length ? new Date(g[g.length - 1][0] * 1000).toISOString() : null }) }), () => this.contribPush());
+      } else this.setState(s => ({ pdata: Object.assign({}, s.pdata || {}, { myRank: null, myScore: null, mySeen: { rank, at: at * 1000, score } }) }));
+    } catch (e) { this._mySeenAt = Date.now() - 40000; }   // 沒連上：20 秒後可以再試
+  }
+  mySeenText() { const m = (this.state.pdata || {}).mySeen; return m ? this.fmt(this.tl('{0} 最後出現於 T{1}，當時 {2} P'), this.srvT(m.at), this.n(m.rank), this.short(m.score)) : ''; }
   /* 查不到資料（連線失敗）：ID 照存，講清楚是「目前無法查詢」 */
   _pidOffline(id) {
     if (this._pidBind === String(id)) { this._pidBind = ''; this._toast('目前無法查詢，已先儲存'); }   // 首頁、活動頁沒有那一行提示，用浮出訊息講
@@ -7203,7 +7223,7 @@ class Component extends DCLogic {
     /* 我的名次：沒有數字的格子不列；查不到帳號時只留狀態那一行 */
     { const pd = s.pdata || {}, bad = /^(查無此 ID|目前無法查詢|本期排名查不到)/.test(s.pNote || '');
       out.evPidRetry = !!s.pid && /^目前無法查詢/.test(s.pNote || '');
-      out.evPidMsg = !s.pid || bad ? '' : pd.name && pd.myRank == null && !pd.jpNotTracked && this.SRV !== 'jp' ? '目前未進前 100，沒有分數與時速資料。' : '';
+      out.evPidMsg = !s.pid || bad ? '' : pd.name && pd.myRank == null && !pd.jpNotTracked && this.SRV !== 'jp' ? (this.mySeenText() || '目前未進前 100，沒有分數與時速資料。') : '';
       out.evStatsOn = !!s.pid && !bad; }
     out.evRateSeedN = ((s.pdata || {}).seenCards || []).length;
     return out;
@@ -7448,7 +7468,7 @@ class Component extends DCLogic {
         gaps: this.luGaps(cur, nx, nu),
         cells: [['近一小時', '+' + this.n(sum(h1)), h1.length + ' 場'], ['平均每場', h1.length ? this.n(sum(h1) / h1.length) : '—', '近一小時'], ['近 24 小時', '+' + this.n(sum(h24)), h24.length + ' 場'],
           ['最後一場', games.length ? '+' + this.n(games[games.length - 1][1]) : '—', games.length ? ago(games[games.length - 1][0]) : '還沒有紀錄']].map(([l, v, d]) => ({ l, v, d })),
-        upd: last ? '追蹤器資料 ' + ago(last) : '',
+        upd: last ? this.fmt(this.tl('{0} 最後出現於 T{1}（{2}）'), this.srvT(last * 1000), R[R.length - 1], this.tl(ago(last))) : '',
         path, area, hasChart: !!path,
         recent: games.slice(-6).reverse().map(g => ({ t: hm(g[0]), v: '+' + this.n(g[1]) })) },
       luTrHasRecent: games.length > 0,
@@ -11531,6 +11551,7 @@ class Component extends DCLogic {
       playerRankLabel: pd.rank ? 'Rank ' + pd.rank : s.pNote || '資料同步中',
       playerStats: [
         { k: 'rank', l: '本期名次', v: pd.myRank ? '#' + pd.myRank : '未進前 100' },
+        ...(!pd.myRank && pd.mySeen ? [{ k: 'seen', l: '最後出現', v: 'T' + this.n(pd.mySeen.rank) + ' · ' + this.srvT(pd.mySeen.at) }, { k: 'seenp', l: '當時分數', v: this.short(pd.mySeen.score) }] : []),
         { k: 'score', l: '活動 P · 累計', v: pd.myScore != null ? this.short(pd.myScore) : '—' },
         { k: 'last', l: '活動 P · 上局', v: pd.myLastScore != null ? this.n(pd.myLastScore) : '—' },
         { k: 'speed', l: '時速 · 近 1 小時', v: pd.mySpeed != null ? this.short(pd.mySpeed, '/h') : '—' },
