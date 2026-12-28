@@ -1,4 +1,5 @@
 import { asrOne, asrKey, ASR_V } from './lyrics.js';
+import { hourly } from './fresh.js';
 /* 練歌房 AI 歌詞預先辨識（排程）：讓 AI 把每一首的「原版（完整版 MV，YouTube）」和「遊戲版（預設的演唱版本）」都先聽一遍，
    結果存進 D1 的 lyrics_asr（跟使用者在練歌房按「AI 即時辨識」是同一個快取），之後大家打開就是秒出。
    - YouTube：不下載也不轉存，影片網址直接交給 Gemini 讀（Google 官方支援的方式），跟 lyrics.js 的 runAsr 一樣。
@@ -33,7 +34,7 @@ export async function asrTargets(env, fetchImpl = fetch) {
   let yt, ki;
   try {
     [yt, ki] = await Promise.all(['/data/karaoke-yt.js', '/data/karaoke-index.js'].map(p =>
-      fetchImpl(base + p, { signal: AbortSignal.timeout(20_000) }).then(r => { if (!r.ok) throw new Error('site_' + r.status); return r.text(); })));
+      fetchImpl(hourly(base + p), { signal: AbortSignal.timeout(20_000) }).then(r => { if (!r.ok) throw new Error('site_' + r.status); return r.text(); })));
   } catch (e) {
     // 清單滿一小時要重抓時剛好抓不到（網站正在部署、暫時 5xx）：以前直接丟錯，那一輪排程就空轉。手上有舊清單就先照舊的做，下一輪再重抓
     if (_list.items) return _list.items;

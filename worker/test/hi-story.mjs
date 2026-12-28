@@ -16,7 +16,7 @@ let seen = [], serve = () => null, now = NOW, live = false;
 Date.now = () => now;
 globalThis.fetch = async (u, o) => {
   u = String(u); seen.push(u);
-  const m = /^https:\/\/project-sekai-center\.com\/(data\/[\w-]+\.js)$/.exec(u);
+  const m = /^https:\/\/project-sekai-center\.com\/(data\/[\w-]+\.js)(?:\?h=\d+)?$/.exec(u);
   if (m) return new Response(readFileSync(new URL('../../' + m[1], import.meta.url)));
   if (live) return real(u, o);
   const r = serve(u, o); if (r instanceof Error) throw r;

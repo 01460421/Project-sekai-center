@@ -24,7 +24,7 @@ const vids = {
   R1aaaaaaaaa: { t: 'ロキ 歌ってみた', d: 'PT2M30S', ch: 'C_Y', e: true },
 };
 const f = async (u) => { u = String(u);
-  if (u.endsWith('/data/karaoke-yt.js')) return new Response(KYT); if (u.endsWith('/data/songs-index.js')) return new Response(SI);
+  if (u.includes('/data/karaoke-yt.js')) return new Response(KYT); if (u.includes('/data/songs-index.js')) return new Response(SI);
   const q = new URL(u).searchParams;
   if (u.includes('/youtube/v3/search')) { searches++; if (searches > quotaAfter) return new Response(JSON.stringify({ error: { errors: [{ reason: 'quotaExceeded' }] } }), { status: 403 });
     const ids = q.get('q').startsWith('アスノ') ? ['A1aaaaaaaaa', 'A2aaaaaaaaa', 'A3aaaaaaaaa', 'A4aaaaaaaaa', 'A5aaaaaaaaa'] : ['R1aaaaaaaaa'];

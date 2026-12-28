@@ -16,8 +16,8 @@ const KI = 'export const VOC = {\n30:[["0030_01","v","虛擬歌手ver.",[21]],["
 let gem = 0, failNext = 0;
 const sent = [];
 const f = async (u, opt) => { u = String(u);
-  if (u.endsWith('/data/karaoke-yt.js')) return new Response(KYT);
-  if (u.endsWith('/data/karaoke-index.js')) return new Response(KI);
+  if (u.includes('/data/karaoke-yt.js')) return new Response(KYT);
+  if (u.includes('/data/karaoke-index.js')) return new Response(KI);
   if (u.includes('/music/long/')) return u.includes('0032_01') ? new Response('', { status: 404 }) : new Response(new Uint8Array(60_000));
   if (u.includes('/v1beta/models?')) return new Response(JSON.stringify({ models: [{ name: 'models/gemini-9-flash', supportedGenerationMethods: ['generateContent'] }] }));
   if (u.includes(':generateContent')) { gem++;

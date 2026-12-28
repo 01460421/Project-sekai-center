@@ -7,6 +7,7 @@
    表格第一次用到時才建（CREATE TABLE IF NOT EXISTS），不用另外跑遷移。 */
 import { allowOrigin } from './cors.js';
 import { aiFetch } from './relay.js';
+import { hourly } from './fresh.js';
 
 const LRCLIB = 'https://lrclib.net/api/get/';
 const MODEL = 'claude-sonnet-5';
@@ -436,7 +437,7 @@ let _ytList = { at: 0, text: '' };
 export function _resetYtList() { _ytList = { at: 0, text: '' }; }
 async function ytLenFromSite(env, id, fetchImpl) {
   if (!_ytList.text || Date.now() - _ytList.at > 3600e3) {
-    try { const r = await fetchImpl((env.SITE_BASE || 'https://project-sekai-center.com') + '/data/karaoke-yt.js', { signal: AbortSignal.timeout(15_000) });
+    try { const r = await fetchImpl(hourly((env.SITE_BASE || 'https://project-sekai-center.com') + '/data/karaoke-yt.js'), { signal: AbortSignal.timeout(15_000) });
       if (r.ok) _ytList = { at: Date.now(), text: await r.text() }; } catch (e) {}
   }
   const m = _ytList.text.match(new RegExp('"' + id.replace(/[^A-Za-z0-9_-]/g, '') + '",(\\d+)'));

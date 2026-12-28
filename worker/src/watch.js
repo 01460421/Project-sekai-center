@@ -18,6 +18,7 @@
  */
 
 import { activeWatches, markFired, markState, addEvent, now } from './db.js';
+import { hourly } from './fresh.js';
 
 const API = 'https://api.hisekai.org/tw';
 /* 卡池排程的正本在 repo 的 js/core.js 裡，但 Worker 讀不到檔案系統；
@@ -89,7 +90,7 @@ async function apiJSON(path, ttl) {
 
 /** 卡池排程：抓主站的靜態 JS，用正則把 GACHAS 陣列挖出來（後面還接著 DOLLS，要非貪婪）。 */
 async function fetchGachas() {
-  const r = await fetch(GACHA_URL, {
+  const r = await fetch(hourly(GACHA_URL), {
     headers: { 'user-agent': UA },
     cf: { cacheTtl: DATA_TTL, cacheEverything: true },
     signal: AbortSignal.timeout(FETCH_MS),
@@ -126,7 +127,7 @@ export function eventHasChara(map, evId, chara) {
 let _evinfo = null, _evinfoAt = 0;
 async function fetchEventInfo() {
   if (_evinfo && Date.now() - _evinfoAt < DATA_TTL * 1000) return _evinfo;
-  const r = await fetch(EVINFO_URL, { headers: { 'user-agent': UA }, cf: { cacheTtl: DATA_TTL, cacheEverything: true }, signal: AbortSignal.timeout(FETCH_MS) });
+  const r = await fetch(hourly(EVINFO_URL), { headers: { 'user-agent': UA }, cf: { cacheTtl: DATA_TTL, cacheEverything: true }, signal: AbortSignal.timeout(FETCH_MS) });
   if (!r.ok) throw new Error(`活動資料 ${EVINFO_URL} 回 HTTP ${r.status}`);
   _evinfo = parseEventInfo(await r.text()); _evinfoAt = Date.now();
   return _evinfo;
