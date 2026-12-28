@@ -9,7 +9,8 @@
 
    只跑 js/hitools.js 裡 where:'browser' 的工具；它們都是唯讀的，另外把這一頁的 localStorage／sessionStorage 寫入整個關掉，
    工具就算順手存東西也動不到使用者的設定。站上既有 AI 助手的行為不變：要修的地方都只改這一頁裡的實例。 */
-import { HI_TOOLS } from '/js/hitools.js?v=ce565f79fa';
+import { HI_TOOLS } from '/js/hitools.js?v=197e6abc7a';
+import { ZONE_CHARTS } from '/js/hicmd.js?v=0fa8dbedd1';
 
 if (!document.body) document.documentElement.appendChild(document.createElement('body'));   // app.html 停在 <head>，有些工具會用到 body
 const TOOLS = {};
@@ -34,7 +35,7 @@ class Headless {
 }
 /* 主程式用行內 <script> 建：裡面的 import('./js/…') 要照文件的 <base> 解析，用 new Function 會變成相對於這支檔案 */
 let mk = null;
-const make = () => mk || (mk = fetch('/js/app.min.js?v=728e48dab9').then(r => { if (!r.ok) throw new Error('主程式載入失敗（' + r.status + '）'); return r.text(); }).then(src => {
+const make = () => mk || (mk = fetch('/js/app.min.js?v=2e6710bfa4').then(r => { if (!r.ok) throw new Error('主程式載入失敗（' + r.status + '）'); return r.text(); }).then(src => {
   const s = document.createElement('script');
   s.textContent = 'window.__hiApp=function(DCLogic){' + src + '\nreturn Component}';
   document.head.appendChild(s); s.remove();
@@ -126,6 +127,14 @@ async function songId(A, q) {
   const r = S.resolve(q, A.state.songs.map(x => ({ id: x.id, title: x.title })));
   return r ? r.x : null;
 }
+/* 不在前百的人：追蹤器最後一次看到的時間、名次與分數 */
+async function lastSeen(A, id) {
+  try {
+    const r = await A.fetchT(A.GAMES_API + '/haruki/' + (srv === 'jp' ? 'jp/' : '') + 'event/live/user/' + encodeURIComponent(id), { headers: { Accept: 'application/json' } }, 12000), d = r.ok ? await r.json() : null, t = d && d.tracked && d.trace; if (!t || !t.n) return null;
+    const sum = a => (a || []).reduce((x, y) => x + y, 0), at = t.t0 + sum(t.dt), z = new Date((at + (srv === 'jp' ? 9 : 8) * 3600) * 1000).toISOString().slice(0, 16).replace('T', ' ');
+    return { tier: 'T' + (t.r0 + sum(t.dr)), at: z + (srv === 'jp' ? '（日本時間）' : '（台灣時間）'), score_then: t.s0 + sum(t.ds), name: ((d.current || {}).userData || {}).name || '' };
+  } catch (e) { return null; }
+}
 /* 曲庫含台服還沒有的歌（jp），原本的工具沒講；published 是日服日期 */
 function jpOnly(A, r) {
   let n = 0;
@@ -204,6 +213,12 @@ const FIX = {
     if (!input.gacha) { const g = (await A._eng.MasterDB.get('gachas.json').catch(() => null)) || [], d = A.gsDefault(g.slice().sort((a, b) => b.startAt - a.startAt)); if (d) input = Object.assign({}, input, { gacha: String(d.id) }); }   // 跟抽卡模擬頁同一種挑法；工具自己會挑到付費池
     return base(input);
   },
+  async get_my_status(A, input, base) {
+    const r = await base(input); if (r.error || r.in_top100) return r;
+    const s = await lastSeen(A, A.state.pid), x = s && A.ranksOf(A.state.live).find(y => +y.score === s.score_then && (!s.name || y.name === s.name)); if (s) delete s.name;
+    if (x) { r.in_top100 = true; r.my_rank = x.rank; r.my_score = x.score; (r.tiers || []).forEach(t => { t.gap_from_me = t.current - x.score; }); return r; }   // 名單是雜湊 ID 時對不到數字 ID
+    if (s) { r.last_seen = s; r.note = '使用者現在不在前百。last_seen 是追蹤器最後一次看到他的時間、名次（剛好在段位線上才看得到）與當時分數，回答要寫「在什麼時間最後出現於 T幾」，不要說成現在的名次'; } else r.note = '使用者現在不在前百，這期也沒有出現在任何段位線上的紀錄'; return r;
+  },
   async get_songs(A, input, base) {
     let r = await base(input); if (r.error) return r;
     if (!r.total && input.q) { const x = await songId(A, input.q); if (x) r = Object.assign(await base({ id: x.id, difficulty: input.difficulty }), { matched_by: '譯名、暱稱或羅馬拼音' }); }
@@ -268,6 +283,11 @@ async function run(name, input) {
   srv = input.server === 'jp' && name !== 'get_dolls' ? 'jp' : 'tw';
   const A = await app(srv);
   if (name === 'car_read') return { out: await (await import('/js/hicar.js?v=f0960c3d31')).run(A, input) };   // 車隊不是 aiRun 的工具，自己一支（只送 GET）
+  if (name === 'draw_chart') {
+    if (input.chart === 'zone') { const z = ZONE_CHARTS.find(x => x[0] === input.zone); return z ? { out: { chart: z[1], drawn: true, note: '圖已經顯示給使用者' }, chart: { kind: 'zone', zone: z[0], srv, title: z[1] } } : { out: { error: 'chart 是 zone 時要給 zone' } }; }
+    const r = await (await import('/js/hichart-build.js?v=1e2cd3c03f')).build(input.chart, input, A, (n, i) => (FIX[n] ? FIX[n](A, i, x => A.aiRun(n, Object.assign({}, x))) : A.aiRun(n, Object.assign({}, i))));
+    return r.error ? { out: { error: r.error } } : { out: r.info, chart: r.spec };
+  }
   A.setState({ energy: 5 });   // 沒指定火數時，活動 P 一律用每局 5 火（25 倍）算
   if (PID_TOOLS.includes(name) && !input.uid && !A.state.pid) return { out: { error: '使用者還沒在站上綁定' + (srv === 'jp' ? '日服' : '') + '玩家 ID', links: need([['設定：綁定玩家 ID', SITE + '/me/account/settings' + (srv === 'jp' ? '?srv=jp' : '')]]) } };
   const base = i => A.aiRun(name, Object.assign({}, i));
@@ -278,21 +298,33 @@ async function run(name, input) {
 /* 一次跑一支：伺服器與計算引擎都是共用的單例 */
 let tail = Promise.resolve();
 function reply(m, src) {
-  const send = (out, bad, team) => {
+  const send = (out, bad, team, chart) => {
     let s = JSON.stringify(out === undefined ? null : out);
     if (bytes(s) > MAX_OUT) { s = JSON.stringify({ error: '結果太長，請把 limit 調小或加上篩選條件再試一次' }); bad = true; team = null; }
-    src.postMessage(Object.assign({ hi: 1, type: 'result', id: m.id, output: s, is_error: !!bad }, team ? { team } : {}), location.origin);
+    src.postMessage(Object.assign({ hi: 1, type: 'result', id: m.id, output: s, is_error: !!bad }, team ? { team } : {}, chart ? { chart } : {}), location.origin);
   };
   if (!Object.prototype.hasOwnProperty.call(TOOLS, m.name)) return send({ error: '沒有這個工具：' + String(m.name).slice(0, 60) }, true);
   tail = tail.then(() => {
     let t; const late = new Promise((_, no) => { t = setTimeout(() => no(new Error('計算超過 55 秒，請縮小範圍再試')), TIMEOUT); });
-    return Promise.race([run(m.name, m.input || {}), late]).then(r => send(r.out, r.out && r.out.error, r.team), e => send({ error: (e && e.message) || String(e) }, true)).finally(() => clearTimeout(t));
+    return Promise.race([run(m.name, m.input || {}), late]).then(r => send(r.out, r.out && r.out.error, r.team, r.chart), e => send({ error: (e && e.message) || String(e) }, true)).finally(() => clearTimeout(t));
   });
+}
+
+/* 分享專區的現成圖表：訊息裡只記代號，每次顯示都用最新資料重畫，畫好的圖片傳回聊天頁。排在同一條隊伍裡，免得跟計算搶伺服器設定 */
+function zoneDraw(m) {
+  const p = tail.then(async () => {
+    srv = m.srv === 'jp' ? 'jp' : 'tw'; const A = await app(srv);
+    if (!A.szDraw) Object.assign(A, (await import('/js/pg-sharezone.min.js?v=c392a01f10')).pgSharezoneMembers());
+    const c = await A.szDraw(m.zone, srv, !!m.dark, 1);
+    return new Promise((ok, no) => c.toBlob(b => { c.width = c.height = 0; if (b) ok(b); else no(new Error('圖片產生失敗')); }, 'image/png'));
+  });
+  tail = p.catch(() => {}); return p;
 }
 
 addEventListener('message', e => {
   if (e.origin !== location.origin || e.source !== parent) return;
   const m = e.data;
+  if (m && m.hi === 1 && m.type === 'draw' && ZONE_CHARTS.some(z => z[0] === m.zone)) { zoneDraw(m).then(blob => e.source.postMessage({ hi: 1, type: 'drawn', id: m.id, blob }, location.origin), err => e.source.postMessage({ hi: 1, type: 'drawn', id: m.id, error: String((err && err.message) || err) }, location.origin)); return; }
   if (m && m.hi === 1 && m.type === 'run' && (typeof m.id === 'string' || typeof m.id === 'number')) reply(m, e.source);
 });
 parent.postMessage({ hi: 1, type: 'ready', tools: Object.keys(TOOLS) }, location.origin);

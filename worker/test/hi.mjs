@@ -637,7 +637,7 @@ console.log('範圍、語氣與工具清單');
   const web = b.tools.filter(t => /^web_/.test(t.type || ''));
   ok(web.length === 2 && web.every(t => JSON.stringify(t.allowed_domains) === JSON.stringify(WEB_DOMAINS)) && WEB_DOMAINS.every(d => /^[a-z0-9.-]+\.[a-z]+$/.test(d)), '搜尋與讀網頁都帶可信網域清單');
   const now = b.tools.filter(t => !t.defer_loading), later = b.tools.filter(t => t.defer_loading), size = l => JSON.stringify(l).length;
-  ok(now.length < 20 && later.length > 30 && size(now) < 14000 && later.every(t => HI_TOOLS.find(x => x.name === t.name).where === 'browser' || t.name === 'open_feedback'), `常用的先載入（${now.length} 支、${size(now)} 字元），其餘 ${later.length} 支延後（${size(later)} 字元）`);
+  ok(now.length < 22 && later.length > 30 && size(now) < 17500 && later.every(t => HI_TOOLS.find(x => x.name === t.name).where === 'browser' || t.name === 'open_feedback'), `常用的先載入（${now.length} 支、${size(now)} 字元），其餘 ${later.length} 支延後（${size(later)} 字元）`);
   const own = b.tools.slice(4); ok(own.every(t => !('where' in t) && !('pages' in t)) && !own.some(t => /^(set_|create_|schedule_|delete_)/.test(t.name)), '送出的定義沒有多餘欄位，也沒有會寫入的工具');
   ok(JSON.stringify(toolset()) === JSON.stringify(toolset()), '每次產生的清單都一樣（快取才有用）');
 }
@@ -950,6 +950,32 @@ console.log('目前頁面、車隊、給站長');
   seq({ blocks: [{ tool: 'open_feedback', input: { text: '草稿內容秘密' } }], stop: 'tool_use' }, bye); p = open(id, AT); await wait(id); await post(id, { id: [...dos.inst(id).turn.calls.keys()][0], output: '{"opened":true}' }); x = await p;
   ok(x.done.parts[0].label === '打開給站長的表單' && !JSON.stringify(x.done.parts).includes('秘密') && !logs.some(l => /秘密|幫我按/.test(l)), '開表單的步驟與 log 都不含內容');
   const rt = await retry(id, AT); ok(rt.done.state === 'done' && ctx(api.calls[api.calls.length - 1].body).includes('日服'), '重做時也帶目前頁面', ctx(api.calls[api.calls.length - 1].body));
+}
+
+console.log('「/」指令出圖');
+{
+  reset(); const id = await newChat(), n0 = api.calls.length, open2 = text => send(id, text), open = (i, text) => sse(call(ADMIN, 'POST', `/hi/chats/${i}/send`, { text })), wait = i => until(() => { const t = dos.inst(i).turn; return t && t.calls.size; }), post = (i, b) => J(call(ADMIN, 'POST', `/hi/chats/${i}/result`, b));
+  let r = await open2('/');
+  ok(r.done.state === 'done' && r.done.parts[0].t === 'chart' && r.done.parts[0].spec.kind === 'help' && api.calls.length === n0 && !(r.done.cost > 0), '只打「/」：給指令一覽圖，不呼叫模型、不花錢', r.done);
+  r = await open2('/e0');
+  ok(r.done.parts.some(p => p.t === 'chart' && p.spec.kind === 'note') && api.calls.length === n0, '參數錯也給一張說明圖');
+  /* 即時圖：發 call 給瀏覽器，收回 spec */
+  const spec = who => ({ kind: 'rounds', title: '每小時周回數', sub: 's', at: 'a', blocks: [{ t: 'stats', v: [['總周回', who]] }], evil: '<b>', head: { rank: 83, name: '名字', score: '1', img: 'https://evil.test/a.png', sub: '', ago: '' } });
+  let p = open(id, '/e83-84 189'); 
+  for (let k = 0; k < 3; k++) { await wait(id); const c = [...dos.inst(id).turn.calls.values()][0]; ok(c.name === 'draw_chart' && c.input.event_id === 189, '第 ' + (k + 1) + ' 張送到瀏覽器', c.input); await post(id, { id: c.id, output: '{"drawn":true,"player":{"name":"外人名字"}}', is_error: false, chart: spec(String(k)) }); for (let z = 0; z < 50 && dos.inst(id).turn && dos.inst(id).turn.calls.has(c.id); z++) await new Promise(o => setTimeout(o, 5)); }
+  const x = await p, ch = x.done.parts.filter(q => q.t === 'chart');
+  ok(ch.length === 3 && api.calls.length === n0 && ch.every(q => q.spec.head.img === '' && !('evil' in q.spec)), '名次範圍：總覽加每人一張；外部圖片與多餘欄位都丟掉', ch);
+  ok((await get(id)).msgs.slice(-1)[0].parts.filter(q => q.t === 'chart').length === 3, '重新讀取圖還在');
+  /* 站上資料表對不到：交給 AI，用一年生的模型；沒畫圖就要求重畫，再沒有就把文字排成圖 */
+  api.script = () => ({ blocks: [{ text: '第一點：說明' }] });
+  r = await open2('/衝榜心得整理');
+  ok(api.calls.length === n0 + 2 && api.calls[n0].body.output_config.effort === 'low' && api.calls[n0].body.max_tokens <= 6000 && r.done.parts.some(q => q.t === 'chart' && q.spec.kind === 'note'), '看不懂的交給 AI：省額度的設定、最後一定有圖', [api.calls.length - n0, r.done.parts]);
+  ok(!JSON.stringify(api.calls[n0].body.messages).includes('外人名字') && /用指令畫了圖/.test(JSON.stringify(api.calls[n0].body.messages)), '歷史裡有畫過什麼，沒有玩家名稱');
+  seq({ blocks: [{ tool: 'make_chart', input: { title: '比較', blocks: [{ type: 'bars', items: [{ label: 'A', value: 3 }, { label: 'B', value: 1 }] }, { type: 'table', head: ['x', 'y'], rows: [['a', '1']] }] } }], stop: 'tool_use' }, { blocks: [{ text: '好了' }] });
+  r = await open2('/衝榜心得整理');
+  ok(r.done.parts.filter(q => q.t === 'chart').length === 1 && r.done.parts.find(q => q.t === 'chart').spec.blocks.length === 2, 'make_chart：任意主題的圖', r.done.parts);
+  ok(sq.prepare('SELECT grade FROM hi_chats WHERE id = ?').get(id).grade !== 1, '指令不改使用者選的年級');
+  api.script = () => ({ blocks: [{ text: '哈囉' }] }); r = await open2('你好'); ok(!r.done.parts.some(q => q.t === 'chart') && api.calls[api.calls.length - 1].body.max_tokens > 6000, '一般聊天不受影響');
 }
 
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');

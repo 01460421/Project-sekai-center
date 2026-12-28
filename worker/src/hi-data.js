@@ -459,3 +459,72 @@ export async function siteTerm(env, term) {
   }
   return out;
 }
+
+/* ---------- 白話 → 查表出圖（「/」指令，不經過 AI） ----------
+   text 裡有哪張表的關鍵字、哪些條件（難度等級、月份、期數、排序、張數）；剩下的字當關鍵字比對。
+   對不到任何一筆就回空陣列，由呼叫端交給 AI。回 [spec 的材料]，一次最多 4 張。 */
+const PIC_COLS = {
+  cards: ['卡片', r => (r._art === false ? '' : 'thumbnail/chara/' + r._abn + (r._r === 3 || r._r === 4 || r._done ? '_after_training' : '_normal') + '.webp'), r => r.char, r => r.rarity + ' ' + num(r.power)],
+  songs: ['歌曲', r => 'thumbnail/music_jacket/' + r._jkt + '.webp', r => r.title, r => ['lv_master', 'lv_append'].map((k, i) => (r[k] ? 'MA'[i] + r[k] : '')).filter(Boolean).join(' ')],
+  costumes: ['服裝', r => { const p = r._parts && (r._parts.body || r._parts.head || r._parts.hair); return p && p[0] ? 'thumbnail/costume/' + p[0][1] + '.webp' : ''; }, r => r.name, r => r.from],
+  fixtures: ['豆森家具', r => (r._g === 7 || r._g === 8 ? '' : 'mysekai/thumbnail/fixture/' + r._abn + '_1.webp'), r => r.name, r => r.genre],
+};
+const num = v => (v == null ? '—' : v >= 1e8 ? (v / 1e8).toFixed(2) + '億' : v >= 1e6 ? Math.round(v / 1e4) + '萬' : v.toLocaleString('en-US')), short = v => String(v || '').replace(/^20\d\d-/, '').replace(/ 00:00$/, '').replace(/^0/, '').replace('-0', '/').replace('-', '/'), list = v => [].concat(v || []).join('、');
+const COLS = {
+  cards: [['卡片', r => r.name], ['角色', r => r.char], ['屬性', r => r.attr.replace(/（.*/, '')], ['綜合力', r => num(r.power)], ['取得', r => r.supply.replace(/（.*/, '')], ['上線', r => r.release.slice(0, 10)]],
+  songs: [['歌曲', r => r.title], ['作曲', r => r.composer], ['EX', r => String(r.lv_expert || '—')], ['MA', r => String(r.lv_master || '—')], ['AP', r => String(r.lv_append || '—')], ['BPM', r => String(r.bpm || '—')], ['秒', r => String(r.len ? Math.round(r.len) : '—')]],
+  events: [['期', r => '#' + r.id], ['活動', r => r.name || '（預測）'], ['型態', r => r.type], ['屬性', r => (r.attr || '—').replace(/（.*/, '')], ['開始', r => r.start.slice(0, 10)], ['狀態', r => r.status]],
+  borders: [['期', r => '#' + r.event_id], ['活動', r => r.name], ['T100', r => num(r.t100)], ['T500', r => num(r.t500)], ['T1000', r => num(r.t1000)], ['T5000', r => num(r.t5000)]],
+  gachas: [['卡池', r => r.name], ['類型', r => r.type], ['期間', r => short(r.start) + '～' + short(r.end)], ['狀態', r => r.status]],
+  tw_pending: [['項目', r => r.name], ['類別', r => r.kind], ['日服', r => r.jp_date.slice(0, 10)], ['台服', r => String(r.tw_date || '—').slice(0, 10)]],
+  agenda: [['事項', r => r.name], ['類別', r => r.kind], ['期間', r => short(r.start) + '～' + short(r.end)], ['狀態', r => r.status]],
+  lives: [['虛擬 Live', r => r.name], ['開始', r => r.start.slice(0, 10)], ['場次', r => String(r.shows || '—')], ['出演', r => list(r.chars)]],
+  costumes: [['服裝', r => r.name], ['來源', r => r.from], ['部位', r => list(r.parts)], ['上線', r => String(r.date || '').slice(0, 10)]],
+  fixtures: [['家具', r => r.name], ['分類', r => r.genre + (r.sub ? '・' + r.sub : '')], ['製作素材', r => list(r.materials)]],
+  exchanges: [['得到', r => r.get], ['花費', r => r.cost], ['上限', r => String(r.limit || '不限')], ['兌換所', r => r.shop]],
+  stories: [['期', r => '#' + r.event_id], ['活動劇情', r => r.name], ['狀態', r => r.status]],
+  wl3: [['活動', r => r.event], ['章', r => String(r.chapter)], ['角色', r => r.char], ['台服開始', r => String(r.tw_start || '—').slice(0, 10)], ['日服 T100', r => num(r.jp_t100)], ['日服 T1000', r => num(r.jp_t1000)]],
+  event_rewards: [['名次', r => (r.rank_from === r.rank_to ? 'T' + r.rank_from : 'T' + r.rank_from + '～' + r.rank_to)], ['獎勵', r => list(r.rewards)]],
+};
+const TITLES = { events: '活動', borders: '歷屆榜線', gachas: '卡池', tw_pending: '台服尚未實裝', agenda: '行程', lives: '虛擬 Live', exchanges: '兌換所', stories: '活動劇情', wl3: 'World Link 3', event_rewards: '排名獎勵', tutorials: '教學', updates: '更新紀錄' };
+const WORDS = [['tw_pending', /未實裝|還沒實裝|日服先行|台服沒有/], ['wl3', /wl3|world ?link ?3/i], ['event_rewards', /排名獎勵|獎勵/], ['borders', /歷屆榜線|榜線/], ['gachas', /卡池|招募|轉蛋/], ['lives', /虛擬 ?live|演唱會|虛擬演唱會/i], ['costumes', /服裝|衣服|髮型|頭飾/], ['fixtures', /家具|傢俱/], ['exchanges', /兌換所?|交換所?/], ['stories', /劇情/], ['updates', /更新紀錄|網站更新/], ['stamp', /貼圖|表情/], ['tutorials', /教學|攻略|新手/], ['agenda', /行程|日程|行事曆|有什麼活動|有哪些活動/], ['cards', /卡片|卡面|卡牌|卡/], ['songs', /歌曲|歌單|歌|曲子|樂曲|譜面|曲/], ['events', /活動/]];
+const DAY = { cards: 'release', songs: 'published', events: 'start', gachas: 'start', agenda: 'start', lives: 'start', costumes: 'date', tw_pending: 'tw_date' }, ZH = '零一二三四五六七八九十';
+export async function tableSpecs(env, text, jp) {
+  let s = ' ' + String(text || '').normalize('NFKC').replace(/^\s*\/\s*/, '').replace(/日服|台服|臺服/g, ' ').trim() + ' '; const where = {}, tags = [], now = new Date(Date.now() + TZ); let sort = '', want = 0, span = null, table = '';
+  const take = (re, f) => { const m = re.exec(s); if (m) { s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length); f(m); } return !!m; };
+  for (const [k, re] of WORDS) if (take(re, () => { table = k; })) break;
+  take(/第?\s*(\d{1,3})\s*期|#(\d{1,3})/, m => { const n = +(m[1] || m[2]); where[/^(borders|event_rewards|stories|wl3)$/.test(table) ? 'event_id' : 'id'] = n; if (!table) table = 'events'; tags.push('第 ' + n + ' 期'); });
+  take(/(easy|normal|hard|expert|master|append|紅譜|紫譜|彩譜|ex|ma|ap)?\s*(\d{1,2})\s*(?:級|等)/i, m => { const d = { 紅譜: 'expert', ex: 'expert', 紫譜: 'master', ma: 'master', 彩譜: 'append', ap: 'append' }[String(m[1] || '').toLowerCase()] || String(m[1] || 'master').toLowerCase(); where['lv_' + d] = +m[2]; if (!table) table = 'songs'; tags.push(d.toUpperCase() + ' ' + m[2]); });
+  take(/(?:(20\d\d)\s*年)?\s*(\d{1,2}|十[一二]?|[一二三四五六七八九])\s*月(?:份)?(?:\s*(\d{1,2})\s*日)?/, m => { const mo = /\d/.test(m[2]) ? +m[2] : m[2][0] === '十' ? 10 + (m[2][1] ? ZH.indexOf(m[2][1]) : 0) : ZH.indexOf(m[2]); if (mo < 1 || mo > 12) return; const y = m[1] ? +m[1] : now.getUTCFullYear() + (mo < now.getUTCMonth() + 1 - 6 ? 1 : 0), a = y + '-' + String(mo).padStart(2, '0'); span = m[3] ? [a + '-' + m[3].padStart(2, '0'), a + '-' + m[3].padStart(2, '0')] : [a + '-01', a + '-31']; tags.push(y + ' 年 ' + mo + ' 月' + (m[3] ? m[3] + ' 日' : '')); if (!table) table = 'agenda'; });
+  if (!span) take(/今天|明天|本週|這週|下週|今年|明年/, m => { const d = n => new Date(now.getTime() + n * 864e5).toISOString().slice(0, 10), y = now.getUTCFullYear(), w = (now.getUTCDay() + 6) % 7; span = { 今天: [d(0), d(0)], 明天: [d(1), d(1)], 本週: [d(-w), d(6 - w)], 這週: [d(-w), d(6 - w)], 下週: [d(7 - w), d(13 - w)], 今年: [y + '-01-01', y + '-12-31'], 明年: [y + 1 + '-01-01', y + 1 + '-12-31'] }[m[0]]; tags.push(m[0]); if (!table) table = 'agenda'; });
+  [[/綜合力(?:最高|排行|由高到低)|最強/, '-power', 'cards'], [/音符(?:最多|排行)|note ?最多/i, '-notes_master', 'songs'], [/bpm ?(?:最高|最快|排行)|最快/i, '-bpm', 'songs'], [/bpm ?最低|最慢/i, 'bpm', 'songs'], [/最長/, '-len', 'songs'], [/最短/, 'len', 'songs'], [/最難/, '-lv_master', 'songs'], [/最簡單/, 'lv_master', 'songs']].some(x => (!table || table === x[2]) && take(x[0], m => { sort = x[1]; table = x[2]; tags.push(m[0]); }));
+  take(/最新|最近/, () => { tags.push('最新'); }); if (take(/最舊|最早|最老/, () => { tags.push('最早'); }) && DAY[table]) sort = DAY[table];
+  take(/前\s*(\d{1,3})|(\d{1,3})\s*(?:張|首|個|筆|件)/, m => { want = Math.min(60, +(m[1] || m[2])); });
+  s = s.replace(/([一二三四1-4])\s*星(?:卡)?/g, (_, n) => ' ' + (ZH.indexOf(n) > 0 ? ZH.indexOf(n) : n) + '星 ').replace(/[的和跟與及有]|幫我|請|給我|我要|我想|想看|看看|看|列出|顯示|畫成?|所有|全部|哪些|哪幾|什麼|清單|列表|一覽|圖片|圖表|圖|表|目前|現在|一下|嗎|呢|[?？!！，,。、]/g, ' ');
+  s = s.replace(/([粉藍綠橘紫])(?:色|屬性?)/g, ' $1 ');
+  const q = s.split(/\s+/).filter(Boolean).join(' '), test = async t => {
+    if (t === 'stamp') { const r = await KINDS.stamp.get(env, { q }); return { rows: r }; }
+    const w = Object.assign({}, where); if (span && DAY[t]) w[DAY[t]] = { min: span[0], max: span[1] };
+    if (t === 'event_rewards' && w.event_id == null) return { rows: [] };
+    try { const r = await select(env, t, { q, where: w, sort: sort || undefined, server: jp ? 'jp' : 'tw' }); if (t === 'songs' && q && r.rows.length && r.rows.length <= 5) { const k = norm(q.split(' ')[0]); if (!r.rows.some(x => [x.title, x.title_tw, x._kana, ...(x.aliases || [])].some(n => norm(n || '').includes(k))) && !r.rows.some(x => norm([x.composer, list(x.units), list(x.singers)].join(' ')).includes(k))) return { rows: [] }; } return r; } catch (e) { return { rows: [] }; }
+  };
+  const go = table ? [table] : q && q.length <= 30 ? ['cards', 'songs', 'events', 'costumes', 'gachas', 'fixtures', 'lives', 'exchanges', 'tutorials'] : [], out = [];
+  if (table && !q && !tags.length && !want && !/^(gachas|events|agenda|lives|songs|cards|tw_pending|wl3|borders|updates|costumes|fixtures)$/.test(table)) return [];
+  for (const t of go) { if (out.length >= 4) break; const r = await test(t); if (!r.rows.length) continue; const o = shape(t, r.rows, [q, ...tags].filter(Boolean).join('・'), want); if (o) out.push(o); }
+  return out;
+}
+function shape(t, rows, what, want) {
+  const total = rows.length, P = PIC_COLS[t];
+  if (t === 'stamp') { const l = rows.slice(0, want || 36); return { title: '貼圖', sub: (what ? what + '・' : '') + '共 ' + total + ' 張' + (total > l.length ? '，列出 ' + l.length + ' 張' : ''), blocks: [{ t: 'pics', n: 6, v: l.map(r => { const m = /stamp\/[\w/]+\.webp$/.exec(r.url), x = r.name.replace(/^貼圖-|-\d+\.webp$/g, ''); return [m ? m[0] : '', x, '']; }) }] }; }
+  if (t === 'tutorials' || t === 'updates') { const l = rows.slice(0, Math.min(8, want || 6)); return { title: TITLES[t], sub: (what ? what + '・' : '') + '共 ' + total + ' 則', blocks: [{ t: 'steps', v: l.map(r => (t === 'updates' ? [r.date + ' ' + r.title, r.text] : [r.question, String(r.answer).replace(/\n+/g, ' ').slice(0, 240)])) }] }; }
+  const C = COLS[t]; if (!C) return null; const blocks = [], n = want || (P ? 24 : 30);
+  if (P) blocks.push({ t: 'pics', n: rows.length > 12 ? 6 : 0, v: rows.slice(0, n).map(r => [P[1](r) || '', P[2](r) || '', P[3](r) || '']) });
+  const l = rows.slice(0, P ? Math.min(n, 14) : n); blocks.push({ t: 'table', head: C.map(c => c[0]), al: C.map((c, i) => (i && /^(綜合力|T\d+|日服 T\d+|EX|MA|AP|BPM|秒|上限|場次)$/.test(c[0]) ? 'r' : 'l')).join(''), rows: l.map(r => C.map(c => String(c[1](r) || '—').slice(0, 60))) });
+  if (blocks[0].n === 0) delete blocks[0].n;
+  return { title: P ? P[0] : TITLES[t], sub: (what ? what + '・' : '') + '共 ' + total + ' 筆' + (total > n ? '，列出前 ' + n + ' 筆' : ''), blocks };
+}
+/* make_chart 的圖片格：編號 → [圖片路徑, 名稱, 副標] */
+export async function picMaker(env, jp) {
+  const [c, s, b] = await Promise.all([select(env, 'cards', { server: jp ? 'jp' : 'tw', where: { status: ['已上線', '未上線'] } }), select(env, 'songs', { server: 'jp', where: { status: ['已上線', '未上線'] } }), base(env, false)]), C = new Map(c.rows.map(r => [r.id, r])), S = new Map(s.rows.map(r => [r.id, r]));
+  return (k, id) => { if (k === 'char') return b.ch[id] ? ['/img/gx/sd_' + id + '.webp', b.ch[id], ''] : null; const t = k === 'song' ? 'songs' : 'cards', r = (k === 'song' ? S : C).get(id), P = PIC_COLS[t]; return r ? [P[1](r), P[2](r), P[3](r)] : null; };
+}

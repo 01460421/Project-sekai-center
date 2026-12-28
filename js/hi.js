@@ -456,6 +456,23 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   function num(n) { return typeof n === 'number' ? n.toLocaleString('en-US') : String(n); }
   function pct(n) { return typeof n === 'number' ? n + '%' : String(n); }
   function kv(k, v) { return h('span', { 'class': 'kv' }, h('span', { 'class': 't' }, T(k)), h('span', null, v)); }   // 放不下時縮的是名稱，數字一定看得到
+  /* 圖表：js/hichart.js 捲到才畫。現成圖表（zone）由橋接頁用最新資料重畫 */
+  var drawn = {}, drawN = 0;
+  function isDark() { var c = document.documentElement.classList; return c.contains('theme-dark') || (!c.contains('theme-light') && !!window.matchMedia && matchMedia('(prefers-color-scheme:dark)').matches); }
+  function zoneDraw(s, dark) { return bridge().then(function (b) { return new Promise(function (ok, no) { var id = 'z' + (++drawN); drawn[id] = [ok, no]; setTimeout(function () { if (drawn[id]) { delete drawn[id]; no(new Error('timeout')); } }, 55000); b.win.postMessage({ hi: 1, type: 'draw', id: id, zone: s.zone, srv: s.srv, dark: dark }, location.origin); }); }); }
+  function chartEl(p) {
+    var e = h('div', { 'class': 'chw' });
+    import('/js/hichart.js?v=3b2da18db7').then(function (m) { e.appendChild(m.chartEl(p, { tr: T, dark: isDark, zone: zoneDraw, save: saveAs, settle: function () { if (stick) bottom(); } })); if (stick) bottom(); }, function () { e.textContent = T('這張圖畫不出來'); });
+    return e;
+  }
+  /* 輸入「/」時跳出指令選單：點了放進輸入框，不直接送出 */
+  var cmds = null;
+  function slashMenu() {
+    var v = $('text').value, M = $('cmdm'), q = /^\s*[/／]\s*(\S*)$/.exec(v); if (!q || live) { M.hidden = true; return; }
+    if (!cmds) { cmds = []; import('/js/hicmd.js?v=0fa8dbedd1').then(function (m) { cmds = [['e83', T('第 83 名的周回與走勢')], ['e83-90', T('一段名次的比較')]].concat(m.HI_CHARTS.filter(function (x) { return x[4] !== 'ranks'; }).map(function (x) { return [x[1], T(x[3]), x[4]]; }), m.ZONE_CHARTS.map(function (x) { return [x[1], T('站上圖表')]; })); slashMenu(); }, function () { cmds = null; }); return; }
+    var k = q[1].toLowerCase(), l = cmds.filter(function (c) { return !k || c[0].toLowerCase().indexOf(k) >= 0; }).slice(0, 40); clear(M); M.hidden = !l.length;
+    l.forEach(function (c) { M.appendChild(h('button', { type: 'button', role: 'option', on: { click: function () { $('text').value = '/' + c[0] + (c[2] ? ' ' : ''); M.hidden = true; edited(); $('text').focus(); } } }, h('b', null, '/' + c[0]), h('span', null, c[1]))); });
+  }
   function teamEl(p) {
     var t = p.total || {}, dl = h('dl'), L = h('ol', { 'class': 'five' });
     [['加成', t.bonus, pct], ['綜合力', t.power, num], ['技能', t.skill, function (n) { return n < 10 ? '×' + n : pct(n); }], ['活動 P', t.ep, num]].forEach(function (x) { if (x[1] != null && x[1] !== '') dl.appendChild(h('div', null, h('dt', null, T(x[0])), h('dd', null, x[2](x[1])))); });
@@ -487,7 +504,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       var z = g[g.length - 1];
       if (p.t === 'step') { cutHere = true; return; }
       if (p.t === 'music' && !(p.tracks || []).length) return;   // 下一首、暫停：只有動作，沒有卡片
-      if (p.t === 'team' || p.t === 'music') g.push({ t: p.t, p: p }); else if (!p.text) return; else if (z && z.t === 'text' && !cutHere) z.text += p.text; else g.push({ t: 'text', text: p.text });
+      if (p.t === 'team' || p.t === 'music' || p.t === 'chart') g.push({ t: p.t, p: p }); else if (!p.text) return; else if (z && z.t === 'text' && !cutHere) z.text += p.text; else g.push({ t: 'text', text: p.text });
       cutHere = false;
     });
     return g;
@@ -500,7 +517,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     for (i = 0; i < g.length; i++) {
       var el = B.children[i];
       if (el && el._t !== g[i].t) { while (B.children[i]) B.removeChild(B.children[i]); el = null; }
-      if (g[i].t !== 'text') { var k = JSON.stringify(g[i].p); if (!el || el._k !== k) { var n = (g[i].t === 'team' ? teamEl : musicEl)(g[i].p); n._t = g[i].t; n._k = k; if (el) B.replaceChild(n, el); else B.appendChild(n); } continue; }
+      if (g[i].t !== 'text') { var k = JSON.stringify(g[i].p); if (!el || el._k !== k) { var n = (g[i].t === 'team' ? teamEl : g[i].t === 'chart' ? chartEl : musicEl)(g[i].p); n._t = g[i].t; n._k = k; if (el) B.replaceChild(n, el); else B.appendChild(n); } continue; }
       if (!el) { el = h('div', { 'class': 'md', translate: 'no' }); el._t = 'text'; B.appendChild(el); }
       paintMd(el, g[i].text, v.live && i === g.length - 1);
     }
@@ -637,6 +654,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
         if (e.origin !== location.origin || e.source !== f.contentWindow || !d || d.hi !== 1) return;
         if (d.type === 'ready') { clearTimeout(t); ok({ win: f.contentWindow, tools: d.tools || [] }); }
         else if (d.type === 'result' && calls[d.id] && calls[d.id].done) calls[d.id].done(d);
+        else if (d.type === 'drawn' && drawn[d.id]) { var x = drawn[d.id]; delete drawn[d.id]; if (d.blob) x[0](d.blob); else x[1](new Error(d.error || '')); }
       }
       window.addEventListener('message', on); document.body.appendChild(f);
     }));
@@ -660,7 +678,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       });
       if (typeof out.output !== 'string' || new Blob([out.output]).size > MAX_OUT) throw new Error('結果太長，請縮小範圍再試');
     } catch (e) { out = { output: JSON.stringify({ error: e.message }), is_error: true }; }
-    c.done = null; c.body = { id: d.id, output: out.output, is_error: !!out.is_error }; if (out.team) c.body.team = out.team;
+    c.done = null; c.body = { id: d.id, output: out.output, is_error: !!out.is_error }; if (out.team) c.body.team = out.team; if (out.chart) c.body.chart = out.chart;
     post(c);
   }
   async function post(c) {
@@ -735,6 +753,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     else if (n === 'source') m.sources.push(d);
     else if (n === 'file') m.files.push(d);
     else if (n === 'team') { m.parts.push(Object.assign({}, d, { t: 'team' })); v.wait = true; }
+    else if (n === 'chart') { m.parts.push(Object.assign({}, d, { t: 'chart' })); v.wait = true; }
     else if (n === 'music') {
       m.parts.push(Object.assign({}, d, { t: 'music' })); v.wait = true;
       /* 接續時後端會從頭補一次：這頁放過的不再放；重新整理後補來的（v.late，剛接上那一下）也不放，只留卡片 */
@@ -858,6 +877,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   function edited() { grow(); store('sessionStorage', draftKey(), $('text').value); }
   function submit() {
     var t = $('text').value; if ($('send').disabled || live) return;
+    $('cmdm').hidden = true;
     if (t.length > me.max_text) { warn(F('一次最多 {0} 個字', me.max_text)); return; }
     send(t.replace(/\s+$/, ''), files.slice(), true);
   }
@@ -877,7 +897,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   }
   if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
   if (DK) window.addEventListener('resize', fit);
-  $('text').addEventListener('input', edited);
+  $('text').addEventListener('input', edited); $('text').addEventListener('input', slashMenu); $('text').addEventListener('blur', function () { setTimeout(function () { $('cmdm').hidden = true; }, 200); });
   $('text').addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.shiftKey) return;   // 229：輸入法選字的 Enter（Safari 的 isComposing 已經是 false）
     if (TOUCH && !e.ctrlKey && !e.metaKey) return;

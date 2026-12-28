@@ -1,0 +1,23 @@
+// 聊天頁圖表：指令解析、清單一致、格式把關。用法：node tests/hichart.mjs
+import { readFileSync } from 'node:fs';
+import { HI_TOOLS } from '../js/hitools.js';
+import { HI_CHARTS, ZONE_CHARTS, parseCommand as P } from '../js/hicmd.js';
+import { cleanSpec, customSpec, noteSpec, helpSpec } from '../worker/src/hi-chart.js';
+import { tableSpecs } from '../worker/src/hi-data.js';
+let fail = 0; const ok = (n, c, x) => { console.log((c ? 'ok   ' : 'FAIL ') + n + (c || x === undefined ? '' : ' → ' + JSON.stringify(x).slice(0, 400))); if (!c) fail++; };
+const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), D = HI_TOOLS.find(t => t.name === 'draw_chart').input_schema.properties, B = src('js/hichart-build.js'), R = src('js/hichart.js');
+ok('清單、工具參數、計算三邊的種類一致', HI_CHARTS.every(x => D.chart.enum.includes(x[0]) && new RegExp('  async ' + x[0] + '\\(').test(B)) && D.chart.enum.length === HI_CHARTS.length + 1);
+const Z = [...src('js/pg-sharezone.js').matchAll(/\['([a-z0-9]+)', '([^']+)', '([^']+)'\]/g)].map(m => m[1] + m[2]); ok('現成圖表跟分享專區同一批', Z.join() === ZONE_CHARTS.map(x => x[0] + x[1]).join() && D.zone.enum.join() === ZONE_CHARTS.map(x => x[0]).join());
+const J = q => (P(q) || {}).jobs || [], is = (q, ...w) => J(q).map(j => j.chart + (j.who || '') + (j.zone || '') + (j.tier || '') + (j.unit || '')).join() === w.join();
+ok('/e 名次、範圍、期數、全形', is('/e83', 'rounds83', 'trace83') && J('/e83-90 189').length === 9 && J('／Ｅ83（189）')[0].event_id === 189 && J('/e5~7 日服').every(j => j.server === 'jp') && !!P('/e50-80').note && !!P('/e101').error);
+ok('指令名稱與白話', is('/周回 83', 'rounds83') && J('/周回 新一')[0].who === '新一' && is('/83名的周回和停車', 'rounds83', 'stops83') && is('/對比 10 11', 'vs10') && is('/幫我畫 T1000 榜線走勢還有歷屆', 'borderline1000', 'history1000') && is('/抽卡機率', 'zonepulls') && is('/n25 大門升級素材', 'gaten25') && is('/大門', 'gate') && is('/我的排名', 'me'), ['/n25 大門升級素材', '/大門', '/我的排名'].map(J));
+ok('看不懂的不亂猜', ['/分析第10名和第11名誰會贏', '/2024/12/01', '/新一今天跑得怎樣'].every(q => P(q).ai) && P('你好') === null && P('看 /e83') === null && P('/').help);
+globalThis.fetch = async u => new Response(src(new URL(u.url || u).pathname.slice(1)));
+const T = async q => (await tableSpecs({}, q, false)).map(x => { const s = cleanSpec(Object.assign({ kind: 't' }, x)); return s && x.title; });
+ok('白話查表：卡片、歌曲、行程、家具、貼圖', (await T('/奏的四星卡')).join() === '卡片' && (await T('/MASTER 30級的歌')).join() === '歌曲' && (await T('/一月有哪些活動')).join() === '行程' && (await T('/家具 椅子')).join() === '豆森家具' && (await T('/瑞希貼圖')).join() === '貼圖' && (await T('/藍色 4星 VBS 卡')).join() === '卡片');
+ok('只給角色名：一次多張', (await T('/彰人')).length >= 3); ok('對不到就交給 AI', !(await T('/哪張卡最適合衝榜')).length && !(await T('/水晶怎麼賺最快')).length);
+const S = { kind: 'x', title: 't', blocks: [{ t: 'pics', v: [['https://evil.test/a.png', 'a', ''], ['thumbnail/chara/../../x.webp', 'b', ''], ['thumbnail/chara/res001_no001_normal.webp', 'c', '']] }, { t: 'script', v: 1 }, { t: 'stats', v: [['a', NaN]] }] }, c = cleanSpec(S);
+ok('格式把關：版型、圖片路徑、數字', c.blocks.length === 2 && c.blocks[0].v.map(x => !!x[0]).join() === 'false,false,true' && c.blocks[1].v[0][1] === 0, c); ok('太大或不是物件就不收', !cleanSpec({ blocks: [{ t: 'text', v: 'x' }], title: 1, foot: 'x', at: 'x', kind: 'x', big: 1 }) === false && !cleanSpec(null) && !cleanSpec({ blocks: Array(12).fill({ t: 'table', head: ['a'], rows: Array(600).fill(['x'.repeat(200)]) }) }));
+const bad = a => { try { customSpec(a, () => null); return ''; } catch (e) { return e.message; } }; ok('make_chart 參數錯會說明', /數字/.test(bad({ blocks: [{ type: 'bars', items: [{ label: 'a', value: 'x' }] }] })) && /空/.test(bad({ blocks: [] })) && !!customSpec({ title: 'a', blocks: [{ type: 'line', series: [{ name: 'a', points: [[1, 2], [3, 4]] }] }] }, () => null));
+ok('說明圖、指令一覽', noteSpec('a', '一：二\n三：四').blocks[0].t === 'steps' && helpSpec().blocks.length === 4); const used = [...new Set([...src('worker/src/hi-chart.js').match(/const TYPES = \[([^\]]+)/)[1].matchAll(/'(\w+)'/g)].map(m => m[1]))]; ok('每種版型都有畫法', used.every(t => new RegExp('\\n  ' + t + '\\(g, b\\)').test(R)), used);
+console.log(fail ? `\n${fail} 項失敗` : '\n全部通過'); process.exit(fail ? 1 : 0);
