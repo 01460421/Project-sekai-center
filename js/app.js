@@ -4201,7 +4201,7 @@ class Component extends DCLogic {
      字型以前跟主程式同時下載，慢速網路下兩邊搶頻寬，主程式晚一秒到；現在等畫面出來才抓，display=swap 先用系統字型。 */
   _bgm() {
     window.__bgmBusy = () => !!(this._audio && !this._audio.paused);
-    return import(new URL('/js/bgm.js?v=d2dfbfc50b', location.origin).href).then(() => { if (!this._bgmL) { this._bgmL = 1; addEventListener('sekai-bgm', () => { const b = window.__bgm.state(); this.setState({ bgm: b.on, bgmS: { m: b.mode, id: b.id, t: b.title, many: b.many } }); if (b.fail && b.on) this._toast('背景音樂載入失敗，請稍後再試'); }); } return window.__bgm; });
+    return import(new URL('/js/bgm.js?v=2e4e757efa', location.origin).href).then(() => { if (!this._bgmL) { this._bgmL = 1; addEventListener('sekai-bgm', () => { const b = window.__bgm.state(); this.setState({ bgm: b.on, bgmS: { m: b.mode, id: b.id, t: b.title, many: b.many } }); if (b.fail && b.on) this._toast('背景音樂載入失敗，請稍後再試'); }); } return window.__bgm; });
   }
   /* 瀏覽器閒下來再做（最晚 ms 毫秒）；沒有 requestIdleCallback（Safari）就晚一點用 setTimeout */
   _idle(fn, ms = 3000) { if (window.requestIdleCallback) requestIdleCallback(() => fn(), { timeout: ms }); else setTimeout(fn, Math.min(ms, 1200)); }
@@ -12951,7 +12951,7 @@ class Component extends DCLogic {
       onIntroAuto: () => { const off = !this.state.introOff; try { if (off) localStorage.setItem('sekai-intro', 'off'); else { localStorage.removeItem('sekai-intro'); localStorage.removeItem('sekai-intro-day'); } } catch (e) {} this.setState({ introOff: off }); },
       bgmOn: !!s.bgm, bgmOff: !s.bgm, bgmTitle: s.bgm ? '背景音樂：開' : '背景音樂：關', bgmLabel: s.bgm ? '開' : '關', bgmFg: s.bgm ? 'var(--accent-deep)' : 'var(--text-2)', bgmVolOn: !!s.bgm && !this._one(), bgmVol: (() => { try { const v = parseFloat(localStorage.getItem('sekai-bgm-v')); return v >= 0 ? Math.round(v * 100) : 50; } catch (e) { return 50; } })(),
       onBgm: () => { const v = !this.state.bgm; this.setState({ bgm: v }); this._bgm().then(b => b.set(v)).catch(() => { this.setState({ bgm: !v }); this._toast('背景音樂載入失敗，請稍後再試'); }); },
-      bgmRows: s.bgm && window.__bgm ? [['theme', '跟著外觀版本'], ['all', '全部隨機']].concat(window.__bgm.list.map(x => [x[0], x[1]])).map(x => ({ v: x[0], n: x[1] })) : [], bgmMode: (s.bgmS || {}).m || 'theme',
+      bgmRows: s.bgm && window.__bgm ? [['theme', '全部隨機']].concat(window.__bgm.list.map(x => [x[0], x[1]])).map(x => ({ v: x[0], n: x[1] })) : [], bgmMode: (s.bgmS || {}).m || 'theme',
       bgmListOn: !!s.bgm && !!window.__bgm, bgmNow: (s.bgmS || {}).t || '', bgmMany: !!(s.bgmS || {}).many,
       onBgmMode: e => { if (window.__bgm) window.__bgm.mode(e.target.value); }, onBgmNext: () => { if (window.__bgm) window.__bgm.next(); },
       onBgmVol: e => { const v = +e.target.value / 100; if (window.__bgm) window.__bgm.volume(v); },

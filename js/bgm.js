@@ -3,17 +3,17 @@
    · 其他聲音優先：播放器、練歌房、譜面模擬、劇情語音、PRO SEK“AI” 小窗的音樂一出聲就停，全部停了 1.5 秒後自己接回來。
      做法是包一層 play()（影音元素）與 AudioBufferSource.start()（20 秒以上的才算音樂，按鍵音效不算）。
    · 切到別的分頁、鎖定畫面就停，回來接著播；瀏覽器擋自動播放時，等使用者第一次點畫面。
-   · 歌單：MODE（sekai-bgm-m）＝ theme 跟著外觀版本（<html> 的 skin-*）隨機輪播／all 全部隨機／某一首的代號。加歌只要改 L 與 T，音檔放 audio/bgm/。
+   · 歌單：MODE（sekai-bgm-m）＝ theme 全部隨機（預設）／某一首的代號。不管哪種外觀都輪 L 裡全部的歌，一輪之內不重複；
+     換外觀（<html> 的 skin-*）時先接 T 裡適合那個風格的一首。加歌只要改 L 與 T，音檔放 audio/bgm/。
      每首約 1 分鐘，頭尾已經淡入淡出；一首播完接下一首，不連續播同一首。
    · iPhone／iPad 的網頁不能調音量，所以音檔本身就混得比較小聲（約 -22 LUFS），音量滑桿只在能調的裝置顯示。 */
 (function () {
   if (window.__bgm || window.top !== window) return;
-  var KEY = 'sekai-bgm', VK = 'sekai-bgm-v', TK = 'sekai-bgm-t', MK = 'sekai-bgm-m', SK = 'sekai-bgm-s', DIR = '/audio/bgm/';
-  /* [代號, 曲名, 檔名] */
-  var L = [['01', '晨光序曲'], ['02', '星穹之海'], ['03', '月下書簡'], ['04', '鏡中宮廷'], ['05', '雪落維也納'], ['06', '雨夜巴黎'], ['07', '琥珀色午後'], ['08', '千年庭園'], ['09', '雲深不知處'], ['10', '翡翠遠征'], ['11', '沙海王朝'], ['12', '深海聖堂'], ['13', '霓虹彼岸'], ['14', '時間齒輪'], ['15', '逆光飛行'], ['16', '世界盡頭'],
-    ['00', 'Rising Finale', 'radiant-variations-2-45s']];
-  /* 外觀版本 → 歌單；'' 是原版。沒列到的版本用原版的 */
-  var T = { '': ['01', '02', '00'], literary: ['03', '05', '06'], stage: ['04', '16'], notebook: ['07', '15'], idol: ['02', '15'], street: ['13', '14'], park: ['10', '11'], void: ['09', '12'], track: ['14', '08', '13'] };
+  var KEY = 'sekai-bgm', VK = 'sekai-bgm-v', TK = 'sekai-bgm-t', MK = 'sekai-bgm-m', SK = 'sekai-bgm-s', BK = 'sekai-bgm-b', DIR = '/audio/bgm/';
+  /* [代號, 曲名]；檔名是 s<代號>.mp3 */
+  var L = [['01', '晨光序曲'], ['02', '星穹之海'], ['03', '月下書簡'], ['04', '鏡中宮廷'], ['05', '雪落維也納'], ['06', '雨夜巴黎'], ['07', '琥珀色午後'], ['08', '千年庭園'], ['09', '雲深不知處'], ['10', '翡翠遠征'], ['11', '沙海王朝'], ['12', '深海聖堂'], ['13', '霓虹彼岸'], ['14', '時間齒輪'], ['15', '逆光飛行'], ['16', '世界盡頭'], ['17', '永夜花園'], ['18', '失重星系'], ['19', '透明的記憶'], ['20', '萬象歸一']];
+  /* 外觀版本 → 換過去時先接哪些；'' 是原版。沒列到的版本用原版的 */
+  var T = { '': ['01', '02', '20'], literary: ['03', '05', '06', '17'], stage: ['04', '16', '20'], notebook: ['07', '15'], idol: ['02', '15', '18'], street: ['13', '14'], park: ['10', '11', '08'], void: ['09', '12', '19'], track: ['14', '18', '13'] };
   var get = function (k, s) { try { return (s ? sessionStorage : localStorage).getItem(k); } catch (e) { return null; } };
   var put = function (k, v, s) { try { (s ? sessionStorage : localStorage).setItem(k, v); } catch (e) {} };
   var el = null, on = get(KEY) === '1', ready = false, fadeT = 0, backT = 0, wait = false, media = [], bufs = [], fail = false, cur = '', bad = 0;
@@ -49,21 +49,32 @@
 
   /* ---- 選歌 ---- */
   function row(id) { for (var i = 0; i < L.length; i++) if (L[i][0] === id) return L[i]; return null; }
-  function mode() { var m = get(MK); return m === 'all' || row(m) ? m : 'theme'; }
+  function mode() { var m = get(MK); return row(m) ? m : 'theme'; }
   function skin() { var m = /(?:^|\s)skin-(?!sekai)(\w+)/.exec(document.documentElement.className); return m && T[m[1]] ? m[1] : ''; }
-  function pool() { var m = mode(); return m === 'theme' ? T[skin()] : m === 'all' ? L.map(function (x) { return x[0]; }) : [m]; }
-  function pick() { var p = pool(), q = p.filter(function (x) { return x !== cur; }); q = q.length ? q : p; return q[Math.floor(Math.random() * q.length)]; }
-  function load(id) { var r = row(id); cur = id; put(SK, id, true); el.src = DIR + (r[2] || 's' + id) + '.mp3?v=1'; tell(); }
-  function next() { if (!el) return; var was = !el.paused || el.ended; load(pick()); if (was || (on && !document.hidden)) go(); }
-  function turn() { if (!el || pool().indexOf(cur) >= 0) return; if (el.paused) { load(pick()); if (on) go(); } else if (canVol()) fade(0, next); else next(); }   // 換外觀或換選項：現在這首不在新歌單裡才換
+  /* bag＝這一輪還沒播的；空了才重新裝滿。記在 sessionStorage，換到獨立頁面時接著同一輪 */
+  var bag = (get(BK, true) || '').split(',').filter(row), look = '';
+  function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function pick(first) {
+    var m = mode(); if (m !== 'theme') return m;
+    if (!bag.length) bag = L.map(function (x) { return x[0]; });
+    var a = (first ? T[skin()] : bag).filter(function (x) { return x !== cur; }), f = first ? a.filter(function (x) { return bag.indexOf(x) >= 0; }) : a;
+    return rnd(f.length ? f : a.length ? a : bag);
+  }
+  function load(id) { var r = row(id); cur = id; bag = bag.filter(function (x) { return x !== id; }); put(BK, bag.join(), true); put(SK, id, true); el.src = DIR + 's' + id + '.mp3?v=1'; tell(); }
+  function next(first) { if (!el) return; var was = !el.paused || el.ended; load(pick(first === true)); if (was || (on && !document.hidden)) go(); }
+  function turn() {   // 換外觀，或在設定改選項。<html> 的 class 常常變，外觀真的不同才換歌
+    var s = skin(), m = mode(), chg = s !== look; look = s; if (!el) return;
+    if (m === 'theme' ? !chg || T[s].indexOf(cur) >= 0 : m === cur) return;
+    var f = function () { next(true); }; if (el.paused) { load(pick(true)); if (on) go(); } else if (canVol()) fade(0, f); else f();
+  }
 
   /* ---- 播放 ---- */
   function session(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} }   // ambient：不打斷使用者正在聽的其他 App，也聽靜音鍵的
   function make() {
     if (el) return; el = new Audio(); el.__sbOwn = true; el.preload = 'auto';
-    var t = parseFloat(get(TK, true)), k = get(SK, true); if (pool().indexOf(k) < 0) { k = pick(); t = 0; } load(k); if (t > 1) el.addEventListener('loadedmetadata', function () { if (t < el.duration - 5) el.currentTime = t; }, { once: true });
-    el.addEventListener('ended', next); el.addEventListener('playing', function () { bad = 0; });
-    el.addEventListener('error', function () { if (++bad < 3 && pool().length > 1) return next(); fail = true; tell(); });
+    var t = parseFloat(get(TK, true)), k = get(SK, true); look = skin(); if (!row(k) || (mode() !== 'theme' && mode() !== k)) { k = pick(true); t = 0; } load(k); if (t > 1) el.addEventListener('loadedmetadata', function () { if (t < el.duration - 5) el.currentTime = t; }, { once: true });
+    el.addEventListener('ended', function () { next(); }); el.addEventListener('playing', function () { bad = 0; });
+    el.addEventListener('error', function () { if (++bad < 3 && mode() === 'theme') return next(); fail = true; tell(); });
   }
   function fade(to, done) {
     clearInterval(fadeT); if (!canVol()) { if (done) done(); return; }
@@ -94,9 +105,9 @@
   window.__bgm = {
     set: function (v) { on = !!v; put(KEY, on ? '1' : '0'); if (on) { if (fail) { fail = false; bad = 0; el = null; } init(); go(); } else quiet(); tell(); },   // 要在使用者的點擊裡呼叫
     mode: function (m) { if (m === 'theme') { try { localStorage.removeItem(MK); } catch (e) {} } else put(MK, m); turn(); tell(); },
-    next: next, list: L,
+    next: function () { next(); }, list: L,
     volume: function (v) { v = Math.max(0, Math.min(1, +v || 0)); put(VK, String(v)); if (el && !el.paused && canVol()) { clearInterval(fadeT); el.volume = v; } },
-    state: function () { return { on: on, playing: !!el && !el.paused, wait: wait, fail: fail, busy: busy(), vol: vol(), canVol: canVol(), el: el, mode: mode(), id: cur, title: (row(cur) || [])[1] || '', many: pool().length > 1 }; }
+    state: function () { return { on: on, playing: !!el && !el.paused, wait: wait, fail: fail, busy: busy(), vol: vol(), canVol: canVol(), el: el, mode: mode(), id: cur, title: (row(cur) || [])[1] || '', many: mode() === 'theme' }; }
   };
   if (on) { init(); go(); }
 })();

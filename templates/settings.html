@@ -128,7 +128,7 @@
       </div>
     </div></sc-if>
     <div class="set-row">
-      <div class="set-k">背景音樂<small>每種外觀版本有自己的歌單，隨機輪播，也可以固定一首。播歌、練歌或看劇情時自動停，結束後接著播</small></div>
+      <div class="set-k">背景音樂<small>20 首隨機輪播，換外觀時先接適合那個風格的一首，也可以固定一首。播歌、練歌或看劇情時自動停，結束後接著播</small></div>
       <div class="set-v" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
         <button type="button" class="set-btn" role="switch" onClick="{{ onBgm }}" aria-checked="{{ bgmOn }}">{{ bgmLabel }}</button>
         <sc-if value="{{ bgmVolOn }}"><input type="range" min="5" max="100" step="5" value="{{ bgmVol }}" onInput="{{ onBgmVol }}" aria-label="背景音樂音量" style="width:150px;min-height:44px;accent-color:var(--accent)"></sc-if>
