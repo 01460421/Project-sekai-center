@@ -30,7 +30,7 @@ jobs:
       - name: 自備 API 金鑰的供應商資料、金鑰檢查與教學頁 CSP
         run: node tests/hikeys.mjs
       - name: PRO SEK"AI" 播歌的曲目比對（別名、合唱、未上線、找不到）
-        run: node tests/himusic.mjs && node tests/hichart.mjs && node tests/hidraw.mjs
+        run: node tests/himusic.mjs && node tests/bgm.mjs && node tests/hichart.mjs && node tests/hidraw.mjs
       - name: PRO SEK"AI" 讀車隊（只送 GET、去識別碼、權限與錯誤說明；車隊後端是假的）
         run: node tests/hicar.mjs
       - name: 活動分布「角色」檢視的天數與次數（js/charlast.js：固定算例＋兩服資料）
