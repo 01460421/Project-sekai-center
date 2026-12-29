@@ -27,7 +27,7 @@ import {
 } from './db.js';
 import { QQ_GID, cleanGroupName, groupNames, applyGroupNames, saveGroupName } from './carnames.js';
 import { isBotOwner, validGid, auditStart, auditFinish } from './botadm-core.js';
-import { verifyLink, linkIdent, rateOk as linkRateOk, LINK_PROXY_RATE, ERR as LINK_ERR, checkProxyBody } from './carlink.js';
+import { verifyLink, linkIdent, rateOk as linkRateOk, LINK_PROXY_RATE, ERR as LINK_ERR, checkProxyBody, dcScopeOk, DC_NO_ACCESS } from './carlink.js';
 
 const MAX_PROXY_BODY = 256 * 1024;
 const PROXY_TIMEOUT = 20000;
@@ -299,13 +299,15 @@ async function proxy(req, env, url) {
      不看 Cookie、永遠不是擁有者（as 一律拿掉），其餘 Origin／跨站／body 檢查照舊；token 壞掉或過期 → 401，不退回登入身分。
      沒有這個標頭：跟以前逐位元組相同。 */
   const linkTok = req.headers.get('X-Car-Link');
-  let user = null, plain, setBy;
+  let user = null, plain, setBy, dcLink = null;
   if (linkTok != null) {
     const l = await verifyLink(secret, linkTok);
     if (!l.ok) return out({ error: l.error, message: LINK_ERR[l.error] }, 401);
     if (!(await linkRateOk(env, l, LINK_PROXY_RATE))) return out({ error: 'too_many', message: '操作太頻繁，請等一分鐘再試' }, 429);
     plain = linkIdent(l);
-    setBy = 'qq:' + l.m;
+    setBy = (l.k === 'dc' ? 'dc:' : 'qq:') + l.m;
+    if (l.k === 'dc') dcLink = l;   // 小幫手設定頁：只准 /neko、只准 token 裡那個伺服器（讀完 body 後檢查）
+    if (dcLink && rest !== '/neko') return out(DC_NO_ACCESS, 403);
   } else {
     user = await currentUser(req, env);
     if (!user) return out({ error: 'need_login' }, 401);
@@ -331,6 +333,7 @@ async function proxy(req, env, url) {
     if (body.byteLength > MAX_PROXY_BODY) return out({ error: 'too_large' }, 413);
   }
   if (asGid && !asBodyOk(body, asGid)) return out(BAD_AS, 400);
+  if (dcLink && !dcScopeOk(dcLink, rest, req.method, url.search, body)) return out(DC_NO_ACCESS, 403);
   /* 個人連結經這條代理寫 /cmd、/signup：跟 /car/link/cmd、/car/link/signup 同一套檢查（換行、控制字元、白名單、時段格式），
      不然拿同一個 token 走 /car/api/* 就能繞過。檢查過的 body 重新序列化再送（signup 的 remove 會改成 cancel）。 */
   if (linkTok != null && body && (rest === '/cmd' || rest === '/signup')) {

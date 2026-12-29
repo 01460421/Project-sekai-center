@@ -33,6 +33,15 @@ class_name = "HiChat"
 tag = "v3"
 new_sqlite_classes = ["HiChat"]
 
+# 小幫手設定頁的智能助手：每次問答一個，見 src/nekoai.js（沒有這段也能用，但長回答可能中斷）。要立刻關掉助手：[vars] NEKO_AI_OFF = "1"
+[[durable_objects.bindings]]
+name = "NEKO_AI"
+class_name = "NekoAi"
+
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["NekoAi"]
+
 # 看門狗：alarm 失敗只會重試 6 次，鏈斷了就永遠不再跑。
 # 每分鐘來敲一次，沒排程就把它重新排起來。
 [triggers]

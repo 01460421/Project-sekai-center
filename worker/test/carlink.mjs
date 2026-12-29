@@ -431,5 +431,15 @@ const SB = { gid: 'qqg_abcdef', car: 1, date: '2026-12-21', hours: ['20:00'], ac
   ok(checkProxyBody('/signup', [1]) !== null, 'checkProxyBody：body 是陣列 → 擋');
 }
 
+/* ---------- Discord 設定頁連結（k:'dc'）不能走 /car/link/* ---------- */
+{
+  const now = Math.floor(Date.now() / 1000), t = mint(SECRET, { v: 1, k: 'dc', g: '123456789012345678', m: '223456789012345678', c: 1, e: now + 600, n: 'a' });
+  const v = await verifyLink(SECRET, t); ok(v.ok && v.k === 'dc', 'k:dc 的 token 驗得過，k 有帶出來', v);
+  const q = await verifyLink(SECRET, mint(SECRET, { v: 1, g: 'G1', m: 'M1', c: 1, e: now + 600, n: 'a' })); ok(q.ok && q.k === '', 'QQ token 的 k 是空字串', q);
+  for (const [m, path, body] of [['GET', '/car/link/state?gid=123456789012345678'], ['GET', '/car/link/car/me'], ['POST', '/car/link/signup', { gid: '123456789012345678' }], ['POST', '/car/link/cmd', { gid: '123456789012345678', car: 1, cmd: '/班表' }]]) {
+    seen = []; const r = await send(m, path, { token: t, body }); ok(r.status === 403 && seen.length === 0, '設定頁連結打 ' + path.split('?')[0] + ' → 403，不轉', r.status);
+  }
+}
+
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);

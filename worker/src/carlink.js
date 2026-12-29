@@ -4,6 +4,9 @@
    token（請求標頭 X-Car-Link）＝ "<p>.<s>"
      p = base64url(JSON)，無 padding；JSON = {"v":1,"g":<group_openid>,"m":<member_openid>,"c":<車 1..10>,"e":<到期 unix 秒>,"n":<顯示名，可空>}
      s = base64url(HMAC-SHA256(key = cleanSecret(CAIBOT_BRIDGE_SECRET), msg = "carlink.v1." + p))，無 padding
+         Discord 小幫手的設定頁連結（/helper.html）多一個 "k":"dc"：g＝伺服器 ID、m＝使用者 ID，都是 5～25 位數字。
+         這種 token 只能經 /car/api/neko（car.js 代理）用在 g 那一個伺服器，下面的 /car/link/* 與其他代理路徑一律 403。
+         沒有 k ＝ QQ（格式與行為不變）。
    擋掉：格式不對、簽章不對（常數時間比較）、v≠1、g/m 不符 /^[A-Za-z0-9_\-]{1,100}$/、e 缺／已過、
          e 超過現在＋7 天、c 不是 1..10 的整數。
 
@@ -38,6 +41,7 @@ export const LINK_MAX_BODY = 16 * 1024;
 export const LINK_MAX_AHEAD = 7 * 86400;
 export const LINK_RATE = { kind: 'clk', max: 60, win: 60 };
 const ID_OK = /^[A-Za-z0-9_\-]{1,100}$/;
+const DC_ID = /^[0-9]{5,25}$/;
 const TOKEN_OK = /^[A-Za-z0-9_-]{1,2048}\.[A-Za-z0-9_-]{43}$/;   // s 是 32 位元組 → 43 字元
 const enc = new TextEncoder();
 
@@ -222,7 +226,7 @@ export async function linkSig(secret, p) {
   return b64urlBytes(new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode('carlink.v1.' + p))));
 }
 
-/* 驗 token：回 { ok:true, g, m, c, e, n } 或 { ok:false, error } */
+/* 驗 token：回 { ok:true, g, m, c, e, n, k }（k：'' ＝ QQ、'dc' ＝ Discord 設定頁）或 { ok:false, error } */
 export async function verifyLink(secret, token, nowS) {
   const t = String(token == null ? '' : token).trim();
   if (!t) return { ok: false, error: 'link_missing' };
@@ -233,15 +237,37 @@ export async function verifyLink(secret, token, nowS) {
   try { d = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(b64urlDecode(p))); } catch (e) { return { ok: false, error: 'link_bad' }; }
   if (!d || typeof d !== 'object' || Array.isArray(d) || d.v !== 1) return { ok: false, error: 'link_bad' };
   if (typeof d.g !== 'string' || !ID_OK.test(d.g) || typeof d.m !== 'string' || !ID_OK.test(d.m)) return { ok: false, error: 'link_bad' };
+  if (d.k !== undefined && d.k !== 'dc') return { ok: false, error: 'link_bad' };
+  if (d.k === 'dc' && !(DC_ID.test(d.g) && DC_ID.test(d.m))) return { ok: false, error: 'link_bad' };
   if (!Number.isInteger(d.c) || d.c < 1 || d.c > 10) return { ok: false, error: 'link_bad' };
   if (typeof d.e !== 'number' || !Number.isFinite(d.e)) return { ok: false, error: 'link_bad' };
   const now = nowS == null ? Math.floor(Date.now() / 1000) : nowS;
   if (d.e <= now) return { ok: false, error: 'link_expired' };
   if (d.e > now + LINK_MAX_AHEAD) return { ok: false, error: 'link_bad' };
-  return { ok: true, g: d.g, m: d.m, c: d.c, e: d.e, n: typeof d.n === 'string' ? d.n : '' };
+  return { ok: true, g: d.g, m: d.m, c: d.c, e: d.e, n: typeof d.n === 'string' ? d.n : '', k: d.k || '' };
 }
 
-export const linkIdent = l => ({ v: 1, uid: 0, name: l.n, dc: null, dn: null, qq: [{ g: l.g, m: l.m, n: l.n }] });
+export const linkIdent = l => (l.k === 'dc'
+  ? { v: 1, uid: 0, name: l.n, dc: l.m, dn: l.n, qq: [], dcg: l.g }   // dcg＝這條連結只能用在這個伺服器
+  : { v: 1, uid: 0, name: l.n, dc: null, dn: null, qq: [{ g: l.g, m: l.m, n: l.n }] });
+
+/* Discord 設定頁連結的範圍：只有 /neko，而且 query 與 body 的 gid 都必須就是 token 裡的伺服器。
+   鍵名解碼後再比（%67id 也算 gid）；gid 重複帶、沒帶、body 看不懂都不放行。回 true（可以送）。 */
+export const DC_NO_ACCESS = { error: 'no_access', message: '這個連結只能用來設定發出連結的伺服器' };
+export function dcScopeOk(l, rest, method, search, bodyBuf) {
+  if (rest !== '/neko' || (method !== 'GET' && method !== 'POST')) return false;
+  const vals = [];
+  for (const pair of (search && search.length > 1 ? search.slice(1).split('&') : [])) {
+    const i = pair.indexOf('='), k = decodeURIComponentSafe(i < 0 ? pair : pair.slice(0, i));
+    if (k === 'target_gid') return false;
+    if (k === 'gid') vals.push(i < 0 ? '' : decodeURIComponentSafe(pair.slice(i + 1)));
+  }
+  if (vals.length !== 1 || vals[0] !== l.g) return false;
+  if (method === 'GET') return true;
+  let b;
+  try { b = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bodyBuf)); } catch (e) { return false; }
+  return !!b && typeof b === 'object' && !Array.isArray(b) && b.gid === l.g && !Object.prototype.hasOwnProperty.call(b, 'target_gid');
+}
 
 /* state 的 query：只准 gid、car，各最多一次（同時出現兩個 gid 時，Worker 與機器人可能各取一個，乾脆擋掉） */
 function stateQueryOk(search) {
@@ -299,6 +325,7 @@ async function route(req, env, url) {
 
   const l = await verifyLink(secret, req.headers.get('X-Car-Link'));
   if (!l.ok) return out({ error: l.error, message: ERR[l.error] }, 401);
+  if (l.k === 'dc') return out(DC_NO_ACCESS, 403);   // 設定頁連結不能拿來報班或下指令
   if (!(await rateOk(env, l))) return out({ error: 'too_many', message: '操作太頻繁，請等一分鐘再試' }, 429);
 
   let search = '';

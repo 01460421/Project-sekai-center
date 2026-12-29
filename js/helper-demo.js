@@ -1,0 +1,152 @@
+/* 小幫手設定頁的示範模式（?demo=1）：假資料，完全不連網；?demo=member 看成員的畫面。測試也用這支。
+   回應的形狀跟正式 API 相同（GET /api/neko、POST /api/neko 的各個 action）。 */
+(function (root) {
+  'use strict';
+  function cp(x) { return JSON.parse(JSON.stringify(x)); }
+  if (root.HelperMods && root.HelperDemoTexts) root.HelperMods.PRE = cp(root.HelperDemoTexts.presets);
+  root.HelperDemo = function (who) {
+    var M = root.HelperMods, T = root.HelperDemoTexts || { rows: [], sample: {} };
+    var ST = { p: 'primary', n: 'secondary', g: 'success', r: 'danger' };
+    var values = cp(M.DEF), k, q0 = M.PRE.normal.v, hist = [], sid = 0, ups = {}, texts, dryV = null;
+    var add = { signup_channels: ['101'], reminder_channel: '102', thanks_channel_id: '102', main_car_channel: '103', plate_channel: null, board_channel: '104', admin_notify_channel: '105', scheduler_role_on: true, scheduler_role: '201', registered_role: null, cars_enabled: 1, 'rules.car_min': { '蝦': 0, '龍': 0 }, signup_days_ahead: '3', min_bonus_pusher: '3.8', min_bonus_s6: '3.8', 'rules.runners': ['p1', 'p2'], 'rules.runner_hours': '20-28', 'rules.fixed': ['p3'] };
+    for (k in q0) values[k] = cp(q0[k]);
+    for (k in add) values[k] = add[k];
+    var people = [['p1', '小海'], ['p2', '阿月'], ['p3', '星野'], ['p4', '米糕'], ['p5', '小滿'], ['p6', '柚子'], ['p7', '白川']].map(function (x) { return { uid: x[0], name: x[1], color: '' }; });
+    texts = T.rows.map(function (r) {
+      return { key: r[0], kind: r[1], who: r[2], when: r[3], vars: r[7], required: r[8], custom: null,
+        'default': { title: r[4], body: r[5], buttons: r[6].map(function (b) { return { id: b[0], label: b[1], style: ST[b[2]] }; }) } };
+    });
+    function frames() { return { on: true, left: { chara: 26, mode: 'rotate', pick: [], card: 1428, after: true, x: 50, y: 40, sign: 'image', text: '', asset: '' }, right: { chara: 12, mode: 'rotate', pick: [], card: 1430, after: true, x: 50, y: 40, sign: 'image', text: '', asset: '' } }; }
+    var DB = { bg: cp(M.LOOKS[0].bg), accent: M.LOOKS[0].accent, radius: 22, font: 'neko', deco: 'duo', deco_items: [], chara: [26, 12], banner: '', footer: '', logo: '', empty: '', empty_text: '徵貓中', cell: { frame: 'petal', weight: 1, depth: 1 }, runner_colors: ['#b4c5f3', '#b3e0f5'], anim: { on: true, chara: [26, 12], ask: '', done: '', ask_text: '要換成這間嗎', open_text: '要開這間嗎', done_text: '換好囉', opened_text: '開好囉' }, title: '', frames: frames() };
+    var style = { base: cp(DB), per: {}, assets: {}, me: { color: '#f8cdbd', avatar: '', remind: { lead: 10, how: 'ping' } } };
+    var sheet = { sheet_id: 'demo-sheet-for-preview-only-0000000000000000', name: '示範班表', service_email: 'helper@example.invalid', auto: true, last: '剛剛', err: '' };
+    var CK = ['期間限定', '彩FES', '聯動', '團體活動', 'BLOOM FES'];
+    function cards() {
+      return [[227, 12, 0, 0, '010'], [339, 26, 2, 0, '013'], [403, 12, 1, 0, '015'], [407, 26, 0, 0, '016'], [477, 12, 0, 0, '019'], [600, 12, 0, 0, '023'], [602, 26, 0, 0, '024'], [761, 26, 1, 0, '032'], [804, 12, 2, 0, '030'], [826, 26, 2, 1, '033'], [851, 12, 3, 0, '031'], [900, 26, 0, 0, '039'], [917, 12, 0, 0, '034'], [984, 26, 3, 0, '041'], [1008, 12, 0, 0, '038'], [1061, 26, 0, 0, '044'], [1081, 12, 2, 1, '042'], [1095, 26, 2, 1, '045'], [1116, 12, 2, 0, '043'], [1120, 26, 2, 1, '046'], [1154, 12, 3, 0, '044'], [1181, 12, 0, 0, '046'], [1195, 26, 4, 0, '049'], [1214, 12, 0, 0, '047'], [1240, 26, 3, 0, '051'], [1274, 26, 0, 0, '052'], [1310, 12, 0, 0, '049'], [1401, 26, 0, 0, '057'], [1415, 12, 4, 0, '055'], [1428, 26, 0, 0, '058'], [1430, 12, 0, 0, '056'], [1454, 26, 0, 0, '060'], [1501, 12, 0, 0, '058']]
+        .map(function (c) { return { id: c[0], chara: c[1], kind: CK[c[2]], both: !c[3], abn: 'res0' + c[1] + '_no' + c[4], thumb: '' }; });
+    }
+    function note(what, before, items) { hist.unshift({ id: 'h' + (++sid), at: Date.now(), who: '我自己', what: what, items: items || null, undo: before ? { v: before } : null }); }
+    function nm(L) { return function (id) { var x = L.filter(function (q) { return String(q.id || q.uid) === String(id); })[0]; return x ? x.name : ''; }; }
+    var CH = [{ id: '101', name: '報班' }, { id: '102', name: '喊班' }, { id: '103', name: '房號' }, { id: '104', name: '班表' }, { id: '105', name: '管理' }], RO = [{ id: '201', name: '排班' }, { id: '202', name: '推手' }], LK = { ch: nm(CH), role: nm(RO), who: nm(people) };
+    /* 紀錄寫出每一項的名稱和前後值，沒有真的變就不記 */
+    function noteV(old, head) { var now = {}; for (var q in old) now[q] = values[q]; var L = M.changes(old, now, LK); if (L.length) note(head || '', cp(old), L); }
+    var SF = { bg: '背景', accent: '主色', radius: '圓角', deco: '裝飾', deco_items: '貼圖', cell: '格子邊框', frames: '相框', anim: '換房動畫', banner: '橫幅', footer: '頁尾圖', logo: '標誌', empty: '空位圖', empty_text: '空位的字', title: '圖上的標題' };
+    function kn(k) { return (M.KINDS.filter(function (x) { return x[0] === k; })[0] || ['', '全部'])[1]; }
+    note('', null, [{ name: '提前幾分鐘', from: '15', to: '10' }]);
+    hist[0].at -= 86400000; hist[0].who = '阿月';
+    function err(s, m, x) { var e = { status: s, code: '', msg: m, body: x || {} }; throw e; }
+    function merge(o, d) { for (var q in d) { if (d[q] && typeof d[q] === 'object' && !Array.isArray(d[q]) && o[q] && typeof o[q] === 'object') merge(o[q], d[q]); else o[q] = cp(d[q]); } return o; }
+    function fresh() { var o = cp(style); o.effective = {}; return o; }
+    var A = {
+      set: function (b) { if (!(b.key in values)) err(400, '沒有這個設定'); var old = {}; old[b.key] = cp(values[b.key]); values[b.key] = b.value; noteV(old); return { ok: true, key: b.key, value: b.value }; },
+      set_many: function (b) { var old = {}, rej = {}; for (var q in b.values) { if (!(q in values)) { rej[q] = '沒有這個設定'; continue; } old[q] = cp(values[q]); values[q] = b.values[q]; } noteV(old); return { ok: true, values: cp(values), rejected: rej }; },
+      text: function (b) { var t = texts.filter(function (x) { return x.key === b.key; })[0]; if (!t) err(404, '找不到這一句'); var e = M.checkText(b.text, t.vars, t.required); if (e.length) err(400, e[0], { errors: e }); t.custom = cp(b.text); note('改了句子「' + t.when + '」'); return { ok: true }; },
+      text_reset: function (b) { texts.forEach(function (t) { if (b.all || t.key === b.key) t.custom = null; }); note(b.all ? '所有句子恢復預設' : '句子「' + (texts.filter(function (x) { return x.key === b.key; })[0] || {}).when + '」恢復預設'); return { ok: true }; },
+      style: function (b) { var o = b.kind ? style.per[b.kind] || {} : style.base, w = Object.keys(b.data).filter(function (q) { return SF[q] && !M.same(o[q], b.data[q]); }).map(function (q) { return SF[q]; }); if (b.kind) { style.per[b.kind] = merge(b.replace ? {} : style.per[b.kind] || {}, b.data); } else { merge(style.base, b.data); if (b.all) style.per = {}; } if (w.length) note('圖片（' + kn(b.kind) + '）改了' + w.join('、')); return { ok: true, style: fresh() }; },
+      style_reset: function (b) { if (b.kind) delete style.per[b.kind]; else { style.base = cp(DB); style.per = {}; } note('圖片（' + kn(b.kind) + '）恢復預設'); return { ok: true, style: fresh() }; },
+      chunk: function (b) {
+        var u = ups[b.up] = ups[b.up] || []; u[b.i] = b.data; var c = u.filter(function (x) { return x != null; }).length; if (c < b.n) return { ok: true, got: c, n: b.n };
+        delete ups[b.up]; var id = 'a' + (++sid), raw = u.join(''), mt = /^R0lG/.test(raw) ? 'image/gif' : /^iVBO/.test(raw) ? 'image/png' : /^UklG/.test(raw) ? 'image/webp' : 'image/jpeg';
+        style.assets[id] = { slot: b.slot, name: b.name, bytes: Math.round(raw.length * 0.75), preview: 'data:' + mt + ';base64,' + raw }; return { ok: true, asset: id, style: fresh() };
+      },
+      asset_del: function (b) { delete style.assets[b.id]; return { ok: true, style: fresh() }; },
+      preview: function () { err(400, '示範模式沒有連到機器人，上面的預覽就是大概的樣子'); },
+      me: function (b) { ['color', 'avatar', 'remind'].forEach(function (q) { if (b[q] !== undefined) style.me[q] = b[q]; }); return { ok: true, me: cp(style.me) }; },
+      member: function (b) { people.forEach(function (x) { if (x.uid === b.uid && b.color !== undefined) x.color = b.color; }); return { ok: true }; },
+      sheet: function (b) {
+        if (b['do'] === 'config') { if (b.sheet_id !== undefined) { if (b.sheet_id && !/docs\.google\.com\/spreadsheets\/d\/|^[\w-]{20,}$/.test(b.sheet_id)) err(400, '這不是試算表的連結'); sheet.sheet_id = b.sheet_id; sheet.name = b.sheet_id ? '示範班表' : ''; sheet.last = b.sheet_id ? '剛剛' : ''; } if (b.auto !== undefined) sheet.auto = b.auto; }
+        if (b['do'] !== 'config' && !sheet.sheet_id) err(400, '先貼上試算表連結');
+        if (b['do'] === 'sync') sheet.last = '剛剛';
+        return { ok: true, msg: b['do'] === 'check' ? '讀得到，也能編輯' : '好了', sheet: cp(sheet) };
+      },
+      test: function () { return { ok: true }; },
+      dry: function (b) {
+        dryV = b.values;
+        var R = [['P1', '小海', '跑者']];
+        if (!M.two(b.values)) return { ok: true, token: 'demo', moved: 2, notes: ['用今天的報名資料試排，跑者不參加比較'], rows: [   // 一位跑者：S6 坐 P2，推手 P2～P5
+          { date: '12/31（四）', hour: '20-21', seats: R.concat([['P2', '星野', 'S6，倍率 3.88'], ['P3', '米糕', '倍率 3.86'], ['P4', '小滿', '倍率 3.84'], ['P5', '柚子', '倍率 3.81']]) },
+          { date: '12/31（四）', hour: '21-22', seats: R.concat([['P2', '星野', 'S6，倍率 3.88'], ['P3', '白川', '跟下一段連著坐', '米糕'], ['P4', '小滿', '倍率 3.84'], ['P5', '柚子', '倍率 3.81']]), wait: ['米糕'] },
+          { date: '1/1（五）', hour: '00-01', seats: R.concat([['P2', '柚子', 'S6，倍率 3.81'], ['P3', '白川', '跟上一段連著坐'], ['P4', '小滿', '倍率 3.84'], ['P5', '', '沒有人報', '星野']]) }] };
+        R.push(['P2', '阿月', '跑者']);
+        return { ok: true, token: 'demo', moved: 2, notes: ['用今天的報名資料試排，跑者不參加比較'], rows: [
+          { date: '12/31（四）', hour: '20-21', seats: R.concat([['P3', '星野', 'S6，倍率 3.88'], ['P4', '米糕', '倍率 3.86'], ['P5', '小滿', '倍率 3.84']]) },
+          { date: '12/31（四）', hour: '21-22', seats: R.concat([['P3', '星野', 'S6，倍率 3.88'], ['P4', '白川', '跟下一段連著坐', '米糕'], ['P5', '小滿', '倍率 3.84']]), wait: ['米糕'] },
+          { date: '1/1（五）', hour: '00-01', seats: R.concat([['P3', '柚子', 'S6，倍率 3.81'], ['P4', '白川', '跟上一段連著坐'], ['P5', '', '沒有人報', '星野']]) }] };
+      },
+      dry_apply: function () { var old = cp(values); for (var q in dryV) values[q] = dryV[q]; note('套用試排結果', old, M.changes(old, values, LK)); return { ok: true, values: cp(values), undo: hist[0].id }; },
+      undo: function (b) { var h = hist.filter(function (x) { return x.id === b.id; })[0]; if (!h || !h.undo) err(409, '之後又有人改過，不能復原了'); for (var q in h.undo.v) values[q] = h.undo.v[q]; h.undo = null; note('復原：' + (h.what || h.items.map(function (x) { return x.name; }).slice(0, 2).join('、') + (h.items.length > 2 ? '等 ' + h.items.length + ' 項' : ''))); return { ok: true, values: cp(values) }; },
+      log: function () { return { ok: true, items: hist.map(function (h) { return { id: h.id, at: h.at, who: h.who, what: h.what, items: h.items, undo: !!h.undo }; }) }; }
+    };
+    /* 出勤：形狀同機器人 GET part=attend 與 attend_* 動作 */
+    var LB = { pending: '待確認', ontime: '準時', late: '晚到', excused: '事先請假', relief: '找到代班', explained: '有說明', noshow: '沒來', 'void': '不列入' };
+    var att = [['k1', 'p6', '12/30（三）', '22:00–00:00', 'P4', 'pending', '時間到了還沒有回應'], ['k2', 'p3', '12/30（三）', '20:00–22:00', 'P3', 'ontime', ''], ['k3', 'p4', '12/30（三）', '20:00–23:00', 'P4', 'late', '', 8], ['k4', 'p1', '12/30（三）', '20:00–00:00', 'P1', 'ontime', ''], ['k5', 'p2', '12/30（三）', '20:00–00:00', 'P2', 'ontime', ''],
+      ['k6', 'p5', '12/29（二）', '21:00–23:00', 'P5', 'noshow', ''], ['k7', 'p7', '12/29（二）', '20:00–21:00', 'P4', 'relief', '柚子接手'], ['k8', 'p3', '12/29（二）', '20:00–23:00', 'P3', 'ontime', ''], ['k9', 'p4', '12/28（一）', '20:00–22:00', 'P4', 'ontime', ''], ['k10', 'p1', '12/28（一）', '20:00–00:00', 'P1', 'late', '', 3]].map(function (r) {
+        return { id: r[0], uid: r[1], name: people.filter(function (p) { return p.uid === r[1]; })[0].name, day: r[2], span: r[3], pos: r[4], state: r[5], label: LB[r[5]], why: r[6], min: r[7] || null, reason: '', rev: 1, can_undo: false, log: [], appeal: null, can_appeal: r[5] === 'noshow' || r[5] === 'late', confirmed: false }; });
+    att[5].appeal = { state: 'open', text: '那天突然停電，網路斷了一個小時', reply: '' };
+    var aset = [['on', '出勤紀錄', '喊班之後記下每一班的到班情況，只有管理員和本人看得到', 'bool', true], ['cutoff_min', '事先說明的界線', '開始前幾分鐘以前取消，記成事先請假', 'int', 30, 0, 1440], ['grace_min', '準時的寬限', '開始後幾分鐘內報到都算準時', 'int', 5, 0, 60], ['notify', '通知管理員的方式', '', 'choice', 'auto', [['auto', '自動'], ['dm', '私訊'], ['off', '不通知']]],
+      ['late_max', '自動記晚到的上限', '超過幾分鐘才按「我到了」，改由管理員確認', 'int', 30, 1, 180], ['runner', '跑者也要報到', '關掉就只記推手', 'bool', true], ['sched_can', '排班身分可以確認', '關掉就只有管理員能看和確認', 'bool', false], ['tell_member', '紀錄有變動時私訊本人', '只私訊本人，不會在頻道說', 'bool', true], ['keep_days', '紀錄保存幾天', '到期自動清掉', 'int', 180, 30, 730], ['sheet', '同步到試算表', '寫進獨立的「出勤紀錄」分頁', 'bool', false]]
+      .map(function (x) { return { key: x[0], label: x[1], hint: x[2], type: x[3], value: x[4], min: x[3] === 'int' ? x[5] : null, max: x[6], options: x[3] === 'choice' ? x[5].map(function (o) { return { v: o[0], label: o[1] }; }) : null }; });
+    var gates = [['gate_remind', '提醒本人', '私訊本人，語氣溫和', { on: false, count: 2, days: 30, 'for': 0 }], ['gate_lower', '降低排班優先', '同條件時排在後面', { on: false, count: 3, days: 30, 'for': 14 }], ['gate_pause', '暫停報班', '已經排好的不受影響', { on: false, count: 5, days: 30, 'for': 3 }]].map(function (x) { return { key: x[0], label: x[1], hint: x[2], value: x[3] }; });
+    function cnt(st) { return att.filter(function (r) { return r.state === st; }).length; }
+    function stat(uid) { var o = { uid: uid, late_min: 0 }; for (var q in LB) o[q] = 0; att.forEach(function (r) { if (r.uid === uid) { o[r.state]++; o.name = r.name; } }); var b = o.ontime + o.late + o.noshow; o.rate = b ? Math.round((o.ontime + o.late) * 100 / b) : null; return o; }
+    function attend(q) {
+      q = q || {}; var uid = 'p1', me = { stats: stat(uid), rows: att.filter(function (r) { return r.uid === uid; }), acts: [], keep_days: 180 }; if (who === 'member') return cp({ ok: true, role: 'member', manage: false, on: true, me: me });
+      var L = att.filter(function (r) { return (!q.state || r.state === q.state) && (!q.q || r.name.indexOf(q.q) >= 0); }), us = {}; att.forEach(function (r) { us[r.uid] = 1; });
+      return cp({ ok: true, role: 'admin', manage: true, on: aset[0].value, me: me, rows: L, total: L.length, page: 1, per: 50, pending: cnt('pending'), appeals: 1, appealRows: att.filter(function (r) { return r.appeal && r.appeal.state === 'open'; }), acts: [], stats: Object.keys(us).map(stat).sort(function (a, b) { return a.name < b.name ? -1 : 1; }), settings: { items: aset, gates: gates, warnings: [] } });
+    }
+    function rec(id) { var r = att.filter(function (x) { return x.id === id; })[0]; if (!r) err(404, '找不到這一筆'); return r; }
+    function mark(r, st, why, min) { r.log.push({ at: Date.now(), who: '我自己', from: r.label, to: LB[st], reason: why || '', old: [r.state, r.min, r.reason] }); r.state = st; r.label = LB[st]; r.min = min || null; r.reason = why || ''; r.why = ''; r.can_undo = true; r.rev++; return { ok: true }; }
+    A.attend_decide = function (b) { return mark(rec(b.id), { came: 'ontime' }[b.verdict] || b.verdict, b.reason, b.minutes); };
+    A.attend_revoke = function (b) { return mark(rec(b.id), 'void', b.reason); };
+    A.attend_undo = function (b) { var r = rec(b.id), g = r.log.pop(); if (!g) err(409, '沒有可以復原的'); r.state = g.old[0]; r.label = LB[r.state]; r.min = g.old[1]; r.reason = g.old[2]; r.can_undo = r.log.length > 0; return { ok: true }; };
+    A.attend_answer = function (b) { var r = rec(b.id); r.appeal.state = 'done'; return b.accept ? mark(r, 'explained', r.appeal.text) : { ok: true }; };
+    A.attend_appeal = function (b) { var r = rec(b.id); r.appeal = { state: 'open', text: b.text, reply: '' }; r.can_appeal = false; return { ok: true }; };
+    A.attend_set = function (b) { aset.concat(gates).forEach(function (x) { if (x.key === b.key) x.value = b.value; }); return { ok: true }; };
+    A.attend_export = function () { return { ok: true, name: '出勤紀錄.csv', csv: '日期,時段,座位,成員,結果\n' + att.map(function (r) { return [r.day, r.span, r.pos, r.name, r.label].join(','); }).join('\n') }; };
+    [['A02', '排好囉，辛苦啦'], ['C01', '準備上車囉'], ['Z01', '']].forEach(function (x) { texts.forEach(function (t) { if (t.key === x[0]) t.custom = { title: x[1] || t['default'].title + '喔', body: t['default'].body, labels: {} }; }); });
+    function get() {
+      if (who === 'member') return { ok: true, role: 'member', uid: 'p1', name: '小海', online: true, style: { me: cp(style.me) } };
+      return { ok: true, role: 'admin', uid: 'p1', name: '小海', guild: '示範伺服器', online: true, old_in: false,
+        main: { stats: { miss: 1, booked: 24, confirm: cnt('pending'), attend: cnt('pending') }, admins: [{ name: '小海', owner: true, color: '#b4c5f3' }, { name: '阿月', color: '#b3e0f5' }], values: cp(values), defaults: cp(M.DEF), presets: cp(M.PRE), perm: [], channels: cp(CH), roles: cp(RO), people: cp(people), car_types: ['蝦', '龍'] },
+        texts: cp(texts), style: fresh(), sheet: cp(sheet), cards: cards(), sample: cp(T.sample) };
+    }
+    return function (body) {
+      return new Promise(function (ok, no) {
+        setTimeout(function () { try { if (body && who === 'member' && body.action && !/^(me|attend_appeal)$/.test(body.action) && !(body.action === 'chunk' && body.slot === 'avatar')) err(403, '只有管理員能改'); if (body && body.get) { if (body.get === 'attend') { ok(attend(body.q)); return; } err(404, ''); } if (body && !A[body.action]) err(400, '不認得的動作', { error: 'bad_action' }); ok(body ? A[body.action](body) : get()); } catch (e) { no(e && e.msg ? e : { status: 0, code: '', msg: String(e && e.message || e) }); } }, 120);
+      });
+    };
+  };
+
+  /* 示範用的小幫手：不連網，照關鍵字回幾句編好的話，改動卡片真的會改到示範資料。
+     js/nekoai.js 用 fetch 對 /helper-demo/nekoai 說話，這裡把那個網址接起來，其他網址照舊。 */
+  root.HelperDemo.ai = function (api, role) {
+    var real = root.fetch, M = root.HelperMods;
+    function sse(a) { return a.concat([['done', {}]]).map(function (x) { return 'event: ' + x[0] + '\ndata: ' + JSON.stringify(x[1]) + '\n\n'; }).join(''); }
+    function res(o, t) { return { ok: true, status: 200, body: null, json: function () { return Promise.resolve(o); }, text: function () { return Promise.resolve(t); } }; }
+    function values() { return api().then(function (d) { return d.main ? d.main.values : {}; }); }
+    function answer(q, v) {
+      var m = /(\d+)\s*小時/.exec(q), T = function (s) { return ['text', { d: s }]; };
+      if (/鴿|出勤|到班|統計/.test(q)) return api({ get: 'attend', q: {} }).then(function (d) {
+        var one = function (s) { return '準時 ' + s.ontime + '、晚到 ' + s.late + '、沒來 ' + s.noshow; };
+        return [T(role === 'admin' ? '這一期的出勤：\n' + d.stats.map(function (s) { return '- ' + s.name + '　' + one(s); }).join('\n') + '\n還有 ' + d.pending + ' 筆等你確認，在「出勤」那一頁。' : '你這一期的出勤：\n' + one(d.me.stats) + '\n有記錯的話，可以在下面的「我的出勤」補說明喔。')];
+      });
+      if (/鎖/.test(q) && role === 'admin') {
+        var n = m ? Math.max(1, Math.min(72, +m[1])) : 3, old = +v['rules.lock_before'] || 0, f = function (x) { return x ? '開始前 ' + x + ' 小時' : '不自動鎖'; }; if (n === old) return [T('現在就是' + f(n) + '鎖班了喔，不用改。')];
+        return [T('可以，改之前先給你看：'), ['card', { title: '自動鎖班', reason: '', rows: [{ label: '什麼時候鎖', from: f(old), to: f(n) }], notes: [old ? '明天會' + (n < old ? '晚 ' : '早 ') + Math.abs(old - n) + ' 小時' + (n < old ? '才鎖' : '鎖') : '從下一班開始'], check: { before: { 'rules.lock_before': old }, after: { 'rules.lock_before': n } },
+          items: [{ path: '/neko', body: { action: 'set', key: 'rules.lock_before', value: n }, undo: { path: '/neko', body: { action: 'set', key: 'rules.lock_before', value: old } } }] }]];
+      }
+      if (/沒排上|候補/.test(q)) return [T('明天 22-23 的' + (M.pushers(v) === 3 ? '三' : '四') + '個推手位都滿了，柚子目前是候補第 1 位。\n位子上的倍率是 3.88、3.86、3.84' + (M.pushers(v) === 3 ? '' : '、3.83') + '，柚子是 3.81。')];
+      if (/缺/.test(q)) return [T('明天還缺 1 格：\n- 12/31　03-04　P5\n其他時段的推手都到齊了喵。')];
+      if (/試算表/.test(q)) return [T('到「試算表」那一頁，照兩步做就好：\n- 把試算表共用給小幫手的信箱，權限選編輯者\n- 貼上試算表的連結，按「連接」')];
+      if (/跨日/.test(q)) return [T('直接打 h22-02 就可以，會記成今天 22-00 和明天 00-02 兩段。')];
+      if (/我.*班|哪些班|接下來/.test(q)) return [T('你接下來有這些班喵：\n- 12/31　20-00　P1 跑者\n- 1/1　20-00　P1 跑者')];
+      return [T('示範模式只會回答這幾題：\n- 明天還缺誰\n- 為什麼有人沒排上\n- 改成開始前 3 小時鎖班\n- 跨日的班怎麼報\n- 怎麼連試算表\n- 鴿班統計\n用機器人給的連結打開，就能問真的班表和設定喔。')];
+    }
+    root.fetch = function (u, o) {
+      if (String(u).indexOf('/helper-demo/nekoai') !== 0) return real.apply(root, arguments);
+      if (!o || o.method !== 'POST') return values().then(function (v) { return res({ ok: true, role: role, values: v }); });
+      var b = JSON.parse(o.body), q = b.messages[b.messages.length - 1].text;
+      return values().then(function (v) { return new Promise(function (ok) { setTimeout(function () { Promise.resolve(answer(q, v)).then(function (a) { ok(res(null, sse(a))); }); }, 420); }); });
+    };
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

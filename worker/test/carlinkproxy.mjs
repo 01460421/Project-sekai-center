@@ -215,5 +215,31 @@ const LINK_IDENT = b64urlJson({ v: 1, uid: 0, name: '小明', dc: null, dn: null
   ok(other.status === 200, '別人不受影響');
 }
 
+/* ---------- 9. Discord 小幫手設定頁連結（k:'dc'）：只能 /neko、只能那一個伺服器 ---------- */
+{
+  const G = '123456789012345678', U = '223456789012345678', pay = { v: 1, k: 'dc', g: G, m: U, c: 1, e: T + 1800, n: '小海' }, tok = mint(pay);
+  const Q = '/car/api/neko?gid=' + G + '&car=1';
+  const g = await send('GET', Q + '&part=all', { link: tok });
+  ok(g.status === 200 && g.seen.length === 1 && g.seen[0].path === '/api/neko?gid=' + G + '&car=1&part=all', 'GET /neko 轉給機器人', g.j);
+  const id = g.seen[0] && g.seen[0].ident;
+  ok(id && id.dc === U && id.dcg === G && id.uid === 0 && Array.isArray(id.qq) && !id.qq.length && !('own' in id), 'ident：dc＝本人、dcg＝伺服器、沒有 QQ 與 own', id);
+  const p = await send('POST', Q, { link: tok, body: { gid: G, car: 1, action: 'set', key: 'room_anim', value: false } });
+  ok(p.status === 200 && p.seen.length === 1 && JSON.parse(p.seen[0].body).key === 'room_anim', 'POST /neko 轉給機器人', p.j);
+  const big = await send('POST', Q, { link: tok, body: { gid: G, action: 'chunk', up: 'u1', i: 0, n: 1, data: 'A'.repeat(180000) } });
+  ok(big.status === 200, '一段圖片（18 萬字）送得過去', big.j);
+  const own = await send('GET', Q + '&as=' + G, { link: tok, user: 'u-own' });
+  ok(own.seen.length === 0 || !('own' in own.seen[0].ident), '帶 as 與站長 Cookie 也不會變成擁有者', own.j);
+  const O = '999999999999999999';
+  const bad = [
+    ['別的伺服器（query）', 'GET', '/car/api/neko?gid=' + O], ['沒帶 gid', 'GET', '/car/api/neko'], ['gid 帶兩次', 'GET', Q + '&gid=' + O], ['%67id 變體', 'GET', Q + '&%67id=' + O], ['target_gid', 'GET', Q + '&target_gid=' + O],
+    ['別的伺服器（body）', 'POST', Q, { gid: O, action: 'set' }], ['body 沒 gid', 'POST', Q, { action: 'set' }], ['body target_gid', 'POST', Q, { gid: G, target_gid: O }], ['body 是陣列', 'POST', Q, []],
+    ['/car/me', 'GET', '/car/api/car/me'], ['/state', 'GET', '/car/api/state?gid=' + G], ['/signup', 'POST', '/car/api/signup', { gid: G }], ['/cmd', 'POST', '/car/api/cmd', { gid: G }], ['/neko/x', 'GET', '/car/api/neko/x?gid=' + G], ['DELETE', 'DELETE', Q], ['/car/gname', 'POST', '/car/api/car/gname', { gid: G, name: 'x' }],
+  ];
+  for (const [n, m, path, b] of bad) { const r = await send(m, path, { link: tok, body: b }); ok(r.status >= 400 && r.seen.length === 0, '擋下：' + n, [r.status, r.j, r.seen.length]); }
+  for (const [n, x] of [['g 不是數字', { g: 'G1' }], ['m 不是數字', { m: 'M1' }], ['k 是別的值', { k: 'tg' }]]) { const r = await send('GET', Q, { link: mint({ ...pay, ...x }) }); ok(r.status === 401 && r.j.error === 'link_bad' && !r.seen.length, 'token ' + n + ' → link_bad', r.j); }
+  const old = await send('GET', Q, { link: mint({ ...pay, e: T - 1 }) });
+  ok(old.status === 401 && old.j.error === 'link_expired', '過期 → link_expired', old.j);
+}
+
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);

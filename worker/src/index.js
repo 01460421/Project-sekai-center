@@ -54,7 +54,9 @@ import { handleSupportBot } from './supportbot.js';
 import { handleYtInst, runYtInst } from './ytinst.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
 import { handleHi, hiMaintain } from './hi.js';
+import { handleNekoAi } from './nekoai.js';
 export { HiChat } from './hi.js';   // hi 聊天頁：每個對話一個 Durable Object，見 hi.js
+export { NekoAi } from './nekoai.js';   // 小幫手設定頁的智能助手：每次問答一個 Durable Object，見 nekoai.js
 export { AiRelay } from './relay.js';   // AI 中繼（Durable Object，固定在美國西岸），見 relay.js
 
 const API = 'https://api.hisekai.org/tw/event/live/top100';
@@ -486,6 +488,8 @@ async function dispatch(req, env, ctx) {
   if (p === '/rate' || p.startsWith('/rate/')) return handleRate(req, env, url, () => currentUser(req, env));
   /* hi：獨立的 AI 聊天頁（對話、檔案、串流回答），見 hi.js */
   if (p.startsWith('/hi/')) return handleHi(req, env, url, () => currentUser(req, env));
+  /* 小幫手設定頁的智能助手，見 nekoai.js */
+  if (p === '/nekoai') return handleNekoAi(req, env, url, () => currentUser(req, env));
   /* 練歌房：已經辨識好的清單（只有音檔名／影片 id，給「已辨識」篩選用） */
   if (p === '/lyrics/asr-list') return handleAsrList(req, env);
   /* 練歌房：完整版伴奏影片（YouTube Data API 搜到的，見 ytinst.js） */
