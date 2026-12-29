@@ -1022,6 +1022,6 @@ window.__namecard = { S, settings, card, lines };
 /* 內嵌在 app 裡：回報內容高度給外層、站內連結改在外層開 */
 if (document.documentElement.classList.contains('embed') && window.parent !== window) { const post = () => parent.postMessage({ sekaiCalcHeight: Math.ceil(document.body.getBoundingClientRect().height) }, '*'); new ResizeObserver(post).observe(document.body); setInterval(post, 1500); post(); document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href') || ''; if (/app\.html/.test(h)) { e.preventDefault(); const m = /page=([a-z0-9_]+)/.exec(h); try { parent.postMessage({ sekaiGoto: m ? m[1] : 'home' }, '*'); } catch (err) { window.top.location.href = h; } } }); }
 </script>
-<script>try{if(localStorage.getItem("sekai-bgm")==="1"){var b=document.createElement("script");b.src="/js/bgm.js?v=4f11c1a002";document.body.appendChild(b)}}catch(e){}</script>
+<script>try{if(localStorage.getItem("sekai-bgm")==="1"){var b=document.createElement("script");b.src="/js/bgm.js?v=d2dfbfc50b";document.body.appendChild(b)}}catch(e){}</script>
 </body>
 </html>

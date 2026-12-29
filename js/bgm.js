@@ -3,14 +3,20 @@
    · 其他聲音優先：播放器、練歌房、譜面模擬、劇情語音、PRO SEK“AI” 小窗的音樂一出聲就停，全部停了 1.5 秒後自己接回來。
      做法是包一層 play()（影音元素）與 AudioBufferSource.start()（20 秒以上的才算音樂，按鍵音效不算）。
    · 切到別的分頁、鎖定畫面就停，回來接著播；瀏覽器擋自動播放時，等使用者第一次點畫面。
-   · 音檔只有 45 秒，頭尾已經淡入淡出，播完從頭接（loop）。
+   · 歌單：MODE（sekai-bgm-m）＝ theme 跟著外觀版本（<html> 的 skin-*）隨機輪播／all 全部隨機／某一首的代號。加歌只要改 L 與 T，音檔放 audio/bgm/。
+     每首約 1 分鐘，頭尾已經淡入淡出；一首播完接下一首，不連續播同一首。
    · iPhone／iPad 的網頁不能調音量，所以音檔本身就混得比較小聲（約 -22 LUFS），音量滑桿只在能調的裝置顯示。 */
 (function () {
   if (window.__bgm || window.top !== window) return;
-  var KEY = 'sekai-bgm', VK = 'sekai-bgm-v', TK = 'sekai-bgm-t', SRC = '/audio/bgm/radiant-variations-2-45s.mp3?v=1';
+  var KEY = 'sekai-bgm', VK = 'sekai-bgm-v', TK = 'sekai-bgm-t', MK = 'sekai-bgm-m', SK = 'sekai-bgm-s', DIR = '/audio/bgm/';
+  /* [代號, 曲名, 檔名] */
+  var L = [['01', '晨光序曲'], ['02', '星穹之海'], ['03', '月下書簡'], ['04', '鏡中宮廷'], ['05', '雪落維也納'], ['06', '雨夜巴黎'], ['07', '琥珀色午後'], ['08', '千年庭園'], ['09', '雲深不知處'], ['10', '翡翠遠征'], ['11', '沙海王朝'], ['12', '深海聖堂'], ['13', '霓虹彼岸'], ['14', '時間齒輪'], ['15', '逆光飛行'], ['16', '世界盡頭'],
+    ['00', 'Rising Finale', 'radiant-variations-2-45s']];
+  /* 外觀版本 → 歌單；'' 是原版。沒列到的版本用原版的 */
+  var T = { '': ['01', '02', '00'], literary: ['03', '05', '06'], stage: ['04', '16'], notebook: ['07', '15'], idol: ['02', '15'], street: ['13', '14'], park: ['10', '11'], void: ['09', '12'], track: ['14', '08', '13'] };
   var get = function (k, s) { try { return (s ? sessionStorage : localStorage).getItem(k); } catch (e) { return null; } };
   var put = function (k, v, s) { try { (s ? sessionStorage : localStorage).setItem(k, v); } catch (e) {} };
-  var el = null, on = get(KEY) === '1', ready = false, fadeT = 0, backT = 0, wait = false, media = [], bufs = [], fail = false;
+  var el = null, on = get(KEY) === '1', ready = false, fadeT = 0, backT = 0, wait = false, media = [], bufs = [], fail = false, cur = '', bad = 0;
   var vol = function () { var v = parseFloat(get(VK)); return v >= 0 && v <= 1 ? v : .5; };
   var canVol = (function () { var c = null; return function () { if (c === null) { try { var a = document.createElement('audio'); a.volume = .4; c = Math.abs(a.volume - .4) < .01; } catch (e) { c = false; } } return c; }; })();
   var tell = function () { try { window.dispatchEvent(new CustomEvent('sekai-bgm')); } catch (e) {} };
@@ -41,12 +47,23 @@
     B.stop = function (t) { var s = this.__bgmB; if (s && !(t > this.context.currentTime + 2)) { s.on = false; back(); } return stop.apply(this, arguments); };
   }
 
+  /* ---- 選歌 ---- */
+  function row(id) { for (var i = 0; i < L.length; i++) if (L[i][0] === id) return L[i]; return null; }
+  function mode() { var m = get(MK); return m === 'all' || row(m) ? m : 'theme'; }
+  function skin() { var m = /(?:^|\s)skin-(?!sekai)(\w+)/.exec(document.documentElement.className); return m && T[m[1]] ? m[1] : ''; }
+  function pool() { var m = mode(); return m === 'theme' ? T[skin()] : m === 'all' ? L.map(function (x) { return x[0]; }) : [m]; }
+  function pick() { var p = pool(), q = p.filter(function (x) { return x !== cur; }); q = q.length ? q : p; return q[Math.floor(Math.random() * q.length)]; }
+  function load(id) { var r = row(id); cur = id; put(SK, id, true); el.src = DIR + (r[2] || 's' + id) + '.mp3?v=1'; tell(); }
+  function next() { if (!el) return; var was = !el.paused || el.ended; load(pick()); if (was || (on && !document.hidden)) go(); }
+  function turn() { if (!el || pool().indexOf(cur) >= 0) return; if (el.paused) { load(pick()); if (on) go(); } else if (canVol()) fade(0, next); else next(); }   // 換外觀或換選項：現在這首不在新歌單裡才換
+
   /* ---- 播放 ---- */
   function session(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} }   // ambient：不打斷使用者正在聽的其他 App，也聽靜音鍵的
   function make() {
-    if (el) return; el = new Audio(); el.__sbOwn = true; el.loop = true; el.preload = 'auto'; el.src = SRC;
-    var t = parseFloat(get(TK, true)); if (t > 1) el.addEventListener('loadedmetadata', function () { if (t < el.duration - 5) el.currentTime = t; }, { once: true });
-    el.addEventListener('error', function () { fail = true; tell(); });
+    if (el) return; el = new Audio(); el.__sbOwn = true; el.preload = 'auto';
+    var t = parseFloat(get(TK, true)), k = get(SK, true); if (pool().indexOf(k) < 0) { k = pick(); t = 0; } load(k); if (t > 1) el.addEventListener('loadedmetadata', function () { if (t < el.duration - 5) el.currentTime = t; }, { once: true });
+    el.addEventListener('ended', next); el.addEventListener('playing', function () { bad = 0; });
+    el.addEventListener('error', function () { if (++bad < 3 && pool().length > 1) return next(); fail = true; tell(); });
   }
   function fade(to, done) {
     clearInterval(fadeT); if (!canVol()) { if (done) done(); return; }
@@ -71,12 +88,15 @@
     document.addEventListener('visibilitychange', function () { if (document.hidden) quiet(true); else back(); });
     addEventListener('pagehide', function () { if (el && el.currentTime > 1) put(TK, String(el.currentTime), true); if (el) el.pause(); });
     addEventListener('pageshow', function (e) { if (e.persisted) back(); });
-    addEventListener('storage', function (e) { if (e.key === KEY) { on = e.newValue === '1'; if (on) back(); else quiet(); tell(); } else if (e.key === VK && el && !el.paused && canVol()) el.volume = vol(); });
+    if (window.MutationObserver) new MutationObserver(turn).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    addEventListener('storage', function (e) { if (e.key === MK) { turn(); tell(); } if (e.key === KEY) { on = e.newValue === '1'; if (on) back(); else quiet(); tell(); } else if (e.key === VK && el && !el.paused && canVol()) el.volume = vol(); });
   }
   window.__bgm = {
-    set: function (v) { on = !!v; put(KEY, on ? '1' : '0'); if (on) { if (fail) { fail = false; el = null; } init(); go(); } else quiet(); tell(); },   // 要在使用者的點擊裡呼叫
+    set: function (v) { on = !!v; put(KEY, on ? '1' : '0'); if (on) { if (fail) { fail = false; bad = 0; el = null; } init(); go(); } else quiet(); tell(); },   // 要在使用者的點擊裡呼叫
+    mode: function (m) { if (m === 'theme') { try { localStorage.removeItem(MK); } catch (e) {} } else put(MK, m); turn(); tell(); },
+    next: next, list: L,
     volume: function (v) { v = Math.max(0, Math.min(1, +v || 0)); put(VK, String(v)); if (el && !el.paused && canVol()) { clearInterval(fadeT); el.volume = v; } },
-    state: function () { return { on: on, playing: !!el && !el.paused, wait: wait, fail: fail, busy: busy(), vol: vol(), canVol: canVol(), el: el }; }
+    state: function () { return { on: on, playing: !!el && !el.paused, wait: wait, fail: fail, busy: busy(), vol: vol(), canVol: canVol(), el: el, mode: mode(), id: cur, title: (row(cur) || [])[1] || '', many: pool().length > 1 }; }
   };
   if (on) { init(); go(); }
 })();
