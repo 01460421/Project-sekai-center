@@ -19,15 +19,20 @@ function world(cls = '', ls = {}) {
 const id = w => w.b.state().id, tick = () => new Promise(r => setImmediate(r));
 const SK = ['literary', 'stage', 'notebook', 'idol', 'street', 'park', 'void', 'track'];
 { const app = readFileSync(new URL('js/app.js', root), 'utf8'), k = /SKIN_KEYS = \[([^\]]+)\]/.exec(app)[1].match(/\w+/g); ok('外觀清單跟 app.js 一致', k.join() === SK.join(), k); }
+const step = async w => { w.el().ended = true; w.el().paused = true; w.el().emit('ended'); await tick(); return id(w); };
+const T = Object.fromEntries([...src.slice(src.indexOf('var T = {')).split('};')[0].matchAll(/(\w+|''): \[([^\]]+)\]/g)].map(m => [m[1] === "''" ? '' : m[1], m[2].match(/\d+/g)]));
 const w = world(''); w.b.set(true); await tick();
-ok('打開就播原版的歌', w.b.state().playing && ['01', '02', '00'].includes(id(w)), w.b.state().id);
-{ const seen = new Set(), rep = []; let last = id(w); for (let i = 0; i < 60; i++) { w.el().ended = true; w.el().paused = true; w.el().emit('ended'); await tick(); rep.push(id(w) === last); last = id(w); seen.add(last); } ok('播完接下一首，不連播同一首，三首都輪得到', !rep.includes(true) && seen.size === 3 && w.b.state().playing, [...seen]); }
-for (const s of SK) { w.skin('skin-' + s + (SK.indexOf(s) > 1 ? ' skin-sekai' : '')); await tick(); const a = new Set([id(w)]); for (let i = 0; i < 40; i++) { w.b.next(); await tick(); a.add(id(w)); } ok('換成 ' + s + ' 就換歌單', a.size >= 2 && w.b.state().playing, [...a]); w['_' + s] = [...a].sort().join(); }
-ok('每種外觀的歌單都不同', new Set(SK.map(s => w['_' + s])).size === SK.length, SK.map(s => w['_' + s]));
-w.b.mode('07'); await tick(); ok('固定一首', id(w) === '07' && !w.b.state().many && w.ls['sekai-bgm-m'] === '07'); w.skin('skin-street'); await tick(); ok('固定時換外觀不換歌', id(w) === '07'); w.el().ended = true; w.el().paused = true; w.el().emit('ended'); await tick(); ok('固定的播完重播', id(w) === '07' && w.b.state().playing);
-w.b.mode('all'); { const a = new Set(); for (let i = 0; i < 400; i++) { w.b.next(); a.add(id(w)); } ok('全部隨機會輪到每一首', a.size === w.b.list.length, a.size); }
-w.b.mode('theme'); await tick(); ok('回到跟著外觀', ['13', '14'].includes(id(w)) && !('sekai-bgm-m' in w.ls), id(w));
-{ const x = world('', { 'sekai-bgm': '1', 'sekai-bgm-m': '不存在' }); await tick(); ok('舊的選項不見了就跟著外觀', x.b.state().mode === 'theme' && x.b.state().playing); x.el().emit('error'); await tick(); ok('一首抓不到先換下一首', !x.b.state().fail); const y = world('', { 'sekai-bgm': '1' }); y.el().play = () => new Promise(() => {}); for (let i = 0; i < 3; i++) y.el().emit('error'); ok('連三首抓不到才報錯', y.b.state().fail); }
-{ const x = world(''); x.b.set(true); await tick(); x.b.set(false); const a = id(x); x.skin('skin-park'); ok('關著時換外觀不會自己出聲', !x.b.state().playing, a); }
-{ const miss = w.b.list.filter(r => !existsSync(new URL('audio/bgm/' + (r[2] || 's' + r[0]) + '.mp3', root))), files = readdirSync(new URL('audio/bgm/', root)); ok('音檔都在，也沒有多的', !miss.length && files.length === w.b.list.length, [miss, files.length]); }
+ok('共 20 首，打開就播適合原版的一首', w.b.list.length === 20 && w.b.state().playing && T[''].includes(id(w)), id(w));
+ok('八種外觀都有先接的歌，代號都存在', SK.concat('').every(k => T[k] && T[k].length >= 2 && T[k].every(x => w.b.list.some(r => r[0] === x))), T);
+for (const s of [''].concat(SK)) {
+  const x = world(s && 'skin-' + s); x.b.set(true); await tick(); const a = [id(x)]; for (let i = 0; i < 39; i++) a.push(await step(x));
+  ok((s || '原版') + '：每輪 20 首各一次，不連播同一首', T[s].includes(a[0]) && new Set(a.slice(0, 20)).size === 20 && new Set(a.slice(20)).size === 20 && a.every((v, i) => !i || v !== a[i - 1]) && x.b.state().playing, a);
+}
+for (const s of SK) { w.skin(''); await tick(); w.skin('skin-' + s + (SK.indexOf(s) > 1 ? ' skin-sekai' : '')); await tick(); ok('換成 ' + s + ' 先接適合的歌', T[s].includes(id(w)) && w.b.state().playing, id(w)); }
+{ const a = await step(w); w.skin('skin-track skin-sekai modal-open'); await tick(); ok('外觀沒變、只是別的 class 變了，不換歌', id(w) === a, [a, id(w)]); }
+w.b.mode('07'); await tick(); ok('固定一首', id(w) === '07' && !w.b.state().many && w.ls['sekai-bgm-m'] === '07'); w.skin('skin-street'); await tick(); ok('固定時換外觀不換歌', id(w) === '07'); ok('固定的播完重播', await step(w) === '07' && w.b.state().playing);
+w.b.mode('theme'); await tick(); ok('回到隨機', !('sekai-bgm-m' in w.ls) && w.b.state().many); { const a = new Set(); for (let i = 0; i < 40; i++) a.add(await step(w)); ok('回到隨機後 20 首都輪得到', a.size === 20, a.size); }
+{ const x = world('', { 'sekai-bgm': '1', 'sekai-bgm-m': 'all' }); await tick(); ok('舊的選項（all、已移除的歌）當作隨機', x.b.state().mode === 'theme' && x.b.state().playing); x.el().emit('error'); await tick(); ok('一首抓不到先換下一首', !x.b.state().fail); const y = world('', { 'sekai-bgm': '1' }); y.el().play = () => new Promise(() => {}); for (let i = 0; i < 3; i++) y.el().emit('error'); ok('連三首抓不到才報錯', y.b.state().fail); }
+{ const x = world(''); x.b.set(true); await tick(); x.b.set(false); x.skin('skin-park'); ok('關著時換外觀不會自己出聲', !x.b.state().playing); }
+{ const miss = w.b.list.filter(r => !existsSync(new URL('audio/bgm/s' + r[0] + '.mp3', root))), files = readdirSync(new URL('audio/bgm/', root)); ok('音檔都在，也沒有多的', !miss.length && files.length === w.b.list.length, [miss, files.length]); }
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過'); process.exit(fail ? 1 : 0);
