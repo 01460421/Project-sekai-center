@@ -94,7 +94,11 @@
     ns.forEach(function (n) { var l = out[out.length - 1]; if (l && l[1] === n) l[1] = n + 1; else out.push([n, n + 1]); }); return out;
   }
   function slotMs(date, hour) { var a = String(date).split('-'); return Date.UTC(+a[0], +a[1] - 1, +a[2], hourNum(hour)) - 288e5; }   // 班表一律 UTC+8
-  function stat(r) { var n = 0, ss = r.seats || []; ss.forEach(function (s) { if (s && (s.name || s.hold)) n++; }); var t = ss.length || 4; return { need: Math.max(0, t - n), full: n >= t }; }
+  function stat(r, run) {   // run＝每台車幾位跑者（1～5）；跑者還沒來齊的空位留給跑者，不算缺
+    var n = 0, co = 0, ss = r.seats || []; ss.forEach(function (s) { if (s && (s.name || s.hold)) n++; if (s && s.role === 'runner') co++; });
+    if (run == null) run = parseInt(S.st && S.st.settings && S.st.settings.qq_bot_runners, 10) || 1;
+    var t = ss.length || 4, k = Math.max(0, t - n - Math.max(0, run - 1 - co)); return { need: k, full: k === 0 };
+  }
 
   /* ---- 周回：算法跟機器人 rank_sources.py 的 analyze() 一樣，網頁和群裡的圖數字才會相同（tests/qq-page.mjs 有對照值） ----
      分數每上升一次算一場；兩次取樣間打了好幾場會併成一次，照分數與隔的時間拆開。隔 30 分鐘以上又一次多出三場的分數＝紀錄斷了，那段寫不知道。

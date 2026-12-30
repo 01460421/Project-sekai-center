@@ -67,6 +67,7 @@ ok(!/\.off \.nm\{[^}]*opacity/.test(css) && M.contrast(va('ink2'), '#ffffff') >=
 // ---- 私車兩位跑者 ----
 const txt = (id, v) => { const m = M.find(id), x = { ...base(), ...v }; return typeof m.say === 'function' ? m.say(x) : m.say; };
 ok(M.two(base()) && M.pushers(base()) === 3 && M.s6at(base()) === 'P3' && !M.two({ 'rules.runners_n': '1' }), '預設兩位跑者：推手三位、S6 坐 P3');
+{ const R = n => ({ ...base(), 'rules.runners_n': n }); ok([1, 2, 3, 4, 5].map(n => M.pushers(R(String(n)))).join() === '4,3,2,1,0' && M.s6at(R('4')) === 'P5' && M.runs(R('9')) === 2, '跑者 1～5 位：推手位跟著減'); }
 ok(/三個推手位/.test(txt('full')) && /四個推手位/.test(txt('full', { 'rules.runners_n': '1' })) && /^P3/.test(txt('s6')) && /^P2/.test(txt('s6', { 'rules.runners_n': '1' })), '說明跟著跑者數變', [txt('full'), txt('s6')]);
 ok(/P1、P2/.test(txt('runners')) && /^跑者坐 P1，P2～P5/.test(txt('runners', { 'rules.runners_n': '1' })) && ['rsame', 'p2open'].every(i => M.find(i).show(base()) && !M.find(i).show({ 'rules.runners_n': '1' })), '一位跑者：說明跟著變，兩位才用得到的收起來');
 for (const n of ['1', '2']) { const r = await globalThis.HelperDemo('admin')({ action: 'dry', values: { ...base(), 'rules.runners_n': n } }); for (const w of r.rows) { const a = w.seats.map(s => s[1]).filter(Boolean); ok(new Set(a).size === a.length && /^S6/.test(w.seats.find(s => s[0] === M.s6at({ 'rules.runners_n': n }))[2]), n + ' 位跑者的試排：每格的人不重複、S6 坐對位子', w); } }

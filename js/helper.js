@@ -211,7 +211,7 @@
     if (s === 'rate') return +v.min_bonus_pusher ? '門檻 ' + (+v.min_bonus_pusher).toFixed(2) : '沒有門檻';
     if (s === 'attend') return st.attend ? st.attend + ' 筆待確認' : '到班紀錄';
     if (s === 'sheet') return S.d.sheet.err ? '連不上' : S.d.sheet.sheet_id ? (S.d.sheet.last ? S.d.sheet.last + '同步' : '已連接') : '還沒連接';
-    if (s === 'runner') return M.two(v) ? '兩位' : '一位';
+    if (s === 'runner') return M.NUM[M.runs(v)] + '位';
     if (s === 'seat') { l = presetOf(); return l ? M.PRE[l].name : '自己調的'; }
     if (s === 'lock') return v.schedule_never_lock === true ? '完全不鎖' : +v['rules.lock_before'] ? '開始前 ' + v['rules.lock_before'] + ' 小時' : v.signup_lock_enabled === true ? '每天 ' + (v.signup_lock_trigger_time || '23:00') : v.auto_lock_full ? '坐滿就鎖' : '不自動鎖';
     if (s === 'look') { l = lookOf(S.sty.base); return l ? l.name : '自己搭的'; }
@@ -351,13 +351,13 @@
   }
   /* 固定跑者：兩個座位，按一下換人 */
   function crewBox() {
-    var a = (S.v['rules.runners'] || []).slice(), n = M.two(S.v) ? 2 : 1, F = document.createDocumentFragment(), box = h('div', { cls: 'crew' });
+    var a = (S.v['rules.runners'] || []).slice(), n = M.runs(S.v), F = document.createDocumentFragment(), box = h('div', { cls: 'crew' });
     for (var i = 0; i < n; i++) (function (i) {
-      var u = a[i], nm = u ? LK.who(u) || '找不到了' : '還沒選', c = PIC.RUN[i];
+      var u = a[i], nm = u ? LK.who(u) || '找不到了' : '選人', c = PIC.RUN[i] || PIC.PAL[i];
       box.appendChild(h('button', { type: 'button', 'data-fk': 'crew' + i, 'aria-label': 'P' + (i + 1) + ' 跑者：' + nm + '，按一下換人', on: { click: function () { pickRunner(i); } } }, [h('small', { text: 'P' + (i + 1) + ' 跑者' }),
-        h('span', { cls: 'crewc' + (u ? '' : ' no'), style: u ? 'background-color:' + c + ';border-color:' + PIC.edge(c, 0.66, 0.5) : '' }, [u ? h('span', { cls: 'rim', svg: PIC.rim(c, 160, 84, S.sty && S.sty.base.cell) }) : null, h('b', { text: nm })])]));
+        h('span', { cls: 'crewc' + (u ? ' flat' : ' no'), style: u ? 'background-color:' + c : '' }, h('b', { text: nm }))]));
     })(i);
-    F.appendChild(h5('固定是哪' + (n > 1 ? '兩' : '一') + '位')); F.appendChild(box); F.appendChild(h('p', { cls: 'tail', text: n > 1 ? '開班時自動排上。其中一位取消，另一位會接手 P1；兩位都不在才算沒車' : '開班時自動排上' })); return F;
+    F.appendChild(h5('固定是哪' + M.NUM[n] + '位')); F.appendChild(box); F.appendChild(h('p', { cls: 'tail', text: n > 1 ? '開班時自動排上。P1 取消會由下一位接手；都不在才算沒車' : '開班時自動排上' })); return F;
   }
   function pickRunner(i) {
     var a = (S.v['rules.runners'] || []).slice(), P = S.d.main.people || [], close;
@@ -821,7 +821,7 @@
   function meView(el) {
     if (!S.me) { el.appendChild(none('還沒登記過', QQ ? '先在群裡打 /登记 登記倍率，就可以設定自己的' : '先在 Discord 登記倍率，就可以設定自己的')); return; }
     var m = S.me, c = m.color || autoCol(S.d.uid), av = asset(m.avatar);
-    el.appendChild(h('div', { cls: 'mec' }, h('span', { cls: 'crewc' + (QQ ? ' flat' : ''), style: 'background-color:' + c + ';border-color:' + (QQ ? 'transparent' : PIC.edge(c, 0.66, 0.5)) }, [QQ ? null : h('span', { cls: 'rim', svg: PIC.rim(c, 230, 110) }), av ? h('img', { src: av, alt: '' }) : null, h('b', { text: S.d.name || '你的名字' })])));
+    el.appendChild(h('div', { cls: 'mec' }, h('span', { cls: 'crewc flat', style: 'background-color:' + c }, [av ? h('img', { src: av, alt: '' }) : null, h('b', { text: S.d.name || '你的名字' })])));
     el.appendChild(h5('我的顏色')); el.appendChild(h('section', { cls: 'bx pad' }, [h('div', { cls: 'swt' }, PAL.map(function (x) { return h('button', { cls: 'dot', type: 'button', style: 'background:' + x, 'aria-label': '顏色 ' + x, 'aria-pressed': pressed(x === m.color), 'data-fk': 'mc' + x, on: { click: function () { m.color = x; touched(true); } } }); }).concat([color(c, '自己選顏色', null, function (v) { m.color = v; touched(true); })])), h('p', { cls: 'tail', text: QQ ? '班表上你那一格的顏色。當跑者時會用整組配色裡跑者的顏色' : '班表上你那一格的顏色。當跑者時會用 P1、P2 的藍色' })]));
     el.appendChild(h5('我的頭像')); el.appendChild(h('section', { cls: 'bx' }, upRow('avatar', m.avatar, function (id) { m.avatar = id; touched(true); })));
     if (!QQ) el.appendChild(h5('上班前怎麼叫我')); if (!QQ) el.appendChild(h('section', { cls: 'bx pad' }, [seg([['ping', '在頻道標記'], ['dm', '私訊'], ['both', '兩個都要'], ['off', '不用叫我']], m.remind.how, function (v) { m.remind.how = v; touched(true); }, 'mh', '提醒方式'), m.remind.how === 'off' ? null : h('div', { cls: 'fd', style: 'margin-top:8px' }, [h('span', { cls: 'lb', text: '提前幾分鐘' }), numBox({ l: '提前幾分鐘', u: '分', min: 5, max: 60, step: 5 }, m.remind.lead, 'ml', function (v) { m.remind.lead = v; touched(); })])]));
