@@ -39,7 +39,7 @@ const wait = (p, f, a) => p.waitForFunction(f, a, { timeout: 6000 }).then(() => 
   ok(await p.$$eval('.tile', e => e.length) === 15 && await s.pill() === '都正常' && (await p.$$eval('.st b', e => e.map(x => x.innerText).join())) === '1,24,1', '首頁 15 張小卡、狀態三格、都正常');
   await s.sec('sign'); await p.click('#m-close .mo'); await p.selectOption('[aria-label="開始前多久停止報班"]', '3');
   ok(/1 項還沒儲存/.test(await s.bar()) && await s.pill() === '還沒儲存', '改了 → 顯示還沒儲存', await s.bar());
-  p.once('dialog', d => { s.dlg = d.type(); d.dismiss(); }); await p.close({ runBeforeUnload: true }).catch(() => {}); await new Promise(r => setTimeout(r, 400));
+  p.once('dialog', d => { s.dlg = d.type(); d.dismiss(); }); await p.evaluate(() => { setTimeout(() => location.reload(), 0); }); await new Promise(r => setTimeout(r, 400));   // 不用 p.close：CI 的 Playwright 1.48 之後就不再轉接請求
   ok(s.dlg === 'beforeunload', '還沒存就離開 → 跳提醒', s.dlg);
   await p.click('#save'); ok(await wait(p, () => /^(已儲存|都正常)$/.test(document.getElementById('pill').innerText)), '按儲存 → 已儲存');
   const m = s.log.filter(x => x.b); ok(m.length === 1 && m[0].b.action === 'set_many' && m[0].b.gid === G && JSON.stringify(m[0].b.values) === '{"signup_close_hours":"3"}', '只送有改的那一項', m.map(x => x.b));
