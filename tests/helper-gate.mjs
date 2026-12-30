@@ -23,8 +23,8 @@ for (const w of [1100, 390]) {
   const l = await p.evaluate(() => [...document.querySelectorAll('.hg-one svg path')].map(x => x.getAttribute('d').length));
   ok(l.length === 2 && l.every(x => x > 500), w + '：兩個官方標誌', l);
   await p.click('.hg-one.qq'); ok(/网页/.test(await p.innerText('#app')) && await p.evaluate(() => document.documentElement.lang) === 'zh-Hans', w + '：QQ 版面是簡體');
-  await p.click('.hg-swap'); ok(/\/小幫手 設定/.test(await p.innerText('#app')), w + '：可以換成 Discord');
-  await p.click('.hd-bot:nth-of-type(2)'); ok(/\/我的 網頁/.test(await p.innerText('#app')), w + '：每隻機器人各自的指令');
+  await p.click('.hg-swap'); ok(/\/豬圈 設定/.test(await p.innerText('#app')), w + '：可以換成 Discord');
+  await p.click('.hd-bot:nth-of-type(3)'); ok(/\/我的 網頁/.test(await p.innerText('#app')), w + '：三隻機器人各自的指令');
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + '：沒有左右捲動'); ok(!er.length, w + '：沒有錯誤', er);
   await p.reload(); await p.waitForTimeout(500); ok(/上次選的/.test(await p.innerText('.hg-one.dc')), w + '：記得上次選的'); await end();
 }

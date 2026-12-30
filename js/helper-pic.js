@@ -40,6 +40,7 @@
   function qqs(s) { var o = {}, k; for (k in s) o[k] = s[k]; o.deco_set = (s.deco === 'custom' ? s.deco_set || [] : s.deco === 'none' ? [] : s.deco === 'pudding' || s.deco === 'cake' ? [s.deco] : ['pig']).filter(function (d) { return d !== 'flower'; }); if (s.deco !== 'none') o.deco = 'custom'; return o; }
   var PBIG = { schedule: ['pig-souffle', 'big-lazy-pig'], signup: ['chef-pig', 'pig-bun'], shortage: ['teammate-pig', 'repeater-pig'], callout: ['early-class-pig', 'coder-pig'], room: ['prison-break-pig', 'taxi-pig'], mine: ['study-pig', 'homebody-pig'] };
   function draw(kind, s, o) {
+    if (o.pig) return root.HelperPigPic.draw(kind, s, o);   // 豬圈版另外畫（js/helper-pigpic.js）
     var TM = null, PL = PAL; if (o.qq) { s = qqs(s); TM = root.HelperQQ.theme(s.color); if (TM) { TM = root.HelperQQ.cells(TM); PL = TM.pal; } }
     var cell = s.cell || {}, dep = cell.depth == null ? 1 : +cell.depth, rad = s.radius, hot = M.contrast(s.accent, '#fffaf2') >= 4.5 ? s.accent : '#b8452f', RC = TM ? TM.runner : s.runner_colors || RUN;
     var QQ = !!o.qq, SM = root.HelperSample, N = o.two === false ? 1 : 2, X = (N === 2 ? SM.two : SM.one)[kind] || {}, slim = kind !== 'schedule' && kind !== 'room';
@@ -131,5 +132,5 @@
   }
   function node(h, slim, qq) { var d = document.createElement('div'); d.className = (slim ? 'pc n' : 'pc') + (qq ? ' qq' : ''); d.innerHTML = h; return d; }   // 使用者填的字都先經過 esc
   function cardUrl(c, after) { if (!c) return ''; var n = c.abn || c.res; return n ? SRC + '/character/member_small/' + n + '/card_' + (after && c.both !== false ? 'after_training' : 'normal') + '.webp' : c.thumb || ''; }
-  root.HelperPic = { draw: draw, width: function (n) { return / n$/.test(n.className) ? 1060 : 1400; }, cardUrl: cardUrl, rim: rim, edge: hls, PAL: PAL, RUN: RUN };
+  root.HelperPic = { draw: draw, width: function (n) { return n.ppw ? n.ppw : / n$/.test(n.className) ? 1060 : 1400; }, cardUrl: cardUrl, rim: rim, edge: hls, PAL: PAL, RUN: RUN };
 })(typeof window !== 'undefined' ? window : globalThis);

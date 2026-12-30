@@ -44,7 +44,7 @@
   }
   function assets(a, me) { var o = {}; (a || []).forEach(function (x) { o[x.id] = mix(cp(x), { slot: x.slot === 'anim' ? 'ask' : x.slot }); }); if (me && me.avatar && me.avatar.id) o[me.avatar.id] = cp(me.avatar); return o; }
   function style(s, me) {
-    var o = { base: styleIn(s.base, s['default']), per: {}, assets: assets(s.assets, me) }; if (s.look) o.look = cp(s.look); if (s.kinds) o.kinds = s.kinds.map(function (x) { return x && x.id || x; }); for (var k in s.per || {}) o.per[k] = styleIn(s.per[k], s['default']);
+    var o = { base: styleIn(s.base, s['default']), per: {}, assets: assets(s.assets, me) }; if (s.look) o.look = cp(s.look); if (s.kinds) o.kinds = s.kinds.map(function (x) { return x && x.id || x; }); if (s.preview_kinds) o.preview_kinds = cp(s.preview_kinds); for (var k in s.per || {}) o.per[k] = styleIn(s.per[k], s['default']);
     return o;
   }
   function meIn(m) { m = m || {}; return { color: m.color || '', avatar: m.avatar && m.avatar.id || '', remind: cp(m.remind || { lead: 10, how: 'ping' }) }; }
@@ -57,7 +57,7 @@
 
   /* ---- 整份設定 ---- */
   function page(d) {
-    var o = { ok: true, role: d.role, uid: d.uid, name: d.name || '', online: d.online, old_in: d.old_in, guild: isObj(d.guild) ? d.guild.name : d.guild, me: d.me }; if (d.platform) o.platform = d.platform;
+    var o = { ok: true, role: d.role, uid: d.uid, name: d.name || '', online: d.online, old_in: d.old_in, guild: isObj(d.guild) ? d.guild.name : d.guild, me: d.me }; if (d.platform) o.platform = d.platform; if (d.skin) o.skin = d.skin; if (d.bot) o.bot = d.bot;
     if (d.main) {
       var r = rules(d.rules), v = cp(d.main.values), h = d.home || {}, col = d.style && d.style.colors || {};
       if (v.reminder_lead_min != null) v.reminder_lead_min = String(v.reminder_lead_min);
@@ -141,7 +141,7 @@
       style_reset: function (b, send) { return send(b).then(st); },
       asset_del: function (b, send) { return send(b).then(st); },
       chunk: function (b, send) { b = mix({}, b); if (b.slot === 'ask' || b.slot === 'done') b.slot = 'anim'; return send(b).then(st); },
-      preview: function (b, send) { var s = mix(cp(b.draft.base), b.draft.per && b.draft.per[b.kind]); return send({ action: 'preview', kind: b.kind === 'room' && s.anim && s.anim.on ? 'anim_ask' : b.kind, draft: styleOut(s) }); },
+      preview: function (b, send) { var s = mix(cp(b.draft.base), b.draft.per && b.draft.per[b.kind]); return send({ action: 'preview', kind: b.kind === 'room' && s.anim && s.anim.on && B.skin !== 'pig' ? 'anim_ask' : b.kind, draft: styleOut(s) }); },
       sheet: function (b, send) { return send(b).then(function (r) { if (r.sheet) r.sheet = sheet(r.sheet); if (!r.msg && b['do'] !== 'config') r.msg = r.result && r.result.msg || '好了'; return r; }); }
     };
     /* 同一次儲存會拆成好幾個動作：帶同一個編號，機器人的紀錄才併得成一筆、一起復原 */

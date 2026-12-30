@@ -178,7 +178,7 @@
         else if (ev === 'error') { err = fail(0, d); if (d.error === 'cap_month') mood(false, '額度用完'); }
         if (n) down();
       }
-      var i = { method: 'POST', credentials: 'include', headers: headers(true), body: JSON.stringify({ gid: at.gid, car: at.car, messages: hist.slice(-12) }) };
+      var i = { method: 'POST', credentials: 'include', headers: headers(true), body: JSON.stringify({ gid: at.gid, car: at.car, skin: val(o.skin) || undefined, messages: hist.slice(-12) }) };
       if (t.ac) i.signal = t.ac.signal;
       fetch(base + '/nekoai', i).then(function (r) {
         if (!r.ok) return r.json().catch(function () { return null; }).then(function (d) { throw fail(r.status, d); });
