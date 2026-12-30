@@ -39,7 +39,7 @@ const wait = (p, f, a) => p.waitForFunction(f, a, { timeout: 6000 }).then(() => 
   ok(await p.$$eval('.tile', e => e.length) === 15 && await s.pill() === '都正常' && (await p.$$eval('.st b', e => e.map(x => x.innerText).join())) === '1,24,1', '首頁 15 張小卡、狀態三格、都正常');
   await s.sec('sign'); await p.click('#m-close .mo'); await p.selectOption('[aria-label="開始前多久停止報班"]', '3');
   ok(/1 項還沒儲存/.test(await s.bar()) && await s.pill() === '還沒儲存', '改了 → 顯示還沒儲存', await s.bar());
-  p.once('dialog', d => { s.dlg = d.type(); d.dismiss(); }); await p.close({ runBeforeUnload: true }).catch(() => {}); await new Promise(r => setTimeout(r, 400));
+  p.once('dialog', d => { s.dlg = d.type(); d.dismiss(); }); await p.evaluate(() => { setTimeout(() => location.reload(), 0); }); await new Promise(r => setTimeout(r, 400));   // 不用 p.close：CI 的 Playwright 1.48 之後就不再轉接請求
   ok(s.dlg === 'beforeunload', '還沒存就離開 → 跳提醒', s.dlg);
   await p.click('#save'); ok(await wait(p, () => /^(已儲存|都正常)$/.test(document.getElementById('pill').innerText)), '按儲存 → 已儲存');
   const m = s.log.filter(x => x.b); ok(m.length === 1 && m[0].b.action === 'set_many' && m[0].b.gid === G && JSON.stringify(m[0].b.values) === '{"signup_close_hours":"3"}', '只送有改的那一項', m.map(x => x.b));
@@ -125,14 +125,14 @@ const QG = 'A1B2_test-group', qtok = e => Buffer.from(JSON.stringify({ v: 1, g: 
   ok(s.log[0].url.includes('gid=qqg_' + QG + '&') && s.log[0].link && !/t=/.test(p.url()), 'QQ：gid 是自己的群、帶同一條連結', s.log[0].url);
   ok(/群叫什么名字/.test(await text(p)) && (await p.$$('.ak-d i')).length === 5 && /班表布置/.test(await text(p, '.ak-top h1')), 'QQ：沒有群名 → 第一題先問，五段進度', await text(p));
   ok((await p.$$eval('.ak-pv .ef div', e => e.map(x => x.innerText).join())) === '选推角,选推角', '空白預覽有兩個虛線相框');
-  await p.fill('.ak-in input', '貓窩'); ok(await text(p, '.pc h1') === '貓窩班表' && await text(p, '.ak-top h1') === '貓窩', '群名邊打邊反映，照原樣不轉簡體', await text(p, '.pc h1')); await p.click('#askgo');
+  await p.fill('.ak-in input', '陽臺'); ok(await text(p, '.pc h1') === '陽臺班表' && await text(p, '.ak-top h1') === '陽臺', '群名邊打邊反映，照原樣不轉簡體', await text(p, '.pc h1')); await p.click('#askgo');
   await p.click('[data-fk=akall]'); ok((await p.$$('.ak-f')).length === 26, '看得到全部 26 位'); await p.fill('.ak-in input', '瑞希'); ok((await p.$$('.ak-f')).length === 1, '打名字就會找'); await p.fill('.ak-in input', '');
   await p.click('[data-fk=akf17]'); await p.click('#askgo'); ok(/收到，奏/.test(await text(p, '.ak-q')), '選一位推角'); ok(!await p.$('[data-fk=akflower]') && await p.$eval('[data-fk=akpig]', e => e.getAttribute('aria-pressed')) === 'true', 'QQ 沒有花，預設勾選小豬'); await p.fill('.ak-in input', '花'); await p.click('#askgo'); ok(/没有花/.test(await text(p)), '打「花」→ 說這裡沒有'); await p.fill('.ak-in input', '小豬和星星'); await p.click('#askgo');
   ok(/另一格想放别人/.test(await text(p)), '只選一位 → 問另一格放誰'); await p.click('[data-fk=akfr1]'); await p.click('[data-fk=akp20]'); ok(/瑞希/.test(await text(p, '.ak-fr')), '相框右邊換成別人');
   await p.reload(); await p.waitForSelector('.ak-q'); ok(/喜欢什么颜色/.test(await text(p)), '中途離開 → 下次接著問', await text(p, '.ak-m'));
   await p.click('#askgo'); ok(await wait(p, () => !!document.querySelector('.ak-pv .real')) && !s.log.some(x => x.b), '成品換成機器人畫的圖，還沒存任何東西', s.log.filter(x => x.b));
   await p.fill('.ak-in input', '猪少一点'); await p.click('#askgo'); await p.click('#askok'); await p.waitForSelector('#askon'); const w = s.log.filter(x => x.b).map(x => x.b), d = (w[1] || {}).data || {};
-  ok(w.length === 2 && w[0].action === 'set' && w[0].key === 'qq_bot_title' && w[0].value === '貓窩' && w[1].action === 'look_apply' && w.every(x => x.gid === 'qqg_' + QG), '套用 → 存群名與外觀', w.map(x => x.action));
+  ok(w.length === 2 && w[0].action === 'set' && w[0].key === 'qq_bot_title' && w[0].value === '陽臺' && w[1].action === 'look_apply' && w.every(x => x.gid === 'qqg_' + QG), '套用 → 存群名與外觀', w.map(x => x.action));
   ok(d.deco === 'custom' && d.deco_set.slice().sort().join() === 'pig,star' && d.pig_amt === 2 && d.deco_amt === 2 && d.chara.join() === '17' && d.frames.left.chara === 17 && d.frames.right.chara === 20, '存的是選出來的樣子', d);
   await p.click('[data-fk=o-deco]'); await p.click('text=挑小猪'); await p.click('[data-fk=pgtaxi-pig]'); await p.click('.dlg .btn.pri'); ok(/只用挑的 1 种/.test(await text(p, '#m-deco')) && /1 项还没保存/.test(await s.bar()), '挑小豬', await text(p, '#m-deco')); await p.click('#bar .btn >> text=还原'); await p.click('.dlg .btn.pri');
   await s.sec(''); await p.waitForSelector('.tile'); const secs = await p.$$eval('.tile', e => e.map(x => x.dataset.sec).join()); ok(!/room|attend/.test(secs) && /look/.test(secs) && /text/.test(secs) && /seat/.test(secs), 'QQ 首頁沒有房號頻道、出勤；有圖片、文字、排班', secs);
