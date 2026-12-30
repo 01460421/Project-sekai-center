@@ -183,7 +183,7 @@
     { id: 'use', sec: 'base', name: '啟用小幫手', say: '開啟後，報班和喊班由小幫手回應', sw: 'enabled', oldOnly: true, f: [], sum: function (v) { return on(v.enabled) ? '使用中' : '沒有使用'; } },
     /* QQ 群才有這兩個鍵：群裡的機器人用哪一版、班表最上面寫什麼 */
     { id: 'ver', sec: 'base', name: '機器人版本', say: '班表、報班和報班規則都是同一份，換版不會動到', f: [
-      p('qq_bot_style', '這個群用', [['classic', '原版'], ['neko', '豬圈版']], '豬圈版有圖片和按鈕，指令不用重學。已綁定的 Discord 也會一起換')], sum: function (v) { return v.qq_bot_style === 'neko' ? '豬圈版' : '原版'; } },
+      p('qq_bot_style', '這個群用', [['classic', '原版'], ['neko', '豬圈版']], '豬圈版有圖片和按鈕，指令不用重學')], sum: function (v) { return v.qq_bot_style === 'neko' ? '豬圈版' : '原版'; } },
     { id: 'gname', sec: 'base', name: '群名', say: '寫在班表最上面，後面會自動加「班表」', f: [
       { k: 'qq_bot_title', l: '寫什麼', t: 'text', h: '空著就用自動讀到的', max: 30 }], sum: function (v) { return v.qq_bot_title || '自動'; } },
     { id: 'cars', sec: 'base', name: '車輛', say: '同時開幾台車', f: [n('cars_enabled', '車數', '台', 1, 10, 1)], sum: function (v) { return (+v.cars_enabled || 1) + ' 台'; } },
