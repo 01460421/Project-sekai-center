@@ -60,7 +60,7 @@
 
     /* ---- Discord：深色側欄列出三隻機器人，右邊是登入與指令 ---- */
     function dc() {
-      var bots = [['cat', '小幫手', '/小幫手 設定'], ['old', '菜根', '/我的 網頁']], sel = 'cat', side = el('nav', 'hd-side', null, { 'aria-label': '機器人' }), body = el('main', '');
+      var bots = [['pig', '豬圈好多豬豬', '/豬圈 設定'], ['cat', '小幫手', '/小幫手 設定'], ['old', '菜根', '/我的 網頁']], sel = 'pig', side = el('nav', 'hd-side', null, { 'aria-label': '機器人' }), body = el('main', '');
       function fill() {
         side.innerHTML = ''; side.appendChild(el('div', 'hd-name', [logo('dc'), 'Discord']));
         bots.forEach(function (b) { side.appendChild(el('button', 'hd-bot' + (b[0] === sel ? ' on' : ''), [el('i', b[0], b[1].charAt(0)), b[1]], { type: 'button', 'aria-pressed': b[0] === sel ? 'true' : 'false', on: function () { sel = b[0]; fill(); } })); });
@@ -68,7 +68,7 @@
         var b = bots.filter(function (x) { return x[0] === sel; })[0]; body.innerHTML = '';
         [el('h1', '', b[1]), el('div', 'hd-chat', [el('i', b[0], b[1].charAt(0)), el('div', '', [el('b', '', '在伺服器裡打'), el('code', '', b[2]), el('span', '', '' + (sel === 'old' ? '點跳出來的連結' : '按跳出來的「設定頁」') + '，只有你看得到')])]),
           el('button', 'hd-login', [logo('dc'), '找我的伺服器'], { type: 'button', on: function () { if (o.dc) o.dc(); } }), el('p', 'hd-note', o.note || '用 Discord 登入，直接列出你的伺服器', { role: 'status' }),
-          paste('已經有連結了', '貼在這裡', '這個不是機器人給的連結', '打開'), el('a', 'hd-demo', '先看示範', { href: '?demo=1' })].forEach(function (x) { body.appendChild(x); });
+          paste('已經有連結了', '貼在這裡', '這個不是機器人給的連結', '打開'), el('a', 'hd-demo', '先看示範', { href: sel === 'pig' ? '?demo=pig' : '?demo=1' })].forEach(function (x) { body.appendChild(x); });
       }
       fill(); return el('div', 'hd', [side, body]);
     }

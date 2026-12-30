@@ -1,4 +1,4 @@
-/* 小幫手設定頁的示範模式（?demo=1）：假資料，完全不連網；?demo=member 看成員的畫面，?demo=qq 看 QQ 群的畫面（還沒佈置過，會先問幾題）。測試也用這支。
+/* 小幫手設定頁的示範模式（?demo=1）：假資料，完全不連網；?demo=member 看成員的畫面，?demo=qq 看 QQ 群的畫面（還沒佈置過，會先問幾題），?demo=pig 看豬圈版（加 &member=1 看成員的）。測試也用這支。
    回應的形狀跟正式 API 相同（GET /api/neko、POST /api/neko 的各個 action）。 */
 (function (root) {
   'use strict';
@@ -16,7 +16,10 @@
     ['call', '', '这一班的人', '上班提醒', '准备上车啰', '{时段} 的朋友，房号 {新房号}', [['here', '我到了', 'g']], ['时段', '新房号'], []]] };
   /* 每位角色最近的四張限定卡：角色:卡號.種類.素材號.只有一張圖 */
   var MORE = '1:1147.0.042.0 1189.3.043.0 1290.0.047.0 1375.0.050.0|2:1127.0.045.0 1190.3.048.0 1255.0.049.0 1289.0.051.0|3:1024.0.041.0 1144.4.044.0 1191.3.045.0 1291.0.050.0|4:1146.0.046.0 1192.3.047.0 1243.2.049.0 1307.4.052.0|5:933.0.037.0 1218.3.046.0 1252.4.047.0 1309.0.050.0|6:1057.4.041.0 1219.3.047.0 1256.0.048.0 1376.0.053.0|7:968.0.037.0 1007.0.038.0 1060.0.040.0 1220.3.047.0|8:970.0.036.0 1104.0.042.0 1221.3.046.0 1361.4.052.0|9:951.0.037.0 1151.3.044.0 1180.0.045.0 1244.2.047.0|10:1058.4.040.0 1152.3.043.0 1213.0.046.0 1254.0.048.0|11:1115.2.045.0 1153.3.046.0 1253.4.049.0 1328.0.053.0|13:1169.3.045.0 1197.0.047.0 1229.0.048.0 1327.0.051.0|14:1170.3.045.0 1230.0.047.0 1308.4.052.0 1377.0.055.0|15:1171.3.044.0 1198.0.045.0 1245.2.048.0 1364.0.051.0|16:1172.3.045.0 1196.0.047.0 1231.0.048.0 1363.0.053.0|17:1163.0.045.0 1185.3.046.0 1273.0.048.0 1378.0.053.0|18:1105.0.043.0 1162.0.045.0 1186.3.046.0 1362.4.053.0|19:1039.0.040.0 1187.3.046.0 1194.4.047.0 1272.0.049.0|20:1040.0.039.0 1188.3.045.0 1257.0.049.0 1329.0.051.0|21:1182.0.055.0 1235.3.058.0 1242.2.059.0 1374.0.063.0|22:1004.4.039.0 1129.0.044.0 1236.3.048.0 1311.0.051.0|23:981.3.039.0 1106.0.045.0 1164.0.047.0 1237.3.049.0|24:982.3.040.0 1145.4.046.0 1215.0.048.0 1238.3.049.0|25:983.3.039.0 1041.0.042.0 1239.3.048.0 1365.0.054.0';
+  /* 豬圈的示範：名字一律 Aoi；由豬圈負責時，句子也換成豬圈的說法 */
+  function pigged(x, pig) { if (x === undefined) return x; var s = JSON.stringify(x).replace(/小海|阿月|星野|米糕|小滿|柚子|白川/g, 'Aoi'); if (pig) s = s.replace(/小幫手/g, '豬圈').replace(/徵貓中/g, '徵豬中').replace(/喵嗚|喵/g, '噗'); return JSON.parse(s); }
   root.HelperDemo = function (who) {
+    var PIG = /^pig/.test(who), mem = who === 'member' || who === 'pig-member', bot = { owner: 'pig', want: 'pig', options: [{ id: 'old', name: '原有機器人', in_guild: false, online: true }, { id: 'cat', name: '小幫手', in_guild: true, online: true }, { id: 'pig', name: '豬圈', in_guild: true, online: true }] };
     var QQ = who === 'qq', M = root.HelperMods, T = QQ ? QT : root.HelperDemoTexts || { rows: [], sample: {} };
     var ST = { p: 'primary', n: 'secondary', g: 'success', r: 'danger' };
     var values = cp(M.DEF), k, q0 = M.PRE.normal.v, hist = [], sid = 0, ups = {}, texts, dryV = null;
@@ -24,6 +27,7 @@
     for (k in q0) values[k] = cp(q0[k]);
     for (k in add) values[k] = add[k];
     if (QQ) { values.qq_bot_style = 'neko'; values.qq_bot_title = ''; values['rules.runners_n'] = '1'; for (k in values) if (QK.indexOf(k) < 0) delete values[k]; }
+    if (PIG) { values['rules.runners_n'] = '1'; values['rules.runners'] = ['p1']; }
     var people = [['p1', '小海'], ['p2', '阿月'], ['p3', '星野'], ['p4', '米糕'], ['p5', '小滿'], ['p6', '柚子'], ['p7', '白川']].map(function (x) { return { uid: x[0], name: QQ ? 'Aoi' : x[1], color: '' }; });
     texts = T.rows.map(function (r) {
       return { key: r[0], kind: r[1], who: r[2], when: r[3], vars: r[7], required: r[8], custom: null,
@@ -32,7 +36,9 @@
     function frames() { return { on: true, left: { chara: 26, mode: 'rotate', pick: [], card: 1428, after: true, x: 50, y: 40, sign: 'image', text: '', asset: '' }, right: { chara: 12, mode: 'rotate', pick: [], card: 1430, after: true, x: 50, y: 40, sign: 'image', text: '', asset: '' } }; }
     var DB = { bg: cp(M.LOOKS[0].bg), accent: M.LOOKS[0].accent, radius: 22, font: 'neko', deco: 'duo', deco_items: [], chara: [26, 12], banner: '', footer: '', logo: '', empty: '', empty_text: '徵貓中', cell: { frame: 'petal', weight: 1, depth: 1 }, runner_colors: ['#b4c5f3', '#b3e0f5'], anim: { on: true, chara: [26, 12], ask: '', done: '', ask_text: '要換成這間嗎', open_text: '要開這間嗎', done_text: '換好囉', opened_text: '開好囉' }, title: '', frames: frames() };
     if (QQ) { DB.bg = { type: 'color', colors: ['#fffaf2'], angle: 180, asset: '', blur: 0, dim: 0 }; DB.deco = 'none'; DB.chara = []; DB.empty_text = '征猪中'; DB.frames.on = false; DB.frames.left.chara = 21; DB.frames.left.card = 1182; DB.frames.right.chara = 24; DB.frames.right.card = 982; DB.pig_amt = 3; DB.pigs = []; DB.color = ''; delete DB.anim; }
-    var style = { look: { done: !QQ, from: QQ ? '' : 'old' }, base: cp(DB), per: {}, assets: {}, me: { color: '#f8cdbd', avatar: '', remind: { lead: 10, how: 'ping' } } };
+    var styles = {}; function wear(id) { styles[bot.want] = style; bot.owner = bot.want = id; style = styles[id] || (styles[id] = { look: { done: true, from: 'old' }, base: cp(DB), per: {}, assets: {}, me: cp(style.me) }); }
+    function pigDB() { var d = cp(DB); d.bg = { type: 'color', colors: ['#fffaf2'], angle: 180, asset: '', blur: 0, dim: 0 }; d.deco = 'none'; d.chara = []; d.empty_text = '徵豬中'; d.frames.on = false; d.frames.left.chara = 21; d.frames.left.card = 1182; d.frames.right.chara = 24; d.frames.right.card = 982; d.pig_amt = 3; d.pigs = []; d.color = ''; return d; }
+    var style = PIG ? { look: { done: false, from: '' }, kinds: ['schedule', 'mine', 'callout', 'shortage', 'room', 'signup'], preview_kinds: ['schedule', 'mine', 'signup', 'shortage', 'room', 'callout', 'thanks', 'hours', 'rank', 'myrank', 'detail', 'border', 'trend', 'help'], base: pigDB(), per: {}, assets: {}, me: { color: '#f8cdbd', avatar: '', remind: { lead: 10, how: 'ping' } } } : { look: { done: !QQ, from: QQ ? '' : 'old' }, base: cp(DB), per: {}, assets: {}, me: { color: '#f8cdbd', avatar: '', remind: { lead: 10, how: 'ping' } } };
     var sheet = { sheet_id: 'demo-sheet-for-preview-only-0000000000000000', name: '示範班表', service_email: 'helper@example.invalid', auto: true, last: '剛剛', err: '' };
     var CK = ['期間限定', '彩FES', '聯動', '團體活動', 'BLOOM FES'];
     function cards() {
@@ -58,7 +64,7 @@
       text_reset: function (b) { texts.forEach(function (t) { if (b.all || t.key === b.key) t.custom = null; }); note(b.all ? '所有句子恢復預設' : '句子「' + (texts.filter(function (x) { return x.key === b.key; })[0] || {}).when + '」恢復預設'); return { ok: true }; },
       style: function (b) { var o = b.kind ? style.per[b.kind] || {} : style.base, w = Object.keys(b.data).filter(function (q) { return SF[q] && !M.same(o[q], b.data[q]); }).map(function (q) { return SF[q]; }); if (b.kind) { style.per[b.kind] = merge(b.replace ? {} : style.per[b.kind] || {}, b.data); } else { merge(style.base, b.data); if (b.all) style.per = {}; } if (w.length) note('圖片（' + kn(b.kind) + '）改了' + w.join('、')); return { ok: true, style: fresh() }; },
       look_apply: function (b) { style.base = cp(b.data); style.per = {}; style.look = { done: true, from: 'ask' }; note('重新佈置了圖片'); return { ok: true, style: fresh() }; },
-      style_reset: function (b) { if (QQ && !b.kind) style.look = { done: false, from: '' }; if (b.kind) delete style.per[b.kind]; else { style.base = cp(DB); style.per = {}; } note('圖片（' + kn(b.kind) + '）恢復預設'); return { ok: true, style: fresh() }; },
+      style_reset: function (b) { var pg = PIG && bot.want === 'pig'; if ((QQ || pg) && !b.kind) style.look = { done: false, from: '' }; if (b.kind) delete style.per[b.kind]; else { style.base = pg ? pigDB() : cp(DB); style.per = {}; } note('圖片（' + kn(b.kind) + '）恢復預設'); return { ok: true, style: fresh() }; },
       chunk: function (b) {
         var u = ups[b.up] = ups[b.up] || []; u[b.i] = b.data; var c = u.filter(function (x) { return x != null; }).length; if (c < b.n) return { ok: true, got: c, n: b.n };
         delete ups[b.up]; var id = 'a' + (++sid), raw = u.join(''), mt = /^R0lG/.test(raw) ? 'image/gif' : /^iVBO/.test(raw) ? 'image/png' : /^UklG/.test(raw) ? 'image/webp' : 'image/jpeg';
@@ -75,6 +81,7 @@
         return { ok: true, msg: b['do'] === 'check' ? '讀得到，也能編輯' : '好了', sheet: cp(sheet) };
       },
       test: function () { return { ok: true }; },
+      owner: function (b) { var o = PIG && bot.options.filter(function (x) { return x.id === b.value; })[0]; if (!o) err(400, '沒有這個選項'); if (!o.in_guild) err(409, o.name + '不在這個伺服器，先把牠邀進來'); wear(o.id); note('改由' + o.name + '負責'); return { ok: true, skin: o.id, bot: cp(bot) }; },
       dry: function (b) {
         dryV = b.values;
         var R = [['P1', '小海', '跑者']];
@@ -105,7 +112,7 @@
     function cnt(st) { return att.filter(function (r) { return r.state === st; }).length; }
     function stat(uid) { var o = { uid: uid, late_min: 0 }; for (var q in LB) o[q] = 0; att.forEach(function (r) { if (r.uid === uid) { o[r.state]++; o.name = r.name; } }); var b = o.ontime + o.late + o.noshow; o.rate = b ? Math.round((o.ontime + o.late) * 100 / b) : null; return o; }
     function attend(q) {
-      q = q || {}; var uid = 'p1', me = { stats: stat(uid), rows: att.filter(function (r) { return r.uid === uid; }), acts: [], keep_days: 180 }; if (who === 'member') return cp({ ok: true, role: 'member', manage: false, on: true, me: me });
+      q = q || {}; var uid = 'p1', me = { stats: stat(uid), rows: att.filter(function (r) { return r.uid === uid; }), acts: [], keep_days: 180 }; if (mem) return cp({ ok: true, role: 'member', manage: false, on: true, me: me });
       var L = att.filter(function (r) { return (!q.state || r.state === q.state) && (!q.q || r.name.indexOf(q.q) >= 0); }), us = {}; att.forEach(function (r) { us[r.uid] = 1; });
       return cp({ ok: true, role: 'admin', manage: true, on: aset[0].value, me: me, rows: L, total: L.length, page: 1, per: 50, pending: cnt('pending'), appeals: 1, appealRows: att.filter(function (r) { return r.appeal && r.appeal.state === 'open'; }), acts: [], stats: Object.keys(us).map(stat).sort(function (a, b) { return a.name < b.name ? -1 : 1; }), settings: { items: aset, gates: gates, warnings: [] } });
     }
@@ -119,22 +126,25 @@
     A.attend_set = function (b) { aset.concat(gates).forEach(function (x) { if (x.key === b.key) x.value = b.value; }); return { ok: true }; };
     A.attend_export = function () { return { ok: true, name: '出勤紀錄.csv', csv: '日期,時段,座位,成員,結果\n' + att.map(function (r) { return [r.day, r.span, r.pos, r.name, r.label].join(','); }).join('\n') }; };
     if (!QQ) [['A02', '排好囉，辛苦啦'], ['C01', '準備上車囉'], ['Z01', '']].forEach(function (x) { texts.forEach(function (t) { if (t.key === x[0]) t.custom = { title: x[1] || t['default'].title + '喔', body: t['default'].body, labels: {} }; }); });
-    function get() {
-      if (who === 'member') return { ok: true, role: 'member', uid: 'p1', name: QQ ? 'Aoi' : '小海', online: true, style: { me: cp(style.me) } };
+    function get() { var d = data(); if (PIG) { d.skin = bot.want; d.bot = cp(bot); } return d; }
+    function data() {
+      if (mem) return { ok: true, role: 'member', uid: 'p1', name: QQ ? 'Aoi' : '小海', online: true, style: { me: cp(style.me) } };
       return { ok: true, role: 'admin', uid: 'p1', name: QQ ? 'Aoi' : '小海', guild: QQ ? '' : '示範伺服器', platform: QQ ? 'qq' : undefined, online: true, old_in: false,
         main: { stats: { miss: 1, booked: 24, confirm: cnt('pending'), attend: cnt('pending') }, admins: [{ name: QQ ? 'Aoi' : '小海', owner: true, color: '#b4c5f3' }, { name: QQ ? 'Aoi' : '阿月', color: '#b3e0f5' }], values: cp(values), defaults: cp(M.DEF), presets: cp(M.PRE), perm: [], channels: cp(CH), roles: cp(RO), people: cp(people), car_types: ['蝦', '龍'] },
         texts: cp(texts), style: fresh(), sheet: cp(sheet), cards: cards(), sample: cp(T.sample) };
     }
+    /* bot 裡的名字照 API 的，不換 */
+    function face(r) { var o = pigged(r, bot.want === 'pig'); if (r && r.bot) o.bot = cp(r.bot); if (r && r.items && r.items.length && r.items[0].at) o.items.forEach(function (x, i) { if (/^改由/.test(r.items[i].what)) x.what = r.items[i].what; }); return o; }
     return function (body) {
       return new Promise(function (ok, no) {
-        setTimeout(function () { try { if (body && who === 'member' && body.action && !/^(me|attend_appeal)$/.test(body.action) && !(body.action === 'chunk' && body.slot === 'avatar')) err(403, '只有管理員能改'); if (body && body.get) { if (body.get === 'attend') { ok(attend(body.q)); return; } err(404, ''); } if (body && !A[body.action]) err(400, '不認得的動作', { error: 'bad_action' }); ok(body ? A[body.action](body) : get()); } catch (e) { no(e && e.msg ? e : { status: 0, code: '', msg: String(e && e.message || e) }); } }, 120);
+        var yes = ok; if (PIG) ok = function (r) { yes(face(r)); }; setTimeout(function () { try { if (body && mem && body.action && !/^(me|attend_appeal)$/.test(body.action) && !(body.action === 'chunk' && body.slot === 'avatar')) err(403, '只有管理員能改'); if (body && body.get) { if (body.get === 'attend') { ok(attend(body.q)); return; } err(404, ''); } if (body && !A[body.action]) err(400, '不認得的動作', { error: 'bad_action' }); ok(body ? A[body.action](body) : get()); } catch (e) { no(e && e.msg ? e : { status: 0, code: '', msg: String(e && e.message || e) }); } }, 120);
       });
     };
   };
 
   /* 示範用的小幫手：不連網，照關鍵字回幾句編好的話，改動卡片真的會改到示範資料。
      js/nekoai.js 用 fetch 對 /helper-demo/nekoai 說話，這裡把那個網址接起來，其他網址照舊。 */
-  root.HelperDemo.ai = function (api, role, qq) {
+  root.HelperDemo.ai = function (api, role, qq, pig) {
     var real = root.fetch, M = root.HelperMods;
     function sse(a) { return a.concat([['done', {}]]).map(function (x) { return 'event: ' + x[0] + '\ndata: ' + JSON.stringify(x[1]) + '\n\n'; }).join(''); }
     function res(o, t) { return { ok: true, status: 200, body: null, json: function () { return Promise.resolve(o); }, text: function () { return Promise.resolve(t); } }; }
@@ -168,7 +178,7 @@
       if (String(u).indexOf('/helper-demo/nekoai') !== 0) return real.apply(root, arguments);
       if (!o || o.method !== 'POST') return values().then(function (v) { return res({ ok: true, role: role, values: v }); });
       var b = JSON.parse(o.body), q = b.messages[b.messages.length - 1].text;
-      return values().then(function (v) { return new Promise(function (ok) { setTimeout(function () { Promise.resolve(answer(q, v)).then(function (a) { ok(res(null, sse(a))); }); }, 420); }); });
+      return values().then(function (v) { return new Promise(function (ok) { setTimeout(function () { Promise.resolve(answer(q, v)).then(function (a) { ok(res(null, sse(pig ? pigged(a, true) : a))); }); }, 420); }); });
     };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

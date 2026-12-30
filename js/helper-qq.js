@@ -57,11 +57,19 @@
   }
   var ATT = ['aria-label', 'placeholder', 'title', 'alt'];
   function raw(e) { for (; e && e.nodeType === 1; e = e.parentNode) if (e.getAttribute('data-raw') || e.tagName === 'SCRIPT' || e.tagName === 'STYLE' || e.tagName === 'TEXTAREA') return true; return false; }
-  function text(n) { var t = tr(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
-  function attrs(e) { ATT.forEach(function (a) { var v = e.getAttribute(a), t; if (v) { t = tr(v); if (t !== v) e.setAttribute(a, t); } }); }
-  function walk(n) {
-    if (n.nodeType === 3) { text(n); return; } if (n.nodeType !== 1 || /^(SCRIPT|STYLE|svg)$/.test(n.tagName)) return;
-    attrs(n); if (n.getAttribute('data-raw') || n.tagName === 'TEXTAREA') return; for (var c = n.firstChild; c; c = c.nextSibling) walk(c);
+  function text(n, tr) { var t = tr(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
+  function attrs(e, tr) { ATT.forEach(function (a) { var v = e.getAttribute(a), t; if (v) { t = tr(v); if (t !== v) e.setAttribute(a, t); } }); }
+  function walk(n, tr) {
+    if (n.nodeType === 3) { text(n, tr); return; } if (n.nodeType !== 1 || /^(SCRIPT|STYLE|svg)$/.test(n.tagName)) return;
+    attrs(n, tr); if (n.getAttribute('data-raw') || n.tagName === 'TEXTAREA') return; for (var c = n.firstChild; c; c = c.nextSibling) walk(c, tr);
+  }
+  /* 之後放上去的字也照 tr 轉（豬圈版 js/helper-pig.js 也用這支） */
+  function watch(tr) {
+    if (!root.MutationObserver) return; walk(document.body, tr);
+    new MutationObserver(function (L) { L.forEach(function (m) {
+      if (m.type === 'attributes') { attrs(m.target, tr); return; } if (raw(m.type === 'characterData' ? m.target.parentNode : m.target)) return;
+      if (m.type === 'characterData') text(m.target, tr); else Array.prototype.forEach.call(m.addedNodes, function (n) { walk(n, tr); });
+    }); }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATT });
   }
   /* names() 回不能動的名字；回傳 Promise，對照表抓不到也照樣繼續（只是停在正體字） */
   function start(names) {
@@ -69,16 +77,10 @@
     return new Promise(function (ok) {
       var t = setTimeout(ok, 5000);
       fetch('./data/t2s-chars.js').then(function (r) { return r.ok ? r.text() : ''; }).then(function (s) {
-        if (table(s) && root.MutationObserver) {
-          document.documentElement.lang = 'zh-Hans'; walk(document.body);
-          new MutationObserver(function (L) { L.forEach(function (m) {
-            if (m.type === 'attributes') { attrs(m.target); return; } if (raw(m.type === 'characterData' ? m.target.parentNode : m.target)) return;
-            if (m.type === 'characterData') text(m.target); else Array.prototype.forEach.call(m.addedNodes, walk);
-          }); }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATT });
-        }
+        if (table(s) && root.MutationObserver) { document.documentElement.lang = 'zh-Hans'; watch(tr); }
       })['catch'](function () {}).then(function () { clearTimeout(t); ok(); });
     });
   }
-  root.HelperQQ = { cut: cut, catOf: catOf, CATS: CAT.map(function (c) { return c[0]; }), tr: tr, table: table, start: start, KINDS: KINDS, PIGS: PIGS, THEMES: THEMES, theme: theme, themeOf: themeOf, cells: cells, hue: hue, hls: hls, sign: function (id) { return './img/sign-qq/' + id + '.webp'; }, pig: function (id) { return './img/pig/' + id + '.webp'; }, names: function (f) { keep = f; },
+  root.HelperQQ = { cut: cut, catOf: catOf, CATS: CAT.map(function (c) { return c[0]; }), tr: tr, table: table, start: start, watch: watch, KINDS: KINDS, PIGS: PIGS, THEMES: THEMES, theme: theme, themeOf: themeOf, cells: cells, hue: hue, hls: hls, sign: function (id) { return './img/sign-qq/' + id + '.webp'; }, pig: function (id) { return './img/pig/' + id + '.webp'; }, names: function (f) { keep = f; },
     HOW: '回到群里打 /布置，按新的链接就好' };
 })(typeof window !== 'undefined' ? window : globalThis);

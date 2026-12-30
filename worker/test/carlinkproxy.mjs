@@ -225,6 +225,7 @@ const LINK_IDENT = b64urlJson({ v: 1, uid: 0, name: '小明', dc: null, dn: null
   ok(id && id.dc === U && id.dcg === G && id.uid === 0 && Array.isArray(id.qq) && !id.qq.length && !('own' in id), 'ident：dc＝本人、dcg＝伺服器、沒有 QQ 與 own', id);
   const p = await send('POST', Q, { link: tok, body: { gid: G, car: 1, action: 'set', key: 'room_anim', value: false } });
   ok(p.status === 200 && p.seen.length === 1 && JSON.parse(p.seen[0].body).key === 'room_anim', 'POST /neko 轉給機器人', p.j);
+  { const x = await send('POST', Q, { link: tok, body: { gid: G, car: 1, action: 'owner', value: 'pig' } }), b = x.seen[0] && JSON.parse(x.seen[0].body); ok(x.status === 200 && b.action === 'owner' && b.value === 'pig' && x.seen[0].ident.dc === U && !('own' in x.seen[0].ident), '換由誰負責：照一般動作轉給機器人，身分是本人，能不能換由機器人決定', x.j); }
   const big = await send('POST', Q, { link: tok, body: { gid: G, action: 'chunk', up: 'u1', i: 0, n: 1, data: 'A'.repeat(180000) } });
   ok(big.status === 200, '一段圖片（18 萬字）送得過去', big.j);
   const own = await send('GET', Q + '&as=' + G, { link: tok, user: 'u-own' });

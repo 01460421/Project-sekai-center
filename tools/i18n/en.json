@@ -24163,5 +24163,9 @@
 "QQ 群可以選原版或豬圈版：新的班表圖、排名圖、成員網頁，推角與配色用問答選": "QQ groups can choose the original or the Pigpen edition, with new schedule images, ranking images and a member page. A short Q&A picks favourite characters and colours",
 "QQ 群排班機器人豬圈版、設定頁新入口": "Pigpen edition of the QQ scheduling bot, plus a new settings entrance",
 "沒切換的群維持原樣": "Groups that do not switch stay as they are",
-"設定頁沒帶連結時，先選 QQ 或 Discord": "When the settings page is opened without a link, choose QQ or Discord first"
+"設定頁沒帶連結時，先選 QQ 或 Discord": "When the settings page is opened without a link, choose QQ or Discord first",
+"Discord 新增豬圈：設定頁入口可以選，整頁換成小豬的樣子": "Discord gets the Pigpen bot: pick it at the settings entrance and the whole page switches to the pig look",
+"「基本」可以換由哪一隻機器人回話，班表和成員不變": "Under Basics you can change which bot replies; schedules and members stay the same",
+"每台車可以設 1～5 位跑者": "Each car can have 1–5 runners",
+"設定頁可以選豬圈，也能換由哪一隻機器人回話": "Settings page: choose Pigpen and pick which bot replies"
 }

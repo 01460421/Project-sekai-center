@@ -108,7 +108,7 @@
   /* ---------- 畫面 ----------
      c：{h, btn, dlg, S, qq: 是不是 QQ 群, sketch(樣式, 群名), fit, upload, pickCard, ask(step, text, now) → Promise({set}|{off, msg}), apply(樣式, 群名) → Promise, real(樣式) → Promise(圖), leave(), save(草稿), load(), needTitle(), guild(), raw(名字)} */
   function HelperLook(c) {
-    var h = c.h, A = null, DL = c.qq ? DECO.filter(function (d) { return d[0] === 'pig'; }).concat(DECO.filter(function (d) { return d[0] !== 'pig' && d[0] !== 'flower'; })) : DECO;   // QQ 版不放花，小豬排第一個
+    var h = c.h, A = null, NO = c.pig ? ['flower', 'cat'] : c.qq ? ['flower'] : [], DL = c.qq ? DECO.filter(function (d) { return d[0] === 'pig'; }).concat(DECO.filter(function (d) { return d[0] !== 'pig' && NO.indexOf(d[0]) < 0; })) : DECO;   // QQ 版不放花，小豬排第一個；豬圈版（pig，其他都跟 QQ 版一樣）再少一種
     function steps() { return (A.title ? ['title'] : []).concat(['chara', 'deco', 'color', 'done']); }
     function open(again) {
       var d = !again && c.load(); A = { ans: clean(d && d.ans), step: d && d.step || '', title: c.needTitle() || !!(d && d.title), all: false, q: '', me: '', said: '', busy: false, off: false, edit: false };
@@ -122,7 +122,7 @@
     function next() { var L = steps(), i = L.indexOf(A.step); go(L[Math.min(L.length - 1, i + 1)]); }
     function list(L, a) { return a.map(function (k) { return L.filter(function (x) { return x[0] === k; })[0][1]; }).join('、'); }
     function set(o) {
-      var a = A.ans, k; o = clean(o); if (c.qq && o.deco) o.deco = o.deco.filter(function (d) { return d !== 'flower'; });
+      var a = A.ans, k; o = clean(o); if (c.qq && o.deco) o.deco = o.deco.filter(function (d) { return NO.indexOf(d) < 0; });
       if (o.frame_chara && o.frame_chara.length === 1) o.frame_chara = [people(a)[0] || o.frame_chara[0], o.frame_chara[0]];
       if (c.qq && o.chara && !o.frame_chara) refr();
       if (o.frame_chara) a.frame_asset = a.frame_card = undefined;
@@ -153,6 +153,7 @@
       if (A.step !== st) return; A.me = say; A.q = '';
       if (!o || !Object.keys(o).length) { A.said = msg || (A.off ? '這句我看不懂，直接點下面的選項也可以喔。' : '沒聽懂，換個說法，或直接點下面的選項。'); c.draw(); return; }
       if (c.qq && o.deco && o.deco.join() === 'flower') { A.said = '這裡沒有花，看看別的裝飾？'; c.draw(); return; }
+      if (c.pig && o.deco && o.deco.length && o.deco.every(function (d) { return NO.indexOf(d) >= 0; })) { A.said = '這裡放的是小豬，看看別的裝飾？'; c.draw(); return; }
       set(o); if (st !== 'done' && (own(o, st) || (st === 'color' && (o.tone || o.frame || o.frame_chara) && A.ans.color))) { next(); return; }
       A.said = st === 'done' ? '改好了，再看看。' : '好，記下來了。'; keep(); c.draw();
     }
@@ -225,7 +226,7 @@
       var ttl = function () { return A.title ? (st === 'title' ? cleanTitle(A.q) || a.title || '' : a.title || '') : c.guild(); };
       if (st !== 'done') {
         if (a.frame !== 'none') box.appendChild(h('div', { cls: 'ef', 'aria-hidden': 'true' }, [0, 1].map(function (i) { return h('div', { text: (a.frame_asset || [])[i] ? '我的圖' : nameOf(p[i]) || '選推角' }); }))); else box.className += ' nof';
-        var draw1 = function () { if (document.body.contains(inn)) c.fit(inn, c.sketch(blank(c.base()), ttl())); }; c.S.watch.push(draw1); if (st === 'title') A.typing = function () { draw1(); hd.textContent = cleanTitle(A.q) || c.guild() || c.empty; };
+        var draw1 = function () { if (document.body.contains(inn)) c.fit(inn, c.sketch(c.pig ? root.HelperPig.plain(blank(c.base())) : blank(c.base()), ttl())); }; c.S.watch.push(draw1); if (st === 'title') A.typing = function () { draw1(); hd.textContent = cleanTitle(A.q) || c.guild() || c.empty; };
         return;
       }
       var s = toStyle(a, c.base(), c.cards(), c.qq), note = h('span', { cls: 'pvn', role: 'status' });
