@@ -14,9 +14,11 @@
 
   var BONUS = [['', '不限']]; for (var bi = 15; bi < 39; bi++) BONUS.push([(bi / 10).toFixed(1), (bi / 10).toFixed(1) + ' 以上']);
   var PRIO = { bonus: '倍率高的先排', run: '同倍率連班優先', first: '先報先排', hours: '時數少的優先', fixed: '固定班底優先', power: '綜合力高的先排', s6: 'S6 優先' };
+  var NUM = ['', '一', '兩', '三', '四', '五'];
   function two(v) { return String(v['rules.runners_n'] || (root.HelperMods.ONE ? '1' : '2')) !== '1'; }   // 私車預設兩位跑者：P1、P2 開車，推手坐 P3～P5
-  function pushers(v) { return two(v) ? 3 : 4; }
-  function s6at(v) { return two(v) ? 'P3' : 'P2'; }
+  function runs(v) { var n = parseInt(v['rules.runners_n'] || (root.HelperMods.ONE ? 1 : 2), 10); return n >= 1 && n <= 5 ? n : 2; }   // 每台車幾位跑者，1～5
+  function pushers(v) { return 5 - runs(v); }
+  function s6at(v) { return 'P' + Math.min(5, runs(v) + 1); }
   /* 自動鎖班有兩種方式，可能兩種都開（機器人允許，先到的先鎖） */
   function lockBy(v) { return (+v['rules.lock_before'] ? ['before'] : []).concat(on(v.signup_lock_enabled) ? ['daily'] : []); }
   function lockSet(v, by, was) { if (by === 'before' && v['rules.lock_before'] === undefined) by = 'daily'; v.signup_lock_enabled = by === 'daily'; if (v['rules.lock_before'] !== undefined) v['rules.lock_before'] = by === 'before' ? +v['rules.lock_before'] || was && was.h || 6 : 0; }
@@ -24,20 +26,20 @@
   /* 每塊：id、sec（分區）、name、say（一句白話，會跟著設定變的寫成函式）、sw（開關的鍵，可無）、f（細項）、sum（目前值摘要） */
   var MODS = [
     // ---- 跑者 ----
-    { id: 'runners', sec: 'runner', name: '每台車幾位跑者', say: function (v) { return two(v) ? '跑者坐 P1、P2，P3～P5 是推手' : '跑者坐 P1，P2～P5 是推手'; }, f: [
-      p('rules.runners_n', '每台車幾位跑者', [['2', '兩位'], ['1', '一位']], '預設兩位')],
-      sum: function (v) { return two(v) ? '兩位' : '一位'; } },
+    { id: 'runners', sec: 'runner', name: '每台車幾位跑者', say: function (v) { return ['跑者坐 P1，P2～P5 是推手', '跑者坐 P1、P2，P3～P5 是推手', '跑者坐 P1～P3，P4、P5 是推手', '跑者坐 P1～P4，P5 是推手', '五格都是跑者，不收推手'][runs(v) - 1]; }, f: [
+      p('rules.runners_n', '每台車幾位跑者', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']], '')],
+      sum: function (v) { return NUM[runs(v)] + '位'; } },
     { id: 'crew', sec: 'runner', name: '固定是哪幾位', say: '開班時自動排上，沒選就由跑者自己報跑', f: [
       f('crew', 'rules.runners', '固定跑者', '按一下座位就能換人')],
-      sum: function (v, L) { var a = (v['rules.runners'] || []).slice(0, two(v) ? 2 : 1); return a.map(function (u) { return L && L.who(u) || '找不到的人'; }).join('、') || '自己報跑'; } },
+      sum: function (v, L) { var a = (v['rules.runners'] || []).slice(0, runs(v)); return a.map(function (u) { return L && L.who(u) || '找不到的人'; }).join('、') || '自己報跑'; } },
     { id: 'rhour', sec: 'runner', name: '平常的開車時段', say: '開班沒寫時段時就用這個', f: [
       f('text', 'rules.runner_hours', '時段', '像 20-24；跨日寫 22-02')],
       sum: function (v) { return v['rules.runner_hours'] || '每次自己寫'; } },
     { id: 'rself', sec: 'runner', name: '跑者自己報跑', say: '打 r20-24 就開班', sw: 'runner_self_signup', f: [], sum: function (v) { return on(v.runner_self_signup) ? '可以' : '不行'; } },
     { id: 'rsame', sec: 'runner', name: '時段已經有跑者', say: '第二位跑者報同一個時段', show: two, f: [
-      p('runner_same_slot', '遇到時', [['same', '同車坐 P2'], ['multi', '另開一台'], ['ask', '讓他選']])],
-      sum: function (v) { return { multi: '另開一台', ask: '讓他選' }[v.runner_same_slot] || '同車坐 P2'; } },
-    { id: 'p2open', sec: 'runner', name: '只有一位時開放 P2', say: 'P2 給推手報；關掉就空著等第二位', sw: 'rules.p2_open', show: two, f: [], sum: function (v) { return on(v['rules.p2_open']) ? '給推手' : '空著'; } },
+      p('runner_same_slot', '遇到時', [['same', '同車'], ['multi', '另開一台'], ['ask', '讓他選']])],
+      sum: function (v) { return { multi: '另開一台', ask: '讓他選' }[v.runner_same_slot] || '同車'; } },
+    { id: 'p2open', sec: 'runner', name: '跑者沒來齊時開放空位', say: '空位給推手報；關掉就空著等跑者', sw: 'rules.p2_open', show: two, f: [], sum: function (v) { return on(v['rules.p2_open']) ? '給推手' : '空著'; } },
     // ---- 報班 ----
     { id: 'open', sec: 'sign', name: '開放報班', say: '關掉時，成員不能自己報班', sw: 'schedule_open', f: [
       p('schedule_auto_confirm', '報班之後', [[true, '直接排進去'], [false, '等管理員確認']]),
@@ -133,7 +135,7 @@
       f('text', 'signup_lock_target_range', '鎖哪些時段', '像 8-32；32 是隔天早上 8 點'),
       n('rules.lock_before', '開始前多久鎖', '小時', 1, 72, 1, '', '不用')],
       sum: function (v) { return (on(v.signup_lock_enabled) ? '每天 ' + (v.signup_lock_trigger_time || '23:00') : '') + (on(v.signup_lock_enabled) && +v['rules.lock_before'] ? '、' : '') + (+v['rules.lock_before'] ? '開始前 ' + v['rules.lock_before'] + ' 小時' : '') || '不自動鎖'; } },
-    { id: 'full', sec: 'lock', name: '坐滿就鎖', say: function (v) { return (two(v) ? '三' : '四') + '個推手位都有人就停止報班'; }, sw: 'auto_lock_full', f: [
+    { id: 'full', sec: 'lock', name: '坐滿就鎖', say: function (v) { return (NUM[pushers(v)] || '沒有') + '個推手位都有人就停止報班'; }, sw: 'auto_lock_full', f: [
       b('schedule_never_lock', '完全不鎖班', '打開後，坐滿和時間到都不鎖')],
       sum: function (v) { return on(v.schedule_never_lock) ? '完全不鎖' : on(v.auto_lock_full) ? '坐滿就鎖' : '坐滿照收候補'; } },
     { id: 'scope', sec: 'lock', name: '鎖的範圍', say: '手動按鎖班時，一次鎖多大', f: [
@@ -205,7 +207,7 @@
     sign: [['誰能報', ['open', 'who', 'gate', 'stale']], ['時間', ['close', 'cross', 'hours']]],
     call: [['叫人上班', ['remind', 'late', 'hand']], ['其他通知', ['short', 'thanks']]],
     room: [['換房', ['roomch', 'roomwho', 'roomani']]], rate: [['登記', ['reg', 'rtip']], ['報班門檻', ['gate']]],
-    runner: [['跑者', ['runners', 'rhour', 'rself']], ['兩位的時候', ['rsame', 'p2open']]],
+    runner: [['跑者', ['runners', 'rhour', 'rself']], ['兩位以上的時候', ['rsame', 'p2open']]],
     seat: [['細節', ['maxrun', 'wait', 'night', 'manual']], ['更多', ['orig', 'tie', 'regular', 's6', 'chain', 'multi', 'relax', 'type', 'when']]],
     lock: [['什麼時候鎖', ['auto', 'full', 'scope']], ['鎖了以後', ['move', 'gap', 'lsheet', 'tell']]],
     perm: [['排班身分', ['admin']]], base: [['機器人', ['ver', 'gname', 'use', 'cars', 'board']]]
@@ -246,7 +248,7 @@
     if (both.length) add('who', '有人同時在停報和指定名單，會以停報為準');
     if (on(v.signup_lock_enabled) && v.signup_lock_target_range != null && !rangeOk(v.signup_lock_target_range)) add('auto', '時段要像 8-32 這樣寫', true);
     var rh = v['rules.runner_hours']; if (rh && !hoursOk(rh)) add('rhour', '時段要像 20-24 或 22-02 這樣寫', true);
-    var rn = v['rules.runners'] || []; if (rn.length > 1 && !two(v)) add('crew', '現在每台車只有一位跑者，第二位不會排上');
+    var rn = v['rules.runners'] || []; if (rn.length > runs(v)) add('crew', '現在每台車只有' + NUM[runs(v)] + '位跑者，多選的不會排上');
     if (on(v.signup_admin_only) && v.schedule_auto_confirm === false) add('open', '只有管理員能報時，不需要再確認一次');
     return out;
   }
@@ -348,6 +350,6 @@
   function changes(a, c, L) { return Object.keys(c).filter(function (k) { return !same(a[k], c[k]); }).map(function (k) { return { name: nameOf(k, c), from: shownAs(k, a[k], L), to: shownAs(k, c[k], L) }; }); }
   function typeOf(x) { return x == null ? 'null' : Array.isArray(x) ? 'array' : typeof x; }
 
-  root.HelperMods = { NAV: NAV, GROUPS: GROUPS, ALSO: ALSO, changes: changes, lockBy: lockBy, RIMS: RIMS, two: two, pushers: pushers, s6at: s6at, hoursOk: hoursOk, MODS: MODS, SECS: SECS, PRE: PRE, DEF: DEF, PRIO: PRIO, LOOKS: LOOKS, KINDS: KINDS, DECOS: DECOS, SLOTS: SLOTS, MAX_FILE: MAX_FILE, CHUNK: CHUNK,
+  root.HelperMods = { NAV: NAV, GROUPS: GROUPS, ALSO: ALSO, changes: changes, lockBy: lockBy, RIMS: RIMS, two: two, runs: runs, NUM: NUM, pushers: pushers, s6at: s6at, hoursOk: hoursOk, MODS: MODS, SECS: SECS, PRE: PRE, DEF: DEF, PRIO: PRIO, LOOKS: LOOKS, KINDS: KINDS, DECOS: DECOS, SLOTS: SLOTS, MAX_FILE: MAX_FILE, CHUNK: CHUNK,
     conflicts: conflicts, shown: shown, checkText: checkText, contrast: contrast, inkOn: inkOn, sniff: sniff, same: same, fields: fields, keys: keys, find: find, importOf: importOf, rangeOk: rangeOk };
 })(typeof window !== 'undefined' ? window : globalThis);
