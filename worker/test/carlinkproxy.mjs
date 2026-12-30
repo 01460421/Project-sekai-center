@@ -241,5 +241,21 @@ const LINK_IDENT = b64urlJson({ v: 1, uid: 0, name: '小明', dc: null, dn: null
   ok(old.status === 401 && old.j.error === 'link_expired', '過期 → link_expired', old.j);
 }
 
+/* ---------- 10. QQ 群連結開設定頁：只能 /neko、只能發出連結的那個群 ---------- */
+{
+  const g0 = 'AB-c_1', G = 'qqg_' + g0, tok = mint({ v: 1, g: g0, m: 'MQ', c: 1, e: T + 1800, n: '小海' }), Q = '/car/api/neko?gid=' + G + '&car=1', O = 'qqg_OTHER';
+  const g = await send('GET', Q + '&part=all', { link: tok }), id = g.seen[0] && g.seen[0].ident;
+  ok(g.status === 200 && g.seen.length === 1 && g.seen[0].path === '/api/neko?gid=' + G + '&car=1&part=all', 'QQ：GET /neko 轉給機器人', g.j);
+  ok(id && id.dc === null && !('dcg' in id) && !('own' in id) && JSON.stringify(id.qq) === JSON.stringify([{ g: g0, m: 'MQ', n: '小海' }]), 'QQ：身分只有那一個群的那一個人，角色由機器人判斷', id);
+  const p = await send('POST', Q, { link: tok, body: { gid: G, car: 1, action: 'look', do: 'save', step: 1, answers: {} } }); ok(p.status === 200 && p.seen.length === 1, 'QQ：POST /neko 轉給機器人', p.j);
+  const bad = [
+    ['別的群（query）', 'GET', '/car/api/neko?gid=' + O], ['Discord 伺服器', 'GET', '/car/api/neko?gid=123456789012345678'], ['沒有前綴', 'GET', '/car/api/neko?gid=' + g0], ['沒帶 gid', 'GET', '/car/api/neko'], ['gid 帶兩次', 'GET', Q + '&gid=' + O], ['%67id 變體', 'GET', Q + '&%67id=' + O], ['target_gid', 'GET', Q + '&target_gid=' + O],
+    ['別的群（body）', 'POST', Q, { gid: O, action: 'set' }], ['body 沒 gid', 'POST', Q, { action: 'set' }], ['body target_gid', 'POST', Q, { gid: G, target_gid: O }],
+    ['/neko/ai', 'GET', '/car/api/neko/ai?gid=' + G], ['//neko', 'GET', '/car/api//neko?gid=' + O], ['/NEKO', 'GET', '/car/api/NEKO?gid=' + O], ['/%6eko', 'GET', '/car/api/%6eko?gid=' + O], ['/neko;x', 'GET', '/car/api/neko;x?gid=' + O], ['DELETE', 'DELETE', Q],
+  ];
+  for (const [n, m, path, b] of bad) { const r = await send(m, path, { link: tok, body: b }); ok(r.status >= 400 && r.seen.length === 0, 'QQ 擋下：' + n, [r.status, r.j, r.seen.length]); }
+  const st = await send('GET', '/car/api/state?gid=' + G, { link: tok }); ok(st.status === 200 && st.seen.length === 1, 'QQ：車隊頁原本的路徑照舊', st.j);
+}
+
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);

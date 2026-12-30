@@ -27,7 +27,7 @@ import {
 } from './db.js';
 import { QQ_GID, cleanGroupName, groupNames, applyGroupNames, saveGroupName } from './carnames.js';
 import { isBotOwner, validGid, auditStart, auditFinish } from './botadm-core.js';
-import { verifyLink, linkIdent, rateOk as linkRateOk, LINK_PROXY_RATE, ERR as LINK_ERR, checkProxyBody, dcScopeOk, DC_NO_ACCESS } from './carlink.js';
+import { verifyLink, linkIdent, rateOk as linkRateOk, LINK_PROXY_RATE, ERR as LINK_ERR, checkProxyBody, dcScopeOk, isNekoRest, DC_NO_ACCESS } from './carlink.js';
 
 const MAX_PROXY_BODY = 256 * 1024;
 const PROXY_TIMEOUT = 20000;
@@ -308,6 +308,7 @@ async function proxy(req, env, url) {
     setBy = (l.k === 'dc' ? 'dc:' : 'qq:') + l.m;
     if (l.k === 'dc') dcLink = l;   // 小幫手設定頁：只准 /neko、只准 token 裡那個伺服器（讀完 body 後檢查）
     if (dcLink && rest !== '/neko') return out(DC_NO_ACCESS, 403);
+    if (!dcLink && isNekoRest(rest)) dcLink = l;   // QQ 連結開設定頁：一樣只准 /neko、只准發出連結的那個群；車隊頁的其他路徑照舊
   } else {
     user = await currentUser(req, env);
     if (!user) return out({ error: 'need_login' }, 401);

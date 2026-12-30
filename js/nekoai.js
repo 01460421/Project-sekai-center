@@ -129,7 +129,7 @@
       var d = el('div', 'nka-re'), a = el('div', 'nka-asks');
       d.appendChild(el('p', '', msg || '設定怎麼改、誰還缺班、為什麼沒排上，都可以問我喔。'));
       log.textContent = ''; log.appendChild(d); log.appendChild(a); clr.hidden = true;
-      if (!dead && !msg) (me && me.role !== 'admin' ? ASKS_M : ASKS).forEach(function (q) { a.appendChild(btn(q, 'nka-ask', function () { ask(q); })); });
+      if (!dead && !msg) (me && me.role !== 'admin' ? ASKS_M : o.asks || ASKS).forEach(function (q) { a.appendChild(btn(q, 'nka-ask', function () { ask(q); })); });
     }
     function stopped(e) { dead = true; ta.disabled = send.disabled = true; mood(false, '不能用'); return e.message; }   // 聊天框還在，但不能再送
     function status() {

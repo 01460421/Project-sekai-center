@@ -269,6 +269,8 @@ export const HI_PAGES = [
   ['assets.html', '/assets.html', '素材瀏覽器', '台服、日服遊戲素材完整目錄'],
   ['botdemo.html', '/botdemo.html', '機器人功能展示', '菜根機器人示範'],
   ['sch.html', '/sch.html?demo=1', 'QQ 報班頁（示範）', '實際連結要在 QQ 群打 /sch 取得'],
+  ['helper.html', '/helper.html?demo=1', '小幫手設定頁（示範）', '實際連結要跟機器人拿'],
+  ['qq.html', '/qq.html?demo=1', 'QQ 新版成員頁（示範）', '實際連結要在 QQ 群拿'],
   ['ep-calculator.html', '/ep-calculator.html', 'EP 計算器', '獨立的活動 P 計算器'],
   ['ep-calc.html', '/ep-calc.html', '摸魚表（獨立頁）', '每首歌的活動 P'],
   ['tutorial.html', '/tutorial.html', '教學大全（獨立頁）', '可列印的教學'],

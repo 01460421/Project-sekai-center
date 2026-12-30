@@ -103,8 +103,8 @@ const wait = (p, f, a) => p.waitForFunction(f, a, { timeout: 6000 }).then(() => 
   await p.click('#m-roomani .sw'); s.hook = b => b ? [401, { error: 'link_expired', message: 'x' }] : null; await p.click('#save'); await wait(p, () => /連結過期/.test(document.getElementById('bar').innerText)); ok(/先幫你留著/.test(await s.bar()) && /\/小幫手 設定/.test(await s.bar()), '存到一半連結過期 → 說怎麼拿新的', await s.bar());
   s.hook = null; await p.evaluate(h => { location.hash = h; }, '#t=' + tok(1000)); await p.waitForSelector('text=上次有改到一半'); await p.click('text=繼續改'); ok(/1 項還沒儲存/.test(await s.bar()), '用新連結打開 → 接著改', await s.bar()); ok(!s.errs.length, '沒有程式錯誤', s.errs); await s.ctx.close();
 }
-for (const [n, o, re] of [['過期的連結', { path: '/helper.html#t=' + tok(-5) }, /過期了[\s\S]*\/小幫手 設定/], ['壞掉的連結', { path: '/helper.html#t=abc' }, /不能用/], ['沒帶連結也沒登入', { path: '/helper.html', hook: () => [401, { error: 'need_login' }] }, /要從 Discord 打開/], ['機器人沒更新', { hook: () => [404, { error: 'bot_not_updated' }] }, /機器人還沒更新/], ['沒權限', { hook: () => [403, { error: 'no_access' }] }, /不是給這個伺服器/]]) {
-  const s = await open(o); await s.p.waitForSelector('.gate h1'); const t = await s.p.$eval('#app', e => e.innerText); ok(re.test(t), n + ' → 看得懂的說明', t); await s.ctx.close();
+for (const [n, o, re] of [['過期的連結', { path: '/helper.html#t=' + tok(-5) }, /過期了[\s\S]*\/小幫手 設定/], ['壞掉的連結', { path: '/helper.html#t=abc' }, /不能用/], ['沒帶連結也沒登入', { path: '/helper.html', hook: () => [401, { error: 'need_login' }] }, /你在哪裡用機器人[\s\S]*QQ[\s\S]*Discord/], ['機器人沒更新', { hook: () => [404, { error: 'bot_not_updated' }] }, /機器人還沒更新/], ['沒權限', { hook: () => [403, { error: 'no_access' }] }, /不是給這個伺服器/]]) {
+  const s = await open(o); await s.p.waitForSelector('.gate h1, .hg h1'); const t = await s.p.$eval('#app', e => e.innerText); ok(re.test(t), n + ' → 看得懂的說明', t); await s.ctx.close();
 }
 { // 成員只看得到自己的
   const s = await open({ who: 'member' }), { p } = s; await p.waitForSelector('.dot'); await p.waitForSelector('.st'); ok(!await p.$('.tile') && !await p.$('.side') && /我的顏色/.test(await p.$eval('#app', e => e.innerText)), '成員只有「我的」'); await s.sec('text'); ok(!await p.$('.tl'), '改網址也進不去別頁'); await p.click('.dot:nth-child(3)'); await p.click('#save'); await wait(p, () => /^(已儲存|都正常)$/.test(document.getElementById('pill').innerText)); const b = s.log.filter(x => x.b).map(x => x.b); ok(b.length === 1 && b[0].action === 'me' && !('uid' in b[0]), '只送自己的，沒有指定別人', b); ok(!s.errs.length, '沒有程式錯誤', s.errs); await s.ctx.close();
@@ -117,5 +117,60 @@ for (const w of [280, 390, 820, 1280]) { // 每一區都不左右溢出、按得
     small.push(...await p.$$eval('button,select,input:not([type=color])', e => e.filter(b => b.offsetWidth && (b.offsetHeight < 38 || b.offsetWidth < 36) && b.type !== 'range').map(b => (b.getAttribute('aria-label') || b.innerText) + ' ' + b.offsetWidth + 'x' + b.offsetHeight)));
   }
   ok(!bad.length, `寬 ${w}：每一區全部展開都不溢出`, bad); ok(!small.length, `寬 ${w}：按鈕都夠大`, [...new Set(small)].slice(0, 8)); ok(!s.log.length && !s.errs.length, `寬 ${w}：示範模式沒有連網、沒有錯誤`, [s.log.length, s.errs]); await s.ctx.close();
+}
+/* ---- QQ 群：連結沒有 k，群代號前面要補 qqg_ ---- */
+const QG = 'A1B2_test-group', qtok = e => Buffer.from(JSON.stringify({ v: 1, g: QG, m: 'M1', c: 1, e: Math.floor(Date.now() / 1000) + e, n: '小海' })).toString('base64url') + '.' + 'A'.repeat(43), text = (p, q = 'body') => p.$eval(q, e => e.innerText);
+{ // 第一次打開就問；打字或點選都行；套用才存；版本切換
+  const s = await open({ who: 'qq', path: '/helper.html#t=' + qtok(1800) }), { p } = s; await p.waitForSelector('.ak-q');
+  ok(s.log[0].url.includes('gid=qqg_' + QG + '&') && s.log[0].link && !/t=/.test(p.url()), 'QQ：gid 是自己的群、帶同一條連結', s.log[0].url);
+  ok(/群叫什么名字/.test(await text(p)) && (await p.$$('.ak-d i')).length === 5 && /班表布置/.test(await text(p, '.ak-top h1')), 'QQ：沒有群名 → 第一題先問，五段進度', await text(p));
+  ok((await p.$$eval('.ak-pv .ef div', e => e.map(x => x.innerText).join())) === '选推角,选推角', '空白預覽有兩個虛線相框');
+  await p.fill('.ak-in input', '貓窩'); ok(await text(p, '.pc h1') === '貓窩班表' && await text(p, '.ak-top h1') === '貓窩', '群名邊打邊反映，照原樣不轉簡體', await text(p, '.pc h1')); await p.click('#askgo');
+  await p.click('[data-fk=akall]'); ok((await p.$$('.ak-f')).length === 26, '看得到全部 26 位'); await p.fill('.ak-in input', '瑞希'); ok((await p.$$('.ak-f')).length === 1, '打名字就會找'); await p.fill('.ak-in input', '');
+  await p.click('[data-fk=akf17]'); await p.click('#askgo'); ok(/收到，奏/.test(await text(p, '.ak-q')), '選一位推角'); ok(!await p.$('[data-fk=akflower]') && await p.$eval('[data-fk=akpig]', e => e.getAttribute('aria-pressed')) === 'true', 'QQ 沒有花，預設勾選小豬'); await p.fill('.ak-in input', '花'); await p.click('#askgo'); ok(/没有花/.test(await text(p)), '打「花」→ 說這裡沒有'); await p.fill('.ak-in input', '小豬和星星'); await p.click('#askgo');
+  ok(/另一格想放别人/.test(await text(p)), '只選一位 → 問另一格放誰'); await p.click('[data-fk=akfr1]'); await p.click('[data-fk=akp20]'); ok(/瑞希/.test(await text(p, '.ak-fr')), '相框右邊換成別人');
+  await p.reload(); await p.waitForSelector('.ak-q'); ok(/喜欢什么颜色/.test(await text(p)), '中途離開 → 下次接著問', await text(p, '.ak-m'));
+  await p.click('#askgo'); ok(await wait(p, () => !!document.querySelector('.ak-pv .real')) && !s.log.some(x => x.b), '成品換成機器人畫的圖，還沒存任何東西', s.log.filter(x => x.b));
+  await p.fill('.ak-in input', '猪少一点'); await p.click('#askgo'); await p.click('#askok'); await p.waitForSelector('#askon'); const w = s.log.filter(x => x.b).map(x => x.b), d = (w[1] || {}).data || {};
+  ok(w.length === 2 && w[0].action === 'set' && w[0].key === 'qq_bot_title' && w[0].value === '貓窩' && w[1].action === 'look_apply' && w.every(x => x.gid === 'qqg_' + QG), '套用 → 存群名與外觀', w.map(x => x.action));
+  ok(d.deco === 'custom' && d.deco_set.slice().sort().join() === 'pig,star' && d.pig_amt === 2 && d.deco_amt === 2 && d.chara.join() === '17' && d.frames.left.chara === 17 && d.frames.right.chara === 20, '存的是選出來的樣子', d);
+  await p.click('[data-fk=o-deco]'); await p.click('text=挑小猪'); await p.click('[data-fk=pgtaxi-pig]'); await p.click('.dlg .btn.pri'); ok(/只用挑的 1 种/.test(await text(p, '#m-deco')) && /1 项还没保存/.test(await s.bar()), '挑小豬', await text(p, '#m-deco')); await p.click('#bar .btn >> text=还原'); await p.click('.dlg .btn.pri');
+  await s.sec(''); await p.waitForSelector('.tile'); const secs = await p.$$eval('.tile', e => e.map(x => x.dataset.sec).join()); ok(!/room|attend/.test(secs) && /look/.test(secs) && /text/.test(secs) && /seat/.test(secs), 'QQ 首頁沒有房號頻道、出勤；有圖片、文字、排班', secs);
+  await p.click('[data-fk=verclassic]'); await p.click('#save'); await wait(p, () => /^(已保存|都正常)$/.test(document.getElementById('pill').innerText)); const v = s.log.filter(x => x.b).pop().b; ok(v.action === 'set_many' && JSON.stringify(v.values) === '{"qq_bot_style":"classic"}', '頁上可以選原版／新版', v);
+  const all = []; for (const x of ['', 'base', 'sign', 'seat', 'lock', 'call', 'rate', 'text', 'look', 'sheet', 'log', 'me', 'runner', 'perm']) { await s.sec(x); for (const m of await p.$$('.main .mo[aria-expanded=false]')) { const k = await m.getAttribute('data-fk'); await p.click(`[data-fk="${k}"]`); } all.push(await p.evaluate(() => document.body.innerText + [].map.call(document.querySelectorAll('[aria-label]'), e => e.getAttribute('aria-label')).join())); }
+  const bad = all.join('\n').replace(/已绑定的 Discord 也会一起换/g, '').match(/.{0,8}(Discord|伺服器|频道|身分组|身份组|h20|x20|qqg_|设定|聯|標|時|個|這|頭|頁).{0,8}/g); ok(!bad, 'QQ 每一頁都沒有 Discord 用語（切版本會連動的那一句除外）、代號與正體字', bad); ok(!s.errs.length, '沒有程式錯誤', s.errs); await s.ctx.close();
+}
+{ // AI 不能用、跳過、重新問、惡意群名
+  let n = 0; const s = await open({ who: 'qq', path: '/helper.html#t=' + qtok(1800) }), { p } = s; await p.waitForSelector('.ak-q');
+  await p.fill('.ak-in input', '<img src=x onerror=window.bad=1>'); await p.click('#askgo'); ok(!await p.evaluate(() => window.bad) && !await p.$('.ak img[src=x]'), '群名不會變成標籤');
+  await s.ctx.route('https://games.project-sekai-center.com/nekoai', r => { n++; return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': new URL(BASE).origin, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'Content-Type, X-Car-Link' }, body: n === 1 ? 'event: look\ndata: {"set":{"chara":[21,12],"color":"壞的"}}\n\nevent: done\ndata: {}\n\n' : 'event: error\ndata: {"error":"cap_month"}\n\n' }); });
+  await p.fill('.ak-in input', '綠色雙馬尾那位跟藍白頭髮的帥哥'); await p.click('#askgo'); await p.waitForSelector('[data-fk=akpig]'); ok(/左边初音未来、右边冬弥/.test(await text(p, '.ak-m')), '關鍵字認不出來 → 問 Claude，拿回代號', await text(p, '.ak-m'));
+  await p.fill('.ak-in input', '隨便你覺得好看的就可以了謝謝你'); await p.click('#askgo'); await wait(p, () => /直接点下面/.test(document.body.innerText)); ok(/直接点下面/.test(await text(p)), 'Claude 額度用完 → 請他點選', await text(p, '.ak-m'));
+  await p.click('[data-fk=akstar]'); await p.click('#askgo'); await p.click('#askgo'); ok(!!await p.waitForSelector('#askok'), '不用 Claude 也能走到最後');
+  await p.click('[data-fk=akskip]'); await p.waitForSelector('#askon'); ok(!s.log.some(x => x.b), '跳過 → 沒有存任何東西'); ok(!s.errs.length, '沒有程式錯誤', s.errs); await s.ctx.close();
+}
+{ // QQ 示範：只列 QQ 真的有的設定；沒選推角不能直接過；我的預覽沒有雕花；名字一律 Aoi
+  const s = await open({ path: '/helper.html?demo=qq' }), { p } = s; await p.waitForSelector('.ak-q'); await p.click('#askgo'); await p.waitForSelector('[data-fk=akall]');
+  await p.click('#askgo'); ok(await p.$('[data-fk=akall]') && /先点一位/.test(await text(p)), '沒點角色就按選好了 → 請他先點，不會記成不放角色', await text(p, '.ak-m'));
+  await p.click('[data-fk=aknone]').catch(() => {}); ok(await p.waitForSelector('[data-fk=akpig]', { timeout: 3000 }).then(() => true, () => false), '明確選不放角色 → 往下走'); await p.click('[data-fk=akskip]'); const all = [];
+  for (const x of ['', 'sign', 'seat', 'lock', 'call', 'rate', 'look', 'log', 'me']) { await s.sec(x); for (const m of await p.$$('.main .mo[aria-expanded=false]')) await p.click(`[data-fk="${await m.getAttribute('data-fk')}"]`); all.push(await text(p)); }
+  const t = all.join('\n'); ok(!/跨日|太久没更新|一期活动最多|小海|阿月|星野|米糕|小满|柚子|白川/.test(t) && /Aoi/.test(t), 'QQ 示範沒有 QQ 群沒有的設定，名字一律 Aoi', t.match(/.{0,8}(跨日|太久没更新|一期活动最多|小海|阿月|星野|米糕|小满|柚子|白川).{0,8}/g));
+  ok(await p.$('.mec .crewc.flat') && !await p.$('.mec .rim') && /跑者的颜色/.test(await text(p)), '我的：新樣式的格子、跑者顏色的說明', await text(p, '#app')); ok(!s.errs.length, '沒有程式錯誤', s.errs); await s.ctx.close();
+}
+{ // 成員、過期
+  let s = await open({ who: 'qq', path: '/helper.html#t=' + qtok(-5) }); await s.p.waitForSelector('.gate h1'); let t = await text(s.p, '#app'); ok(/过期/.test(t) && /\/布置/.test(t) && !/Discord/.test(t), 'QQ 過期的連結 → 說在群裡怎麼拿新的', t); await s.ctx.close();
+  s = await open({ who: 'member', path: '/helper.html#t=' + qtok(1800) }); await s.p.waitForSelector('.dot'); ok(!await s.p.$('.ak') && !await s.p.$('.tile') && !await s.p.$('.ver') && !/上班前/.test(await text(s.p)), 'QQ 一般成員只有自己的顏色和頭像', await text(s.p, '#app')); await s.ctx.close();
+}
+{ // Discord：沒有版本選項；設定過的不會自己跳問答；圖片頁可以重新問
+  const s = await open(), { p } = s; await p.waitForSelector('.tile'); ok(!await p.$('.ver') && !await p.$('.ak') && /伺服器/.test(await text(p, 'h1')), 'Discord 首頁跟原本一樣'); await s.sec('look'); await p.click('#askon'); await p.waitForSelector('.ak-q'); ok((await p.$$('.ak-d i')).length === 4 && /你們的推角是誰/.test(await text(p)), 'Discord 重新問 → 四題、正體字'); await p.click('[data-fk=akskip]'); ok(!s.log.some(x => x.b), '跳過不會改到'); await s.ctx.close();
+}
+for (const w of [280, 390, 820, 1280]) { // 問答與 QQ 首頁
+  const s = await open({ vp: { width: w, height: 844 }, path: '/helper.html?demo=qq' }), { p } = s, bad = [], small = []; await p.waitForSelector('.ak-q');
+  const chk = async n => { const o = await p.evaluate(() => [document.documentElement.scrollWidth, [].filter.call(document.querySelectorAll('.ak-f .n,.ak-c,.ak-fr b'), e => e.scrollWidth > e.clientWidth + 1).map(e => e.innerText)]); if (o[0] > w || o[1].length) bad.push([n, o]); small.push(...await p.$$eval('button', e => e.filter(b => b.offsetWidth && (b.offsetHeight < 38 || b.offsetWidth < 36)).map(b => b.innerText + ' ' + b.offsetWidth + 'x' + b.offsetHeight))); };
+  await chk('title'); await p.fill('.ak-in input', '小豬窩'); await p.click('#askgo'); await p.click('[data-fk=akall]'); await chk('chara'); await p.fill('.ak-in input', '初音跟KAITO'); await p.click('#askgo'); await p.click('[data-fk=akcake]'); await chk('deco'); await p.click('#askgo'); await chk('color'); await p.click('#askgo'); await p.click('[data-fk=akre]'); await chk('done'); await p.click('#askok'); await p.waitForSelector('#askon'); await s.sec(''); await p.waitForSelector('.ver'); await chk('home');
+  ok(!bad.length, `QQ 寬 ${w}：問答每一題都不溢出、角色名不擠`, bad); ok(!small.length, `QQ 寬 ${w}：按鈕都夠大`, [...new Set(small)].slice(0, 8)); ok(!s.log.length && !s.errs.length, `QQ 寬 ${w}：示範不連網、沒有錯誤`, s.errs); await s.ctx.close();
+}
+{ // sch.html 的設定列表有版本選項
+  const s = await open({ path: '/sch.html?demo=1' }), { p } = s; await p.waitForTimeout(800); await p.click('#tAdmin'); await p.click('button:visible >> text=車隊設定'); ok(await p.waitForSelector('[data-set=qq_bot_style]', { state: 'attached', timeout: 8000 }).then(() => true, () => false), 'sch.html：設定列表有機器人版本'); const o = await p.$eval('[data-set=qq_bot_style]', e => [].map.call(e.options, x => x.value).join()).catch(() => ''); ok(o === 'classic,neko' && !(await p.$('[data-set=qq_bot_title]')) && await p.$eval('#stNeko', e => e.hidden), 'sch.html：原版只多出版本那一欄', o); await p.selectOption('[data-set=qq_bot_style]', 'neko', { force: true }); ok(await wait(p, () => !document.getElementById('stNeko').hidden && !!document.querySelector('[data-set=qq_bot_title]')), 'sch.html：選新版才出現群名與設定圖片的按鈕'); await p.evaluate(() => document.getElementById('stNekoB').click()); await p.waitForURL(/helper\.html\?demo=qq/, { timeout: 5000 }).catch(() => {}); ok(/helper\.html\?demo=qq/.test(p.url()), 'sch.html：按鈕開到設定頁', p.url()); await s.ctx.close();
 }
 await br.close(); console.log(fail ? `\n${fail} 項失敗` : '\n全部通過'); process.exit(fail ? 1 : 0);

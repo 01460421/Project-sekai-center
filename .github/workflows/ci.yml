@@ -22,7 +22,9 @@ jobs:
       - name: 英日翻譯缺漏不能變多（基準在 tests/i18n-gap.mjs；要先裝 acorn，--missing 自己會裝）
         run: node tests/i18n-gap.mjs
       - name: 小幫手設定頁（helper.html）的設定表、衝突與句子檢查、對比、noindex、舊 iPad 相容
-        run: node tests/helper.mjs && node tests/helper-link.mjs
+        run: node tests/helper.mjs && node tests/helper-link.mjs && node tests/helper-look.mjs
+      - name: QQ 新版成員網頁（qq.html）的配色對比、周回計算、缺字、舊 iPad 相容、noindex
+        run: node tests/qq-page.mjs
       - name: hi 聊天頁的 Markdown 渲染（惡意輸入不能變成標籤或連結）與頁面的 CSP
         run: node tests/himd.mjs
       - name: hi 的工具與頁面對照（js/hitools.js）跟頁面表、網址參數、js/ai.js 的工具、Worker 的資料表對帳

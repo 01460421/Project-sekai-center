@@ -44,7 +44,7 @@
   }
   function assets(a, me) { var o = {}; (a || []).forEach(function (x) { o[x.id] = mix(cp(x), { slot: x.slot === 'anim' ? 'ask' : x.slot }); }); if (me && me.avatar && me.avatar.id) o[me.avatar.id] = cp(me.avatar); return o; }
   function style(s, me) {
-    var o = { base: styleIn(s.base, s['default']), per: {}, assets: assets(s.assets, me) }; for (var k in s.per || {}) o.per[k] = styleIn(s.per[k], s['default']);
+    var o = { base: styleIn(s.base, s['default']), per: {}, assets: assets(s.assets, me) }; if (s.look) o.look = cp(s.look); if (s.kinds) o.kinds = s.kinds.map(function (x) { return x && x.id || x; }); for (var k in s.per || {}) o.per[k] = styleIn(s.per[k], s['default']);
     return o;
   }
   function meIn(m) { m = m || {}; return { color: m.color || '', avatar: m.avatar && m.avatar.id || '', remind: cp(m.remind || { lead: 10, how: 'ping' }) }; }
@@ -57,7 +57,7 @@
 
   /* ---- 整份設定 ---- */
   function page(d) {
-    var o = { ok: true, role: d.role, uid: d.uid, name: d.name || '', online: d.online, old_in: d.old_in, guild: isObj(d.guild) ? d.guild.name : d.guild, me: d.me };
+    var o = { ok: true, role: d.role, uid: d.uid, name: d.name || '', online: d.online, old_in: d.old_in, guild: isObj(d.guild) ? d.guild.name : d.guild, me: d.me }; if (d.platform) o.platform = d.platform;
     if (d.main) {
       var r = rules(d.rules), v = cp(d.main.values), h = d.home || {}, col = d.style && d.style.colors || {};
       if (v.reminder_lead_min != null) v.reminder_lead_min = String(v.reminder_lead_min);
@@ -107,7 +107,7 @@
     return { ok: true, items: U.map(function (u) { return { id: u.id, at: u.at, who: u.who || '小幫手', what: u.what, undo: true }; }).concat(G).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; }) };
   }
 
-  var LOGGED = { set: 1, rule: 1, text: 1, text_reset: 1, style: 1, style_base: 1, style_reset: 1, style_preset: 1, rules_load: 1, rules_reset: 1, sim_apply: 1 };
+  var LOGGED = { set: 1, rule: 1, text: 1, text_reset: 1, style: 1, style_base: 1, style_reset: 1, look_apply: 1, style_preset: 1, rules_load: 1, rules_reset: 1, sim_apply: 1 };
   /* raw＝{get(part, q), post(body)} → 頁面用的 {get, post}，送出與收到都已經轉好 */
   root.HelperLink = function (raw) {
     var B = null, drafts = {};                    // B＝最近一次整份設定（頁面形狀）；null＝對方本來就是頁面形狀
@@ -137,6 +137,7 @@
       dry_apply: function (b, send) { var x = drafts[b.token] || { d: {}, v: {} }; return send({ action: 'sim_apply', token: b.token, draft: x.d }).then(function (r) { var v = {}; for (var k in x.v) if (own(B.main.map, k)) { v[k] = x.v[k]; B.main.values[k] = cp(x.v[k]); } return { ok: true, values: v, undo: r.undo }; }); },
       log: function () { return raw.get('log').then(log); },
       style: function (b, send) { return send(b.kind ? { action: 'style', kind: b.kind, data: styleOut(b.data), replace: !!b.replace } : { action: 'style_base', data: styleOut(b.data) }).then(st); },
+      look_apply: function (b, send) { return send({ action: 'look_apply', data: styleOut(b.data) }).then(st); },
       style_reset: function (b, send) { return send(b).then(st); },
       asset_del: function (b, send) { return send(b).then(st); },
       chunk: function (b, send) { b = mix({}, b); if (b.slot === 'ask' || b.slot === 'done') b.slot = 'anim'; return send(b).then(st); },

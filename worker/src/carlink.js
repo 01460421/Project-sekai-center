@@ -251,7 +251,11 @@ export const linkIdent = l => (l.k === 'dc'
   ? { v: 1, uid: 0, name: l.n, dc: l.m, dn: l.n, qq: [], dcg: l.g }   // dcg＝這條連結只能用在這個伺服器
   : { v: 1, uid: 0, name: l.n, dc: null, dn: null, qq: [{ g: l.g, m: l.m, n: l.n }] });
 
-/* Discord 設定頁連結的範圍：只有 /neko，而且 query 與 body 的 gid 都必須就是 token 裡的伺服器。
+/* 這條連結在機器人那邊是哪個車隊：Discord 就是伺服器編號，QQ 群是 qqg_＋群 openid */
+export const linkGid = l => (l.k === 'dc' ? l.g : 'qqg_' + l.g);
+/* 代理路徑是不是小幫手設定頁那一支（含 /neko/…、大小寫與 %6eko 這種寫法）：QQ 連結走這支時一定要過下面的範圍檢查 */
+export const isNekoRest = rest => /^\/+neko(?![\w-])/i.test(decodeURIComponentSafe(rest));
+/* 設定頁連結的範圍：只有 /neko，而且 query 與 body 的 gid 都必須就是 token 裡的伺服器（QQ 是那個群）。
    鍵名解碼後再比（%67id 也算 gid）；gid 重複帶、沒帶、body 看不懂都不放行。回 true（可以送）。 */
 export const DC_NO_ACCESS = { error: 'no_access', message: '這個連結只能用來設定發出連結的伺服器' };
 export function dcScopeOk(l, rest, method, search, bodyBuf) {
@@ -262,11 +266,12 @@ export function dcScopeOk(l, rest, method, search, bodyBuf) {
     if (k === 'target_gid') return false;
     if (k === 'gid') vals.push(i < 0 ? '' : decodeURIComponentSafe(pair.slice(i + 1)));
   }
-  if (vals.length !== 1 || vals[0] !== l.g) return false;
+  const own = linkGid(l);
+  if (vals.length !== 1 || vals[0] !== own) return false;
   if (method === 'GET') return true;
   let b;
   try { b = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bodyBuf)); } catch (e) { return false; }
-  return !!b && typeof b === 'object' && !Array.isArray(b) && b.gid === l.g && !Object.prototype.hasOwnProperty.call(b, 'target_gid');
+  return !!b && typeof b === 'object' && !Array.isArray(b) && b.gid === own && !Object.prototype.hasOwnProperty.call(b, 'target_gid');
 }
 
 /* state 的 query：只准 gid、car，各最多一次（同時出現兩個 gid 時，Worker 與機器人可能各取一個，乾脆擋掉） */

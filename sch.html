@@ -684,6 +684,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
     </div>
     <div class="box adm" id="stBox" data-av="set" hidden>
       <h2>車隊設定</h2>
+      <p id="stNeko" hidden><button class="btn big soft" id="stNekoB" type="button">設定圖片與文字</button></p>
       <div id="stRows"></div>
     </div>
     <div class="box adm" id="admin" data-av="sw slot proxy" hidden>
@@ -1540,7 +1541,23 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
     return S.loadP;
   }
 
+  /* QQ 群選了新版機器人 → 換到新版網頁 qq.html；沒選、讀不到、示範、從新版過來辦管理的都留在這頁。
+     stay=1 是 qq.html 退回來的那一次，只擋這次載入，兩頁就不會互相轉 */
+  var NEKO = (function () {
+    var q = location.search, o = { stay: /[?&]stay=1(?:&|$)/.test(q), manage: /[?&]manage=1(?:&|$)/.test(q) };
+    if (o.stay) try { history.replaceState(null, '', location.pathname + q.replace(/([?&])stay=1(&|$)/, function (m, a, b) { return b ? a : ''; }) + location.hash); } catch (e) {}
+    return o;
+  })();
+  function toNeko(j) {
+    if (S.demo || NEKO.stay || NEKO.manage || !j || !j.settings || j.settings.qq_bot_style !== 'neko') return false;
+    if (S.st && (S.busy || S.tab === 'admin' || (S.sel && Object.keys(S.sel).length))) return false;   // 開著頁面時才換版：手上有事就等下次
+    var t = token || '', a = /[?&]api=[^&#]*/.exec(location.search);
+    S.dead = true;
+    location.replace('./qq.html' + (a ? '?' + a[0].slice(1) : '') + (t ? '#t=' + encodeURIComponent(t) : ''));
+    return true;
+  }
   function applyState(j) {
+    if (toNeko(j)) return;
     var prev = S.st, prevCar = S.stCar, txt = '';
     try { txt = JSON.stringify(j); } catch (e) { txt = ''; }
     S.lastOk = Date.now();
@@ -2559,7 +2576,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
   }
   /* 只有 Discord 用得到的不放：頻道、語音、身分組、說明文字 */
   var ST_DC = { scheduler_role_on: 1, query_only_mode: 1, auto_dm_schedule: 1, voice_volume_pct: 1 };
-  function stShow(m) { return !isFeat(m) && !isSub(m) && !ST_DC[m.key] && /^(bool|select|text)$/.test(String(m.type)) && !/語音|音樂|事件記錄/.test(String(m.section || '')); }
+  function stShow(m) { return !(/^qq_bot_/.test(m.key) && m.key !== 'qq_bot_style' && stVal('qq_bot_style') !== 'neko') && !isFeat(m) && !isSub(m) && !ST_DC[m.key] && /^(bool|select|text)$/.test(String(m.type)) && !/語音|音樂|事件記錄/.test(String(m.section || '')); }
   function stRender() {
     var ms = stMeta().filter(stShow), ae = document.activeElement;
     var sig = JSON.stringify([S.car, MG.busy, ms.map(function (m) { return [m.key, stVal(m.key)]; })]);
@@ -2569,6 +2586,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
     var box = $('stRows'), secs = [], by = {}, i; clear(box);
     if (!ms.length) { box.appendChild(el('p', 'note', '機器人沒有給設定清單。')); return; }
     var order = (S.st.sections || []).map(String);
+    $('stNeko').hidden = !ms.some(function (m) { return m.key === 'qq_bot_style'; }) || stVal('qq_bot_style') !== 'neko';   // 選了新版才出現，原版的畫面不變
     for (i = 0; i < ms.length; i++) { var n = String(ms[i].section || '其他'); if (!by[n]) { by[n] = []; secs.push(n); } by[n].push(ms[i]); }
     secs.sort(function (a, b) { var x = order.indexOf(a), y = order.indexOf(b); return (x < 0 ? 999 : x) - (y < 0 ? 999 : y); });
     for (i = 0; i < secs.length; i++) (function (n) {
@@ -2580,6 +2598,8 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
       box.appendChild(d);
     })(secs[i]);
   }
+  /* 圖片與文字在另一頁：同一條連結的 token 帶過去，權限照機器人判斷 */
+  $('stNekoB').onclick = function () { location.href = S.demo ? './helper.html?demo=qq' : './helper.html#t=' + encodeURIComponent(token); };
   function stField(m) {
     if (m.type === 'bool') return stSwitch(m);
     var w = el('div', 'st-f'), l = el('label', 'fld'), t = stSplit(m.label), v = stVal(m.key), cv = v == null ? '' : String(v), dk = S.car + '|' + m.key, f, i;
@@ -4183,9 +4203,11 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
       cars: [{ no: 1, name: '一車' }, { no: 2, name: '二車' }], car: car, schedule_open: D.open, signup_admin_only: D.adminOnly,
       team_mode: false, runner_self_signup: true, runner_same_slot: 'same', me_runner: true,
       settings: D.set || (D.set = { qq_feat_sched: true, qq_feat_rank: true, qq_feat_score: true, qq_feat_tool: true, qq_feat_data: false, qq_feat_mysekai: false, qq_feat_room: true, qq_feat_remind: true, qq_feat_relay: true,
-        seat_run_first: true, seat_align: true, seat_order: 'bonus', schedule_auto_confirm: true, signup_lock_trigger_time: '23:00' }),
-      sections: ['排班規則', '班表行為', '報班鎖定', 'QQ 功能開關'],
+        seat_run_first: true, seat_align: true, seat_order: 'bonus', schedule_auto_confirm: true, signup_lock_trigger_time: '23:00', qq_bot_style: 'classic', qq_bot_title: '' }),
+      sections: ['QQ 機器人版本', '排班規則', '班表行為', '報班鎖定', 'QQ 功能開關'],
       settings_meta: [
+        { key: 'qq_bot_style', label: '機器人版本：新版有圖片和按鈕，班表和報班規則不變', type: 'select', section: 'QQ 機器人版本', options: [{ label: '原版', value: 'classic' }, { label: '新版（小幫手）', value: 'neko' }] },
+        { key: 'qq_bot_title', label: '群名：寫在班表最上面，後面會自動加「班表」', type: 'text', section: 'QQ 機器人版本' },
         { key: 'seat_order', label: '排位順序', type: 'select', section: '排班規則', options: [{ label: '倍率高者優先（預設）', value: 'bonus' }, { label: '先報先上', value: 'first' }, { label: '綜合力高者優先', value: 'power' }] },
         { key: 'seat_run_first', label: '同倍率連班優先：倍率同級時，連續報比較多小時的人先上', type: 'bool', section: '排班規則' },
         { key: 'seat_align', label: '座位整齊：同一個人連續幾班盡量坐同一欄', type: 'bool', section: '排班規則' },

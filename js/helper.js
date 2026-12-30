@@ -8,13 +8,17 @@
   var API = 'https://games.project-sekai-center.com', KEY = 'helper-link', TIMEOUT = 25000;
   var LOCAL = location.hostname === 'localhost' || location.hostname === '127.0.0.1', QS = location.search;
   if (LOCAL) { var qa = /[?&]api=([^&#]*)/.exec(QS); if (qa) { try { var au = decodeURIComponent(qa[1]); if (/^https?:\/\/[^\/?#]+$/.test(au)) API = au; } catch (e) {} } }
-  var DEMO = /[?&]demo=(1|member)(?:&|$)/.exec(QS); DEMO = DEMO ? DEMO[1] : '';
+  var DEMO = /[?&]demo=(1|member|qq)(?:&|$)/.exec(QS); DEMO = DEMO ? DEMO[1] : '';
   var app = document.getElementById('app'), bar = document.getElementById('bar'), toastEl = document.getElementById('toast');
   var NAMES = ['一歌', '咲希', '穗波', '志步', '實乃理', '遙', '愛莉', '雫', '心羽', '杏', '彰人', '冬彌', '司', '笑夢', '寧寧', '類', '奏', '真冬', '繪名', '瑞希', '初音未來', '鏡音鈴', '鏡音連', '巡音流歌', 'MEIKO', 'KAITO'];
   var PAL = PIC.PAL.concat(PIC.RUN);
   var ACC = ['#a4503a', '#b8452f', '#b83e5c', '#75539f', '#2f629f', '#23756b', '#5a7030', '#8a5a10'];
   var S = { d: null, v: {}, tx: {}, sty: null, route: '', open: {}, tq: '', tc: '*', topen: '', kind: '', err: '', saving: false, watch: [], local: {}, log: null, gid: '', stale: false, real: {}, noReal: false, was: {}, nx: 0, deck: {} };
   var token = '', gate = null;
+
+  var QQ = null, LOOK = null, ready = null;   // QQ＝這條連結是 QQ 群的（window.HelperQQ）；LOOK＝佈置班表的問答
+  function gname() { return (QQ && S.v && S.v.qq_bot_title) || (S.d && S.d.guild) || ''; }   // 群名：自己填的優先
+  function kinds() { var K = QQ ? (S.d.style.kinds || QQ.KINDS).filter(function (k) { return QQ.KINDS.indexOf(k) >= 0; }) : null; return K ? M.KINDS.filter(function (x) { return K.indexOf(x[0]) >= 0; }) : M.KINDS; }
 
   /* ---------- 小工具 ---------- */
   function cp(x) { return JSON.parse(JSON.stringify(x === undefined ? null : x)); }
@@ -58,6 +62,7 @@
     link_expired: ['這個連結過期了', HOW], link_bad: ['這個連結不能用', '可能沒有複製完整。' + HOW], link_missing: ['要從 Discord 打開', HOW], need_login: ['要從 Discord 打開', HOW], need_identity: ['認不出你是誰', HOW],
     no_access: ['這個連結不是給這個伺服器的', HOW], bot_not_updated: ['機器人還沒更新', '更新好之後再打開這一頁就可以用了', 1], car_not_configured: ['網站還沒設定好', '請告訴管理員', 1]
   };
+  function useQQ() { if (QQ) return; QQ = window.HelperQQ; M.ONE = true; ready = QQ.start(names); HOW = QQ.HOW; ssSet('helper-qq', '1'); for (var k in GATE) if (GATE[k].length < 3) { GATE[k][1] = QQ.HOW; if (/從 Discord/.test(GATE[k][0])) GATE[k][0] = '要从 QQ 群打开'; } GATE.no_access[0] = '这个链接不是给这个群的'; }
   var MSG = { network: '網路連不上，檢查一下再試', timeout: '等太久了，再試一次', too_many: '太快了，等一分鐘再試', bot_timeout: '機器人太久沒回應，再試一次', bot_unreachable: '機器人現在連不上，等一下再試', bot_gateway_error: '機器人現在連不上，等一下再試', bot_bad_response: '機器人的回應看不懂，再試一次', bad_signature: '網站和機器人對不上，請告訴管理員', too_large: '檔案太大了' };
   function errText(e) {
     var c = e && e.code || '';
@@ -130,6 +135,7 @@
     if (o.s && o.s.base) S.sty = { base: o.s.base, per: o.s.per || {} };
   }
   function adopt(d) {
+    if (QQ) QQ.cut(d, M.MODS);
     if (d.main && d.main.presets) M.PRE = d.main.presets;
     S.d = d; S.v = d.main ? cp(d.main.values) : {}; S.tx = {}; S.sty = d.style && d.style.base ? { base: cp(d.style.base), per: cp(d.style.per || {}) } : null; S.me = d.style ? cp(meOf()) : null; S.err = '';
   }
@@ -138,7 +144,7 @@
     var a = S.d.role === 'admin' && dirtyV().length ? M.conflicts(S.v).filter(function (c) { return c.bad; }) : [];
     if (a.length) { var m = M.find(a[0].m); return { t: m.name + '：' + a[0].t, go: function () { S.open[m.id] = 1; go(m.sec); } }; }
     var t = dirtyT().filter(function (x) { return S.tx[x.key] && M.checkText(S.tx[x.key], x.vars, x.required).length; })[0];
-    if (t) return { t: '「' + t.when + '」這句：' + M.checkText(S.tx[t.key], t.vars, t.required)[0], go: function () { S.tq = ''; S.tc = t.key.charAt(0); S.topen = t.key; go('text'); } };
+    if (t) return { t: '「' + t.when + '」這句：' + M.checkText(S.tx[t.key], t.vars, t.required)[0], go: function () { S.tq = ''; S.tc = QQ ? QQ.catOf(t.key) : t.key.charAt(0); S.topen = t.key; go('text'); } };
     return null;
   }
   function save() {
@@ -187,7 +193,7 @@
   function secs() { return S.d.role === 'admin' ? M.SECS.filter(function (s) { return visible(s[0]); }) : M.SECS.filter(function (s) { return s[0] === 'me'; }); }
   function visible(s) { return s === 'text' ? !!(S.d.texts && S.d.texts.length) : s === 'look' ? !!S.sty : s === 'sheet' ? !!S.d.sheet : s === 'log' || s === 'me' || s === 'perm' ? true : s === 'attend' ? S.d.attend !== false : mods(s).length > 0; }
   function inSec(m, s) { return m.sec === s || (M.ALSO[s] || []).indexOf(m.id) >= 0; }
-  function mods(s) { return M.MODS.filter(function (m) { return inSec(m, s) && (!m.show || m.show(S.v)) && (!m.oldOnly || S.d.old_in) && (M.fields(m).some(has) || (m.always && S.d.main)); }); }
+  function mods(s) { return M.MODS.filter(function (m) { return inSec(m, s) && (!m.show || m.show(S.v)) && (!m.oldOnly || S.d.old_in) && (M.fields(m).some(has) || (m.always && S.d.main && !QQ)); }); }
   var LK = {
     ch: function (id) { var x = (S.d.main.channels || []).filter(function (c) { return String(c.id) === String(id); })[0]; return x ? '#' + x.name : ''; },
     who: function (id) { var x = (S.d.main.people || []).filter(function (c) { return String(c.uid) === String(id); })[0]; return x ? x.name : ''; },
@@ -212,7 +218,7 @@
     if (s === 'text') { l = S.d.texts.filter(function (t) { return txOf(t); }).length; return l ? '改了 ' + l + ' 句' : '都用預設的'; }
     if (s === 'perm') { l = S.d.main && S.d.main.admins; return l && l.length ? '管理員 ' + l.length + ' 位' : '誰能改設定'; }
     if (s === 'base') return (+v.cars_enabled || 1) + ' 台車';
-    return s === 'log' ? '誰改了什麼' : '顏色和提醒';
+    return s === 'log' ? '誰改了什麼' : QQ ? '顏色和頭像' : '顏色和提醒';
   }
   /* 首頁右上角：沒事就「都正常」，有事就說幾件 */
   function issues() {
@@ -221,18 +227,18 @@
     if (S.d.sheet && S.d.sheet.err) a.push(['試算表：' + S.d.sheet.err, 'sheet']); return a;
   }
   function h5(t, extra) { return h('div', { cls: 'h5' }, [h('h2', { text: t }), extra || null]); }
-  function none(t, s) { return h('div', { cls: 'none' }, [h('span', { svg: ART.pudding, 'aria-hidden': 'true' }), h('b', { text: t }), s ? h('p', { text: s }) : null]); }
+  function none(t, s) { return h('div', { cls: 'none' }, [QQ ? h('span', { 'aria-hidden': 'true' }, h('img', { src: QQ.pig('pigsleep'), alt: '' })) : h('span', { svg: ART.pudding, 'aria-hidden': 'true' }), h('b', { text: t }), s ? h('p', { text: s }) : null]); }
   function draw() {
     if (!S.d) return;
     var fk = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-fk'), y = window.pageYOffset;
     var keepY = {}; Array.prototype.forEach.call(document.querySelectorAll('[data-sc]'), function (e) { keepY[e.getAttribute('data-sc')] = [e.scrollTop, e.scrollLeft]; });
     S.watch = []; var adm = S.d.role === 'admin'; if (!adm) S.route = 'me';
-    var list = secs(), cur = list.filter(function (s) { return s[0] === S.route; })[0], homeN = S.d.guild || '小幫手設定';
-    if (!cur) S.route = '';
+    var list = secs(), cur = list.filter(function (s) { return s[0] === S.route; })[0], homeN = gname() || (QQ ? '班表佈置' : '小幫手設定');
+    if (!cur) S.route = ''; if (S.ask && adm && S.sty) { drawAsk(fk, y); return; } document.body.classList.remove('on-ask');
     var main = h('main', { cls: 'main r-' + (S.route || 'home') });
     main.appendChild(h('header', { cls: 'top' }, [
       cur && adm ? h('button', { cls: 'back', type: 'button', 'aria-label': '回到設定首頁', on: { click: function () { go(''); } } }, ic('back')) : null,
-      h('h1', { text: cur ? cur[1] : homeN }), h('span', { id: 'pill', cls: 'pill', role: 'status' })]));
+      h('h1', { text: cur ? cur[1] : homeN, 'data-raw': !cur && gname() ? '1' : null }), h('span', { id: 'pill', cls: 'pill', role: 'status' })]));
     if (!cur) issues().forEach(function (x) { main.appendChild(x[1] ? h('button', { cls: 'note', type: 'button', text: x[0], on: { click: function () { go(x[1]); } } }) : h('p', { cls: 'note', text: x[0] })); });
     if (S.draft) main.appendChild(h('div', { cls: 'note' }, ['上次有改到一半、還沒儲存的設定', h('br'), btn('繼續改', function () { useDraft(S.draft); S.draft = null; draw(); }, 'pri'), btn('不要了', function () { S.draft = null; lsSet(draftKey(), ''); draw(); })]));
     (cur ? VIEW[S.route] || modView : home)(main);
@@ -268,13 +274,63 @@
   function home(el) {
     var st = S.d.main && S.d.main.stats || {}, n = function (x) { return x == null ? '—' : x; };
     el.appendChild(h('div', { cls: 'st' }, [h('div', {}, [h('b', { text: n(st.miss) }), h('small', { text: '今天缺幾格' })]), h('div', {}, [h('b', { text: n(st.booked) }), h('small', { text: '已報班' })]),
-      h('button', { type: 'button', on: { click: function () { go('attend'); } } }, [h('b', { text: n(st.confirm) }), h('small', { text: '等你確認' })])]));
+      QQ ? h('button', { type: 'button', on: { click: function () { S.open.cars = 1; go('base'); } } }, [h('b', { text: +S.v.cars_enabled || 1 }), h('small', { text: '台車' })]) : h('button', { type: 'button', on: { click: function () { go('attend'); } } }, [h('b', { text: n(st.confirm) }), h('small', { text: '等你確認' })])]));
+    if (has('qq_bot_style')) verBox(el);
+    if (asked() === false) el.appendChild(h('button', { cls: 'cta2 ak-go', type: 'button', id: 'askon', text: '圖片還是空白的，回答幾題就畫好', on: { click: function () { S.ask = true; draw(); window.scrollTo(0, 0); } } }));
     M.NAV.forEach(function (g) {
       var L = g[1].filter(function (x) { return visible(x[0]); }); if (!L.length) return;
       el.appendChild(h5(g[0])); el.appendChild(h('div', { cls: 'gd' }, L.map(function (s) {
         return h('button', { cls: 'tile', type: 'button', 'data-sec': s[0], on: { click: function () { go(s[0]); } } }, [h('span', { cls: 'pic ' + s[2] }, ic(s[0])), h('b', { text: s[1] }), h('small', { text: secSum(s[0]) })]);
       })));
     });
+  }
+  /* QQ 群：原版、豬圈版二選一。跟其他設定一樣，按「儲存」才換 */
+  function verBox(el) {
+    var now = S.v.qq_bot_style === 'neko' ? 'neko' : 'classic', was = S.d.main.values.qq_bot_style === 'neko' ? 'neko' : 'classic';
+    el.appendChild(h5('這個群的機器人')); el.appendChild(h('div', { cls: 'ver', role: 'group', 'aria-label': '機器人版本' }, [['classic', '原版', '照原本的樣子回'], ['neko', '豬圈版', '有圖片、有按鈕']].map(function (x) {
+      return h('button', { type: 'button', 'aria-pressed': pressed(now === x[0]), 'data-fk': 'ver' + x[0], on: { click: function () { set('qq_bot_style', x[0], true); } } }, [h('b', { text: x[1] }), h('small', { text: x[2] })]); })));
+    el.appendChild(h('p', { cls: 'tail', text: now !== was ? '按下面的「儲存」就換成' + (now === 'neko' ? '豬圈版' : '原版') + '。報過的班都會留著，已綁定的 Discord 也會一起換' : now === 'neko' ? '班表和登記過的倍率兩版共用，隨時可以換回來' : '圖片和文字的設定，換成豬圈版之後才看得到' }));
+  }
+  /* 佈置班表的問答：機器人說有沒有做過；沒有這個欄位（舊版機器人）就回 undefined，整個不出現 */
+  function asked() { var l = S.sty && S.d.role === 'admin' && S.d.style.look; return l ? l.done !== false : undefined; }
+  function askKey() { return 'helper-ask:' + S.gid; }
+  function lookUi() {
+    return LOOK || (LOOK = window.HelperLook({ qq: !!QQ, h: h, btn: btn, dlg: dlg, S: S, toast: toast, busy: busy, draw: draw, upload: upload, pickCard: pickCard, asset: asset, fit: fit, empty: '班表佈置',
+      base: function () { return S.d.style.base; }, cards: function () { return S.d.cards || []; }, guild: gname, needTitle: function () { return !!QQ && has('qq_bot_title') && !gname(); },
+      sketch: function (s, t) { return sketch('schedule', s, t); }, save: function (o) { S.askD = o; if (!DEMO) lsSet(askKey(), o ? JSON.stringify(o) : ''); },
+      load: function () { if (DEMO) return S.askD; try { return JSON.parse(lsGet(askKey()) || 'null'); } catch (e) { return null; } },
+      zoom: function (s, t) { zoomDlg('schedule', '班表', { s: s, t: t }); }, real: askReal, ask: askAi,
+      apply: function (s, t) {   // 群名先存，再存外觀；其中一步沒成就停在這裡，可以再按一次
+        var p = t == null || t === (S.d.main.values.qq_bot_title || '') ? Promise.resolve() : api({ action: 'set', key: 'qq_bot_title', value: t }).then(function () { S.d.main.values.qq_bot_title = t; S.v.qq_bot_title = t; });
+        return p.then(function () { return api({ action: 'look_apply', data: s }); }).then(function (r) { S.d.style = r.style; if (S.d.style.look) S.d.style.look.done = true; S.sty = { base: cp(r.style.base), per: cp(r.style.per || {}) }; S.me = cp(meOf()); S.log = null; keepDraft(); });
+      },
+      leave: function (ok) { S.ask = false; S.kind = ''; if (ok) { S.route = 'look'; history.replaceState(null, '', location.pathname + QS + '#/look'); } draw(); window.scrollTo(0, 0); if (ok) toast(QQ && S.d.main.values.qq_bot_style !== 'neko' ? '畫好了。換成豬圈版之後，群裡就會用這個樣子' : '套用好了，下一張班表就會用這個樣子'); }
+    }));
+  }
+  /* 真的圖：把還沒存的樣子送去畫一張，不會存 */
+  function askReal(s, t) {
+    if (DEMO || S.noReal) return null; var b = cp(s); if (t && t !== gname()) b.title = (t + '班表').slice(-24);
+    return api({ action: 'preview', kind: 'schedule', draft: { base: b, per: {} } }).then(function (r) { if (!/^data:image\/(png|webp|jpeg|gif);base64,/.test(r.preview || '')) throw {}; return r.preview; });
+  }
+  /* 關鍵字認不出來的句子才問 Claude；回來的只有選項代號（helper-look.js 會再檢查一次） */
+  function askAi(step, text, now) {
+    if (DEMO) return Promise.resolve({ set: null });
+    var hd = { 'Content-Type': 'application/json' }, ctl = null, t; if (token) hd['X-Car-Link'] = token; try { ctl = new AbortController(); } catch (e) {}
+    var o = { method: 'POST', credentials: token ? 'omit' : 'include', headers: hd, body: JSON.stringify({ gid: S.gid, car: 1, look: { step: step, text: text, now: now } }) }; if (ctl) o.signal = ctl.signal;
+    return new Promise(function (ok) {
+      var RETRY = { retry: true, off: true, msg: '這次沒連上，直接點下面的選項也可以喔。' }; t = setTimeout(function () { if (ctl) ctl.abort(); ok(RETRY); }, 30000);
+      fetch(API + '/nekoai', o).then(function (r) { return r.text().then(function (x) {
+        if (!r.ok) { ok(r.status === 429 || r.status >= 500 ? RETRY : { off: true }); return; }
+        var m = /event: ?look\r?\ndata: ?(.*)/.exec(x), e = /event: ?error\r?\ndata: ?(.*)/.exec(x), j = JSON.parse((m || e || ['', 'null'])[1]);
+        ok(m ? j : /^(cap_|ai_off)/.test(j && j.error || '') ? { off: true } : RETRY);
+      }); })['catch'](function () { ok(RETRY); }).then(function () { clearTimeout(t); });
+    });
+  }
+  function drawAsk(fk, y) {
+    var w = h('main', { cls: 'ak' }); document.body.classList.remove('on-seat'); document.body.classList.add('on-ask'); lookUi().view(w);
+    if (DEMO) w.appendChild(h('p', { cls: 'demo', text: '這是示範，按了不會改到真的設定' }));
+    app.innerHTML = ''; app.appendChild(w); app.removeAttribute('aria-busy'); S.watch.forEach(function (f) { f(); }); drawBar(); document.title = QQ ? '班表布置' : '班表佈置';
+    if (fk) { var f = app.querySelector('[data-fk="' + fk + '"]'); if (f) { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } } } window.scrollTo(0, y);
   }
   function modView(el) {
     var L = mods(S.route), done = {};
@@ -287,11 +343,11 @@
       el.appendChild(h5(g[0])); el.appendChild(h('section', { cls: 'bx' }, a.map(modCard)));
     });
     if (S.route === 'room' && has('room_anim')) el.appendChild(h('button', { cls: 'lnk', type: 'button', text: '換動畫的角色', on: { click: function () { S.open.anim = 1; S.kind = 'room'; go('look'); } } }));
-    if (S.route === 'call') { el.appendChild(h5('看看樣子')); el.appendChild(picBox('callout')); el.appendChild(h('button', { cls: 'cta2', type: 'button', text: '發一則試試', on: { click: function (e) { busy(e.target, api({ action: 'test', what: 'remind' }).then(function () { toast('發好了，去喊班頻道看看。不會標記任何人'); })); } } })); }
+    if (S.route === 'call' && !QQ) { el.appendChild(h5('看看樣子')); el.appendChild(picBox('callout')); el.appendChild(h('button', { cls: 'cta2', type: 'button', text: '發一則試試', on: { click: function (e) { busy(e.target, api({ action: 'test', what: 'remind' }).then(function () { toast('發好了，去喊班頻道看看。不會標記任何人'); })); } } })); }
     if (S.route !== 'perm') el.appendChild(h('button', { cls: 'lnk', type: 'button', text: '這一頁恢復預設', on: { click: function () {
-      ask('這一頁要恢復預設嗎', '頻道、身分組和名單會留著。按「儲存」才會真的改', '恢復預設', function () { var D = S.d.main.defaults || M.DEF; mods(S.route).forEach(function (m) { M.fields(m).forEach(function (k) { if (k in D && has(k) && !isPick(k)) S.v[k] = cp(D[k]); }); }); touched(true); });
+      ask('這一頁要恢復預設嗎', QQ ? '名單會留著。按「儲存」才會真的改' : '頻道、身分組和名單會留著。按「儲存」才會真的改', '恢復預設', function () { var D = S.d.main.defaults || M.DEF; mods(S.route).forEach(function (m) { M.fields(m).forEach(function (k) { if (k in D && has(k) && !isPick(k)) S.v[k] = cp(D[k]); }); }); touched(true); });
     } } }));
-    if (S.route === 'seat') el.appendChild(h('div', { cls: 'ctaw' }, h('button', { cls: 'cta', id: 'dry', type: 'button', text: '試排看看', title: '用現在畫面上的設定排一次，先看結果，不會動到班表', on: { click: dry } })));
+    if (S.route === 'seat' && !QQ) el.appendChild(h('div', { cls: 'ctaw' }, h('button', { cls: 'cta', id: 'dry', type: 'button', text: '試排看看', title: '用現在畫面上的設定排一次，先看結果，不會動到班表', on: { click: dry } })));
   }
   /* 固定跑者：兩個座位，按一下換人 */
   function crewBox() {
@@ -310,12 +366,13 @@
   }
   function permBox(el) {
     var A = S.d.main && S.d.main.admins || [], P = S.d.main && S.d.main.perm || [];
-    el.appendChild(h5('誰能改設定')); el.appendChild(h('section', { cls: 'bx' }, A.map(function (x, i) { return h('div', { cls: 'fd' }, [h('span', { cls: 'av', style: 'background:' + (x.color || PAL[i % PAL.length]), text: String(x.name || '').charAt(0) }), h('div', { cls: 'lb' }, [x.name, x.owner ? h('small', { text: '伺服器擁有者' }) : null]), h('em', { text: '管理員' })]); })
-      .concat([h('p', { cls: 'tail in3', text: 'Discord 裡有「管理伺服器」權限的人都可以改。要加人或拿掉，到伺服器設定調整' })])));
+    el.appendChild(h5('誰能改設定')); el.appendChild(h('section', { cls: 'bx' }, A.map(function (x, i) { return h('div', { cls: 'fd' }, [h('span', { cls: 'av', style: 'background:' + (x.color || PAL[i % PAL.length]), text: String(x.name || '').charAt(0) }), h('div', { cls: 'lb' }, [x.name, x.owner ? h('small', { text: QQ ? '群主' : '伺服器擁有者' }) : null]), h('em', { text: '管理員' })]); })
+      .concat([h('p', { cls: 'tail in3', text: QQ ? '跟群裡用管理員指令的是同一批人。每個人的連結只認自己，轉給別人也一樣' : 'Discord 裡有「管理伺服器」權限的人都可以改。要加人或拿掉，到伺服器設定調整' })])));
+    if (QQ) { el.appendChild(h5('大家看得到什麼')); el.appendChild(h('section', { cls: 'bx' }, [['管理員', '全部的設定、排班'], ['成員', '只有自己的顏色和頭像']].map(function (x) { return h('div', { cls: 'fd' }, h('div', { cls: 'lb' }, [x[0], h('small', { text: x[1] })])); }))); return; }
     el.appendChild(h5('大家看得到什麼')); el.appendChild(h('section', { cls: 'bx' }, [['管理員', '全部的設定、排班、出勤'], ['排班身分', '可以排班，不能改設定'], ['成員', '只有自己的班、顏色、提醒和出勤']].map(function (x) { return h('div', { cls: 'fd' }, h('div', { cls: 'lb' }, [x[0], h('small', { text: x[1] })])); })));
     el.appendChild(h5('小幫手自己的權限')); el.appendChild(h('section', { cls: 'bx' }, h('div', { cls: 'fd' }, [h('div', { cls: 'lb' }, P.length ? ['還缺：' + P.join('、'), h('small', { text: '到伺服器設定的身分組裡打開' })] : '需要的都開好了'), h('span', { cls: 'at-tag ' + (P.length ? 'y' : 'g'), text: P.length ? '要處理' : '正常' })])));
   }
-  function isPick(k) { return /channel|role|rules\.(blocked|fixed|host_pick|car_min)|^enabled$|^cars_enabled$/.test(k); }
+  function isPick(k) { return /^qq_bot_|channel|role|rules\.(blocked|fixed|host_pick|car_min)|^enabled$|^cars_enabled$/.test(k); }
   function presets(el) {
     var is = presetOf(), box = h('div', { cls: 'sg', role: 'group', 'aria-label': '現成的設定' });
     if (!Object.keys(M.PRE).length) return;
@@ -356,7 +413,7 @@
     else if (x.t === 'pick') { wide = x.o.length > 3 || x.o.map(function (o) { return o[1]; }).join('').length > 14; ct = seg(x.o, v, function (n) { set(x.k, n, true); }, id, x.l); }
     else if (x.t === 'sel') { ct = h('select', { cls: 'in', 'aria-label': x.l, 'data-fk': id, on: { change: function () { set(x.k, this.value); } } }, x.o.map(function (o) { return h('option', { value: o[0], text: o[1] }); })); ct.value = v == null ? '' : String(v); if (ct.selectedIndex < 0) { ct.appendChild(h('option', { value: v, text: String(v) })); ct.value = String(v); } }
     else if (x.t === 'time') ct = h('input', { cls: 'in', type: 'time', 'aria-label': x.l, value: v || '', 'data-fk': id, on: { change: function () { if (this.value) set(x.k, this.value); } } });
-    else if (x.t === 'text') ct = h('input', { cls: 'in', type: 'text', maxlength: 40, 'aria-label': x.l, value: v == null ? '' : v, 'data-fk': id, on: { input: function () { set(x.k, this.value); } } });
+    else if (x.t === 'text') ct = h('input', { cls: 'in', type: 'text', maxlength: x.max || 40, 'aria-label': x.l, value: v == null ? '' : v, 'data-fk': id, on: { input: function () { set(x.k, this.value); } } });
     else if (x.t === 'ch' || x.t === 'role') {
       var L = (x.t === 'ch' ? S.d.main.channels : S.d.main.roles) || [], known = !v || L.some(function (c) { return String(c.id) === String(v); });
       ct = h('select', { cls: 'in', 'aria-label': x.l, 'data-fk': id, on: { change: function () { set(x.k, this.value || null); } } }, [h('option', { value: '', text: '還沒選' })].concat(known ? [] : [h('option', { value: v, text: '找不到了，請重選' })], L.map(function (c) { return h('option', { value: c.id, text: (x.t === 'ch' ? '#' : '') + c.name }); })));
@@ -463,7 +520,7 @@
     function fillList() {
       body.innerHTML = ''; var q = S.tq.trim().toLowerCase(), L;
       if (q) { L = T.filter(function (t) { var x = now(t); return t.key === S.topen || (t.key + ' ' + t.when + ' ' + x.title + ' ' + x.body).toLowerCase().indexOf(q) >= 0; }); body.appendChild(L.length ? h('div', { cls: 'tl' }, L.map(textItem)) : h('p', { cls: 'tail', text: '找不到，換個字試試' })); return; }
-      body.appendChild(h('div', { cls: 'bx' }, [['*', '改過的', T.filter(isCh)]].concat(Object.keys(CAT).map(function (c) { return [c, CAT[c], T.filter(function (t) { return t.key.charAt(0) === c; })]; })).filter(function (g) { return g[2].length; }).map(function (g) {
+      body.appendChild(h('div', { cls: 'bx' }, [['*', '改過的', T.filter(isCh)]].concat(QQ ? QQ.CATS.map(function (c) { return [c, c, T.filter(function (t) { return QQ.catOf(t.key) === c; })]; }) : Object.keys(CAT).map(function (c) { return [c, CAT[c], T.filter(function (t) { return t.key.charAt(0) === c; })]; })).filter(function (g) { return g[2].length; }).map(function (g) {
         var on = S.tc === g[0]; return h('div', { cls: 'mod' + (on ? ' open' : ''), id: 'tc-' + (g[0] === '*' ? 'mine' : g[0]) }, [h('div', { cls: 'mh' }, h('button', { cls: 'mo v', type: 'button', 'aria-expanded': pressed(on), 'data-fk': 'c' + g[0], on: { click: function () { S.tc = on ? '' : g[0]; S.topen = ''; draw(); } } }, [h('span', { cls: 'a' }, h('b', { text: g[1] })), h('em', { text: g[2].length + ' 句' }), h('span', { cls: 'i arr' + (on ? ' on' : ''), svg: I.down, 'aria-hidden': 'true' })])), on ? h('div', { cls: 'tg' }, g[2].map(textItem)) : null]);
       })));
     }
@@ -475,7 +532,7 @@
     var box = h('div', { cls: 'ti', id: 't-' + t.key }, h('button', { type: 'button', 'aria-expanded': pressed(open), 'data-fk': 't' + t.key, on: { click: function () { S.topen = open ? '' : t.key; draw(); } } }, [h('span', { cls: 'a' }, [tt, h('span', { text: t.when })]), tg, h('span', { cls: 'i arr' + (open ? ' on' : ''), svg: I.down, 'aria-hidden': 'true' })]));
     function up() { var c = txOf(t); tt.textContent = now(t).title || '（沒有標題）'; tg.hidden = !c; tg.textContent = '改過'; }
     up(); if (!open) return box;
-    var x = now(t), er = h('div', { role: 'alert' }), pv = h('div', { cls: 'msg' }), last = null, d = t['default'];
+    var x = now(t), er = h('div', { role: 'alert' }), pv = h('div', { cls: 'msg', 'data-raw': '1' }), last = null, d = t['default'];
     function change() {
       var o = { title: x.title, body: x.body, labels: {} }; d.buttons.forEach(function (b) { if (x.labels[b.id] !== b.label) o.labels[b.id] = x.labels[b.id]; });
       S.tx[t.key] = o.title === d.title && o.body === d.body && !Object.keys(o.labels).length ? null : o; S.err = ''; show(); up(); touched();
@@ -511,7 +568,7 @@
     node.style.transform = node.style.webkitTransform = 'scale(' + k + ')'; box.style.height = Math.floor(node.offsetHeight * k) + 'px';
     Array.prototype.forEach.call(node.querySelectorAll('img'), function (m) { m.addEventListener('error', function () { m.style.visibility = 'hidden'; }); });
   }
-  function sketch(kind, s) { return PIC.draw(kind, s, { asset: asset, card: cardOf, names: NAMES, two: !S.v || M.two(S.v), guild: S.d.guild || '' }); }
+  function sketch(kind, s, t) { return PIC.draw(kind, s, { asset: asset, card: cardOf, names: NAMES, two: !S.v || M.two(S.v), guild: t == null ? gname() : t, qq: !!QQ }); }
   /* 相框現在輪到哪張：第一張是設定裡的那張，之後照洗好的順序，一輪內不重複 */
   function poolOf(f) { var a = (S.d.cards || []).filter(function (c) { return c.chara === f.chara; }), p = f.pick || [], b = a.filter(function (c) { return p.indexOf(c.id) >= 0; }); return b.length ? b : a; }
   function cardNow(f, q) {
@@ -520,14 +577,14 @@
     return d.a[S.nx % d.a.length];
   }
   /* 預覽用的樣式：按過「看下一張」就把那一張固定下來畫，不會動到設定 */
-  function effPv(kind) { var e = eff(kind); if (kind === 'schedule' && e.frames && e.frames.on) ['left', 'right'].forEach(function (q) { var f = e.frames[q]; if (f.mode === 'fixed') return; f.card = cardNow(f, q); f.asset = ''; if (S.nx) f.mode = 'fixed'; }); return e; }
+  function effPv(kind) { var e = eff(kind); if (kind === 'schedule' && e.frames && e.frames.on) ['left', 'right'].forEach(function (q) { var f = e.frames[q]; if (f.mode === 'fixed') return; f.card = cardNow(f, q); f.asset = ''; if (S.nx) f.mode = 'fixed'; if (q === 'right' && f.card === e.frames.left.card && !e.frames.left.asset) { var o = poolOf(f).filter(function (c) { return c.id !== f.card; }); if (o.length) f.card = o[S.nx % o.length].id; } }); return e; }
   function canNext() { var f = S.sty && eff('schedule').frames; return !!(f && f.on && (S.d.cards || []).length && (f.left.mode !== 'fixed' || f.right.mode !== 'fixed')); }
   /* 看整張圖：手機一打開就放大，可以拖、雙指縮放或按加減 */
-  function zoomDlg(kind, title) {
-    var real = S.real[kind] && document.querySelector('.pv .real') ? S.real[kind].src : '', st = real ? null : effPv(kind), pan = h('div', { cls: 'zm', tabindex: '0', role: 'group', 'aria-label': title + '，可以拖著看，方向鍵也能移動' }), inn = h('div'), w = 0, d0 = 0, w0 = 0, tm = null;
+  function zoomDlg(kind, title, own) {
+    var got = document.querySelector(own ? '.ak-pv .real' : '.pv .real'), real = got && (own || S.real[kind]) ? got.src : '', st = real ? null : own ? own.s : effPv(kind), pan = h('div', { cls: 'zm', tabindex: '0', role: 'group', 'aria-label': title + '，可以拖著看，方向鍵也能移動' }), inn = h('div'), w = 0, d0 = 0, w0 = 0, tm = null;
     function lay(nw, cx, cy) {
       var o = w || nw, x = (pan.scrollLeft + cx) / o, y = (pan.scrollTop + cy) / o, b = pan.clientWidth; w = Math.max(b, Math.min(b * 4, 2800, nw)); inn.style.width = w + 'px';
-      if (st) { if (!inn.firstChild) { var n = sketch(kind, st), k0 = h('div', { cls: 'pcw' }, n); inn.appendChild(k0); } var nd = inn.querySelector('.pc'), k = w / PIC.width(nd); nd.style.transform = nd.style.webkitTransform = 'scale(' + k + ')'; nd.parentNode.style.height = Math.floor(nd.offsetHeight * k) + 'px'; }
+      if (st) { if (!inn.firstChild) { var n = sketch(kind, st, own && own.t), k0 = h('div', { cls: 'pcw' }, n); inn.appendChild(k0); } var nd = inn.querySelector('.pc'), k = w / PIC.width(nd); nd.style.transform = nd.style.webkitTransform = 'scale(' + k + ')'; nd.parentNode.style.height = Math.floor(nd.offsetHeight * k) + 'px'; }
       pan.scrollLeft = x * w - cx; pan.scrollTop = y * w - cy;
     }
     function by(f) { lay(w * f, pan.clientWidth / 2, pan.clientHeight / 2); }
@@ -557,8 +614,10 @@
     function low() { pv.scrollTop = S.low && kind === 'schedule' ? pv.scrollHeight : 0; }   // 按過「看下一張」就把下面的相框露出來
     pv.paint = paint; S.watch.push(paint); return pv;
   }
-  var MAIN = [['schedule', '班表'], ['callout', '喊班'], ['room', '房號']];
+  var MAIN0 = [['schedule', '班表'], ['callout', '喊班'], ['room', '房號']];
   function lookView(el) {
+    var MAIN = MAIN0.filter(function (x) { return kinds().some(function (y) { return y[0] === x[0]; }); });
+    if (asked() !== undefined) el.appendChild(h('button', { cls: 'cta2 ak-go', type: 'button', id: 'askon', text: asked() ? '重新問我' : '回答幾題，馬上畫好', on: { click: function () { lookUi().open(asked()); S.ask = true; draw(); window.scrollTo(0, 0); } } }));
     var k = S.kind, s = eff(k), show = k || 'schedule';
     function kb(x, cls) { return h('button', { cls: cls || '', type: 'button', 'aria-pressed': pressed(k === x[0]), 'data-fk': 'k' + x[0], on: { click: function () { S.kind = x[0]; S.low = false; draw(); } } }, [x[1], x[0] && S.sty.per[x[0]] ? h('i', { cls: 'pt', title: '單獨調過' }) : null]); }
     var pic = picBox(show), big = h('button', { cls: 'pvb', type: 'button', 'aria-label': '看整張圖', on: { click: function () { zoomDlg(show, (M.KINDS.filter(function (x) { return x[0] === show; })[0] || ['', '班表'])[1]); } } });
@@ -569,47 +628,58 @@
     if (k) ed.appendChild(S.sty.per[k] ? h('div', { cls: 'row', style: 'margin-bottom:4px' }, [btn('跟全部一樣', function () { delete S.sty.per[k]; touched(true); }), btn('套用到全部', function () { S.sty.base = eff(k); S.sty.per = {}; S.kind = ''; touched(true); toast('每一張都用這個樣子了，記得儲存'); })]) : h('p', { cls: 'tail', text: '現在跟全部一樣，改了就只有這張不同' }));
     var LS = M.LOOKS.slice(), onL = LS.filter(function (l) { return M.same(l.bg.colors, s.bg.colors) && s.bg.type !== 'image' && s.accent === l.accent; })[0]; if (!S.open.looks) { LS = LS.slice(0, 3); if (onL && LS.indexOf(onL) < 0) LS[2] = onL; }
     ed.appendChild(h5('風格', h('button', { cls: 'lnk', type: 'button', 'data-fk': 'looks', text: S.open.looks ? '收起來' : '看全部', on: { click: function () { S.open.looks = !S.open.looks; draw(); } } })));
-    ed.appendChild(h('div', { cls: 'ths' }, LS.map(function (l) {
+    if (QQ) {   // 整組配色；機器人有 color 時不看單項的顏色
+      var tm = QQ.theme(s.color), setT = function (t, soft) { var o = { color: t, bg: s.bg.type === 'image' && !t.nobg ? s.bg : { type: 'gradient', colors: t.bg.slice(), angle: 160, asset: '', blur: 0, dim: 0 }, accent: QQ.cells(t).accent, runner_colors: QQ.cells(t).runner }, q = k ? (S.sty.per[k] = S.sty.per[k] || {}) : S.sty.base; for (var f in o) q[f] = o[f]; touched(!soft); };
+      ed.appendChild(h('div', { cls: 'ths' }, QQ.THEMES.slice(0, S.open.looks ? 9 : 3).map(function (x) { var t = QQ.theme(x[0]); return h('button', { cls: 'th', type: 'button', 'aria-pressed': pressed(!!tm && M.same(tm, t)), 'data-fk': 't' + x[0], style: 'background:linear-gradient(135deg,' + t.bg.join(',') + ')', on: { click: function () { setT(t); } } }, [h('span', { cls: 's' }, t.hero.map(function (c) { return h('i', { style: 'background:' + c }); })), h('small', { text: x[1] })]); })));
+    } else ed.appendChild(h('div', { cls: 'ths' }, LS.map(function (l) {
       return h('button', { cls: 'th', type: 'button', 'aria-pressed': pressed(onL === l), 'data-fk': 'l' + l.id, style: 'background:' + bgCss(l.bg), on: { click: function () {
         var o = { bg: { type: l.bg.type, colors: l.bg.colors.slice(), angle: l.bg.angle, asset: '', blur: 0, dim: 0 }, accent: l.accent, radius: l.radius }; if (S.open.ldeco) o.deco = l.deco;
         var t = k ? (S.sty.per[k] = S.sty.per[k] || {}) : S.sty.base; for (var f in o) t[f] = o[f]; touched(true); } } }, [h('span', { cls: 's' }, l.sam.map(function (c) { return h('i', { style: 'background:' + c }); })), h('small', { text: l.name })]);
     })));
-    ed.appendChild(h('div', { cls: 'fd ld' }, [h('div', { cls: 'lb' }, ['裝飾也一起換', h('small', { text: '關著時，角色和甜點都會留著' })]), sw(!!S.open.ldeco, '裝飾也一起換', function (v) { S.open.ldeco = v; draw(); }, 'ldeco')]));
+    if (!QQ) ed.appendChild(h('div', { cls: 'fd ld' }, [h('div', { cls: 'lb' }, ['裝飾也一起換', h('small', { text: '關著時，角色和甜點都會留著' })]), sw(!!S.open.ldeco, '裝飾也一起換', function (v) { S.open.ldeco = v; draw(); }, 'ldeco')]));
     var bx = h('section', { cls: 'bx', style: 'margin-top:12px' }), top = ed; ed.appendChild(bx); ed = bx;
     ed.appendChild(fold('bg', '背景', s.bg.type === 'image' ? '自己的圖' : s.bg.type === 'color' ? '一種顏色' : (onL || {}).id === 'pudding' ? '粉橘漸層' : '漸層', function (b) {
-      b.appendChild(seg([['color', '一種顏色'], ['gradient', '漸層'], ['image', '自己的圖']], s.bg.type, function (v) { var g = cp(s.bg); g.type = v; if (v === 'gradient' && g.colors.length < 2) g.colors.push('#f3dcbc'); if (v === 'image' && !g.asset) { upload('bg', function (id) { g.asset = id; put('bg', g); }); return; } put('bg', g); }, 'bgt', '背景種類'));
-      if (s.bg.type !== 'image') b.appendChild(h('div', { cls: 'swt', style: 'margin-top:10px' }, s.bg.colors.slice(0, s.bg.type === 'color' ? 1 : 3).map(function (c, i) { return color(c, '背景顏色 ' + (i + 1), function (v) { var g = cp(eff(k).bg); g.colors[i] = v; put('bg', g, true); }); })));
+      b.appendChild(seg(QQ ? [['gradient', '漸層'], ['image', '自己的圖']] : [['color', '一種顏色'], ['gradient', '漸層'], ['image', '自己的圖']], s.bg.type, function (v) { var g = cp(s.bg); g.type = v; if (v === 'gradient' && g.colors.length < 2) g.colors.push('#f3dcbc'); if (v === 'image' && !g.asset) { upload('bg', function (id) { g.asset = id; put('bg', g); }); return; } put('bg', g); }, 'bgt', '背景種類'));
+      if (s.bg.type !== 'image') b.appendChild(h('div', { cls: 'swt', style: 'margin-top:10px' }, s.bg.colors.slice(0, s.bg.type === 'color' ? 1 : 3).map(function (c, i) { return color(c, '背景顏色 ' + (i + 1), function (v) { if (QQ) { var tb = QQ.theme(eff(k).color) || QQ.theme('candy'); tb.bg[i] = v; setT(tb, true); return; } var g = cp(eff(k).bg); g.colors[i] = v; put('bg', g, true); }); })));
       else { b.appendChild(upRow('bg', s.bg.asset, function (id) { var g = cp(eff(k).bg); g.asset = id; if (!id) g.type = 'gradient'; put('bg', g); })); b.appendChild(range('模糊', s.bg.blur, 0, 20, 1, function (v) { var g = cp(eff(k).bg); g.blur = v; put('bg', g, true); })); b.appendChild(range('調淡', Math.round((s.bg.dim || 0) * 100), 0, 80, 5, function (v) { var g = cp(eff(k).bg); g.dim = v / 100; put('bg', g, true); })); b.appendChild(h('p', { cls: 'tail', text: '字的下面一定會墊一層底色，不用怕看不清楚' })); }
     }));
-    ed.appendChild(fold('deco', '裝飾', s.deco === 'none' ? '不放' : h('span', { cls: 'dz' }, decoSam(s.deco)), function (b) {
-      b.appendChild(h('div', { cls: 'tiles' }, M.DECOS.map(function (x) { return h('button', { cls: 'dk', type: 'button', 'aria-pressed': pressed(s.deco === x[0]), 'data-fk': 'd' + x[0], on: { click: function () { put('deco', x[0]); } } }, [h('span', { cls: 's' }, x[0] === 'duo' ? [h('img', { src: './img/gx/sd_26.webp', alt: '' }), h('img', { src: './img/gx/sd_12.webp', alt: '' })] : decoSam(x[0])), x[1]]); })));
+    ed.appendChild(fold('deco', '裝飾', s.deco === 'none' ? '不放' : h('span', { cls: 'dz' }, decoSam(s.deco, s)), function (b) {
+      b.appendChild(h('div', { cls: 'tiles' }, (QQ ? M.DECOS.filter(function (x) { return /^(pudding|cake|none)$/.test(x[0]); }) : M.DECOS).concat(asked() !== undefined ? [['custom', '自己選']] : []).map(function (x) { return h('button', { cls: 'dk', type: 'button', 'aria-pressed': pressed(s.deco === x[0]), 'data-fk': 'd' + x[0], on: { click: function () { put('deco', x[0]); } } }, [h('span', { cls: 's' }, x[0] === 'duo' ? [h('img', { src: './img/gx/sd_26.webp', alt: '' }), h('img', { src: './img/gx/sd_12.webp', alt: '' })] : decoSam(x[0], s)), x[1]]); })));
+      if (s.deco === 'custom') b.appendChild(h('div', { cls: 'ak-o sm', style: 'margin-top:12px', role: 'group', 'aria-label': '要放哪些' }, window.HelperLook.DECO.filter(function (d) { return !QQ || d[0] !== 'flower'; }).map(function (d) { var L = s.deco_set || [], is = L.indexOf(d[0]) >= 0; return h('button', { cls: 'ak-c', type: 'button', 'aria-pressed': pressed(is), 'data-fk': 'ds' + d[0], on: { click: function () { if (!is && L.length > 5) { toast('最多選六種'); return; } put('deco_set', is ? L.filter(function (q) { return q !== d[0]; }) : L.concat([d[0]])); } } }, h('span', { text: d[1] })); })));
+      if (QQ && s.deco === 'custom' && (s.deco_set || []).indexOf('pig') >= 0) {
+        b.appendChild(h('div', { cls: 'fd wide' }, [h('div', { cls: 'lb', text: '小豬的數量' }), seg([[1, '少'], [2, '剛好'], [3, '很多']], s.pig_amt || 3, function (v) { put('pig_amt', +v); }, 'pig', '小豬的數量')]));
+        if (s.pigs) b.appendChild(h('div', { cls: 'fd' }, [h('span', { cls: 'lb' }, ['用哪些小豬', h('small', { text: s.pigs.length ? '只用挑的 ' + s.pigs.length + ' 種' : '沒挑就用內建的一組輪流換' })]), btn('挑小豬', function () { pigDlg(s.pigs, function (a) { put('pigs', a); }); })]));
+      }
       b.appendChild(h('p', { style: 'margin:14px 0 4px', text: '自己的貼圖' })); (s.deco_items || []).concat(['']).slice(0, 4).forEach(function (id, i) { b.appendChild(upRow('sticker', id, function (n) { var a = (eff(k).deco_items || []).slice(); if (n) a[i] = n; else a.splice(i, 1); put('deco_items', a); }, id ? '貼圖 ' + (i + 1) : '再放一張')); });
     }));
     if (s.frames && (!k || k === 'schedule')) ['left', 'right'].forEach(function (q) {
       var f = s.frames[q], u = f.asset ? asset(f.asset) : PIC.cardUrl(cardOf(f.card), f.after);
       ed.appendChild(fold('fr' + q, q === 'left' ? '左邊相框' : '右邊相框', !s.frames.on ? '不放' : f.mode === 'rotate' ? '輪流換' : f.mode === 'daily' ? '每天換' : f.mode === 'random' ? '每次隨機' : u ? h('span', { cls: 'cz' }, h('img', { src: u, alt: '', loading: 'lazy' })) : '還沒選', function (b) { frameEd(b, s.frames, q); }));
     });
-    var ce = s.cell || { frame: 'petal', weight: 1, depth: 1 };
-    ed.appendChild(fold('cell', '格子邊框', (M.RIMS.filter(function (x) { return x[0] === ce.frame; })[0] || M.RIMS[0])[1], function (b) {
+    var ce = QQ ? null : s.cell || { frame: 'petal', weight: 1, depth: 1 };
+    if (ce) ed.appendChild(fold('cell', '格子邊框', (M.RIMS.filter(function (x) { return x[0] === ce.frame; })[0] || M.RIMS[0])[1], function (b) {
       function cg(o, soft) { var c = cp(eff(k).cell || ce); for (var f in o) c[f] = o[f]; put('cell', c, soft); }
       b.appendChild(h('div', { cls: 'rims' }, M.RIMS.map(function (x) { var c = PIC.PAL[1]; return h('button', { type: 'button', 'aria-pressed': pressed(ce.frame === x[0]), 'data-fk': 'rim' + x[0], on: { click: function () { cg({ frame: x[0] }); } } }, [h('span', { cls: 'crewc', style: 'background-color:' + c + ';border-color:' + PIC.edge(c, 0.66, 0.5) }, h('span', { cls: 'rim', svg: PIC.rim(c, 120, 66, { frame: x[0], weight: ce.weight }) })), x[1]]); })));
       if (ce.frame !== 'none') b.appendChild(range('線的粗細', ce.weight, 0.5, 2, 0.1, function (v) { cg({ weight: v }, true); }));
       b.appendChild(range('立體感', ce.depth, 0, 1.5, 0.1, function (v) { cg({ depth: v }, true); }));
     }));
     ed.appendChild(fold('color', '顏色、圓角和字', h('span', { cls: 'dot sm', style: 'background:' + s.accent }), function (b) {
-      b.appendChild(h('p', { text: '主色' })); b.appendChild(h('div', { cls: 'swt', style: 'margin:4px -4px 10px' }, ACC.map(function (c) { return h('button', { cls: 'dot', type: 'button', style: 'background:' + c, 'aria-label': '主色 ' + c, 'aria-pressed': pressed(c === s.accent), 'data-fk': 'a' + c, on: { click: function () { put('accent', c); } } }); }).concat([color(s.accent, '自己選主色', function (v) { put('accent', v, true); })])));
-      var lo = h('p', { cls: 'warnl', text: '這個顏色太淺，寫字時會自動加深' }); b.appendChild(lo); S.watch.push(function () { lo.hidden = M.contrast(eff(k).accent, '#fffaf2') >= 4.5; });
+      if (QQ) [['格子（第一個是跑者）', 'hues'], ['排名主卡', 'hero']].forEach(function (z) {
+        b.appendChild(h('p', { text: z[0] })); b.appendChild(h('div', { cls: 'swt', style: 'margin:4px -4px 10px' }, (tm || QQ.theme('candy'))[z[1]].map(function (c, i) { return color(z[1] === 'hues' ? QQ.hls(c, 0.8, 0.74) : c, z[0] + ' ' + (i + 1), function (v) { var t = QQ.theme(eff(k).color) || QQ.theme('candy'); t[z[1]][i] = z[1] === 'hues' ? Math.round(QQ.hue(v)) % 360 : v; setT(t, true); }); })));
+      });
+      if (!QQ) b.appendChild(h('p', { text: '主色' })); if (!QQ) b.appendChild(h('div', { cls: 'swt', style: 'margin:4px -4px 10px' }, ACC.map(function (c) { return h('button', { cls: 'dot', type: 'button', style: 'background:' + c, 'aria-label': '主色 ' + c, 'aria-pressed': pressed(c === s.accent), 'data-fk': 'a' + c, on: { click: function () { put('accent', c); } } }); }).concat([color(s.accent, '自己選主色', function (v) { put('accent', v, true); })])));
+      var lo = h('p', { cls: 'warnl', text: '這個顏色太淺，寫字時會自動加深' }); b.appendChild(lo); S.watch.push(function () { lo.hidden = !!QQ || M.contrast(eff(k).accent, '#fffaf2') >= 4.5; });
       b.appendChild(range('圓角', s.radius, 0, 40, 1, function (v) { put('radius', v, true); }));
       if (k && k !== 'room' && s.title != null) b.appendChild(h('div', { cls: 'fd' }, [h('span', { cls: 'lb' }, ['圖上的標題', h('small', { text: k === 'schedule' ? '空著就是「伺服器名稱＋班表」' : '空著就用原本的' })]), h('input', { cls: 'in', style: 'width:180px', maxlength: 24, 'aria-label': '圖上的標題', value: s.title, 'data-fk': 'ti', on: { input: function () { put('title', this.value, true); } } })]));
       b.appendChild(h('div', { cls: 'fd' }, [h('span', { cls: 'lb', text: '空位寫什麼' }), h('input', { cls: 'in', style: 'width:150px', maxlength: 8, 'aria-label': '空位寫什麼', value: s.empty_text, 'data-fk': 'et', on: { input: function () { put('empty_text', this.value, true); } } })]));
       if (!k && S.d.main && (S.d.main.people || []).length) { b.appendChild(h('p', { style: 'margin-top:8px', text: '每個人的顏色' })); S.d.main.people.forEach(function (p) { b.appendChild(h('div', { cls: 'fd' }, [h('span', { cls: 'lb', text: p.name }), color(p.color || autoCol(p.uid), p.name + '的顏色', null, function (v) { api({ action: 'member', uid: p.uid, color: v }).then(function () { p.color = v; toast(p.name + '的顏色存好了'); draw(); }, function (e) { toast(errText(e)); }); })])); }); }
     }));
     ed.appendChild(fold('pics', '放自己的圖', ['banner', 'footer', 'logo', 'empty'].filter(function (f) { return s[f]; }).length ? '放了 ' + ['banner', 'footer', 'logo', 'empty'].filter(function (f) { return s[f]; }).length + ' 張' : '還沒放', function (b) { ['banner', 'footer', 'logo', 'empty'].forEach(function (f) { b.appendChild(upRow(f, s[f], function (id) { put(f, id); })); }); }));
-    if (s.anim && (!k || k === 'room')) ed.appendChild(fold('anim', '換房動畫', s.anim.on ? '開' : '關', function (b) { animEd(b, s.anim); }));
+    if (s.anim && !QQ && (!k || k === 'room')) ed.appendChild(fold('anim', '換房動畫', s.anim.on ? '開' : '關', function (b) { animEd(b, s.anim); }));
     var as = Object.keys(S.d.style.assets || {}); if (as.length) ed.appendChild(fold('assets', '上傳過的圖', as.length + ' 張', function (b) {
       as.forEach(function (id) { var a = S.d.style.assets[id], used = JSON.stringify(S.sty).indexOf('"' + id + '"') >= 0; b.appendChild(h('div', { cls: 'up' }, [asset(id) ? h('img', { cls: 'thu', src: asset(id), alt: '' }) : h('span', { cls: 'thu' }), h('div', { cls: 'nm' }, [(M.SLOTS[a.slot] || {}).name || '圖', h('small', { text: used ? '使用中' : '沒有在用' })]), used ? null : btn('刪掉', function () { ask('要刪掉這張圖嗎', '刪掉就找不回來了', '刪掉', function () { api({ action: 'asset_del', id: id }).then(function (r) { S.d.style.assets = r.style.assets; draw(); }, function (e) { toast(errText(e)); }); }); }, 'bad')])); });
     }));
-    ed = top; ed.appendChild(h5('其他的圖')); ed.appendChild(h('div', { cls: 'seg' }, M.KINDS.filter(function (x) { return !MAIN.some(function (y) { return y[0] === x[0]; }); }).map(function (x) { return kb(x); })));
+    ed = top; ed.appendChild(h5('其他的圖')); ed.appendChild(h('div', { cls: 'seg' }, kinds().filter(function (x) { return !MAIN.some(function (y) { return y[0] === x[0]; }); }).map(function (x) { return kb(x); })));
     ed.appendChild(h('button', { cls: 'lnk', type: 'button', text: k ? '這張恢復預設' : '圖片全部恢復預設', on: { click: function () { ask('要恢復預設嗎', '上傳過的圖會留著。會馬上改', '恢復預設', function () { api({ action: 'style_reset', kind: k || null, field: null }).then(function (r) { S.d.style = r.style; S.sty = { base: cp(r.style.base), per: cp(r.style.per || {}) }; draw(); toast('恢復好了'); }, function (e) { toast(errText(e)); }); }); } } }));
     el.appendChild(h('div', { cls: 'look' }, [pw, top]));
   }
@@ -619,7 +689,11 @@
   }
   function color(v, l, live, done) { return h('input', { type: 'color', value: v, 'aria-label': l, 'data-fk': 'col' + l, on: { input: function () { if (live) live(this.value); }, change: function () { if (done) done(this.value); } } }); }
   function range(l, v, a, b, st, fn) { var o = h('span', { text: v }); return h('div', { cls: 'fd' }, [h('span', { cls: 'lb' }, [l + ' ', o]), h('div', { style: 'flex:1 1 180px' }, h('input', { type: 'range', min: a, max: b, step: st, value: v, 'aria-label': l, 'data-fk': 'r' + l, on: { input: function () { o.textContent = this.value; fn(+this.value); } } }))]); }
-  function decoSam(d) { var a = { duo: ['pudding', 'cake', 'pink'], mix: ['pudding', 'cake', 'white'], pudding: ['pudding'], cake: ['cake'], flower: ['pink', 'blue', 'white'], none: [] }[d] || []; return a.length ? a.map(function (x) { return typeof x === 'string' ? h('span', { svg: ART[x] }) : x; }) : ['—']; }
+  function pigDlg(now, fn) {
+    var on = now.slice(), g = h('div', { cls: 'ak-g' }, QQ.PIGS.map(function (p) { return h('button', { cls: 'ak-f', type: 'button', 'aria-pressed': pressed(on.indexOf(p[0]) >= 0), 'data-fk': 'pg' + p[0], on: { click: function () { var i = on.indexOf(p[0]); if (i < 0 && on.length > 39) { toast('最多挑 40 種'); return; } if (i >= 0) on.splice(i, 1); else on.push(p[0]); this.setAttribute('aria-pressed', pressed(i < 0)); } } }, [h('span', { cls: 'im pg' }, h('img', { src: QQ.pig(p[0]), alt: '', loading: 'lazy' })), h('span', { cls: 'n', text: p[1] })]); }));
+    dlg('挑小豬', [h('p', { cls: 'tail', text: '都不挑就用內建的一組' }), g], function (cl) { return [btn('全部不挑', function () { cl(); fn([]); }), btn('好了', function () { cl(); fn(on); }, 'pri')]; });
+  }
+  function decoSam(d, s) { if (QQ && d === 'custom') return (s && s.deco_set || []).filter(function (x) { return x !== 'flower'; }).slice(0, 3).map(function (x) { return x === 'pig' ? h('span', {}, h('img', { src: QQ.pig('pig'), alt: '' })) : h('span', { svg: ART[x] }); }); var a = d === 'custom' ? (s && s.deco_set || []).slice(0, 3).map(function (x) { return x === 'flower' ? 'pink' : x; }) : { duo: ['pudding', 'cake', 'pink'], mix: ['pudding', 'cake', 'white'], pudding: ['pudding'], cake: ['cake'], flower: ['pink', 'blue', 'white'], none: [] }[d] || []; return a.length ? a.map(function (x) { return typeof x === 'string' ? h('span', { svg: ART[x] }) : x; }) : ['—']; }
   function bgCss(b) { var c = b.colors || ['#fffaf0']; return b.type === 'color' || c.length < 2 ? c[0] : 'linear-gradient(' + (b.angle || 180) + 'deg,' + c.join(',') + ')'; }
   function autoCol(u) { var ri = S.v ? (S.v['rules.runners'] || []).indexOf(u) : -1; if (ri >= 0 && ri < 2) return PIC.RUN[ri]; var n = 0, s = String(u); for (var i = 0; i < s.length; i++) n = (n * 31 + s.charCodeAt(i)) % 9973; return PIC.PAL[n % PIC.PAL.length]; }
   function cardOf(id) { return (S.d.cards || []).filter(function (c) { return c.id === id; })[0]; }
@@ -628,13 +702,14 @@
     b.appendChild(h('div', { cls: 'fd' }, [h('span', { cls: 'lb', text: '放相框' }), sw(F.on, '放相框', function (v) { F.on = v; up(); }, 'fron')])); if (!F.on) return;
     var q = F[side];
     var c = cardOf(q.card);
+    if (asked() !== undefined) b.appendChild(h('div', { cls: 'fd' }, [h('span', { cls: 'lb' }, ['放誰', h('small', { text: NAMES[q.chara - 1] || '' })]), btn('換人', function () { var close = dlg('相框放誰', [h('div', { cls: 'ak-g' }, NAMES.map(function (n, i) { return h('button', { cls: 'ak-f', type: 'button', 'aria-pressed': pressed(q.chara === i + 1), on: { click: function () { var o = F[side === 'left' ? 'right' : 'left'], P = (S.d.cards || []).filter(function (x) { return x.chara === i + 1; }).sort(function (x, y) { return y.id - x.id; }), g = P.filter(function (x) { return x.id !== o.card; })[0] || P[0]; q.chara = i + 1; q.name = n; q.pick = []; q.asset = ''; q.card = g ? g.id : 0; q.after = !g || g.both !== false; close(); up(); } } }, [h('span', { cls: 'im' }, h('img', { src: './img/gx/sd_' + (i + 1) + '.webp', alt: '', loading: 'lazy' })), h('span', { cls: 'n', text: n })]); }))]); })]));
     b.appendChild(h('div', { cls: 'fd wide' }, [h('div', { cls: 'lb', text: '放哪張卡' }), seg([['rotate', '輪流換'], ['daily', '每天換'], ['random', '每次隨機'], ['fixed', '固定一張']], q.mode, function (v) { q.mode = v; up(); }, 'fm', '放哪張卡')]));
     if (q.mode !== 'fixed') { var A = (S.d.cards || []).filter(function (x) { return x.chara === q.chara; }).length, U = poolOf(q).length; b.appendChild(h('div', { cls: 'fd' }, [h('div', { cls: 'lb' }, [A ? U === A ? '全部 ' + A + ' 張都參加' : U + ' 張參加（共 ' + A + ' 張）' : '卡片清單還沒抓到', h('small', { text: q.mode === 'rotate' ? '每發一張新班表就換下一張，輪完才重複' : q.mode === 'daily' ? '每天換一張' : '每次隨便挑一張' })]), A ? btn('選卡片', function () { pickCards(q, function (ids) { q.pick = ids; up(); }); }) : null])); }
     if (q.mode === 'fixed') b.appendChild(h('div', { cls: 'fd' }, [h('span', { cls: 'lb' }, q.asset ? '自己的圖' : c ? [c.kind, h('small', { text: '#' + c.id })] : '還沒選'), btn('挑一張', function () { pickCard(q.chara, q.card, function (id) { q.card = id; q.asset = ''; if (!cardOf(id).both) q.after = false; up(); }); })]));
     if (q.mode === 'fixed') b.appendChild(upRow('frame', q.asset, function (id) { q.asset = id; up(); }, '或用自己的圖'));
     if (!q.asset) { var both = q.mode !== 'fixed' || !c || c.both; b.appendChild(h('div', { cls: 'fd' }, [h('span', { cls: 'lb', text: both ? '用特訓後的圖' : '這張只有特訓前' }), both ? sw(q.after, '用特訓後的圖', function (v) { q.after = v; up(); }, 'fa') : null])); }
     b.appendChild(range('左右位置', q.x, 0, 100, 1, function (v) { q.x = v; up(true); })); b.appendChild(range('上下位置', q.y, 0, 100, 1, function (v) { q.y = v; up(true); }));
-    b.appendChild(h('div', { cls: 'fd wide' }, [h('div', { cls: 'lb' }, ['相框下面', q.sign === 'image' && q.chara === 26 ? h('small', { text: 'KAITO 的簽名是自製的，不是官方的' }) : null]), seg([['image', '簽名'], ['text', '寫字'], ['asset', '自己的圖'], ['none', '空白']], q.sign, function (v) { if (v === 'asset' && !q.sign_asset) { upload('sign', function (id) { q.sign = 'asset'; q.sign_asset = id; up(); }); return; } q.sign = v; up(); }, 'fg', '相框下面')]));
+    b.appendChild(h('div', { cls: 'fd wide' }, [h('div', { cls: 'lb' }, ['相框下面', QQ ? h('small', { text: '彰人、冬彌、司、類的簽名是遊戲素材，其他是自製的，不是官方簽名' }) : q.sign === 'image' && q.chara === 26 ? h('small', { text: 'KAITO 的簽名是自製的，不是官方的' }) : null]), seg([['image', '簽名'], ['text', '寫字'], ['asset', '自己的圖'], ['none', '空白']], q.sign, function (v) { if (v === 'asset' && !q.sign_asset) { upload('sign', function (id) { q.sign = 'asset'; q.sign_asset = id; up(); }); return; } q.sign = v; up(); }, 'fg', '相框下面')]));
     if (q.sign === 'text') b.appendChild(h('input', { cls: 'in', maxlength: 24, 'aria-label': '相框下面的字', placeholder: '想寫什麼', value: q.text, 'data-fk': 'ftx', on: { input: function () { q.text = this.value; up(true); } } }));
     if (q.sign === 'asset') b.appendChild(upRow('sign', q.sign_asset, function (id) { q.sign_asset = id; if (!id) q.sign = 'image'; up(); }));
   }
@@ -744,12 +819,12 @@
     touched(true); toast('讀好了，看過沒問題再按儲存');
   }
   function meView(el) {
-    if (!S.me) { el.appendChild(none('還沒登記過', '先在 Discord 登記倍率，就可以設定自己的')); return; }
+    if (!S.me) { el.appendChild(none('還沒登記過', QQ ? '先在群裡打 /登记 登記倍率，就可以設定自己的' : '先在 Discord 登記倍率，就可以設定自己的')); return; }
     var m = S.me, c = m.color || autoCol(S.d.uid), av = asset(m.avatar);
-    el.appendChild(h('div', { cls: 'mec' }, h('span', { cls: 'crewc', style: 'background-color:' + c + ';border-color:' + PIC.edge(c, 0.66, 0.5) }, [h('span', { cls: 'rim', svg: PIC.rim(c, 230, 110) }), av ? h('img', { src: av, alt: '' }) : null, h('b', { text: S.d.name || '你的名字' })])));
-    el.appendChild(h5('我的顏色')); el.appendChild(h('section', { cls: 'bx pad' }, [h('div', { cls: 'swt' }, PAL.map(function (x) { return h('button', { cls: 'dot', type: 'button', style: 'background:' + x, 'aria-label': '顏色 ' + x, 'aria-pressed': pressed(x === m.color), 'data-fk': 'mc' + x, on: { click: function () { m.color = x; touched(true); } } }); }).concat([color(c, '自己選顏色', null, function (v) { m.color = v; touched(true); })])), h('p', { cls: 'tail', text: '班表上你那一格的顏色。當跑者時會用 P1、P2 的藍色' })]));
+    el.appendChild(h('div', { cls: 'mec' }, h('span', { cls: 'crewc' + (QQ ? ' flat' : ''), style: 'background-color:' + c + ';border-color:' + (QQ ? 'transparent' : PIC.edge(c, 0.66, 0.5)) }, [QQ ? null : h('span', { cls: 'rim', svg: PIC.rim(c, 230, 110) }), av ? h('img', { src: av, alt: '' }) : null, h('b', { text: S.d.name || '你的名字' })])));
+    el.appendChild(h5('我的顏色')); el.appendChild(h('section', { cls: 'bx pad' }, [h('div', { cls: 'swt' }, PAL.map(function (x) { return h('button', { cls: 'dot', type: 'button', style: 'background:' + x, 'aria-label': '顏色 ' + x, 'aria-pressed': pressed(x === m.color), 'data-fk': 'mc' + x, on: { click: function () { m.color = x; touched(true); } } }); }).concat([color(c, '自己選顏色', null, function (v) { m.color = v; touched(true); })])), h('p', { cls: 'tail', text: QQ ? '班表上你那一格的顏色。當跑者時會用整組配色裡跑者的顏色' : '班表上你那一格的顏色。當跑者時會用 P1、P2 的藍色' })]));
     el.appendChild(h5('我的頭像')); el.appendChild(h('section', { cls: 'bx' }, upRow('avatar', m.avatar, function (id) { m.avatar = id; touched(true); })));
-    el.appendChild(h5('上班前怎麼叫我')); el.appendChild(h('section', { cls: 'bx pad' }, [seg([['ping', '在頻道標記'], ['dm', '私訊'], ['both', '兩個都要'], ['off', '不用叫我']], m.remind.how, function (v) { m.remind.how = v; touched(true); }, 'mh', '提醒方式'), m.remind.how === 'off' ? null : h('div', { cls: 'fd', style: 'margin-top:8px' }, [h('span', { cls: 'lb', text: '提前幾分鐘' }), numBox({ l: '提前幾分鐘', u: '分', min: 5, max: 60, step: 5 }, m.remind.lead, 'ml', function (v) { m.remind.lead = v; touched(); })])]));
+    if (!QQ) el.appendChild(h5('上班前怎麼叫我')); if (!QQ) el.appendChild(h('section', { cls: 'bx pad' }, [seg([['ping', '在頻道標記'], ['dm', '私訊'], ['both', '兩個都要'], ['off', '不用叫我']], m.remind.how, function (v) { m.remind.how = v; touched(true); }, 'mh', '提醒方式'), m.remind.how === 'off' ? null : h('div', { cls: 'fd', style: 'margin-top:8px' }, [h('span', { cls: 'lb', text: '提前幾分鐘' }), numBox({ l: '提前幾分鐘', u: '分', min: 5, max: 60, step: 5 }, m.remind.lead, 'ml', function (v) { m.remind.lead = v; touched(); })])]));
     if (S.d.attend !== false) AT.mine(el);
   }
   function saveFile(name, text, type) { var u = URL.createObjectURL(new Blob([(type === 'text/csv' ? '\ufeff' : '') + String(text || '').replace(/^\ufeff/, '')], { type: type })), a = h('a', { href: u, download: name }); document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
@@ -759,7 +834,7 @@
   /* ---------- 開始 ---------- */
   function gateView(t, s, retry) {
     S.d = null; bar.hidden = true; app.innerHTML = ''; app.removeAttribute('aria-busy');
-    app.appendChild(h('div', { cls: 'gate' }, [h('span', { cls: 'deco', svg: ART.cake, 'aria-hidden': 'true', style: 'display:block' }), h('h1', { text: t }), h('p', { text: s }), retry ? btn('再試一次', start, 'pri') : null, btn('先看示範', function () { location.href = location.pathname + '?demo=1'; })]));
+    app.appendChild(h('div', { cls: 'gate' }, [QQ ? h('span', { cls: 'deco', 'aria-hidden': 'true', style: 'display:block' }, h('img', { src: QQ.pig('pig'), alt: '', style: 'width:100%' })) : h('span', { cls: 'deco', svg: ART.cake, 'aria-hidden': 'true', style: 'display:block' }), h('h1', { text: t }), h('p', { text: s }), retry ? btn('再試一次', start, 'pri') : null, btn('先看示範', function () { location.href = location.pathname + '?demo=' + (QQ ? 'qq' : '1'); })]));
   }
   function fail(e) { var g = GATE[e && e.code]; if (g) gateView(g[0], g[1], g[2]); else gateView('打不開設定', errText(e), true); }
   /* 小幫手套用改動後重讀：還沒儲存的改動留著，只換掉沒動過的 */
@@ -771,29 +846,48 @@
   }
   function mountAi() {
     if (window.HelperAI || !window.NekoAI) return;
-    var demo = DEMO && window.HelperDemo.ai; if (DEMO && !demo) return; if (demo) demo(demoFn, DEMO === 'member' ? 'member' : 'admin');
-    window.HelperAI = window.NekoAI.mount({ base: DEMO ? '/helper-demo' : API, gid: function () { return S.gid; }, car: 1, link: function () { return token; }, dock: true, api: DEMO ? function (p, q) { return demoFn(q.body); } : null, onApplied: refresh });
+    var demo = DEMO && window.HelperDemo.ai; if (DEMO && !demo) return; if (demo) demo(demoFn, DEMO === 'member' ? 'member' : 'admin', QQ);
+    window.HelperAI = window.NekoAI.mount({ base: DEMO ? '/helper-demo' : API, gid: function () { return S.gid; }, car: 1, link: function () { return token; }, dock: true, asks: QQ ? ['明天還缺誰', '為什麼有人沒排上', '跨日的班怎麼報', '圖片怎麼換顏色'] : null, api: DEMO ? function (p, q) { return demoFn(q.body); } : null, onApplied: refresh });
   }
   function load() {
     return api().then(function (d) {
-      setTimeout(mountAi, 0); adopt(d); S.stale = false; S.route = location.hash.replace(/^#\/?/, ''); S.draft = d.role === 'admin' && !DEMO ? readDraft() : null; draw();
+      setTimeout(mountAi, 0); adopt(d); S.stale = false; S.route = location.hash.replace(/^#\/?/, ''); S.draft = d.role === 'admin' && !DEMO ? readDraft() : null; S.ask = asked() === false && !S.route; draw();
     });
   }
   function script(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { no({ code: 'network' }); }; document.head.appendChild(s); }); }
+  function names() { var a = [S.d && S.d.guild, S.d && S.d.name, S.v && S.v.qq_bot_title], m = S.d && S.d.main || {}, l = LOOK && LOOK.state(); if (l) a.push(l.ans.title, window.HelperLook.cleanTitle(l.step === 'title' ? l.q : '')); (m.people || []).concat(m.admins || []).forEach(function (p) { a.push(p.name); }); return a.filter(Boolean).map(String); }   // 這些字不轉簡體
   function start() {
-    if (DEMO) { script('./js/helper-demo-texts.js').then(function () { return script('./js/helper-demo.js'); }).then(function () { demoFn = window.HelperDemo(DEMO === 'member' ? 'member' : 'admin'); S.gid = 'demo'; return load(); })['catch'](fail); return; }
+    if (DEMO === 'qq') useQQ();
+    if (DEMO) { script('./js/helper-demo-texts.js').then(function () { return script('./js/helper-demo.js'); }).then(function () { demoFn = window.HelperDemo(DEMO === '1' ? 'admin' : DEMO); S.gid = 'demo'; return ready; }).then(load)['catch'](fail); return; }
     token = readToken(); var j = token ? peek(token) : null, g = /[?&]g=([A-Za-z0-9_-]{1,100})(?:&|$)/.exec(QS);
+    if (!token && !g) { pickPlat(); return; }
+    if (j ? j.k !== 'dc' : ssGet('helper-qq') && !g) useQQ(); else ssSet('helper-qq', '');
     if (token && !j) { ssSet(KEY, ''); fail({ code: 'link_bad' }); return; }
     if (j && j.e && +j.e * 1000 < Date.now()) { ssSet(KEY, ''); fail({ code: 'link_expired' }); return; }
-    S.gid = j ? String(j.g || '') : g ? g[1] : '';
+    S.gid = j ? (QQ && j.g ? 'qqg_' : '') + String(j.g || '') : g ? g[1] : '';   // QQ 的連結只帶群代號，機器人那邊認的是 qqg_ 開頭
+    if (S.gid && QQ) { ready.then(load)['catch'](fail); return; }
     if (S.gid) { load()['catch'](fail); return; }
+    myGuilds();
+  }
+  /* 沒帶連結：先選 QQ 或 Discord。Discord 登入回來（?plat=dc）就直接找伺服器，還是沒登入才停在這頁，不會一直轉圈 */
+  function pickPlat() {
+    var m = /[?&]plat=(qq|dc)(?:&|$)/.exec(QS), back = m && m[1] === 'dc' && /[?&]in=1(?:&|$)/.test(QS);
+    if (back) { myGuilds(function () { platGate('dc', '沒有登入成功，再按一次試試'); }); return; }
+    platGate(m ? m[1] : '');
+  }
+  function platGate(at, note) {
+    S.d = null; bar.hidden = true;
+    window.HelperGate.show(app, { at: at, note: note, pig: function (n) { return './img/pig/' + n + '.webp'; }, go: function (t) { ssSet(KEY, t); start(); },
+      dc: function () { myGuilds(function () { location.href = API + '/auth/discord?r=' + encodeURIComponent('/helper.html?plat=dc&in=1'); }); } });
+  }
+  function myGuilds(login) {
     net('/car/me').then(function (r) {
       var G = (r.guilds || []).filter(function (x) { return x && !/^qqg_/.test(String(x.gid)); }); if (!G.length) { fail({ code: 'link_missing' }); return; }
       if (G.length === 1) { S.gid = String(G[0].gid); return load(); }
       app.innerHTML = ''; app.appendChild(h('div', { cls: 'gate' }, [h('h1', { text: '要設定哪一個' }), h('p', { text: '選一個伺服器' })].concat(G.map(function (x) { return h('p', {}, btn(x.name || '沒有名字的伺服器', function () { S.gid = String(x.gid); load()['catch'](fail); })); }))));
-    })['catch'](fail);
+    })['catch'](function (e) { if (login && e && (e.code === 'need_login' || e.status === 401)) login(); else fail(e); });
   }
   if (window.MutationObserver) { var wide = ''; new MutationObserver(function () { var w = document.body.classList.contains('nka-on') ? '1' : ''; if (w !== wide) { wide = w; S.watch.forEach(function (f) { f(); }); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }   // 小幫手打開後版面變窄，預覽圖重新縮放
-  var rz = null; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (/^(look|call)$/.test(S.route)) S.watch.forEach(function (f) { f(); }); }, 150); });
+  var rz = null; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (S.ask || /^(look|call)$/.test(S.route)) S.watch.forEach(function (f) { f(); }); }, 150); });
   start();
 })();

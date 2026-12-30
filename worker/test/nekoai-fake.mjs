@@ -3,10 +3,10 @@ import { createHmac, createHash } from 'node:crypto';
 import { fakeD1 } from './hi-fake.mjs';
 import { bridgeVerify } from '../src/bridge.js';
 
-export const SITE = 'https://project-sekai-center.com', W = 'https://games.test', SECRET = 'test-secret', GID = '900000000000000001';
+export const SITE = 'https://project-sekai-center.com', W = 'https://games.test', SECRET = 'test-secret', GRP = '900000000000000001', GID = 'qqg_' + GRP;   // QQ 群的連結；Discord 連結另外測
 export const NOW = () => Math.floor(Date.now() / 1000);
 const b64 = s => Buffer.from(s, 'utf8').toString('base64url');
-export const mint = (m, o = {}) => { const p = b64(JSON.stringify({ v: 1, g: GID, m, c: 1, e: NOW() + 3600, n: '測試', ...o })); return p + '.' + createHmac('sha256', SECRET).update('carlink.v1.' + p).digest('base64url'); };
+export const mint = (m, o = {}) => { const p = b64(JSON.stringify({ v: 1, g: GRP, m, c: 1, e: NOW() + 3600, n: '測試', ...o })); return p + '.' + createHmac('sha256', SECRET).update('carlink.v1.' + p).digest('base64url'); };
 
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json' } });
 const D1 = '2026-12-31', D2 = '2027-01-01';
@@ -73,7 +73,7 @@ export function fakeBot() {
     if (b.down) throw new TypeError('fetch failed');
     if (b.raw404) return new Response('404: Not Found', { status: 404, headers: { 'content-type': 'text/plain' } });
     const w = JSON.parse(Buffer.from(v.ident, 'base64url').toString()), id = w.qq[0] ? w.qq[0].m : w.dc, role = b.roles[id], q = Object.fromEntries(u.searchParams), post = body ? JSON.parse(new TextDecoder().decode(body)) : null;
-    if (q.gid !== GID || !role) return deny('no_access', '你沒有這個車隊的權限');
+    if (q.gid !== (w.dcg || GID) || !role) return deny('no_access', '你沒有這個車隊的權限');
     (post ? b.writes : b.reads).push({ id, path: u.pathname.slice(4), q, body: post });
     if (b.real) return b.real({ id, role, q, body: post });
     if (post) return u.pathname === '/api/neko' ? write(id, role, post) : deny('not_found', '', 404);
