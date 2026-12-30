@@ -14,7 +14,7 @@
 
   var BONUS = [['', '不限']]; for (var bi = 15; bi < 39; bi++) BONUS.push([(bi / 10).toFixed(1), (bi / 10).toFixed(1) + ' 以上']);
   var PRIO = { bonus: '倍率高的先排', run: '同倍率連班優先', first: '先報先排', hours: '時數少的優先', fixed: '固定班底優先', power: '綜合力高的先排', s6: 'S6 優先' };
-  function two(v) { return String(v['rules.runners_n'] || '2') !== '1'; }   // 私車預設兩位跑者：P1、P2 開車，推手坐 P3～P5
+  function two(v) { return String(v['rules.runners_n'] || (root.HelperMods.ONE ? '1' : '2')) !== '1'; }   // 私車預設兩位跑者：P1、P2 開車，推手坐 P3～P5
   function pushers(v) { return two(v) ? 3 : 4; }
   function s6at(v) { return two(v) ? 'P3' : 'P2'; }
   /* 自動鎖班有兩種方式，可能兩種都開（機器人允許，先到的先鎖） */
@@ -181,6 +181,11 @@
       n('rules.rate_tip_days', '超過幾天', '天', 7, 90, 1)], sum: function (v) { return on(v['rules.rate_tip']) ? (+v['rules.rate_tip_days'] || 14) + ' 天' : '不提醒'; } },
     // ---- 基本 ----
     { id: 'use', sec: 'base', name: '啟用小幫手', say: '開啟後，報班和喊班由小幫手回應', sw: 'enabled', oldOnly: true, f: [], sum: function (v) { return on(v.enabled) ? '使用中' : '沒有使用'; } },
+    /* QQ 群才有這兩個鍵：群裡的機器人用哪一版、班表最上面寫什麼 */
+    { id: 'ver', sec: 'base', name: '機器人版本', say: '班表、報班和報班規則都是同一份，換版不會動到', f: [
+      p('qq_bot_style', '這個群用', [['classic', '原版'], ['neko', '豬圈版']], '豬圈版有圖片和按鈕，指令不用重學。已綁定的 Discord 也會一起換')], sum: function (v) { return v.qq_bot_style === 'neko' ? '豬圈版' : '原版'; } },
+    { id: 'gname', sec: 'base', name: '群名', say: '寫在班表最上面，後面會自動加「班表」', f: [
+      { k: 'qq_bot_title', l: '寫什麼', t: 'text', h: '空著就用自動讀到的', max: 30 }], sum: function (v) { return v.qq_bot_title || '自動'; } },
     { id: 'cars', sec: 'base', name: '車輛', say: '同時開幾台車', f: [n('cars_enabled', '車數', '台', 1, 10, 1)], sum: function (v) { return (+v.cars_enabled || 1) + ' 台'; } },
     { id: 'admin', sec: 'perm', name: '排班身分', say: '這個身分組可以排班，不能改設定', sw: 'scheduler_role_on', f: [
       f('role', 'scheduler_role', '身分組'), f('ch', 'admin_notify_channel', '管理通知發在哪')], sum: function (v, L) { return on(v.scheduler_role_on) ? (L && L.role(v.scheduler_role) || '還沒選') : '只有管理員'; } },
@@ -203,7 +208,7 @@
     runner: [['跑者', ['runners', 'rhour', 'rself']], ['兩位的時候', ['rsame', 'p2open']]],
     seat: [['細節', ['maxrun', 'wait', 'night', 'manual']], ['更多', ['orig', 'tie', 'regular', 's6', 'chain', 'multi', 'relax', 'type', 'when']]],
     lock: [['什麼時候鎖', ['auto', 'full', 'scope']], ['鎖了以後', ['move', 'gap', 'lsheet', 'tell']]],
-    perm: [['排班身分', ['admin']]], base: [['機器人', ['use', 'cars', 'board']]]
+    perm: [['排班身分', ['admin']]], base: [['機器人', ['ver', 'gname', 'use', 'cars', 'board']]]
   };
 
   var ALSO = { rate: ['gate'] };   // 同一塊在兩頁都看得到：門檻在「報班」也在「倍率」

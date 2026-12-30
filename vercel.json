@@ -231,6 +231,18 @@
       }
     },
     {
+      "src": "/qq",
+      "dest": "/qq.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow, noai, noimageai"
+      }
+    },
+    {
       "src": "/sch",
       "dest": "/sch.html",
       "headers": {
@@ -4286,6 +4298,18 @@
     {
       "src": "/helper.html",
       "dest": "/helper.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow, noai, noimageai"
+      }
+    },
+    {
+      "src": "/qq.html",
+      "dest": "/qq.html",
       "headers": {
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",

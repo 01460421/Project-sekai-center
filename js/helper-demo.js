@@ -1,29 +1,43 @@
-/* 小幫手設定頁的示範模式（?demo=1）：假資料，完全不連網；?demo=member 看成員的畫面。測試也用這支。
+/* 小幫手設定頁的示範模式（?demo=1）：假資料，完全不連網；?demo=member 看成員的畫面，?demo=qq 看 QQ 群的畫面（還沒佈置過，會先問幾題）。測試也用這支。
    回應的形狀跟正式 API 相同（GET /api/neko、POST /api/neko 的各個 action）。 */
 (function (root) {
   'use strict';
   function cp(x) { return JSON.parse(JSON.stringify(x)); }
   if (root.HelperMods && root.HelperDemoTexts) root.HelperMods.PRE = cp(root.HelperDemoTexts.presets);
+  /* QQ 群真的有的設定（機器人 neko_qq_web.py 的 rule_keys 加上版本、群名、幾台車），示範只列這些 */
+  var QK = 'auto_lock_full bonus_tie_step cancel_lock_hours cars_enabled gsheet_lock_col max_consecutive_hours max_hours_per_day min_bonus_pusher min_bonus_s6 multi_open_policy one_car_per_hour qq_bot_style qq_bot_title rules.runners_n runner_same_slot runner_self_signup s6_over_bonus schedule_auto_confirm schedule_never_lock schedule_open seat_align seat_order seat_run_first shortage_open_all signup_admin_only signup_close_hours signup_close_s6_hours signup_days_ahead signup_lock_allow_shortage signup_lock_enabled signup_lock_target_day signup_lock_target_range signup_lock_trigger_time slot_applicant_cap'.split(' ');
+  /* QQ 群的示範句子（完整的在機器人那邊） */
+  var QT = { sample: { '昵称': 'Aoi', '日期': '12/31（四）', '时段': '20-22', '座位': 'P3', '缺额': '2', '顺位': '1', '新房号': '54321', '旧房号': '12345' }, rows: [
+    ['ok', '', '报班的人', '报班成功', '报班成功', '{昵称}，{日期} {时段}，座位 {座位}', [['b', '看班表', 'p'], ['m', '我的班', 'n']], ['昵称', '日期', '时段', '座位'], []],
+    ['ok_wait', '', '报班的人', '都排进候补', '先帮你排候补', '{昵称}，{日期} {时段}，候补第 {顺位} 位\n有人取消会照顺序补上', [], ['昵称', '日期', '时段', '顺位'], []],
+    ['cancel', '', '取消的人', '取消好了', '取消好了', '{昵称}，{日期} {时段}\n下次有空再来噗', [], ['昵称', '日期', '时段'], []],
+    ['board', '', '群里', '查班表，还有缺', '{日期} 班表', '还缺 {缺额} 格，有空来帮忙推一下噗', [['h', '我要报', 'g']], ['日期', '缺额'], []],
+    ['room_ask', '', '管理员', '管理员打了新房号', '要换房吗', '把房号换成 {新房号}，现在是 {旧房号}', [['y', '换', 'g'], ['n', '先不换', 'n']], ['新房号', '旧房号'], ['新房号']],
+    ['call', '', '这一班的人', '上班提醒', '准备上车啰', '{时段} 的朋友，房号 {新房号}', [['here', '我到了', 'g']], ['时段', '新房号'], []]] };
+  /* 每位角色最近的四張限定卡：角色:卡號.種類.素材號.只有一張圖 */
+  var MORE = '1:1147.0.042.0 1189.3.043.0 1290.0.047.0 1375.0.050.0|2:1127.0.045.0 1190.3.048.0 1255.0.049.0 1289.0.051.0|3:1024.0.041.0 1144.4.044.0 1191.3.045.0 1291.0.050.0|4:1146.0.046.0 1192.3.047.0 1243.2.049.0 1307.4.052.0|5:933.0.037.0 1218.3.046.0 1252.4.047.0 1309.0.050.0|6:1057.4.041.0 1219.3.047.0 1256.0.048.0 1376.0.053.0|7:968.0.037.0 1007.0.038.0 1060.0.040.0 1220.3.047.0|8:970.0.036.0 1104.0.042.0 1221.3.046.0 1361.4.052.0|9:951.0.037.0 1151.3.044.0 1180.0.045.0 1244.2.047.0|10:1058.4.040.0 1152.3.043.0 1213.0.046.0 1254.0.048.0|11:1115.2.045.0 1153.3.046.0 1253.4.049.0 1328.0.053.0|13:1169.3.045.0 1197.0.047.0 1229.0.048.0 1327.0.051.0|14:1170.3.045.0 1230.0.047.0 1308.4.052.0 1377.0.055.0|15:1171.3.044.0 1198.0.045.0 1245.2.048.0 1364.0.051.0|16:1172.3.045.0 1196.0.047.0 1231.0.048.0 1363.0.053.0|17:1163.0.045.0 1185.3.046.0 1273.0.048.0 1378.0.053.0|18:1105.0.043.0 1162.0.045.0 1186.3.046.0 1362.4.053.0|19:1039.0.040.0 1187.3.046.0 1194.4.047.0 1272.0.049.0|20:1040.0.039.0 1188.3.045.0 1257.0.049.0 1329.0.051.0|21:1182.0.055.0 1235.3.058.0 1242.2.059.0 1374.0.063.0|22:1004.4.039.0 1129.0.044.0 1236.3.048.0 1311.0.051.0|23:981.3.039.0 1106.0.045.0 1164.0.047.0 1237.3.049.0|24:982.3.040.0 1145.4.046.0 1215.0.048.0 1238.3.049.0|25:983.3.039.0 1041.0.042.0 1239.3.048.0 1365.0.054.0';
   root.HelperDemo = function (who) {
-    var M = root.HelperMods, T = root.HelperDemoTexts || { rows: [], sample: {} };
+    var QQ = who === 'qq', M = root.HelperMods, T = QQ ? QT : root.HelperDemoTexts || { rows: [], sample: {} };
     var ST = { p: 'primary', n: 'secondary', g: 'success', r: 'danger' };
     var values = cp(M.DEF), k, q0 = M.PRE.normal.v, hist = [], sid = 0, ups = {}, texts, dryV = null;
     var add = { signup_channels: ['101'], reminder_channel: '102', thanks_channel_id: '102', main_car_channel: '103', plate_channel: null, board_channel: '104', admin_notify_channel: '105', scheduler_role_on: true, scheduler_role: '201', registered_role: null, cars_enabled: 1, 'rules.car_min': { '蝦': 0, '龍': 0 }, signup_days_ahead: '3', min_bonus_pusher: '3.8', min_bonus_s6: '3.8', 'rules.runners': ['p1', 'p2'], 'rules.runner_hours': '20-28', 'rules.fixed': ['p3'] };
     for (k in q0) values[k] = cp(q0[k]);
     for (k in add) values[k] = add[k];
-    var people = [['p1', '小海'], ['p2', '阿月'], ['p3', '星野'], ['p4', '米糕'], ['p5', '小滿'], ['p6', '柚子'], ['p7', '白川']].map(function (x) { return { uid: x[0], name: x[1], color: '' }; });
+    if (QQ) { values.qq_bot_style = 'neko'; values.qq_bot_title = ''; values['rules.runners_n'] = '1'; for (k in values) if (QK.indexOf(k) < 0) delete values[k]; }
+    var people = [['p1', '小海'], ['p2', '阿月'], ['p3', '星野'], ['p4', '米糕'], ['p5', '小滿'], ['p6', '柚子'], ['p7', '白川']].map(function (x) { return { uid: x[0], name: QQ ? 'Aoi' : x[1], color: '' }; });
     texts = T.rows.map(function (r) {
       return { key: r[0], kind: r[1], who: r[2], when: r[3], vars: r[7], required: r[8], custom: null,
         'default': { title: r[4], body: r[5], buttons: r[6].map(function (b) { return { id: b[0], label: b[1], style: ST[b[2]] }; }) } };
     });
     function frames() { return { on: true, left: { chara: 26, mode: 'rotate', pick: [], card: 1428, after: true, x: 50, y: 40, sign: 'image', text: '', asset: '' }, right: { chara: 12, mode: 'rotate', pick: [], card: 1430, after: true, x: 50, y: 40, sign: 'image', text: '', asset: '' } }; }
     var DB = { bg: cp(M.LOOKS[0].bg), accent: M.LOOKS[0].accent, radius: 22, font: 'neko', deco: 'duo', deco_items: [], chara: [26, 12], banner: '', footer: '', logo: '', empty: '', empty_text: '徵貓中', cell: { frame: 'petal', weight: 1, depth: 1 }, runner_colors: ['#b4c5f3', '#b3e0f5'], anim: { on: true, chara: [26, 12], ask: '', done: '', ask_text: '要換成這間嗎', open_text: '要開這間嗎', done_text: '換好囉', opened_text: '開好囉' }, title: '', frames: frames() };
-    var style = { base: cp(DB), per: {}, assets: {}, me: { color: '#f8cdbd', avatar: '', remind: { lead: 10, how: 'ping' } } };
+    if (QQ) { DB.bg = { type: 'color', colors: ['#fffaf2'], angle: 180, asset: '', blur: 0, dim: 0 }; DB.deco = 'none'; DB.chara = []; DB.empty_text = '征猪中'; DB.frames.on = false; DB.frames.left.chara = 21; DB.frames.left.card = 1182; DB.frames.right.chara = 24; DB.frames.right.card = 982; DB.pig_amt = 3; DB.pigs = []; DB.color = ''; delete DB.anim; }
+    var style = { look: { done: !QQ, from: QQ ? '' : 'old' }, base: cp(DB), per: {}, assets: {}, me: { color: '#f8cdbd', avatar: '', remind: { lead: 10, how: 'ping' } } };
     var sheet = { sheet_id: 'demo-sheet-for-preview-only-0000000000000000', name: '示範班表', service_email: 'helper@example.invalid', auto: true, last: '剛剛', err: '' };
     var CK = ['期間限定', '彩FES', '聯動', '團體活動', 'BLOOM FES'];
     function cards() {
       return [[227, 12, 0, 0, '010'], [339, 26, 2, 0, '013'], [403, 12, 1, 0, '015'], [407, 26, 0, 0, '016'], [477, 12, 0, 0, '019'], [600, 12, 0, 0, '023'], [602, 26, 0, 0, '024'], [761, 26, 1, 0, '032'], [804, 12, 2, 0, '030'], [826, 26, 2, 1, '033'], [851, 12, 3, 0, '031'], [900, 26, 0, 0, '039'], [917, 12, 0, 0, '034'], [984, 26, 3, 0, '041'], [1008, 12, 0, 0, '038'], [1061, 26, 0, 0, '044'], [1081, 12, 2, 1, '042'], [1095, 26, 2, 1, '045'], [1116, 12, 2, 0, '043'], [1120, 26, 2, 1, '046'], [1154, 12, 3, 0, '044'], [1181, 12, 0, 0, '046'], [1195, 26, 4, 0, '049'], [1214, 12, 0, 0, '047'], [1240, 26, 3, 0, '051'], [1274, 26, 0, 0, '052'], [1310, 12, 0, 0, '049'], [1401, 26, 0, 0, '057'], [1415, 12, 4, 0, '055'], [1428, 26, 0, 0, '058'], [1430, 12, 0, 0, '056'], [1454, 26, 0, 0, '060'], [1501, 12, 0, 0, '058']]
-        .map(function (c) { return { id: c[0], chara: c[1], kind: CK[c[2]], both: !c[3], abn: 'res0' + c[1] + '_no' + c[4], thumb: '' }; });
+        .map(function (c) { return { id: c[0], chara: c[1], kind: CK[c[2]], both: !c[3], abn: 'res0' + c[1] + '_no' + c[4], thumb: '' }; }).concat(MORE.split('|').reduce(function (a, g) { var c = +g.split(':')[0]; g.split(':')[1].split(' ').forEach(function (x) { x = x.split('.'); a.push({ id: +x[0], chara: c, kind: CK[x[1]], both: x[3] !== '1', abn: 'res0' + (c < 10 ? '0' : '') + c + '_no' + x[2], thumb: '' }); }); return a; }, []));
     }
     function note(what, before, items) { hist.unshift({ id: 'h' + (++sid), at: Date.now(), who: '我自己', what: what, items: items || null, undo: before ? { v: before } : null }); }
     function nm(L) { return function (id) { var x = L.filter(function (q) { return String(q.id || q.uid) === String(id); })[0]; return x ? x.name : ''; }; }
@@ -32,8 +46,8 @@
     function noteV(old, head) { var now = {}; for (var q in old) now[q] = values[q]; var L = M.changes(old, now, LK); if (L.length) note(head || '', cp(old), L); }
     var SF = { bg: '背景', accent: '主色', radius: '圓角', deco: '裝飾', deco_items: '貼圖', cell: '格子邊框', frames: '相框', anim: '換房動畫', banner: '橫幅', footer: '頁尾圖', logo: '標誌', empty: '空位圖', empty_text: '空位的字', title: '圖上的標題' };
     function kn(k) { return (M.KINDS.filter(function (x) { return x[0] === k; })[0] || ['', '全部'])[1]; }
-    note('', null, [{ name: '提前幾分鐘', from: '15', to: '10' }]);
-    hist[0].at -= 86400000; hist[0].who = '阿月';
+    note('', null, [QQ ? { name: '開始前多久截止', from: '2', to: '1' } : { name: '提前幾分鐘', from: '15', to: '10' }]);
+    hist[0].at -= 86400000; hist[0].who = QQ ? 'Aoi' : '阿月';
     function err(s, m, x) { var e = { status: s, code: '', msg: m, body: x || {} }; throw e; }
     function merge(o, d) { for (var q in d) { if (d[q] && typeof d[q] === 'object' && !Array.isArray(d[q]) && o[q] && typeof o[q] === 'object') merge(o[q], d[q]); else o[q] = cp(d[q]); } return o; }
     function fresh() { var o = cp(style); o.effective = {}; return o; }
@@ -43,7 +57,8 @@
       text: function (b) { var t = texts.filter(function (x) { return x.key === b.key; })[0]; if (!t) err(404, '找不到這一句'); var e = M.checkText(b.text, t.vars, t.required); if (e.length) err(400, e[0], { errors: e }); t.custom = cp(b.text); note('改了句子「' + t.when + '」'); return { ok: true }; },
       text_reset: function (b) { texts.forEach(function (t) { if (b.all || t.key === b.key) t.custom = null; }); note(b.all ? '所有句子恢復預設' : '句子「' + (texts.filter(function (x) { return x.key === b.key; })[0] || {}).when + '」恢復預設'); return { ok: true }; },
       style: function (b) { var o = b.kind ? style.per[b.kind] || {} : style.base, w = Object.keys(b.data).filter(function (q) { return SF[q] && !M.same(o[q], b.data[q]); }).map(function (q) { return SF[q]; }); if (b.kind) { style.per[b.kind] = merge(b.replace ? {} : style.per[b.kind] || {}, b.data); } else { merge(style.base, b.data); if (b.all) style.per = {}; } if (w.length) note('圖片（' + kn(b.kind) + '）改了' + w.join('、')); return { ok: true, style: fresh() }; },
-      style_reset: function (b) { if (b.kind) delete style.per[b.kind]; else { style.base = cp(DB); style.per = {}; } note('圖片（' + kn(b.kind) + '）恢復預設'); return { ok: true, style: fresh() }; },
+      look_apply: function (b) { style.base = cp(b.data); style.per = {}; style.look = { done: true, from: 'ask' }; note('重新佈置了圖片'); return { ok: true, style: fresh() }; },
+      style_reset: function (b) { if (QQ && !b.kind) style.look = { done: false, from: '' }; if (b.kind) delete style.per[b.kind]; else { style.base = cp(DB); style.per = {}; } note('圖片（' + kn(b.kind) + '）恢復預設'); return { ok: true, style: fresh() }; },
       chunk: function (b) {
         var u = ups[b.up] = ups[b.up] || []; u[b.i] = b.data; var c = u.filter(function (x) { return x != null; }).length; if (c < b.n) return { ok: true, got: c, n: b.n };
         delete ups[b.up]; var id = 'a' + (++sid), raw = u.join(''), mt = /^R0lG/.test(raw) ? 'image/gif' : /^iVBO/.test(raw) ? 'image/png' : /^UklG/.test(raw) ? 'image/webp' : 'image/jpeg';
@@ -103,11 +118,11 @@
     A.attend_appeal = function (b) { var r = rec(b.id); r.appeal = { state: 'open', text: b.text, reply: '' }; r.can_appeal = false; return { ok: true }; };
     A.attend_set = function (b) { aset.concat(gates).forEach(function (x) { if (x.key === b.key) x.value = b.value; }); return { ok: true }; };
     A.attend_export = function () { return { ok: true, name: '出勤紀錄.csv', csv: '日期,時段,座位,成員,結果\n' + att.map(function (r) { return [r.day, r.span, r.pos, r.name, r.label].join(','); }).join('\n') }; };
-    [['A02', '排好囉，辛苦啦'], ['C01', '準備上車囉'], ['Z01', '']].forEach(function (x) { texts.forEach(function (t) { if (t.key === x[0]) t.custom = { title: x[1] || t['default'].title + '喔', body: t['default'].body, labels: {} }; }); });
+    if (!QQ) [['A02', '排好囉，辛苦啦'], ['C01', '準備上車囉'], ['Z01', '']].forEach(function (x) { texts.forEach(function (t) { if (t.key === x[0]) t.custom = { title: x[1] || t['default'].title + '喔', body: t['default'].body, labels: {} }; }); });
     function get() {
-      if (who === 'member') return { ok: true, role: 'member', uid: 'p1', name: '小海', online: true, style: { me: cp(style.me) } };
-      return { ok: true, role: 'admin', uid: 'p1', name: '小海', guild: '示範伺服器', online: true, old_in: false,
-        main: { stats: { miss: 1, booked: 24, confirm: cnt('pending'), attend: cnt('pending') }, admins: [{ name: '小海', owner: true, color: '#b4c5f3' }, { name: '阿月', color: '#b3e0f5' }], values: cp(values), defaults: cp(M.DEF), presets: cp(M.PRE), perm: [], channels: cp(CH), roles: cp(RO), people: cp(people), car_types: ['蝦', '龍'] },
+      if (who === 'member') return { ok: true, role: 'member', uid: 'p1', name: QQ ? 'Aoi' : '小海', online: true, style: { me: cp(style.me) } };
+      return { ok: true, role: 'admin', uid: 'p1', name: QQ ? 'Aoi' : '小海', guild: QQ ? '' : '示範伺服器', platform: QQ ? 'qq' : undefined, online: true, old_in: false,
+        main: { stats: { miss: 1, booked: 24, confirm: cnt('pending'), attend: cnt('pending') }, admins: [{ name: QQ ? 'Aoi' : '小海', owner: true, color: '#b4c5f3' }, { name: QQ ? 'Aoi' : '阿月', color: '#b3e0f5' }], values: cp(values), defaults: cp(M.DEF), presets: cp(M.PRE), perm: [], channels: cp(CH), roles: cp(RO), people: cp(people), car_types: ['蝦', '龍'] },
         texts: cp(texts), style: fresh(), sheet: cp(sheet), cards: cards(), sample: cp(T.sample) };
     }
     return function (body) {
@@ -119,13 +134,20 @@
 
   /* 示範用的小幫手：不連網，照關鍵字回幾句編好的話，改動卡片真的會改到示範資料。
      js/nekoai.js 用 fetch 對 /helper-demo/nekoai 說話，這裡把那個網址接起來，其他網址照舊。 */
-  root.HelperDemo.ai = function (api, role) {
+  root.HelperDemo.ai = function (api, role, qq) {
     var real = root.fetch, M = root.HelperMods;
     function sse(a) { return a.concat([['done', {}]]).map(function (x) { return 'event: ' + x[0] + '\ndata: ' + JSON.stringify(x[1]) + '\n\n'; }).join(''); }
     function res(o, t) { return { ok: true, status: 200, body: null, json: function () { return Promise.resolve(o); }, text: function () { return Promise.resolve(t); } }; }
     function values() { return api().then(function (d) { return d.main ? d.main.values : {}; }); }
     function answer(q, v) {
       var m = /(\d+)\s*小時/.exec(q), T = function (s) { return ['text', { d: s }]; };
+      if (qq) {   // QQ 群：只答 QQ 真的有的，跨日的說法也跟 Discord 不同
+        if (/沒排上|候補/.test(q)) return [T('明天 22-23 的推手位都滿了，Aoi 目前是候補第 1 位。\n位子上的倍率都比較高。')];
+        if (/跨日/.test(q)) return [T('分兩次打：今天的打 /h 22-24，過了 0 點的要加日期，例如 /h 00-02 1/1。')];
+        if (/顏色|圖片/.test(q)) return [T('到「圖片」那一頁挑整組配色，或在群裡打 /布置 海边 先看樣子。')];
+        if (/缺/.test(q)) return [T('明天還缺 1 格：\n- 12/31　23-24　P5')];
+        return [T('示範模式只會回答這幾題：\n- 明天還缺誰\n- 為什麼有人沒排上\n- 跨日的班怎麼報\n- 圖片怎麼換顏色\n用群裡給的連結打開，就能問真的班表和設定。')];
+      }
       if (/鴿|出勤|到班|統計/.test(q)) return api({ get: 'attend', q: {} }).then(function (d) {
         var one = function (s) { return '準時 ' + s.ontime + '、晚到 ' + s.late + '、沒來 ' + s.noshow; };
         return [T(role === 'admin' ? '這一期的出勤：\n' + d.stats.map(function (s) { return '- ' + s.name + '　' + one(s); }).join('\n') + '\n還有 ' + d.pending + ' 筆等你確認，在「出勤」那一頁。' : '你這一期的出勤：\n' + one(d.me.stats) + '\n有記錯的話，可以在下面的「我的出勤」補說明喔。')];

@@ -9,7 +9,7 @@
 
    只跑 js/hitools.js 裡 where:'browser' 的工具；它們都是唯讀的，另外把這一頁的 localStorage／sessionStorage 寫入整個關掉，
    工具就算順手存東西也動不到使用者的設定。站上既有 AI 助手的行為不變：要修的地方都只改這一頁裡的實例。 */
-import { HI_TOOLS } from '/js/hitools.js?v=ecb9f9b2c1';
+import { HI_TOOLS } from '/js/hitools.js?v=5caa5f71fd';
 import * as CMD from '/js/hicmd.js?v=b9c892a245';
 const { ZONE_CHARTS } = CMD;
 /* 動態載入：失敗隔一秒換個查詢字串再試一次（有些瀏覽器會記住失敗的結果） */
