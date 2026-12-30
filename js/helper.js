@@ -289,7 +289,7 @@
     var now = S.v.qq_bot_style === 'neko' ? 'neko' : 'classic', was = S.d.main.values.qq_bot_style === 'neko' ? 'neko' : 'classic';
     el.appendChild(h5('這個群的機器人')); el.appendChild(h('div', { cls: 'ver', role: 'group', 'aria-label': '機器人版本' }, [['classic', '原版', '照原本的樣子回'], ['neko', '豬圈版', '有圖片、有按鈕']].map(function (x) {
       return h('button', { type: 'button', 'aria-pressed': pressed(now === x[0]), 'data-fk': 'ver' + x[0], on: { click: function () { set('qq_bot_style', x[0], true); } } }, [h('b', { text: x[1] }), h('small', { text: x[2] })]); })));
-    el.appendChild(h('p', { cls: 'tail', text: now !== was ? '按下面的「儲存」就換成' + (now === 'neko' ? '豬圈版' : '原版') + '。報過的班都會留著，已綁定的 Discord 也會一起換' : now === 'neko' ? '班表和登記過的倍率兩版共用，隨時可以換回來' : '圖片和文字的設定，換成豬圈版之後才看得到' }));
+    el.appendChild(h('p', { cls: 'tail', text: now !== was ? '按下面的「儲存」就換成' + (now === 'neko' ? '豬圈版' : '原版') + '。報過的班都會留著' : now === 'neko' ? '班表和登記過的倍率兩版共用，隨時可以換回來' : '圖片和文字的設定，換成豬圈版之後才看得到' }));
   }
   /* 佈置班表的問答：機器人說有沒有做過；沒有這個欄位（舊版機器人）就回 undefined，整個不出現 */
   function asked() { var l = S.sty && S.d.role === 'admin' && S.d.style.look; return l ? l.done !== false : undefined; }
