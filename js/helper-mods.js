@@ -150,7 +150,8 @@
       sum: function (v) { return on(v.signup_lock_allow_shortage) ? ({ wait: '候補先補', admin: '管理員挑' }[v['rules.lock_fill']] || '讓大家報') : '不補'; } },
     { id: 'lsheet', sec: 'lock', name: '試算表改到時', say: '有人在試算表改鎖住的格子', f: [
       p('rules.lock_sheet', '遇到時', [['follow', '照試算表的'], ['keep', '不改，提醒管理員']]),
-      b('gsheet_lock_col', '試算表放「鎖班」勾選欄')],
+      b('gsheet_lock_col', '試算表放「鎖班」勾選欄'),
+      b('gsheet_dp_write', '報班寫回 D1、D2… 班表', '每天一頁的班表。關掉就只讀，不寫上去')],
       sum: function (v) { return v['rules.lock_sheet'] === 'keep' ? '不改' : '照試算表的'; } },
     { id: 'tell', sec: 'lock', name: '通知和原因', say: '鎖了、解開了要不要說一聲', f: [
       b('rules.lock_notify', '鎖班時通知'), b('rules.unlock_notice', '解鎖時通知'), b('rules.unlock_reason', '解鎖要填原因'), b('rules.lock_undo', '可以復原')],
@@ -224,7 +225,7 @@
     schedule_open: true, schedule_auto_confirm: true, signup_admin_only: false, signup_days_ahead: '', signup_channels: [], 'rules.day_start': 0, 'rules.cross_show': true,
     signup_close_hours: '1', signup_close_s6_hours: '2', cancel_lock_hours: '', max_consecutive_hours: '', max_hours_per_day: '', 'rules.term_max': 0, 'rules.rest_hours': 0,
     min_bonus_pusher: '', min_bonus_s6: '', 'rules.signup_min_power': 0, 'rules.stale_days': 0, slot_applicant_cap: '', one_car_per_hour: false, 'rules.signup_roles': [], 'rules.blocked': {}, 'rules.host_pick': [],
-    'rules.priority': ['bonus', 'first'], seat_order: 'bonus', seat_run_first: true, 'rules.quota_s6': 0, 'rules.signup_min_bonus': 0, gsheet_lock_col: true, bonus_tie_step: '0.02', 'rules.fixed': [], s6_over_bonus: false, multi_open_policy: 'after', 'seat_align': true, 'rules.chain_min': 0, 'rules.chain_max': 0,
+    'rules.priority': ['bonus', 'first'], seat_order: 'bonus', seat_run_first: true, 'rules.quota_s6': 0, 'rules.signup_min_bonus': 0, gsheet_lock_col: true, gsheet_dp_write: true, bonus_tie_step: '0.02', 'rules.fixed': [], s6_over_bonus: false, multi_open_policy: 'after', 'seat_align': true, 'rules.chain_min': 0, 'rules.chain_max': 0,
     'rules.wait_auto': true, 'rules.wait_notify': true, 'rules.wait_reply_min': 0, shortage_open_all: false, 'rules.relax_hours': 0, 'rules.car_min': {}, 'rules.resort': 'now', 'rules.resort_at': '20:00', 'rules.keep_manual': true, 'rules.resort_days': [],
     signup_lock_enabled: false, signup_lock_trigger_time: '23:00', signup_lock_target_day: 'tomorrow', signup_lock_target_range: '8-32', 'rules.lock_before': 0, auto_lock_full: true, schedule_never_lock: false, 'rules.lock_scope': 'slot', 'rules.lock_sched': true, 'rules.lock_self': 'relief',
     signup_lock_allow_shortage: true, 'rules.lock_fill': 'open', 'rules.lock_sheet': 'follow', 'rules.lock_notify': false, 'rules.unlock_notice': false, 'rules.unlock_reason': false, 'rules.lock_undo': true,
