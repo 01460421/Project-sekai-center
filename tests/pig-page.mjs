@@ -215,7 +215,7 @@ async function web(only) {
     if (a === 'game_draw') { if (!F.left.fortune) return [409, { error: '今天抽過了', code: 'limit', next_at: NOW + 3600 }]; F.left.fortune--; F.got += 7; return [200, { ok: true, pig_api: 1, now: NOW, result: { title: '大吉', text: '今天適合多跑兩小時', feed: 7 }, games: games(), today: { got: F.got, max: 30 } }]; }
     if (a === 'game_start') { if (!F.left.catch) return [409, { error: '今天的次數用完了', code: 'limit', next_at: NOW + 3600 }]; F.rounds++; return [200, { ok: true, pig_api: 1, round: 'R' + String(F.rounds).padStart(21, '0'), seconds: F.seconds, now: NOW }]; }
     if (a === 'game_end') { const sc = Math.max(0, Math.min(120, b.score | 0)), tier = [10, 25].filter(t => t <= sc).length; F.left.catch--; F.got += tier; F.best = Math.max(F.best, sc); return [200, { ok: true, pig_api: 1, now: NOW, result: { score: sc, tier, feed: tier, best: F.best }, games: games(), today: { got: F.got, max: 30 } }]; }
-    if (a === 'farm_cfg') { if (F.role !== 'admin') return [403, { error: '只有管理員能改', code: 'need_admin' }]; for (const k of ['farm', 'game', 'card']) if (typeof b[k] === 'boolean') F.admin[k] = b[k]; return [200, { ok: true, pig_api: 1, admin: F.admin }]; }
+    if (a === 'farm_cfg') { if (F.role !== 'admin') return [403, { error: '只有管理員能改', code: 'need_admin' }]; for (const k of ['farm', 'game', 'card']) if (typeof b[k] === 'boolean') F.admin[k] = b[k]; F.feat = Object.assign({}, F.feat, { farm: F.admin.farm !== false, game: F.admin.farm !== false && F.admin.game !== false, card: F.admin.card !== false }); /* 真的機器人的 feat 跟著開關走，頁面切完會重讀名片 */ return [200, { ok: true, pig_api: 1, admin: F.admin }]; }
     return [400, { error: 'bad_pig', message: '網頁不能送這個動作' }];
   };
   const answer = async (key, def) => { let f = F.once[key] || F.once['*']; if (f) { delete F.once[F.once[key] ? key : '*']; } else f = F.fail[key] || F.fail['*']; if (typeof f === 'function') f = await f(); f = f || def(); return F.wrap && Array.isArray(f) && f[2] !== 'raw' ? [f[0], F.wrap(f[1])] : f; };
@@ -235,6 +235,8 @@ async function web(only) {
       try {
         if (U.pathname === '/car/api/car/me') return send(await answer('guilds', () => F.guilds ? [200, { guilds: F.guilds }] : [401, { error: 'need_login' }]));
         if (U.pathname !== '/car/api/neko') return send([404, { error: 'not_found' }]);
+        /* 跟真的後端一樣：個人連結的請求，網址的 gid 要剛好一個，寫入時還要等於內容的 gid，不然 403（worker/src/carlink.js 的 dcScopeOk） */
+        if (e.link && (U.searchParams.getAll('gid').length !== 1 || (e.m === 'POST' && (!b || b.gid !== U.searchParams.get('gid'))))) { s.errs.push('請求的網址沒有帶對 gid：' + e.m + ' ' + U.search + ' ' + J(b).slice(0, 80)); return send([403, { error: 'no_access', message: '這個連結只能用來設定發出連結的伺服器' }]); }
         return send(q.method() === 'POST' ? await answer(e.act, () => post(b)) : await answer(e.part + (e.q.img === '1' ? '_img' : ''), () => get(U.searchParams)));
       } catch (x) { s.errs.push('假機器人：' + String(x && x.stack || x).slice(0, 300)); return r.abort(); }
     });

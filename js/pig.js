@@ -54,7 +54,8 @@
     if (DEMO) return fake(q, null);
     return send(API + '/car/api/neko?' + qs(q), null, wait);
   }
-  function post(body, wait) { body.gid = S.gid; return DEMO ? fake(null, body) : send(API + '/car/api/neko', body, wait); }
+  /* 寫入的網址也要帶 gid：後端對個人連結的檢查是「網址與內容的 gid 都等於連結的那個群」，少了網址那個會被擋成 403 */
+  function post(body, wait) { body.gid = S.gid; return DEMO ? fake(null, body) : send(API + '/car/api/neko?' + qs({ gid: S.gid }), body, wait); }
   function fake(q, body) { return new Promise(function (ok, no) { setTimeout(function () { var r = demoFn(q, body ? JSON.parse(JSON.stringify(body)) : null); settle(r.status, r.json, false, ok, no, ok); }, 140); }); }
 
   /* ================= 小工具 ================= */
@@ -236,7 +237,7 @@
     var grid = h('div', 'pc-grid', m.cells.map(function (x) { return h('div', 'pc-c' + (x.empty ? ' no' : ''), [T('i', '', x.label), h('b', '', [x.v, x.unit ? T('small', '', x.unit) : null])]); }));
     var at = m.attend ? h('div', 'pc-at', [h('div', 'row', [T('span', 'sp', '出勤'), T('b', '', m.attend.rate + '%')]), T('p', '', '準時 ' + m.attend.ontime + '・遲到 ' + m.attend.late + '・沒到 ' + m.attend.noshow + '（共 ' + m.attend.total + ' 班）')]) : null;
     var bd = m.badges.length ? h('div', 'pc-bd', m.badges.map(function (x) { return T('span', '', x); })) : null;
-    var foot = [m.range ? '本期 ' + m.range : '', m.upcoming ? '接下來還有 ' + m.upcoming + ' 個班' : '', m.updated ? '倍率更新 ' + m.updated + '（UTC+8）' : ''].filter(Boolean);
+    var foot = [m.range ? '本期 ' + m.range : '', m.upcoming ? '接下來還有 ' + m.upcoming + ' 小時的班' : '', m.updated ? '倍率更新 ' + m.updated + '（UTC+8）' : ''].filter(Boolean);
     return h('div', { cls: 'pc', css: css, 'data-bg': bgNow() }, h('div', 'pc-in', [m.guild ? R('p', 'pc-g', m.guild) : null, who, grid, at, bd, foot.length ? h('div', 'pc-f', foot.map(function (x) { return T('span', '', x); })) : null]));
   }
   function bgCard() {
@@ -277,7 +278,7 @@
       var on = ad[x[0]] !== false;
       return h('div', 'tg-row', [h('div', 'sp', [T('b', '', x[1]), T('i', '', x[2])]), h('button', { type: 'button', cls: 'tg' + (on ? ' on' : ''), role: 'switch', 'aria-checked': on, 'aria-label': x[1], disabled: !!S.busy, 'data-k': 'cfg' + x[0], on: function () {
         var b = { action: 'farm_cfg' }; b[x[0]] = !on;
-        write('cfg', b, function (j) { if (j.admin && typeof j.admin === 'object') { S.me.admin = j.admin; S.feat.farm = j.admin.farm !== false; S.feat.game = S.feat.farm && j.admin.game !== false; S.feat.card = j.admin.card !== false; } S.farm = null; S.game = null; S.top = null; S.note.cfg = { text: x[1] + (!on ? '打開了' : '關掉了') }; }, 'cfg');
+        write('cfg', b, function (j) { if (j.admin && typeof j.admin === 'object') { S.me.admin = j.admin; S.feat.farm = j.admin.farm !== false; S.feat.game = S.feat.farm && j.admin.game !== false; S.feat.card = j.admin.card !== false; } S.farm = null; S.game = null; S.top = null; S.note.cfg = { text: x[1] + (!on ? '打開了' : '關掉了') }; loadTab('card', true); }, 'cfg');   // 名片上的小豬那一行跟著開關走，重讀一次
       } }, [h('u'), T('span', '', on ? '開' : '關')])]);
     });
     return card('管理員：這個群要開哪些', rows.concat([n ? noteBox(n) : null]), 'adm');
@@ -505,7 +506,7 @@
     if (S.hours.registered === false) return [head('時數排行'), unreg()];
     var d = S.hours, me = d.me && typeof d.me === 'object' ? d.me : null;
     var mine = me ? h('div', 'k bl', [['push', '推車'], ['s6', 'S6'], ['run', '跑者']].map(function (x) { return h('span', '', [T('b', '', tx(+me[x[0]] || 0)), T('i', '', x[1] + ' 小時')]); })) : null;
-    return [head('時數排行'), cols([card(tx(d.range) ? '本期 ' + tx(d.range).slice(0, 24) : '本期', [mine, me && +me.upcoming > 0 ? T('p', 's', '接下來還有 ' + +me.upcoming + ' 個班') : null]), table('推車', d.push, '小時')], [table('跑者', d.run, '小時'), icsCard()])];
+    return [head('時數排行'), cols([card(tx(d.range) ? '本期 ' + tx(d.range).slice(0, 24) : '本期', [mine, me && +me.upcoming > 0 ? T('p', 's', '接下來還有 ' + +me.upcoming + ' 小時的班') : null]), table('推車', d.push, '小時')], [table('跑者', d.run, '小時'), icsCard()])];
   }
 
   root.addEventListener('hashchange', function () { if (/(?:^#|&)t=/.test(location.hash || '')) { token = readToken(); start(); } else if (location.hash) { var x = K.readHash(location.hash); try { history.replaceState(null, '', location.pathname + QS); } catch (e) {} if (x.p && !S.gate && S.feat) nav2(K.tabOf(x.p, S.feat)); } });
