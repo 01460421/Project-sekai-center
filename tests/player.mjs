@@ -113,6 +113,15 @@ t('睡眠定時停了以後背景音樂不接著響', {}, async ({ p }) => {
   await p.evaluate(() => APP._plCtl('play')); await p.until('!APP._audio.paused && !__bgm.state().playing'); await p.cmd('sleep', .02); ok(await p.until('!APP.state.playAbn && !window.ELS.some(a => a._abn && !a.paused)', 20000) > 0, '分鐘定時時間到停下來'); await wait(3000); ok(!(await bg()).playing, '分鐘定時停了之後背景音樂也沒有自己響', await bg());
   await p.evaluate(() => { __bgm.set(false); __bgm.set(true); }); ok(await p.yes('__bgm.state().playing', 8000), '在設定重新打開背景音樂會響', await bg());
 });
+t('縮成圓鈕後鍵盤還操作得到', {}, async ({ p, BASE }) => {
+  const at = () => p.evaluate(() => { const m = document.querySelector('.amp-mini'), a = document.activeElement; return { disc: m.classList.contains('disc'), tab: m.getAttribute('tabindex'), role: m.getAttribute('role'), label: m.getAttribute('aria-label'), on: a === m ? 'mini' : (a && a.className) || '', ring: getComputedStyle(m).outlineStyle, y: scrollY, paused: ST().paused }; });
+  await p.play([0, 1]); await p.focus('.amp-mini .am-min'); await p.keyboard.press('Enter'); let s = await at(); ok(s.disc && s.tab === '0' && s.role === 'button' && s.label === '展開播放器' && s.on === 'mini' && s.ring !== 'none', '縮小後焦點留在圓鈕上、看得到外框、是一顆按鈕', s);
+  await p.keyboard.press('Shift+Tab'); const away = (await at()).on; await p.keyboard.press('Tab'); ok(away !== 'mini' && (await at()).on === 'mini', 'Tab 走得到圓鈕', [away, (await at()).on]);
+  await p.keyboard.press(' '); const e = await at(); ok(!e.disc && e.tab === null && e.role === 'region' && e.label === '播放器' && /am-pp/.test(e.on) && e.y === s.y && e.paused === s.paused, '空白鍵展開：焦點到播放鍵、頁面沒捲動、歌沒被動到', e);
+  await p.keyboard.press('Enter'); ok(await p.yes('ST().paused') && !(await at()).disc, '展開後播放鍵的 Enter 只管暫停，不會又縮回去', await at());
+  await p.focus('.amp-mini .am-min'); await p.keyboard.press('Enter'); await p.goto(BASE + '/app.html?page=settings', { waitUntil: 'domcontentloaded' }); await p.setup(); s = await at(); ok(s.disc && s.tab === '0' && s.role === 'button' && s.label === '展開播放器', '重新整理後還是圓鈕，鍵盤一樣走得到', s);
+  await p.focus('.amp-mini'); await p.keyboard.press('Enter'); s = await at(); ok(!s.disc && s.tab === null && /am-pp/.test(s.on), '重新整理後 Enter 也能展開', s);
+});
 t('佇列：移除、清空、復原、插播', {}, async ({ p }) => {
   await p.play([0, 1, 2, 3]); await p.evaluate(() => APP._plCtl('pause')); await p.evaluate(() => APP.renderVals().onQueueRemove({ currentTarget: { dataset: { i: '0' } }, stopPropagation() {} })); await sleep(600); let s = await p.st(); ok(s.id === 9002 && s.paused && s.n === 0, '暫停中移除目前這首：不出聲', s);
   await p.evaluate(() => APP._undoFn()); await sleep(300); s = await p.st(); ok(s.q === 4 && s.id === 9001 && s.paused, '復原', s);
