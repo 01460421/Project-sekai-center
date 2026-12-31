@@ -24202,5 +24202,9 @@
 "第幾句": "Line no.",
 "出處": "Source",
 "台詞": "Lines",
-"種類": "Type"
+"種類": "Type",
+"Google 語音（AI 唸回覆的自然語音：Google Cloud 啟用 Cloud Text-to-Speech API 後建立 API 金鑰；沒設就用裝置語音）": "Google voice (natural voice for reading AI replies aloud: enable the Cloud Text-to-Speech API in Google Cloud, then create an API key; the device voice is used if this is not set)",
+"測試中…（請 Google 唸一句）": "Testing… (asking Google to say a line)",
+"可以用，正在唸一句給你聽": "It works. Playing a line for you now",
+"可以用（瀏覽器擋住聲音，再按一次測試就會唸）": "It works (the browser blocked the sound; press Test again to hear it)"
 }
