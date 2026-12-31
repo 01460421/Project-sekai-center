@@ -80,6 +80,16 @@ jobs:
           ORIGIN=http://127.0.0.1:8765 node tests/helper-gate.mjs && node tests/helper-page.mjs && node tests/helper-pig-page.mjs
       - name: 音樂播放器（接歌、慢速與壞來源、暫停意圖、睡眠定時、佇列復原、小手機版面、__player 指令；假音檔，不連正式站）
         run: node tests/player.mjs
+      - name: 播放器接歌（跳過空白、對拍、單曲循環、登記介面）
+        run: node tests/ampmix.mjs
+      - name: 播放器的版本對切、段落循環與速度
+        run: node tests/ampver.mjs && node tests/amploop.mjs
+      - name: 聆聽紀錄與回顧、智慧清單、電台（速度、延伸、播完接相似的歌；假音檔，不連外）
+        run: node tests/ampsmart.mjs
+      - name: 播放清單匯入匯出、QR 碼、音量拉平（真的曲目、假音檔）
+        run: node tests/ampio.mjs
+      - name: 播放器各功能同時開著、選單與返回鍵（單曲循環、睡眠、段落循環、變速、對拍、換版本、音效、電台）
+        run: node tests/ampall.mjs
       - name: 用說的操作播放器（指令解析、直接執行不送 AI、小窗操作站上播放器、整頁聊天的循環與睡眠；假後端與假音檔）
         run: node tests/playcmd.mjs && node tests/aplay.mjs
       - name: 語音助手與聊天頁的語音（開關、彩球、長按、喚醒詞、朗讀、確認卡、錯誤說明；語音服務與後端是假的）

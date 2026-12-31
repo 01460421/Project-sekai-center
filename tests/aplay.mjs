@@ -11,7 +11,7 @@ let pw; try { pw = require('playwright'); } catch (e) { pw = require('playwright
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 /* js/aplay.js 用站內的絕對網址 import，node 讀不到：複製一份、把網址換成檔案路徑再載 */
 const tmp = mkdtempSync(tmpdir() + '/aplay-'); writeFileSync(tmp + '/a.mjs', readFileSync(ROOT + 'js/aplay.js', 'utf8').replace(/'\/js\/([\w-]+\.js)\?v=\w+'/g, (_, f) => JSON.stringify('file://' + ROOT + 'js/' + f)));
-const { site, chat } = await import('file://' + tmp + '/a.mjs'); rmSync(tmp, { recursive: true });
+const { site, chat, direct } = await import('file://' + tmp + '/a.mjs'); rmSync(tmp, { recursive: true });
 let bad = 0; const ok = (c, m, more) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + m + (c || more === undefined ? '' : '\n     ' + JSON.stringify(more).slice(0, 700))); };
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2' };
 
@@ -74,13 +74,30 @@ console.log('執行端（不用瀏覽器）');
   ok((await run({ action: 'volume', value: '+99' }))[1].slice(-1)[0][1] === 90, '音量一次最多加 30', calls);
   ok((await run({ action: 'volume', value: '999' }))[0].code === 'bad' && !calls.length && (await run({ action: 'sleep', value: '181' }))[0].code === 'bad' && (await run({ action: 'dance' }))[0].ok === false && !calls.length, '值不對：不動播放器');
   const m = [['pause'], ['resume'], ['next'], ['prev'], ['undo'], ['stop', , 'pause'], ['status', , 'now'], ['sleep', '30', 'sleep', 30], ['sleep', 'song', 'sleep', 'song'], ['repeat', 'one', 'repeat', 'one'], ['shuffle', 'off', 'shuffle', false], ['version', 'virtual', 'source', 'virtual'],
-    ['fx', 'bass', 'sfx', { preset: 'bass' }], ['fx', 'surround', 'sfx', { surround: true }], ['radio', 'n25', 'radio', 'u:n25'], ['radio', 'chill', 'radio', 'm:chill'], ['radio', 'off', 'radio', false]], miss = [];
+    ['fx', 'bass', 'sfx', { preset: 'bass' }], ['fx', 'surround', 'sfx', { surround: true }], ['radio', 'n25', 'radio', 'u:n25'], ['radio', 'chill', 'radio', 'm:chill'], ['radio', 'off', 'radio', false], ['radio', 'song', 'radio', 'song'], ['radio', 'fast', 'radio', 't:fast'], ['radio', 'max', 'radio', 't:top'],
+    ['mix', 'cut', 'mix', 'cut'], ['beat', 'on', 'mix', 'beat'], ['beat', 'off', 'mix', 'fade'], ['speed', '0.75', 'speed', .75], ['speed', '-', 'speed', '-'], ['loop', 'line', 'loop', 'line'], ['loop', '60-90', 'loop', '60-90'], ['level', 'off', 'level', false], ['after', 'similar', 'after', 'like'], ['after', 'repeat', 'after', 'replay'], ['smart', 'top', 'smart', 'most'], ['smart', 'unheard', 'smart', 'never'], ['history', 'recent', 'history', { act: 'play' }], ['history', 'month', 'history', { act: 'open', range: 'month' }], ['list_io', 'export', 'io', 'export']], miss = [];
   for (const x of m) { const r = await run({ action: x[0], value: x[1] }), w = [x[2] || x[0]].concat(x[3] === undefined ? [] : [x[3]]); if (!r[0].ok || JSON.stringify(calls[0].filter(y => y !== undefined)) !== JSON.stringify(w)) miss.push([x, calls]); }
   ok(!miss.length, '每個動作都對到播放器的指令', miss);
   ok(!('evil' in S.last) && S.last.next[0] === 'n', '狀態只留固定欄位', S.last);
+  const wrong = [['speed', '9'], ['loop', '90-60'], ['loop', 'x'], ['level', '1'], ['after', ''], ['smart', 'constructor'], ['history', '<b>'], ['mix', 'x'], ['list_io', '']], hit = []; for (const x of wrong) { const r = await run({ action: x[0], value: x[1] }); if (r[0].ok || calls.length) hit.push(x); } ok(!hit.length, '新功能的值不對：不動播放器', hit);
+  { calls.length = 0; await S.run({ action: 'history', value: 'week', ai: 1 }); ok(JSON.stringify(calls[0]) === '["history",{"act":"info","range":"week"}]', 'AI 問聽歌紀錄：走要使用者同意的摘要', calls); }
+  ok((await site({ cmd: () => Promise.resolve({ ok: false, code: 'unknown', text: 'x' }) }).run({ action: 'speed', value: '1.5' })).note === '播放器目前沒有這個功能', '播放器還沒有的功能：照實說');
   const B = site({ cmd: () => Promise.resolve({ ok: false, code: 'blocked', text: '按一下播放' }) }), D = site({ cmd: () => { throw new Error('x'); } });
   ok((await B.run({ action: 'play', tracks: [t] })).code === 'blocked' && (await D.run({ action: 'next' })).ok === false, '被擋、丟例外：回沒做到');
-  const C = chat({ state: { cur: null, next: [] } }); ok((await Promise.all(['radio', 'make_list', 'version', 'undo'].map(a => C.run({ action: a, value: 'on', tracks: [t] })))).every(r => !r.ok && r.code === 'only_site'), '整頁做不到的功能老實說');
+  const C = chat({ state: { cur: null, next: [] } }); ok((await Promise.all(['radio', 'make_list', 'version', 'undo', 'mix', 'speed', 'loop', 'level', 'after', 'smart', 'history'].map(a => C.run({ action: a, value: 'on', tracks: [t] })))).every(r => !r.ok && r.code === 'only_site'), '整頁做不到的功能老實說');
+  /* 從聆聽紀錄挑的歌：沒允許時照播，但不把歌名和順序交給 AI */
+  {
+    const H = {}; globalThis.localStorage = { getItem: k => (k in H ? H[k] : null) }; const V = site({ cmd: n => Promise.resolve({ ok: true, text: n === 'next' ? '播放《秘密曲》' : '好', now: { id: 7, title: '秘密曲', playing: true, volume: 50, radio: '秘密曲 電台', hid: true, hidn: true, next: [{ id: 8, title: '秘密二' }, { id: 9, title: '秘密三' }] } }) });
+    const l = []; for (const x of [['history', 'recent'], ['smart', 'top'], ['next'], ['volume', '30']]) l.push(await V.run({ action: x[0], value: x[1], ai: 1 })); ok(l.every(r => r.ok && r.now.playing && !/秘密|hid|"id"/.test(JSON.stringify(r)) && /沒有允許/.test(r.note)), 'AI 播聆聽紀錄的歌：做了，但沒有歌名、編號、順序', l);
+    let r = await V.run({ action: 'status', ai: 1 }); ok(r.now.title === '秘密曲' && !r.now.next, 'AI 問現在播什麼：只給這一首', r); r = await V.run({ action: 'history', value: 'recent' }); ok(r.now.title === '秘密曲' && r.now.next.length === 2, '使用者自己操作：照樣看得到', r);
+    H['sekai-amp-hist'] = '{"ai":1}'; r = await V.run({ action: 'smart', value: 'top', ai: 1 }); ok(r.now.title === '秘密曲' && r.now.next.length === 2 && !('hid' in r.now), '允許後照常回', r); H['sekai-amp-hist'] = 'x{'; r = await V.run({ action: 'smart', value: 'top', ai: 1 }); ok(!r.now.title, '設定壞掉：當成沒允許'); delete globalThis.localStorage;
+  }
+  /* 沒在播歌時，「慢一點」是在跟 AI 說話 */
+  {
+    let c = []; const mk = playing => ({ on: playing, held: !playing, run: a => { c.push(a.action + (a.value || '')); return Promise.resolve({ ok: true }); } }), W = ['慢一點', '慢點', 'faster', 'slower', '調快', '快一點', '1.5倍速', '循環這句', '設a']; const D0 = mk(false), D1 = mk(true);
+    ok(W.every(w => direct(w, D0, {}) === null) && !c.length, '沒在播：交給 AI', c); ok(W.every(w => direct(w, D1, {})) && c.length === W.length, '正在播：直接做', c); c = []; ok(direct('播放速度 1.5', D0, {}) && direct('速度慢一點', D0, {}) && c.length === 2, '講明是播放速度的：照舊直接做', c); ok(W.every(w => direct(w, Object.assign(mk(true), { lite: true }), {}) === null), '整頁聊天的播放器不能變速：交給 AI');
+    c = []; ok(direct('停', D1, {}) && !direct('停', D0, {}) && direct('繼續', D0, {}) && !direct('繼續', D1, {}), '停、繼續照舊');
+  }
   delete globalThis.window;
 }
 
@@ -93,7 +110,7 @@ console.log('整頁：直接指令');
   const say = async t => { const n = await p.locator('#msgs .note').count(); await type(p, t); await p.keyboard.press('Enter'); await until(async () => (await p.locator('#msgs .note').count()) > n); return (await p.locator('#msgs .note span').last().textContent()); };
   ok(await say('音量 30') === '音量 30' && await say('大聲一點') === '音量 40', '音量、大聲一點');
   ok(await say('30 分鐘後停') === '30 分鐘後停' && await say('單曲循環') === '單曲循環' && await say('ロキ接下來播') === '下一首播《ロキ》', '睡眠、循環、插播');
-  ok(/下一首是《ロキ》/.test(await say('現在播什麼？')), '現在播什麼'); ok(/站上的播放器/.test(await say('關掉電台')) && /目前沒有/.test(await say('1.5 倍速')), '整頁做不到的、還沒有的照實說');
+  ok(/下一首是《ロキ》/.test(await say('現在播什麼？')), '現在播什麼'); ok(/站上的播放器/.test(await say('關掉電台')) && /站上的播放器/.test(await say('播放速度 1.5')), '整頁做不到的照實說');
   ok(await say('暫停') === '已暫停' && await say('暫停') === '已暫停', '暫停兩次不會變成播放'); ok(!(await p.evaluate(() => [...document.querySelectorAll('.mu-bar button')].some(b => b.getAttribute('aria-label') === '暫停'))), '真的停了');
   ok(/^播放《Tell/.test(await say('繼續')), '暫停中說繼續：接著播'); ok(/^播放《ロキ/.test(await say('下一首')), '下一首');
   ok(!writes().length, '以上全部沒有送任何請求到後端', writes());

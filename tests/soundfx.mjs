@@ -116,7 +116,7 @@ if (ONLY !== 'offline') {
   const open = async (o, saved) => {
     const c = await b.newContext(Object.assign({ serviceWorkers: 'block' }, o)); c._cors = [];
     await c.addInitScript(([s, ios]) => {
-      try { ['sekai-guide-done', 'sekai-guide-hide', 'sekai-lang-ask'].forEach(k => localStorage.setItem(k, '1')); if (s && !localStorage.getItem('sekai-sfx')) localStorage.setItem('sekai-sfx', JSON.stringify(s)); } catch (e) {}
+      try { ['sekai-guide-done', 'sekai-guide-hide', 'sekai-lang-ask'].forEach(k => localStorage.setItem(k, '1')); localStorage.setItem('sekai-amp-level', '0'); /* 每首音量拉平另有 tests/ampio.mjs，這裡驗的是音效本身的數值 */ if (s && !localStorage.getItem('sekai-sfx')) localStorage.setItem('sekai-sfx', JSON.stringify(s)); } catch (e) {}
       window.__ac = 0; const R = window.AudioContext; window.AudioContext = class extends R { constructor(...a) { super(...a); window.__ac++; } };
       window.__hid = false; Object.defineProperty(document, 'hidden', { get: () => window.__hid }); Object.defineProperty(document, 'visibilityState', { get: () => window.__hid ? 'hidden' : 'visible' });
       if (ios) { Object.defineProperty(HTMLMediaElement.prototype, 'volume', { configurable: true, get: () => 1, set() {} }); }   // iPhone：音量唯讀

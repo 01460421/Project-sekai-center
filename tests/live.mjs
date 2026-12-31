@@ -94,7 +94,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector('.vo-card
 const ws = (p, f, a) => p.evaluate(([f, a]) => { const w = window.__v.ws[window.__v.ws.length - 1]; w[f](a); }, [f, a]);
 const orb = async p => { await until(p, () => !!document.querySelector('.vo-pin [data-s]')); await p.click('.vo-pin [data-s]'); }, big = p => p.click('.vo-at [data-s]');
 const go = async o => { const p = await open(o && o.path || '/app.html?page=settings', Object.assign({ ls: [ON(o && o.cfg), DEV] }, o)); await orb(p); return p; };
-const begin = async o => { const p = await go(o); ok(await st(p, 'listen', 15000), '連上、開始聽', await state(p)); return p; };
+const begin = async o => { const p = await go(o); ok(await st(p, 'listen', 15000), '連上、開始聽', await state(p)); await wait(450); return p; };   // 剛打開的 0.4 秒內，停止鈕刻意不理點擊（js/voiceui.js 的 early），太快按會沒反應
 const act = (p, t) => p.click('.vo-acts button:has-text("' + t + '")');
 const loaded = (p, f) => p.evaluate(x => performance.getEntriesByType('resource').some(r => r.name.indexOf('/js/' + x) >= 0), f);
 const T = async (n, f) => { if (only && n.indexOf(only) < 0) return; console.log('— ' + n); try { await f(); } catch (e) { ok(false, n + '：' + String(e && e.stack || e).slice(0, 600)); } };

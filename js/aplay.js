@@ -8,13 +8,13 @@
    · 整頁聊天的 js/himusic.js（M）：沒有電台、清單、變速、段落循環這些，叫到就老實回做不到
    結果一律 { ok, code?, note, now? }。有做到才 ok:true；被瀏覽器擋住是 code:'blocked'，不可以說成已經在播。
    歌名、清單名只當文字用（textContent），不當 HTML，也不寫進 console。 */
-import { parsePlay } from '/js/playcmd.js?v=a41347dcb9';
-import { make, PICK } from '/js/musicpick.js?v=2a328b02d9';
+import { parsePlay } from '/js/playcmd.js?v=305e2fc7c6';
+import { make, PICK } from '/js/musicpick.js?v=f89868369f';
 const SEARCH = () => import('/js/songsearch.js?v=860456b68e');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const stamp = f => (window.SC_DATA_V || {})[f] || 't' + Math.floor(Date.now() / 36e5);
 const data = f => import('/data/' + f + '?v=' + stamp(f));
-const SLOW = 13000, SOON = /^(speed|loop|beat|level)$/;   // 播放器自己最多等 6 秒出聲，第一次還要先載曲庫
+const SLOW = 13000;   // 播放器自己最多等 6 秒出聲，第一次還要先載曲庫
 const SAY = { blocked: '準備好了，瀏覽器要你按一下播放才會出聲', soon: '播放器目前沒有這個功能', only_site: '這個功能要在站上的播放器用（右下角小窗或任一頁），這裡做不到', bad: '這個值看不懂', none: '現在沒有在播的歌', time: '等不到結果，請看一下播放器', no: '這個動作沒有完成' };
 const bad = (code, note) => ({ ok: false, code, note: note || SAY[code] || SAY.no });
 
@@ -36,17 +36,28 @@ const pick = (o, ks) => { const r = {}; ks.forEach(k => { if (o && o[k] !== unde
 function tidy(n) {
   if (!n || typeof n !== 'object') return undefined;
   const cut = v => (typeof v === 'string' ? v.slice(0, 80) : typeof v === 'number' || typeof v === 'boolean' ? v : Array.isArray(v) ? v.slice(0, 5).map(x => cut(x && typeof x === 'object' ? x.title : x)) : undefined), r = {};
-  ['id', 'title', 'singers', 'version', 'vocal', 'playing', 'pos', 'dur', 'next', 'left', 'total', 'volume', 'repeat', 'shuffle', 'sleep', 'radio', 'speed', 'source'].forEach(k => { const v = cut(n[k]); if (v !== undefined) r[k] = v; });
+  ['id', 'title', 'singers', 'version', 'vocal', 'playing', 'pos', 'dur', 'next', 'left', 'total', 'volume', 'repeat', 'shuffle', 'sleep', 'radio', 'speed', 'mix', 'loop', 'level', 'after', 'smart', 'source'].forEach(k => { const v = cut(n[k]); if (v !== undefined) r[k] = v; });
+  r.after = { replay: 'repeat', like: 'similar' }[r.after] || r.after; if (!r.after) delete r.after;   // 跟工具說明用同一組字
+  if (n.hid) r.hid = true; if (n.hidn) r.hidn = true;
   if (n.last && n.last.title) r.back = cut(n.last.title);   // 上次聽到的那首：說「繼續」時接得回來
   return r;
 }
+/* 從聆聽紀錄挑出來的歌（播最近的、最常聽的…）：使用者沒打開「讓 AI 看我的回顧」時，照樣播，但不把歌名交給 AI。
+   接下來的歌一律不給；現在這首只有 AI 問「現在播什麼」（status）時才給 */
+const seen = () => { try { return !!JSON.parse(localStorage.getItem('sekai-amp-hist') || '{}').ai; } catch (e) { return false; } };
+function veil(r, act) {
+  const n = r.now; if (!n) return r; const o = Object.assign({}, n), no = (n.hid || n.hidn) && !seen(); delete o.hid; delete o.hidn; if (!no) return Object.assign({}, r, { now: o });
+  if (n.hidn) delete o.next; if (n.hid && act !== 'status') { ['id', 'title', 'singers', 'back', 'radio'].forEach(k => { delete o[k]; }); r = Object.assign({}, r, r.ok && { note: '已照做。這些歌來自聆聽紀錄，使用者沒有允許提供歌名' }); }
+  return Object.assign({}, r, { now: o });
+}
+const forAi = run => a => run(a).then(r => (a.ai ? veil(r, a.action) : r));
 export function site(P) {
   let last = {};
   const cmd = (name, args) => {
     let p; try { p = Promise.resolve(P.cmd(name, args)); } catch (e) { p = Promise.reject(e); }
     return Promise.race([p, wait(SLOW).then(() => bad('time'))]).then(r => {
       r = r && typeof r === 'object' ? r : bad('no'); const now = tidy(r.now); if (now) last = now;
-      return Object.assign({ ok: r.ok === true, note: String(r.text || r.note || '').slice(0, 300) }, r.ok === true ? null : { code: String(r.code || 'no').slice(0, 30) }, now && { now });
+      return Object.assign({ ok: r.ok === true, note: r.code === 'unknown' ? SAY.soon : String(r.text || r.note || '').slice(0, 300) }, r.history && { info: JSON.stringify(r.history).slice(0, 1200) }, r.ok === true ? null : { code: String(r.code || 'no').slice(0, 30) }, now && { now });
     }, () => bad('no'));
   };
   async function run(a) {
@@ -70,23 +81,35 @@ export function site(P) {
       case 'repeat': return /^(off|one|all)$/.test(v) ? cmd('repeat', v) : bad('bad');
       case 'shuffle': return on === null ? bad('bad') : cmd('shuffle', on);
       case 'version': return /^(another|sekai|virtual)$/.test(v) ? cmd('source', v) : bad('bad');
+      case 'beat': return on === null ? bad('bad') : cmd('mix', on ? 'beat' : 'fade');
+      case 'mix': return /^(cut|fade|beat)$/.test(v) ? cmd('mix', v) : bad('bad');
+      case 'speed': return /^[+-]$/.test(v) ? cmd('speed', v) : +v >= .5 && +v <= 2 ? cmd('speed', +v) : bad('bad', '速度是 0.5～2 倍');
+      case 'loop': return /^(line|off|a|b)$/.test(v) || (/^\d+(\.\d+)?-\d+(\.\d+)?$/.test(v) && +v.split('-')[1] > +v.split('-')[0]) ? cmd('loop', v) : bad('bad');
+      case 'level': return on === null ? bad('bad') : cmd('level', on);
+      case 'after': return /^(stop|repeat|similar)$/.test(v) ? cmd('after', { stop: 'stop', repeat: 'replay', similar: 'like' }[v]) : bad('bad');
+      case 'smart': return /^(new|top|old|fav|oshi|unheard)$/.test(v) ? cmd('smart', { new: 'new', top: 'most', old: 'idle', fav: 'fav', oshi: 'oshi', unheard: 'never' }[v]) : bad('bad');
+      /* 自己打字、說話：打開回顧；AI 問：拿摘要，使用者沒在回顧裡允許就拿不到（code 是 consent） */
+      case 'history': return /^(recent|week|month|year|all)$/.test(v) ? cmd('history', v === 'recent' ? { act: 'play' } : { act: a.ai ? 'info' : 'open', range: v }) : bad('bad');
+      case 'list_io': return /^(import|export)$/.test(v) ? cmd('io', v) : bad('bad');
       case 'fx': return v === 'surround' ? cmd('sfx', { surround: true }) : v === 'surround-off' ? cmd('sfx', { surround: false }) : v === 'off' ? cmd('sfx', { surround: false, preset: 'flat' }) : /^(flat|bass|vocal|treble|live|night)$/.test(v) ? cmd('sfx', { preset: v }) : bad('bad');
       case 'radio': {
         if (v === 'off') return cmd('radio', false);
         if (/^(hype|genki|chill|cry)$/.test(v)) return cmd('radio', 'm:' + v);
+        if (v === 'song') return cmd('radio', 'song');
+        if (/^(slow|mid|fast|max)$/.test(v)) return cmd('radio', 't:' + (v === 'max' ? 'top' : v));
         if (/^(ln|mmj|vbs|wxs|n25|vs)$/.test(v)) return cmd('radio', 'u:' + v);
-        await songs(); const c = PK.readChars(DB, v, 0).ids[0]; return c ? cmd('radio', 'c:' + c) : bad('bad', '電台要給心情、團體或角色');
+        await songs(); const c = PK.readChars(DB, v, 0).ids[0]; return c ? cmd('radio', 'c:' + c) : bad('bad', '電台要給心情、速度、團體或角色');
       }
     }
     return bad('no');
   }
-  return { run, warm: () => cmd('now'), get last() { return last; }, get on() { return !!last.playing; }, get held() { return !!(last.title || last.back) && !last.playing; } };
+  return { run: forAi(run), warm: () => cmd('now'), get last() { return last; }, get on() { return !!last.playing; }, get held() { return !!(last.title || last.back) && !last.playing; } };
 }
 
 /* ---------- 整頁聊天的播放器（js/himusic.js） ---------- */
 export function chat(M) {
   const T = { a: 'Another Vocal', s: 'SEKAI ver.', v: 'VIRTUAL SINGER ver.' }, S = () => M.state;
-  const now = () => { const s = S(); return s.cur ? tidy({ id: s.cur.id, title: s.cur.title, singers: s.cur.singers.join('、'), version: T[s.cur.type], playing: s.playing, pos: Math.round(s.time), next: s.next, left: s.next.length, volume: s.vol, repeat: s.rep, shuffle: s.shuf, sleep: s.sleep || undefined }) : undefined; };
+  const now = () => { const s = S(); return s.cur ? tidy({ id: s.cur.id, title: s.cur.title, singers: s.cur.singers.join('、'), version: T[s.cur.type], playing: s.playing, pos: Math.round(s.time), next: s.next, hid: !!s.cur._h, hidn: s.next.some(x => x && x._h), left: s.next.length, volume: s.vol, repeat: s.rep, shuffle: s.shuf, sleep: s.sleep || undefined }) : undefined; };
   const done = (note, more) => Object.assign({ ok: true, note: note || '' }, now() && { now: now() }, more);
   /* 等到真的出聲：播放位置有在動才算 */
   async function sound() {
@@ -103,7 +126,7 @@ export function chat(M) {
       case 'next': M.next(); await wait(300); return S().cur ? sound() : bad('none');
       case 'pause': if (s.cur) M.pause(); return s.cur ? done('已暫停') : bad('none');
       case 'stop': M.stop(); return { ok: true, note: '已停止' };
-      case 'make_list': case 'radio': case 'version': case 'undo': return bad('only_site');
+      case 'make_list': case 'radio': case 'version': case 'undo': case 'beat': case 'mix': case 'speed': case 'loop': case 'level': case 'after': case 'smart': case 'history': case 'list_io': return bad('only_site');
     }
     if (a.action === 'fx') return bad('only_site', '音效請按輸入框旁的音符，再按音效鈕調整');
     if (a.action !== 'volume' && a.action !== 'repeat' && !s.cur) return bad('none');
@@ -117,7 +140,7 @@ export function chat(M) {
     }
     return bad('no');
   }
-  return { run, warm() {}, get last() { return now() || {}; }, get on() { return S().playing; }, get held() { return !!S().cur && !S().playing; } };
+  return { run: forAi(run), lite: true, warm() {}, get last() { return now() || {}; }, get on() { return S().playing; }, get held() { return !!S().cur && !S().playing; } };
 }
 
 /* ---------- 直接指令 ----------
@@ -125,8 +148,7 @@ export function chat(M) {
    控制類與曲目已載好的點歌都在呼叫當下同步執行 */
 export function direct(text, to, o) {
   o = o || {}; const c = parsePlay(text); if (!c || (o.live && (c.weak || c.song))) return null;
-  if (c.weak && !(c.action === 'pause' ? to.on : to.held)) return null;
-  if (SOON.test(c.action)) return Promise.resolve(Object.assign(bad('soon'), { action: c.action }));   // 聽得懂、但播放器還沒有：直接說，不用花額度問 AI
+  if (c.weak && !(c.action === 'resume' ? to.held : to.on && (c.action === 'pause' || !to.lite))) return null;   // 變速、循環：正在播、而且這個播放器做得到才算
   const go = a => to.run(a).then(r => Object.assign(r, { action: c.action, value: c.value, title: a.tracks && a.tracks[0].title }));
   if (!c.song) return go(c);
   const play = () => { const r = sure(c, o.self); return r ? go({ action: c.action, tracks: r.tracks, vocal: c.vocal, full: true }) : null; };
@@ -170,11 +192,11 @@ export function forHi(o) {
     direct(s, live) { const t = to(); return t ? direct(s, t, { self: o.self(), live }) : null; },
     say: r => say(r, o.tr),
     /* 播放器現在是哪首（只有編號），附在送給 AI 的訊息裡 */
-    async now() { const t = to(); if (!t) return null; if (P()) await Promise.race([t.warm(), wait(400)]); const n = t.last; return n.id ? { id: n.id, on: n.playing ? 1 : 0 } : null; },
+    async now() { const t = to(); if (!t) return null; if (P()) await Promise.race([t.warm(), wait(400)]); const n = t.last; return n.id && (!n.hid || seen()) ? { id: n.id, on: n.playing ? 1 : 0 } : null; },
     /* AI 的工具。input 由 Worker 組好：{ action, tracks, value, vocal, name, full } */
     async run(d) {
       let r; const a = d.input || {};
-      try { const t = await ready(); r = !t ? bad('no', '播放器載不到，請重新整理') : PICK.indexOf(a.action) >= 0 && !(a.tracks || []).length ? bad('no', '沒有選到歌') : await t.run(a); } catch (e) { r = bad('no'); }
+      try { const t = await ready(); r = !t ? bad('no', '播放器載不到，請重新整理') : PICK.indexOf(a.action) >= 0 && !(a.tracks || []).length ? bad('no', '沒有選到歌') : await t.run(Object.assign({}, a, { ai: 1 })); } catch (e) { r = bad('no'); }
       return { output: JSON.stringify(r), is_error: false };
     }
   };

@@ -1,5 +1,5 @@
 /* ---------- SEKAI 電台：js/amp.js 在使用者第一次按電台時才載入（曲庫面板最上面的「SEKAI 電台」） ----------
-   選一個主題（團體／角色／推角／心情），從符合的歌裡一首一首接下去，不用自己排清單：
+   選一個主題（團體／角色／推角／心情／速度，或從一首歌延伸），從符合的歌裡一首一首接下去，不用自己排清單：
    · 無限接歌、不重複：這次電台排過的歌記在 R.used，整個歌池都排過一輪才重洗（重洗時避開佇列裡還沒播到的）
    · 不一次塞滿佇列：一開始放 5 首，每換一首檢查一次，佇列只剩 2 首（含以下）就再補 5 首；佇列太長就把前面播過的剪掉
    · DJ 串場：換歌之間由角色講一句（遊戲 Live 過關時的語音），畫面同時出現「DJ ○○」與一句串場文字，講完再接下一首；
@@ -12,6 +12,9 @@
    · A.__rEnd：amp.js 的 guardEnded（誤報防護）判斷「真的播完」之後才交給這裡決定要不要先串場，誤報不會插進 DJ
    · 電台佇列裡的歌都是複本，帶 _radio＝這次電台的代號；目前這首不是電台的歌（使用者改播別的清單、清空佇列）就自動結束電台 */
 
+/* 選歌：每次從分數最高的 12 首裡依分數抽一首（score、choose，純函式）。加分：收藏；從一首歌延伸時再看團體、作曲、演唱角色、速度、年代。
+   扣分：最近 30 首聽過、常被跳過（js/amphist.js 的本機紀錄）。同一位作曲家盡量不連兩首、前後兩首速度盡量接近。
+   「播完之後接相似的歌」也用這裡的 similar()，登記在 js/ampext.js 的 groupRadio */
 import { show as errShow, isOnline } from '/js/errmsg.js?v=b4612f56ce';   // 錯誤提示：講清楚原因＋重試／回報
 const HUMAN = ['ln', 'mmj', 'vbs', 'wxs', 'n25'];
 const UNIT_CH = { ln: [1, 2, 3, 4], mmj: [5, 6, 7, 8], vbs: [9, 10, 11, 12], wxs: [13, 14, 15, 16], n25: [17, 18, 19, 20], vs: [21, 22, 23, 24, 25, 26] };
@@ -40,12 +43,68 @@ export const MOODS = {
   cry: r => r.b <= 150 && r.m <= 31 && (SAD.test(r.t) || (r.b <= 125 && r.u.some(u => u === 'n25' || u === 'ln'))),
 };
 
-let X = null, A = null, R = null, tokN = 0, pass = false, dj = null, djTok = 0, VOC = null;
+/* 速度電台：只看主 BPM，不換算一半或兩倍，跟畫面上標的數字一致；沒有 BPM 的歌不進來 */
+export const TEMPO = { slow: { n: '慢', d: '120 以下', lo: 0, hi: 120 }, mid: { n: '中等', d: '120～149', lo: 120, hi: 150 }, fast: { n: '快', d: '150～179', lo: 150, hi: 180 }, top: { n: '超快', d: '180 以上', lo: 180, hi: 1e4 } };
+
+/* ---- 選歌的分數（純函式） ----
+   c＝{ bpm, meta, attr, stat:{id:[次數,最後,跳過]}, fav(id), recent:{id:1} } */
+const nameSet = v => String(v || '').toLowerCase().split(/[\/、,，&×]| feat\.? /).map(x => x.trim()).filter(x => x && x !== '-');
+const both = (a, b) => a.some(x => b.indexOf(x) >= 0);
+/* 速度差幾個八度（一半與兩倍當作一樣）；不知道就 null */
+export function gapOf(a, b) { if (!(a > 0 && b > 0)) return null; const l = Math.log(a / b) / Math.LN2; return Math.abs(l - Math.max(-1, Math.min(1, Math.round(l)))); }
+const bpmOf = (s, c) => ((c.bpm || {})[s.id] || [0])[0] || 0;
+const group = s => { const h = (s.units || []).filter(u => HUMAN.includes(u)); return h.length ? h : ['vs']; };
+/* 個人口味：收藏、最近聽過、常跳過 */
+export function taste(s, c) { const h = (c.stat || {})[s.id]; return (c.fav && c.fav(s.id) ? 1 : 0) - ((c.recent || {})[s.id] ? 4 : 0) - (h && h[2] > 0 && h[2] >= h[0] ? 2 : 0); }
+/* 跟種子歌 a 有多像：{ s 分數, why 最主要的原因 } */
+export function score(a, b, c) {
+  const m = c.meta || {}, x = m[a.id] || [], y = m[b.id] || [], p = [], add = (v, w) => { if (v > 0) p.push([v, w]); };
+  if (both(nameSet(a.composer).concat(nameSet(x[5])), nameSet(b.composer).concat(nameSet(y[5])))) add(3, '同一位作曲家');
+  if (both(group(a), group(b))) add(3, '同團體');
+  const g = gapOf(bpmOf(a, c), bpmOf(b, c)); if (g !== null) add(3 * Math.max(0, 1 - g / .26), '速度相近');
+  const sa = String((c.attr || {})[a.id] || '').slice(3), sb = String((c.attr || {})[b.id] || '').slice(3); let n = 0; for (let i = 0; i < sa.length; i++) if (sb.indexOf(sa[i]) >= 0) n++;
+  if (n) add(2 * n / Math.max(sa.length, sb.length), '演唱角色相同');
+  if (a.published && b.published && Math.abs(a.published - b.published) < 1.5 * 31557600000) add(1, '同時期的歌');
+  /* 原因挑最有特色的：作曲＞很接近的速度＞演唱角色＞團體＞其他 */
+  const has = (w, v) => p.some(q => q[1] === w && q[0] >= v), why = has('同一位作曲家', 1) ? '同一位作曲家' : has('速度相近', 2.4) ? '速度相近' : has('演唱角色相同', 1.2) ? '演唱角色相同' : has('同團體', 1) ? '同團體' : p.length ? p.sort((q, w) => w[0] - q[0])[0][1] : '';
+  return { s: p.reduce((q, w) => q + w[0], 0) + taste(b, c), why };
+}
+/* 從候選裡挑一首：prev 是前一首，seeds 空的就只看口味與前後順不順。rand() 回 0～1 */
+export function choose(cands, seeds, prev, c, rand) {
+  const pb = prev ? bpmOf(prev, c) : 0, pc = prev ? nameSet(prev.composer) : [];
+  const l = cands.map(b => {
+    let v = 0, why = ''; if (seeds.length) { const q = seeds.map(a => score(a, b, c)); v = q.reduce((t, x) => t + x.s, 0) / q.length; why = q.sort((x, y) => y.s - x.s)[0].why; } else v = taste(b, c);
+    if (prev) { if (both(pc, nameSet(b.composer))) v -= 6; const g = gapOf(pb, bpmOf(b, c)); if (g !== null && g < .165) v += 1; }   // .165＝差 12% 以內
+    return { b, v, why, r: rand() };
+  }).sort((x, y) => y.v - x.v || x.r - y.r).slice(0, 12);
+  if (!l.length) return null; const lo = l[l.length - 1].v; let t = l.reduce((q, x) => q + x.v - lo + .5, 0) * rand();
+  for (const x of l) { t -= x.v - lo + .5; if (t <= 0) return x; } return l[l.length - 1];
+}
+
+let X = null, A = null, R = null, D = {}, tokN = 0, pass = false, dj = null, djTok = 0, VOC = null;
 const tr = x => X.tr(x);
 const rnd = n => { try { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; } catch (e) { return Math.floor(Math.random() * n); } };
 const cname = c => tr((A.charShort && A.charShort(c)) || '#' + c);
 export const djOn = () => { try { return localStorage.getItem(DJK) !== '0'; } catch (e) { return true; } };
 export function setDj(on) { try { localStorage.setItem(DJK, on ? '1' : '0'); } catch (e) {} if (!on) djFinish(); }
+
+/* 選歌用的資料：先載好，之後補歌才能同步做（iPhone 背景也來得及）。載不到就少看那幾項，不擋播放 */
+const imp = f => import(new URL('/data/' + f + '?v=' + ((self.SC_DATA_V || {})[f] || new Date().toISOString().slice(0, 10)), location.origin).href);
+export function warm() {
+  return Promise.all([D.bpm ? 0 : X.loadBpm().then(m => { if (Object.keys(m).length) D.bpm = m; }), D.meta ? 0 : imp('song-meta.js').then(m => { D.meta = m.SONG_META; }).catch(() => {}), D.attr ? 0 : imp('song-attr.js').then(m => { D.attr = m.SONG_ATTR; }).catch(() => {})]);
+}
+function ctx() {
+  const h = A._hist, recent = {}; let stat = {}; try { if (h) { stat = h.stats(); h.recent(30, true).forEach(x => { recent[x.id] = 1; }); } } catch (e) {}
+  return { bpm: D.bpm, meta: D.meta, attr: D.attr, stat, recent, fav: id => { try { return !!A.isFav('song', id); } catch (e) { return false; } } };
+}
+const rand = () => rnd(1e6) / 1e6;
+/* 跟這幾首像的 n 首（帶 _why），skip＝不要的 id。資料要先 warm()；同步 */
+export function similar(seeds, n, skip) {
+  seeds = (seeds || []).filter(Boolean); if (!seeds.length) return []; const no = {}, c = ctx(), out = []; (skip || []).forEach(i => { no[i] = 1; }); seeds.forEach(s => { no[s.id] = 1; });
+  const names = {}; seeds.forEach(s => { names[String(s.title).toLowerCase()] = 1; });
+  let l = dedupe(X.songs().filter(X.playable)).filter(s => !no[s.id] && !names[String(s.title).toLowerCase()]), prev = seeds[seeds.length - 1];
+  while (out.length < n && l.length) { const x = choose(l, seeds, prev, c, rand); out.push(Object.assign({}, x.b, { _why: x.why ? tr(x.why) : '' })); prev = x.b; l = l.filter(s => s !== x.b); } return out;
+}
 
 /* ---- 歌池 ---- */
 /* 台服、日服各一筆的同一首（同名）只留一筆，留台服那筆 */
@@ -72,6 +131,8 @@ async function poolOf(st, tok) {
   const all = dedupe(X.songs().filter(X.playable));
   const tag = (s, abn) => Object.assign({}, s, abn ? { abn, abnV: abn, abnS: abn, _rv: 1 } : {}, { _radio: tok });
   if (st.kind === 'u') return all.filter(s => st.v === 'vs' ? !(s.units || []).some(u => HUMAN.includes(u)) : (s.units || []).includes(st.v)).map(s => tag(s));
+  if (st.kind === 's') return all.filter(s => s.id !== st.seed.id && String(s.title).toLowerCase() !== String(st.seed.title).toLowerCase()).map(s => tag(s));
+  if (st.kind === 't') { const bpm = await X.loadBpm(), t = TEMPO[st.v]; return all.filter(s => { const b = (bpm[s.id] || [0])[0]; return b > 0 && b >= t.lo && b < t.hi; }).map(s => tag(s)); }
   if (st.kind === 'm') {
     const bpm = await X.loadBpm(), f = MOODS[st.v]; if (!f) return [];
     return all.filter(s => { const b = bpm[s.id]; return !!(b && b[0]) && f({ b: b[0], m: (s.lv && s.lv.master) || 0, t: String(s.title || ''), u: s.units || [] }); }).map(s => tag(s));
@@ -79,12 +140,14 @@ async function poolOf(st, tok) {
   const voc = await loadVoc(), c = st.cid;
   return all.map(s => { const x = verOf(voc[s.id], c); return x ? tag(s, x[0]) : null; }).filter(Boolean);
 }
-/* 電台代號 → 名稱、顏色、DJ 人選：u:ln（團體）、c:17（角色）、o:17（推角）、m:hype（心情） */
+/* 電台代號 → 名稱、顏色、DJ 人選：u:ln（團體）、c:17（角色）、o:17（推角）、m:hype（心情）、t:fast（速度）、s:123（從這首延伸） */
 function station(key) {
   const [kind, v] = String(key || '').split(':');
   if (kind === 'u' && UNIT_CH[v]) return { kind, v, name: tr('{0} 電台').replace('{0}', X.UNIT_N[v]), color: X.UNIT_COL[v] };
   if ((kind === 'c' || kind === 'o') && +v >= 1 && +v <= 26) { const c = +v; return { kind: 'c', v, cid: c, oshi: kind === 'o', name: kind === 'o' ? tr('推角電台') + '・' + cname(c) : tr('{0} 電台').replace('{0}', cname(c)), color: (A.CHARA_COLOR || {})[c] || X.UNIT_COL[CH_UNIT(c)] }; }
   if (kind === 'm' && MOODS[v]) { const m = X.MOOD[v] || {}; return { kind, v, name: tr('{0} 電台').replace('{0}', tr(m.n || v)), color: m.c || '#5b6cff' }; }
+  if (kind === 't' && Object.prototype.hasOwnProperty.call(TEMPO, v)) return { kind, v, name: tr('{0} 電台').replace('{0}', tr(TEMPO[v].n) + ' BPM ' + tr(TEMPO[v].d)), color: '#3f7fd6' };
+  if (kind === 's') { const s = X.songs().find(x => x.id === +v); return s ? { kind, v, seed: s, name: tr('〈{0}〉延伸電台').replace('{0}', () => s.title), color: X.UNIT_COL[group(s)[0]] || '#5b6cff' } : null; }
   return null;
 }
 
@@ -93,14 +156,14 @@ const isRadioQ = () => { const q = A._queue, s = q && q[A._qIdx]; return !!(R &&
 const nextSong = () => { const q = A._queue; return isRadioQ() && q[A._qIdx + 1] || null; };
 /* 從歌池抽 n 首還沒排過的；全部排過就重洗（下一輪），重洗時避開佇列裡還沒播到的，免得同一首連著出現 */
 function pickN(n, base) {
-  const out = [];
+  const out = [], sc = ctx(), seeds = R.seed ? [R.seed] : []; let prev = base[base.length - 1] || R.seed || null;
   for (let i = 0; i < n; i++) {
     let c = R.pool.filter(s => !R.used.has(s.id));
     if (!c.length) {
       R.used = new Set(base.concat(out).map(s => s.id)); R.round++;
       c = R.pool.filter(s => !R.used.has(s.id)); if (!c.length) break;
     }
-    const s = c[rnd(c.length)]; R.used.add(s.id); out.push(s);
+    const x = choose(c, seeds, prev, sc, rand), s = R.seed ? Object.assign({}, x.b, { _why: x.why ? tr(x.why) : '' }) : x.b; R.used.add(s.id); out.push(s); prev = s;
   }
   return out;
 }
@@ -224,22 +287,26 @@ function install() {
 }
 
 /* ---- 對外 ---- */
-export function init(ctx) { X = ctx; A = ctx.A; install(); }
+export function init(x) { X = x; A = x.A; A._rad = { state, similar, warm }; install(); }
 export async function start(key) {
   const st = station(key); if (!st) return false;
   const tok = 'r' + (++tokN) + '.' + Date.now().toString(36);
   let pool;
-  try { pool = await poolOf(st, tok); } catch (e) { errShow(e, { what: '電台歌單', module: true }); return false; }   // 歌單資料（BPM、演唱版本）是 data/*.js 模組
+  try { pool = (await Promise.all([poolOf(st, tok), warm()]))[0]; } catch (e) { errShow(e, { what: '電台歌單', module: true }); return false; }   // 歌單資料（BPM、演唱版本）是 data/*.js 模組
   if (pool.length < 3) { if (!isOnline() && !X.songs().length) errShow(null, { what: '曲庫' }); else X.toast(tr('這個電台的歌太少，換一個試試')); return false; }
   djCancel();
   if (R && R.next && R.next.url) { try { URL.revokeObjectURL(R.next.url); } catch (e) {} }
-  R = { key, tok, kind: st.kind, v: st.v, cid: st.cid || 0, name: st.name, color: st.color, pool, used: new Set(), played: new Set(), round: 1, next: null };
-  const first = pickN(FIRST, []);
+  R = { key, tok, kind: st.kind, v: st.v, cid: st.cid || 0, name: st.name, color: st.color, seed: st.seed || null, pool, used: new Set(), played: new Set(), round: 1, next: null };
+  /* 從這首延伸：這首正在播就接著播、不重來，後面換成像它的歌 */
+  const q0 = A._queue, now = q0 && q0[A._qIdx], keep = !!(st.seed && now && now.id === st.seed.id && A._audio && A.state.playAbn), head = st.seed ? [Object.assign({}, keep ? now : st.seed, { _radio: tok, _why: '' })] : [];
+  if (st.seed) R.used.add(st.seed.id);
+  const first = head.concat(pickN(FIRST - head.length, head));
   const sn = isRadioQ() || !A._qSnap ? null : A._qSnap();   // 開電台會換掉整份佇列：可以復原
   A._queue = first; A._queueOrig = first.slice(); A._qIdx = 0;
   A.setState({ playerOn: true, playerMin: false, plShuffle: false });
-  A._playSong(first[0]); A._bumpQ(); if (sn && sn.q.length > 1) A._qUndo(sn, '已換成電台');
-  if (djOn() && !document.hidden) card(djFor(first[0]), tr('歡迎收聽 {0}！第一首是〈{1}〉').replace('{0}', R.name).replace('{1}', first[0].title || ''), 5000);
+  if (keep) { A._cur = first[0]; A._preloadNext(); } else A._playSong(first[0]);
+  A._bumpQ(); if (sn && sn.q.length > 1) A._qUndo(sn, '已換成電台');
+  if (!keep && djOn() && !document.hidden) card(djFor(first[0]), tr('歡迎收聽 {0}！第一首是〈{1}〉').replace('{0}', R.name).replace('{1}', first[0].title || ''), 5000);
   X.changed();
   return true;
 }
