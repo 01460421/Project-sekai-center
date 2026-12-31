@@ -34,7 +34,7 @@ svg{display:block}
 .main>.note .btn{margin:8px 8px 0 0}
 .h5{display:flex;align-items:center;justify-content:space-between;margin:14px 4px 6px;min-height:29px}
 .h5 h2{font-size:19px;line-height:1.5;color:var(--ink2)}
-.h5 .lnk{min-height:0;margin:-6px 0;padding:6px 2px;font-size:17px}
+.h5 .lnk{min-height:44px;margin:-9px 0;padding:9px 2px;font-size:17px}
 .side{display:none}
 .none{text-align:center;padding:44px 20px;color:var(--ink2)}
 .none span{display:block;width:104px;margin:0 auto 14px}
@@ -99,11 +99,11 @@ button.mo.v{flex-direction:row;align-items:center;justify-content:space-between;
 .sw[aria-checked="true"] i{background:var(--vio)}
 .sw[aria-checked="true"] i::after{transform:translateX(19px)}
 .sg{display:flex;background:var(--tan);border-radius:16px;padding:4px;margin-top:6px;flex:0 0 auto}
-.sg button{position:relative;flex:1 1 0;min-width:0;text-align:center;font-size:20px;line-height:1.2;min-height:40px;padding:4px 2px;border-radius:13px;color:var(--dim)}
+.sg button{position:relative;flex:1 1 0;min-width:0;text-align:center;font-size:20px;line-height:1.2;min-height:44px;padding:4px 2px;border-radius:13px;color:var(--dim)}
 .sg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 2px 5px rgba(138,106,58,.17)}
 .pt{display:inline-block;width:8px;height:8px;border-radius:4px;background:var(--vio);margin-left:4px;vertical-align:3px}
 .seg{display:flex;flex-wrap:wrap;margin:-4px}
-.seg button,.chip{margin:4px;min-height:44px;padding:6px 15px;border:1.5px solid #e2d3ee;border-radius:99px;background:#fff;font-size:18px;color:var(--ink);display:inline-flex;align-items:center}
+.seg button,.chip{margin:4px;min-height:44px;min-width:44px;justify-content:center;padding:6px 15px;border:1.5px solid #e2d3ee;border-radius:99px;background:#fff;font-size:18px;color:var(--ink);display:inline-flex;align-items:center}
 .seg button[aria-pressed="true"],.chip[aria-pressed="true"]{border-color:var(--btn);background:#e3d6f3;color:var(--btn-ink)}
 .main>.seg{margin-top:10px}
 .seg .cha{padding:3px 14px 3px 5px}
@@ -114,8 +114,8 @@ select.in{-webkit-appearance:none;appearance:none;padding-right:34px;background:
 textarea.in{min-height:108px;resize:vertical;line-height:1.5}
 .ct .in{min-width:150px}
 .num{display:flex;align-items:center;border-radius:14px;background:#fff;border:1.5px solid #e6d8c3;overflow:hidden}
-.num button{width:38px;height:43px;font-size:22px;color:var(--acc);text-align:center}
-.num input{width:50px;height:43px;border:0;text-align:center;background:none;font-size:20px;border-radius:0}
+.num button{width:44px;height:44px;font-size:22px;color:var(--acc);text-align:center}
+.num input{width:50px;height:44px;border:0;text-align:center;background:none;font-size:20px;border-radius:0}
 .numw{display:flex;align-items:center;justify-content:flex-end}
 .numw em{color:var(--ink2);margin-left:8px;min-width:1.1em;max-width:4.2em;font-size:17px;line-height:1.2}
 .numw .z{color:var(--acc)}
@@ -126,7 +126,7 @@ textarea.in{min-height:108px;resize:vertical;line-height:1.5}
 .ord .nm{flex:1;min-width:0;font-size:22px;line-height:1.2}
 .ord .off .nm{color:var(--ink2)}.ord .off .no{background:var(--tan);color:var(--dim)}
 .ord .off .g{opacity:.4}
-.ord .g{width:36px;height:46px;margin-right:-10px;display:flex;align-items:center;justify-content:center;color:#b9a697;touch-action:none;cursor:grab;flex:0 0 auto;border-radius:10px}
+.ord .g{width:44px;height:46px;margin-left:-4px;margin-right:-14px;display:flex;align-items:center;justify-content:center;color:#b9a697;touch-action:none;cursor:grab;flex:0 0 auto;border-radius:10px}
 .ord .g svg{width:24px}
 .ord li.drag{box-shadow:0 8px 22px rgba(107,74,144,.28);border-radius:14px;position:relative;z-index:3;border-color:transparent;margin:0 -8px;padding:0 8px}
 .ord .mr{justify-content:center;min-height:46px}
@@ -223,7 +223,7 @@ textarea.in{min-height:108px;resize:vertical;line-height:1.5}
 .dk .s>img{width:42px}
 .swt{display:flex;flex-wrap:wrap;align-items:center;margin:-5px}
 .swt>*{margin:5px}
-.dot{width:42px;height:42px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #e6d8c3}
+.dot{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #e6d8c3}
 .dot.sm{display:block;width:28px;height:28px}
 .dot[aria-pressed="true"]{box-shadow:0 0 0 3px #a37fcb}
 input[type=color]{width:54px;height:44px;border:1.5px solid #e6d8c3;border-radius:14px;background:#fff;padding:4px;cursor:pointer}
@@ -314,6 +314,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .gate h1{font-size:28px;line-height:1.35}
 .gate p{color:var(--ink2);margin:10px 0 18px;font-size:18px}
 .gate .btn{margin:4px}
+.gate .gate-code{font-size:14px;line-height:1.5;margin:22px 0 0;word-break:break-all;-webkit-user-select:text;user-select:text}
 
 /* 小幫手（js/nekoai.js 自帶樣式，這裡只對齊這一頁的字級） */
 .nka{font-family:var(--hand)}

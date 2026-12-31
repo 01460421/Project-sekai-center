@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- 這頁會顯示 AI 的回答與網頁內容：就算渲染器有漏洞，也只能跑本站的程式、只能連自己的 Worker、圖片、音檔與下載只放行站上素材頁在用的兩個主機。
      內嵌的那段深淺色 script 用雜湊放行，改了要換（tests/himd.mjs 會抓）。127.0.0.1 是本機測試用的 ?api=（js/hi.js 只在本機認） -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-64mQMtv3ewzwZOIDA3VpjBEzFcDg43wmisIOH2YDOlU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: https://games.project-sekai-center.com https://storage.sekai.best https://storage.pjsk.moe http://127.0.0.1:*; media-src 'self' blob: https://storage.sekai.best https://storage.pjsk.moe; connect-src 'self' https://games.project-sekai-center.com https://storage.sekai.best https://storage.pjsk.moe http://127.0.0.1:*; frame-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-64mQMtv3ewzwZOIDA3VpjBEzFcDg43wmisIOH2YDOlU=' 'sha256-udBM9wKFVjU2XbDLW+88pJkj9j3Nti62EE3qz5pcvZQ='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: https://games.project-sekai-center.com https://storage.sekai.best https://storage.pjsk.moe http://127.0.0.1:*; media-src 'self' blob: https://storage.sekai.best https://storage.pjsk.moe; connect-src 'self' https://games.project-sekai-center.com https://storage.sekai.best https://storage.pjsk.moe http://127.0.0.1:*; frame-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#060d1f" media="(prefers-color-scheme: dark)">
 <title>PRO SEK"AI"</title>
@@ -305,6 +305,7 @@ aside{position:absolute;top:0;bottom:0;left:0;z-index:30;width:300px;max-width:8
 <div class="drop" id="drop" hidden>放開就會附上</div>
 <div class="sr" id="say" role="status" aria-live="polite"></div>
 <link rel="modulepreload" href="./js/hichar.js?v=e6ca4041f8">
+<script>window.addEventListener('error',function(e){var t=e&&e.target,h=document.getElementById('hello'),n,b;if(!t||t.tagName!=='SCRIPT'||!t.src||!h||h.firstChild)return;n=String(t.src).split('?')[0].split('/').pop();b=document.createElement('button');h.setAttribute('role','alert');h.textContent='有檔案沒載到（'+n+'），可能是網路斷了。連上網路後重新整理一次';b.type='button';b.className='btn sm';b.textContent='重新整理';b.onclick=function(){location.reload()};h.appendChild(document.createElement('br'));h.appendChild(b)},true)</script>
 <script src="./js/himd.js?v=65f4cbb809" defer></script>
 <script type="module" src="./js/hi.js?v=cb0ff08250"></script>
 </body>
