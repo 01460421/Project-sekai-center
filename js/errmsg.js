@@ -359,6 +359,9 @@ function tplHtml(e) {
   if (k === 'offline') { title = tr('目前離線，這一頁的內容還沒下載過'); hint = tr('連上網路後會自動再載入一次。'); }
   else if (k === 'notfound') { title = tr('網站剛更新過，這一頁要重新整理才載得到'); hint = tr('你開著的是舊版頁面，新版的檔案已經換了名字。'); reload = true; retry = false; }
   else if (k === 'server') { title = fill('伺服器暫時有問題（HTTP {0}），這一頁沒有載到', st); hint = tr('不是你的網路問題；稍後再試。'); }
+  /* 本站自己的檔回 401／403：主機的安全驗證把這條連線擋下（短時間內請求太多、或同一個網路出口有人大量連線）。
+     驗證只在「整頁載入」時做得了，背景抓檔過不去，所以不給「再試一次」、只給重新整理：過了驗證其餘的檔就載得到（30 秒後下一次畫面更新仍會自己再抓一次） */
+  else if (k === 'forbidden') { title = fill('這一頁被網站的安全驗證擋下了（HTTP {0}）', st); hint = tr('短時間內連線太頻繁時會這樣，不是你的裝置壞了。重新整理一次讓瀏覽器通過驗證；還是不行請隔幾分鐘再開。'); reload = true; retry = false; report = true; }
   else { title = tr('這一頁的內容沒有載到'); hint = tr('可能是網路不穩；再試一次，還是不行請回報問題。'); report = true; reload = true; }
   return '<div class="empty em-tpl" role="alert" style="text-align:center"><b style="display:block;font-size:14px;color:var(--text)">' + esc(title) + '</b><p style="margin:6px 0 0">' + esc(hint) + '</p>'
     + '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px">'

@@ -387,7 +387,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   /* ---------- 播歌 ---------- */
   var M = null, music = null;
   function loadMusic() {
-    return music || (music = Promise.all([import('/js/himusic.js?v=d0146c3cd5'), stamps()]).then(function (got) {
+    return music || (music = Promise.all([import('/js/himusic.js?v=bb1d3cc537'), stamps()]).then(function (got) {
       M = got[0].createMusic({ mount: $('mu'), getChar: function () { return H.getChar(who.char).id; }, api: { tr: T, say: say, incoming: !DK, onPlay: function (on) { if (VO) VO.music(on); if (DK) toDock('music', { on: on }); } }, onBeat: function (b) { beat = b; var s = awake.el.getAttribute('data-s'); if (s === 'idle' || s === 'nod') rest(awake); } });
       $('add').parentNode.insertBefore(M.button, $('file').nextSibling);
       if (window.MutationObserver) new MutationObserver(keep).observe($('mu'), { childList: true });   // 播放列出現會把訊息往上推
@@ -397,7 +397,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   }
   /* js/aplay.js：AI 操作播放器，與「下一首」這種直接做、不送 AI 的指令。開始打字才載 */
   var A = null, apP = null, skip = '';
-  function ap() { return apP || (apP = import('/js/aplay.js?v=e669eaff5a').then(function (m) { return (A = m.forHi({ dock: DK, music: loadMusic, self: function () { return H.getChar(who.char).id; }, tr: T })); }, function () { apP = null; return null; })); }
+  function ap() { return apP || (apP = import('/js/aplay.js?v=a31b1685a1').then(function (m) { return (A = m.forHi({ dock: DK, music: loadMusic, self: function () { return H.getChar(who.char).id; }, tr: T })); }, function () { apP = null; return null; })); }
   function direct(t) {   // 認得就當場做掉，回 true。這則只在畫面上，不進對話紀錄、不送出去
     var z = $('msgs').lastChild; if (M) M.unlock();
     var p = A && t !== skip && !files.length && !sending && A.direct(t, !!live || !!(z && z._m && z._m.state === 'max')); if (!p) return false;   // 回答寫到一半的「繼續」是要 AI 接著寫

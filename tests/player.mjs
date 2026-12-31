@@ -104,6 +104,24 @@ t('睡眠定時碰到換歌', {}, async ({ p }) => {
   await p.play([0, 1, 2]); await p.cmd('sleep', 'song'); await p.seek(36); ok(await p.until('!APP.state.playAbn', 8000) > 0, '這首播完就停'); const s = await p.st(); ok(s.i === 0 && s.paused && !(await p.evaluate(() => S.some(x => /v1 /.test(x[1])))), '停在這首、下一首沒有響', s);
   await p.evaluate(() => APP._plCtl('play')); await p.live(); ok((await p.st()).i === 1, '之後按播放接下一首'); await p.seek(30); await p.cmd('sleep', .05); await sleep(12500); ok((await p.st()).ui === '' && (await p.st()).n === 0, '淡出時剛好換歌也會停', await p.st());
 });
+t('睡眠定時停了以後背景音樂不接著響', {}, async ({ p }) => {
+  const wait = ms => p.evaluate(x => new Promise(r => setTimeout(r, x)), ms), bg = () => p.evaluate(() => { const s = __bgm.state(); return { playing: s.playing, busy: s.busy, hold: window.__bgmHold }; });   // 在頁面裡等：背景音樂的 1.5 秒也是頁面的計時器，一定排在前面
+  await p.evaluate(async () => { (await APP._bgm()).set(true); }); ok(await p.yes('__bgm.state().playing', 8000), '背景音樂打開了', await bg());
+  await p.play([0, 1, 2]); ok(await p.yes('!__bgm.state().playing'), '播放器出聲，背景音樂讓開', await bg());
+  await p.cmd('sleep', 'song'); await p.seek(36); ok(await p.until('!APP.state.playAbn', 8000) > 0, '這首播完就停'); await wait(3000); ok(!(await bg()).playing, '「這首播完就停」之後背景音樂沒有自己響', await bg());
+  await p.evaluate(() => APP._plCtl('play')); await p.live(); await p.until('!APP._audio.paused'); await p.evaluate(() => APP._plCtl('pause')); ok(await p.yes('__bgm.state().playing', 8000), '自己再按播放、暫停：背景音樂照常接回來', await bg());
+  await p.evaluate(() => APP._plCtl('play')); await p.until('!APP._audio.paused && !__bgm.state().playing'); await p.cmd('sleep', .02); ok(await p.until('!APP.state.playAbn && !window.ELS.some(a => a._abn && !a.paused)', 20000) > 0, '分鐘定時時間到停下來'); await wait(3000); ok(!(await bg()).playing, '分鐘定時停了之後背景音樂也沒有自己響', await bg());
+  await p.evaluate(() => { __bgm.set(false); __bgm.set(true); }); ok(await p.yes('__bgm.state().playing', 8000), '在設定重新打開背景音樂會響', await bg());
+});
+t('縮成圓鈕後鍵盤還操作得到', {}, async ({ p, BASE }) => {
+  const at = () => p.evaluate(() => { const m = document.querySelector('.amp-mini'), a = document.activeElement; return { disc: m.classList.contains('disc'), tab: m.getAttribute('tabindex'), role: m.getAttribute('role'), label: m.getAttribute('aria-label'), on: a === m ? 'mini' : (a && a.className) || '', ring: getComputedStyle(m).outlineStyle, y: scrollY, paused: ST().paused }; });
+  await p.play([0, 1]); await p.focus('.amp-mini .am-min'); await p.keyboard.press('Enter'); let s = await at(); ok(s.disc && s.tab === '0' && s.role === 'button' && s.label === '展開播放器' && s.on === 'mini' && s.ring !== 'none', '縮小後焦點留在圓鈕上、看得到外框、是一顆按鈕', s);
+  await p.keyboard.press('Shift+Tab'); const away = (await at()).on; await p.keyboard.press('Tab'); ok(away !== 'mini' && (await at()).on === 'mini', 'Tab 走得到圓鈕', [away, (await at()).on]);
+  await p.keyboard.press(' '); const e = await at(); ok(!e.disc && e.tab === null && e.role === 'region' && e.label === '播放器' && /am-pp/.test(e.on) && e.y === s.y && e.paused === s.paused, '空白鍵展開：焦點到播放鍵、頁面沒捲動、歌沒被動到', e);
+  await p.keyboard.press('Enter'); ok(await p.yes('ST().paused') && !(await at()).disc, '展開後播放鍵的 Enter 只管暫停，不會又縮回去', await at());
+  await p.focus('.amp-mini .am-min'); await p.keyboard.press('Enter'); await p.goto(BASE + '/app.html?page=settings', { waitUntil: 'domcontentloaded' }); await p.setup(); s = await at(); ok(s.disc && s.tab === '0' && s.role === 'button' && s.label === '展開播放器', '重新整理後還是圓鈕，鍵盤一樣走得到', s);
+  await p.focus('.amp-mini'); await p.keyboard.press('Enter'); s = await at(); ok(!s.disc && s.tab === null && /am-pp/.test(s.on), '重新整理後 Enter 也能展開', s);
+});
 t('佇列：移除、清空、復原、插播', {}, async ({ p }) => {
   await p.play([0, 1, 2, 3]); await p.evaluate(() => APP._plCtl('pause')); await p.evaluate(() => APP.renderVals().onQueueRemove({ currentTarget: { dataset: { i: '0' } }, stopPropagation() {} })); await sleep(600); let s = await p.st(); ok(s.id === 9002 && s.paused && s.n === 0, '暫停中移除目前這首：不出聲', s);
   await p.evaluate(() => APP._undoFn()); await sleep(300); s = await p.st(); ok(s.q === 4 && s.id === 9001 && s.paused, '復原', s);
@@ -141,6 +159,18 @@ t('__player 每個指令', {}, async ({ p }) => {
   r = await p.cmd('sfx', { surround: true, preset: 'bass' }); ok(r.ok && /開/.test(r.text), 'sfx', r); ok(!(await p.cmd('sfx', { preset: 'constructor' })).ok, 'sfx 亂給'); r = await p.cmd('sfx', { surround: false, preset: 'flat' }); ok(r.ok, 'sfx 關');
   r = await p.cmd('list', { name: '<img src=x onerror=alert(1)>', ids: [9001, 9002, 9001] }); ok(r.ok && await p.evaluate(() => JSON.parse(localStorage.getItem('sekai-playlists') || Object.entries(localStorage).find(e => /onerror/.test(e[1]))[1])[0].ids.length) === 2, 'list', r); await p.evaluate(() => dispatchEvent(new CustomEvent('sc-amp-open', { detail: { p: 'lib' } }))); await sleep(500); ok(!(await p.$('.amp-full img[src=x]')), '清單名稱不當 HTML');
   r = await p.cmd('source', 'sekai'); ok(r.ok && r.now.vocal === 'sekai', 'source 換版本', r); r = await p.cmd('source'); ok(r.ok, 'source 換音源', r); ok(!(await p.cmd('source', 'x')).ok, 'source 亂給'); r = await p.cmd('stop'); ok(r.ok && r.now.total === 0, 'stop', r); r = await p.cmd('constructor'); ok(!r.ok && r.code === 'unknown', '沒有的指令', r);
+});
+t('指令介面載不到、第一首按上一首、角色名字', {}, async ({ p }) => {
+  await p.route('**/js/playerapi.js*', r => r.abort()); let r = await p.evaluate(() => __player.cmd('now').then(x => ['回了', x], e => ['丟出錯誤', String(e)])); ok(r[0] === '回了' && r[1] && r[1].ok === false && r[1].code === 'load' && /重新整理/.test(r[1].text), 'js/playerapi.js 載不到：照約定回 { ok:false }，不是丟出瀏覽器的錯誤', r);
+  await p.unroute('**/js/playerapi.js*'); r = await p.cmd('now'); ok(r && r.ok && !r.now.playing, '之後載得到了，再叫一次就正常', r);
+  /* 上一首：在頁面裡先回到開頭再按，跟「播超過 5 秒先回到開頭」那條規則分開，機器慢也一樣 */
+  const prev = () => p.evaluate(() => { APP._audio.currentTime = APP._audio._st || 0; return __player.cmd('prev'); }), at = async () => { const s = await p.st(); return [s.i, s.id]; };
+  await p.play([0, 1, 2]); await p.cmd('repeat', 'off'); r = await prev(); ok(r.ok && r.now.id === 9001 && (await at()).join() === '0,9001' && !(await p.st()).paused, '播完就停：第一首按上一首留在第一首，不繞到最後一首', [r.text, await at()]);
+  await p.cmd('next'); await p.cmd('next'); r = await p.cmd('next'); ok(!r.ok && r.code === 'end' && (await at())[0] === 2, '播完就停：最後一首按下一首也不繞回去（兩邊一致）', [r.text, await at()]);
+  await p.play([0, 1, 2]); await p.cmd('repeat', 'all'); r = await prev(); ok(r.ok && (await at()).join() === '2,9003', '清單循環：第一首按上一首照舊到最後一首', [r.text, await at()]);
+  await p.play([0, 1, 2]); await p.cmd('repeat', 'off'); await p.cmd('next'); r = await prev(); ok(r.ok && (await at()).join() === '0,9001', '播完就停：第二首按上一首照常回第一首', [r.text, await at()]);
+  await p.play([0, 1, 2]); await p.cmd('repeat', 'off'); await p.cmd('next'); await p.cmd('next'); await p.evaluate(() => { APP._audio.currentTime = APP._audio._st || 0; for (let i = 0; i < 3; i++) APP._plCtl('prev'); }); await sleep(900); ok((await at()).join() === '0,9001' && await p.yes('!ST().paused'), '播完就停：第三首連按三下上一首停在第一首，不繞回最後一首', await at());
+  r = await p.evaluate(() => { const k = APP.state.rateChars; APP.state.rateChars = []; const o = [22, 1, 26, 0, 99].map(c => APP.charName(c)); APP.state.rateChars = [[22, '測試名']]; o.push(APP.charName(22)); APP.state.rateChars = k; return o; }); ok(r.join() === '鏡音鈴,星乃一歌,KAITO,#0,#99,測試名', '卡片資料沒載到：角色用內建的名字，不顯示成 #22；有資料時照資料', r);
 });
 t('iPhone', { ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1', vp: { width: 390, height: 844 }, touch: true }, async ({ p }) => { await p.play([0, 1, 2]); let r = await p.cmd('volume', 40); ok(!r.ok && r.code === 'ios_volume' && r.text, 'iPhone 調音量要說做不到', r); await p.cmd('next'); ok((await p.st()).i === 1 && !(await p.st()).paused, 'iPhone 下一首'); await p.evaluate(() => { APP._plCtl('next'); APP._plCtl('prev'); }); await p.live(); ok(!(await p.st()).paused, 'iPhone 連按'); });
 

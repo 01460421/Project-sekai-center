@@ -10,6 +10,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "support.min.js",
+      "use": "@vercel/static"
+    },
+    {
       "src": "js/**",
       "use": "@vercel/static"
     },
@@ -4493,6 +4497,13 @@
     {
       "src": "/support.js",
       "dest": "/support.js",
+      "headers": {
+        "cache-control": "public, max-age=31536000, immutable"
+      }
+    },
+    {
+      "src": "/support.min.js",
+      "dest": "/support.min.js",
       "headers": {
         "cache-control": "public, max-age=31536000, immutable"
       }

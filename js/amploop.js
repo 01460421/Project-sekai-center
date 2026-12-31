@@ -131,6 +131,7 @@ export function cmd(v, T) {
   const d = now().dur; if (!d) return T.fail(T.tr('歌還在載入，等一下再試'), 'wait');
   if (v === 'line') return line() ? word(T) : T.fail(T.tr('這首沒有歌詞可以對，先打開播放器的歌詞'), 'none');
   if (v === 'a') { setA(); return active() ? word(T) : T.say(T.tr('從 {0} 開始，再設結束的位置就會循環', mmss(S.a))); } if (v === 'b') { setB(); return word(T); }
+  if (v.indexOf(':') > 0) v = v.split('-').map(x => { const k = /^(\d{1,3}):(\d{1,2}(?:\.\d+)?)$/.exec(x); return k ? String(+k[1] * 60 + +k[2]) : x; }).join('-');   // 「分:秒」也收：狀態回報的 loop 就是這個格式（0:20-0:24），照樣填回來要能用
   const m = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(v); if (!m || +m[2] - +m[1] < MIN) return T.fail(T.tr('循環要給開始與結束，至少 1 秒'), 'bad'); if (+m[1] > d - MIN) return T.fail(T.tr('這首只有 {0}', mmss(d)), 'bad');
   setAB(+m[1], +m[2], 0); fix(1); draw(); return word(T);
 }
@@ -140,7 +141,7 @@ export function speedCmd(v, T) {
   if (v == null || v === '') return txt(); if (v === '+') v = SPEEDS.filter(x => x > c + .001)[0] || c; else if (v === '-') v = SPEEDS.filter(x => x < c - .001).pop() || c;
   if (!(+v >= .5 && +v <= 2)) return T.fail(T.tr('速度要在 0.5 到 2 倍之間'), 'bad'); speed(+v); draw(); return txt();
 }
-export function status(o) { if (active()) o.loop = mmss(S.a) + '-' + mmss(S.b); }
+export function status(o) { if (active() && !A._stopEnd) o.loop = mmss(S.a) + '-' + mmss(S.b); }   // 「這首播完就停」開著時循環不擋（見 hold），狀態也不要說還在循環
 
 const CSS = `.amp-lp{margin-top:8px;font-size:13px}.amp-lp [hidden]{display:none!important}.amp-lp p{margin:6px 0 0;font-size:12px;line-height:1.5;color:rgba(255,255,255,.8);text-align:center}
 .lpf{display:grid;gap:4px}@media (max-width:899px){.amp-full.lpon.panel .amp-lp .lpf{display:none}.amp-full.lpon.lpact.panel .amp-lp .lpc{display:flex!important}.amp-full.lpon.panel:not(.lpact) .amp-lp{display:none}}@media (max-width:359px){.amp-lp .lpr{flex-wrap:wrap}.amp-lp .lpr.sp button{flex:1 1 22%}}.lpr{display:flex;gap:4px}.lpr button{flex:1 1 auto;min-width:0;min-height:44px;padding:4px 8px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-weight:700;line-height:1.25;cursor:pointer;font-variant-numeric:tabular-nums}

@@ -520,15 +520,18 @@ class Component extends DCLogic {
     if (P[src]) return P[src];
     const reg = window.__dcTpl || (window.__dcTpl = {});
     P[src] = this.fetchT(src, {}, 20000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })   // 加逾時：連線卡住不回時以前會一直停在「載入中…」，也輪不到下面的重試
-      .then(t => { reg[src] = t; }, () => {
+      .then(t => { reg[src] = t; }, e => {
         /* 沒抓到（多半是離線）：先放一句說明，30 秒後允許下一次 render 再試 */
-        reg[src] = this.TPL_ERR;
+        reg[src] = this.tplErr(e);
         setTimeout(() => { delete P[src]; delete reg[src]; }, 30000);
       })
       .then(() => this.setState({ tplV: (this.state.tplV || 0) + 1 }));
     return P[src];
   }
   TPL_ERR = '<div class="empty">這一頁的內容沒有載到，可能是網路斷了；連上網路後重新整理一次。<div style="margin-top:12px"><button type="button" class="set-btn" data-em-reload="1">重新整理</button></div></div>';   // 按鈕由 js/errmsg.js 接
+  /* 本站的模板回 401／403：主機的安全驗證擋下背景抓檔（短時間內連線太多）。驗證只在整頁載入時做得了，所以說清楚並請使用者重新整理，不要寫成網路斷了 */
+  tplErr(e) { return /HTTP 40[13]/.test(String(e && e.message)) ? this.TPL_ERR.replace(/>[^<]+</, () => '>' + this.TPL_403 + '<') : this.TPL_ERR; }
+  TPL_403 = '這一頁被網站的安全驗證擋下了（短時間內連線太頻繁時會這樣，不是你的裝置壞了）；重新整理一次讓瀏覽器通過驗證，還是不行請隔幾分鐘再開。';
   tplGate(o, src) {
     const v = o[src];
     if (v == null || typeof src !== 'string') return v;
@@ -545,7 +548,7 @@ class Component extends DCLogic {
     db: ['./js/pg-db.min.js?v=47fb184781', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
     bot: ['./js/pg-bot.min.js?v=ab76de0b8b', 'pgBotMembers', ['bot'], ['bot']],
     wlsup: ['./js/pg-wlsup.min.js?v=73d2a9a8b9', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
-    analysis: ['./js/pg-analysis.min.js?v=d9c1f6571f', 'pgAnalysisMembers', ['analysis'], ['analysis']],
+    analysis: ['./js/pg-analysis.min.js?v=4ec27f855e', 'pgAnalysisMembers', ['analysis'], ['analysis']],
     borderdb: ['./js/pg-borderdb.min.js?v=6905006c4e', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
     admin: ['./js/pg-admin.min.js?v=47fad961dd', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
     botadm: ['./js/pg-botadm.min.js?v=dc3bcb96ca', 'pgBotadmMembers', ['botadm'], ['botadm']],   // 機器人管理（伺服器清單、設定、管理動作、紀錄；權限由 /api/botadmin/* 決定）
@@ -553,13 +556,13 @@ class Component extends DCLogic {
     gachasim: ['./js/pg-gachasim.min.js?v=783191a6f1', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
     quiz: ['./js/pg-quiz.min.js?v=90fa981040', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket', 'guessmusic']],
     teampower: ['./js/pg-teampower.min.js?v=e8f57da267', 'pgTeampowerMembers', ['teampower'], ['teampower']],
-    sharezone: ['./js/pg-sharezone.min.js?v=da555da1e9', 'pgSharezoneMembers', ['sharezone'], ['sharezone']],   // 分享專區：圖表清單與下載；計算與畫法在 js/sharecharts.js
+    sharezone: ['./js/pg-sharezone.min.js?v=251a134c99', 'pgSharezoneMembers', ['sharezone'], ['sharezone']],   // 分享專區：圖表清單與下載；計算與畫法在 js/sharecharts.js
     wallpaper: ['./js/pg-wallpaper.min.js?v=d7a701357a', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
     songs: ['./js/pg-songs.min.js?v=7b88a39ce2', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
     twpend: ['./js/pg-twpend.min.js?v=7062b16a44', 'pgTwpendMembers', ['twpend'], ['twpend']],
     story: ['./js/pg-story.min.js?v=eaac22c3a4', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
     story2: ['./js/pg-story2.min.js?v=e9646397b7', 'pgStory2Members', [], ['story']],   // 劇情閱讀器：全站台詞搜尋、閱讀設定、書籤與閱讀進度、劇中時序、歌名連結
-    chartsim: ['./js/pg-chartsim.min.js?v=266d329129', 'pgChartsimMembers', ['chartsim'], ['chartsim']],
+    chartsim: ['./js/pg-chartsim.min.js?v=1257f4b6c4', 'pgChartsimMembers', ['chartsim'], ['chartsim']],
     profile: ['./js/pg-profile.min.js?v=bcd3268d33', 'pgProfileMembers', ['profile'], ['profile']],   // 帳號分析（以前是 iframe 內嵌的 profile.html）：查詢、各分頁、比較、個人檔案卡（js/pcard.js 切到那一頁才載）   // 全模擬譜面預覽：掛載與站上資料的交接；引擎 js/chartsim.js 進頁後再載
     evx: ['./js/pg-evx.min.js?v=043c4f9d07', 'pgEvxMembers', [], ['evinfo', 'chars']],   // 活動資料頁的「全部活動」格子、角色詳情的登場活動時間軸（不擋模板）
     ratecalc: ['./js/pg-ratecalc.min.js?v=65af4dfaa9', 'pgRatecalcMembers', [], ['b30']],   // B30 頁的「單曲評分計算」分頁（定數＋準確率修正值；不擋 B30 模板）
@@ -1011,9 +1014,9 @@ class Component extends DCLogic {
     this._mobileGestures();
     this._msInit();
     /* 給站內 AI（js/hitools.js）與其他頁面用的播放器介面：第一次呼叫才載 js/playerapi.js，播放器還沒掛上它會自己先掛 */
-    let PM = null; window.__player = { cmd: (n, x) => PM ? PM.cmd(this, n, x) : import(new URL('/js/playerapi.js?v=6fab43986f', location.origin).href).then(m => (PM = m).cmd(this, n, x)) };   // 載過就同步做：iPhone 要在點擊當下 play() 才會出聲
+    let PM = null; window.__player = { cmd: (n, x) => PM ? PM.cmd(this, n, x) : import(new URL('/js/playerapi.js?v=c626dd6136', location.origin).href).then(m => (PM = m).cmd(this, n, x), () => ({ ok: false, code: 'load', text: this._introTr ? this._introTr('播放器載不到，請重新整理') : '播放器載不到，請重新整理' })) };   // 載過就同步做：iPhone 要在點擊當下 play() 才會出聲。檔案載不到也照約定回 { ok:false }（只接載入失敗，指令自己的錯誤不吃掉）；下次呼叫會再載一次
     /* 「用說的點歌」（data-aplay，全螢幕播放器與歌曲頁）：第一次按才載 js/aplay.js。掛在這裡是因為歌曲頁可能比 js/amp.js 早出現，那時按也要有反應 */
-    document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-aplay]'); if (b) import(new URL('/js/aplay.js?v=e669eaff5a', location.origin).href).then(m => m.open(b, this)).catch(() => this._toast('載入失敗，請稍後再試')); }, true);
+    document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-aplay]'); if (b) import(new URL('/js/aplay.js?v=a31b1685a1', location.origin).href).then(m => m.open(b, this)).catch(() => this._toast('載入失敗，請稍後再試')); }, true);
     this._snapInit(); this._snapRestore(); this._sbIdleInit();
     this._nativeFx();
     this._initErrorGuard();
@@ -1060,7 +1063,13 @@ class Component extends DCLogic {
        不必在首頁啟動就抓。教學資料（26 KB）只供頁面底部的提示條與教學頁，
        留到瀏覽器閒下來再載：功能照舊，只是不擋首屏。 */
     this.loadEventArt();
-    const idle = window.requestIdleCallback || (fn => setTimeout(fn, 2500));
+    const idle0 = window.requestIdleCallback || (fn => setTimeout(fn, 2500));
+    /* 省流量模式或 2G（navigator.connection；iOS Safari 沒有，行為不變）：下面四個純預載（小幫手、更新紀錄、成員、教學資料，合計約 0.1 MB）
+       不在閒置時抓，等第一次碰畫面、按鍵或滾輪才排；各功能點開時本來就會自己載。直接開教學頁的照載，不然那頁會是空的。 */
+    const nc = navigator.connection, lite = !!(nc && (nc.saveData || /2g/.test(nc.effectiveType || ''))), liteQ = [], liteEv = ['pointerdown', 'keydown', 'touchstart', 'wheel'];   // wheel：桌機只用滾輪往下看的人，首頁成員區塊也要長出來
+    const liteGo = () => { liteEv.forEach(e => removeEventListener(e, liteGo, true)); liteQ.splice(0).forEach(f => idle0(f)); };
+    if (lite) liteEv.forEach(e => addEventListener(e, liteGo, { capture: true, passive: true }));
+    const idle = fn => { if (lite) liteQ.push(fn); else idle0(fn); };
     idle(() => setTimeout(() => this.loadHelp().then(() => {
       let seen = true; try { seen = !!localStorage.getItem('sekai-hp-tip'); } catch (e) {}
       // 圖鑑類頁面（格狀列表、詳情面板）不自動冒泡：泡泡會蓋住右下角的卡與技能敘述；這次不算看過，之後在別頁再冒。
@@ -1074,9 +1083,10 @@ class Component extends DCLogic {
     }).catch(() => {}), 2500));
     idle(() => this.loadSyslog());
     idle(() => this.loadDisc());
-    idle(() => import(scData('tutorial-data.js'))
+    const tutLoad = this._tutLoad = () => this._tutP || (this._tutP = import(scData('tutorial-data.js'))
       .then(m => { this.setState({ tutQA: m.TUT_QA || [], tutCats: m.TUT_CATS || [], tutDoc: m.TUT_DOC || '' }); this.tutMove(m.TUT_MOVED); })
       .catch(() => {}));
+    if (lite && this._readUrl().page === 'tut') tutLoad(); else idle(tutLoad);
     this.mountFrames();
     /* runtime 會把 sc-if 分支裡的節點在「主元件更新之後」才插進 DOM（串流 placeholder
        的子渲染有自己的生命週期），那時 componentDidUpdate 已經跑完了 —— 所以再用
@@ -1945,7 +1955,8 @@ class Component extends DCLogic {
      iPhone／iPad 要在點擊當下 play() 才會出聲，照舊每下直接換 */
   _skip(d) {
     const q = this._queue, a = this._audio; if (!q || !q.length) return;
-    if (d < 0 && !this._skT && a && (a.currentTime || 0) - (a._st || 0) > 5) { try { a.currentTime = a._st || 0; } catch (e) {} if (a._fo) { a._fo = false; this._fadeTo(a, this._AC.vol, .25); } return; }   // 播超過 5 秒先回到開頭
+    if (d < 0 && !this._skT && a && ((a.currentTime || 0) - (a._st || 0) > 5 || (this._qIdx === 0 && this.state.plRepeat === 'off' && !this.state.plShuffle))) { try { a.currentTime = a._st || 0; } catch (e) {} if (a._fo) { a._fo = false; this._fadeTo(a, this._AC.vol, .25); } return; }   // 播超過 5 秒先回到開頭；「播完就停」時第一首沒有上一首（跟最後一首沒有下一首一致），也是回到開頭，不繞到最後一首
+    if (d < 0 && this._skT && this._qIdx === 0 && this.state.plRepeat === 'off' && !this.state.plShuffle) return;   // 連按上一首已經退到第一首（還在等載入）：同上，不繞到最後一首
     const t = Date.now(), fast = t - (this._skAt || 0) < 500 && !this._one(); this._skAt = t;
     this._man = 1;   // 手動：不管單曲循環，一律往前
     try {
@@ -3575,6 +3586,7 @@ class Component extends DCLogic {
      opt.fc={ score, at, proj, lo, hi }：還沒結算才用。先把目前分數（at 時刻）接在快照後面，再從那一點直線連到結算時的預測終線（fcLine），
      lo／hi 都有時多一塊區間扇形（fan）。測試 tests/border-order.mjs */
   mkChart(list, opt) {
+    { const k = list.filter(x => x && x[1] != null && isFinite(x[1])); if (k.length) list = k; }   // 沒有值的點不畫：留著的話 Math.min 得 NaN，整條 path 都是 NaN（第 191 期 T100）
     const sp = (opt && opt.span) || null, live = !!sp && sp[2] < sp[1];
     if (sp && !live) { const k = list.filter(x => x[0] <= sp[1]), z = list[list.length - 1]; if (k.length && k.length < list.length) list = k.concat([[sp[1], z[1]]]); }   // 結算後還在記的快照：只留最後的分數，畫在結算那一刻
     const n0 = list.length;
@@ -4361,7 +4373,7 @@ class Component extends DCLogic {
      字型以前跟主程式同時下載，慢速網路下兩邊搶頻寬，主程式晚一秒到；現在等畫面出來才抓，display=swap 先用系統字型。 */
   _bgm() {
     window.__bgmBusy = () => !!(this._audio && !this._audio.paused);
-    return import(new URL('/js/bgm.js?v=2e4e757efa', location.origin).href).then(() => { if (!this._bgmL) { this._bgmL = 1; addEventListener('sekai-bgm', () => { const b = window.__bgm.state(); this.setState({ bgm: b.on, bgmS: { m: b.mode, id: b.id, t: b.title, many: b.many } }); if (b.fail && b.on) this._toast('背景音樂載入失敗，請稍後再試'); }); } return window.__bgm; });
+    return import(new URL('/js/bgm.js?v=009953a8bb', location.origin).href).then(() => { if (!this._bgmL) { this._bgmL = 1; addEventListener('sekai-bgm', () => { const b = window.__bgm.state(); this.setState({ bgm: b.on, bgmS: { m: b.mode, id: b.id, t: b.title, many: b.many } }); if (b.fail && b.on) this._toast('背景音樂載入失敗，請稍後再試'); }); } return window.__bgm; });
   }
   /* 瀏覽器閒下來再做（最晚 ms 毫秒）；沒有 requestIdleCallback（Safari）就晚一點用 setTimeout */
   _idle(fn, ms = 3000) { if (window.requestIdleCallback) requestIdleCallback(() => fn(), { timeout: ms }); else setTimeout(fn, Math.min(ms, 1200)); }
@@ -4607,7 +4619,7 @@ class Component extends DCLogic {
 
   /* PRO SEK"AI"（hi.html，獨立的 AI 聊天頁）：入口人人看得到。轉場、預載與播放器交接在 js/hientry.js，滑過、聚焦或點入口才載，開站不多抓東西 */
   hiHref() { return this._pathMode() ? '/prosekai' : '/hi.html'; }
-  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=0f3dd92052').catch(e => { this._hiP = null; throw e; })); }
+  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=dbc79e15ab').catch(e => { this._hiP = null; throw e; })); }
   hiUp() { return this.hiMod().then(m => { m.mount(this.hiHref(), this); this._hiOk = true; return m; }); }
   hiNear(e) {
     if ((e.type === 'focusin' || e.pointerType === 'touch') && !this._dockP && e.target && e.target.closest && e.target.closest('.hic [data-hi]')) this.dockMod().catch(() => {});   // 首頁卡片在原地聊：點到才載小窗的程式
@@ -7502,7 +7514,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=946255f21e').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=acbc1800c8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.min.js?v=3246007c3e').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=acbc1800c8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -7547,7 +7559,7 @@ class Component extends DCLogic {
   CH_TW = '-|星乃一歌|天馬咲希|望月穗波|日野森志步|花里實乃理|桐谷遙|桃井愛莉|日野森雫|小豆澤心羽|白石杏|東雲彰人|青柳冬彌|天馬司|鳳笑夢|草薙寧寧|神代類|宵崎奏|朝比奈真冬|東雲繪名|曉山瑞希|初音未來|鏡音鈴|鏡音連|巡音流歌|MEIKO|KAITO'.split('|');
   charName(cid) {
     if (this.SRV === 'jp' && cid > 0 && this.CH_TW[cid]) return (this.JPNM === 'tw' ? this.CH_TW : this.CH_JA)[cid];
-    const c = (this.state.rateChars || []).find(x => x[0] === cid); return c ? c[1] : ('#' + cid);
+    const c = (this.state.rateChars || []).find(x => x[0] === cid); return c ? c[1] : (cid > 0 && this.CH_TW[cid] ? this.CH_TW[cid] : '#' + cid);   // 卡片資料還沒載到（或載不到）時用內建的名字，不要顯示成 #22
   }
   /* 活動卡的加成說法（首頁日服現況、活動總覽、活動資料頁共用）：bonusRate 是「卡面額外」的 %，角色＋屬性加成另計；
      0 的卡（活動商店卡）只是沒有卡面額外，角色／屬性符合照樣加——以前寫「無加成」，看起來像帶了沒用 */
@@ -9148,6 +9160,7 @@ class Component extends DCLogic {
     if (p === 'songs') { this.loadSongs(true); this.loadSongBpm(); this.loadConsts(); }
     if (p === 'home') this.loadEventArt();   // 開站那次沒載到的話，回首頁時再試一次（載入中或已有資料會直接 return）
     if (p === 'calc' || p === 'deckpro') this.loadEpSongs();
+    if (p === 'tut' && this._tutLoad) this._tutLoad();   // 省流量模式沒有閒置預載：進教學頁時補載
     if (p === 'calc') { this.loadBorderModel(); this.loadBorderDB(); }   // 「本期預測分數線」要跟活動總覽、分析中心用同一個預測模型；少了這兩份會退成照目前速度直推（T100 差一成以上）
     if (p === 'rank') setTimeout(() => { this.loadContrib(); if (this.state.rankTab === 'past' && !this._pastKey) this.pastOpen(); }, 0);   // 群眾榜線（分段榜線分頁用）；直接開 ?rankTab=past 也要載歷代資料
     if (p !== 'deckpro' && this.state.rs) pre.rs = '';   // 分享連結帶來的設定只在這一次進頁有效

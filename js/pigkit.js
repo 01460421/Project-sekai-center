@@ -134,13 +134,12 @@
     j = j && typeof j === 'object' && !Array.isArray(j) ? j : null; status = +status || 0;
     if (status >= 200 && status < 300) { if (j && j.pig_api >= 1) return null; return { status: status, code: j ? 'host_old' : 'bad_json', msg: '', next_at: null }; }
     var e = j ? str(j.error) : '', word = /^[a-z][a-z0-9_]{1,40}$/.test(e), code = j && /^[a-z][a-z0-9_]{1,40}$/.test(str(j.code)) ? j.code : word ? e : '';
-    return { status: status, code: code, msg: (j ? str(j.message) : '') || (word ? '' : e), next_at: j ? num(j.next_at) : null };
+    return { status: status, code: code, msg: (j ? str(j.message) : '') || (word ? '' : e), next_at: j ? num(j.next_at) : null, raw: e.slice(0, 300), body: j };
   }
   var HOW_LINK = '回群裡再打一次指令，用新的連結打開';
   /* 代號 → [原因, 下一步]。$ 會換成機器人或後端自己給的那句話 */
   var ERR = {
-    host_old: ['機器人還沒更新到有這個功能的版本', '請告訴管理員：機器人要更新'], bot_not_updated: ['機器人還沒更新到有這個功能的版本', '請告訴管理員：機器人要更新'],
-    host_mixed: ['機器人的檔案版本不一致', '請管理員把機器人的檔案整組更新'],
+    host_old: ['機器人還沒更新到有這個功能的版本', '請告訴管理員：機器人要更新'],
     not_pig: ['這個群還沒有開豬圈版', '請管理員在群裡切到豬圈版之後再打開這一頁'],
     not_registered: ['你還沒有登記', '先在群裡登記倍率，再回來這一頁'],
     off: ['管理員把這個功能關掉了', '想用的話請管理員到名片頁最下面打開'],
@@ -149,34 +148,52 @@
     bad_input: ['$', '改一下再送一次'], bad_pig: ['$', '改一下再送一次'], bad_query: ['$', '重新整理這一頁再試'],
     need_admin: ['只有管理員能改這個', ''],
     no_image: ['名片圖片畫不出來', '等一下再試一次；一直這樣請告訴管理員'], host_error: ['$', '把這句話告訴管理員'],
-    busy: ['操作太頻繁', '等一下再試'], too_many: ['操作太頻繁', '等一下再試'], rate_limited: ['操作太頻繁', '等一下再試'],
+    too_many: ['操作太頻繁', '等一下再試'],
     link_missing: ['沒有帶到你的專屬連結', HOW_LINK], link_bad: ['這個連結不能用，可能沒有複製完整', HOW_LINK], link_expired: ['連結過期了', HOW_LINK],
     no_access: ['這個連結只能看發出連結的那個群', '要看別的群，到那個群裡打指令拿連結'],
     need_login: ['還沒有登入', '用群裡拿到的連結打開，或先到主站登入'],
     need_identity: ['認不出你是哪個群的成員', '先到主站把帳號綁定，或用群裡拿到的連結打開'],
     need_gid: ['不知道要看哪個群', HOW_LINK], bad_gid: ['群的代號不對', HOW_LINK],
-    bot_timeout: ['機器人太久沒有回應', '稍後再試'], bot_unreachable: ['連不上機器人', '稍後再試；一直這樣請告訴管理員機器人可能沒開'], bot_gateway_error: ['連不上機器人', '稍後再試；一直這樣請告訴管理員機器人可能沒開'],
+    bot_timeout: ['機器人太久沒有回應', '稍後再試'], bot_unreachable: ['連不上機器人', '稍後再試；一直這樣請告訴管理員機器人可能沒開'],
     bot_bad_response: ['機器人回了看不懂的內容', '稍後再試；一直這樣請告訴管理員'], bad_json: ['伺服器回了看不懂的內容', '稍後再試；一直這樣請告訴管理員'],
-    bridge_unavailable: ['機器人暫時沒辦法驗證網頁', '請告訴管理員'], bad_signature: ['機器人沒有通過這次驗證', '請告訴管理員檢查機器人與網站的金鑰'], car_not_configured: ['網頁功能還沒設定好', '請告訴管理員'],
+    bad_signature: ['機器人沒有通過這次驗證', '請告訴管理員檢查機器人與網站的金鑰'], car_not_configured: ['網頁功能還沒設定好', '請告訴管理員'],
     network: ['網路連不上', '檢查一下網路再試'], timeout: ['等了很久都沒有回應', '稍後再試'], too_large: ['送出的內容太大了', '']
   };
+  ERR.bot_not_updated = ERR.host_old; ERR.busy = ERR.rate_limited = ERR.too_many; ERR.bot_gateway_error = ERR.bot_unreachable;
   var BY_STATUS = { 401: 'link_expired', 429: 'too_many', 502: 'bot_unreachable', 503: 'bot_unreachable', 504: 'bot_timeout' };
   var MAYBE = '可能已經送出了，重新整理看看';
-  /* → { code, why, how, wait }：why＝原因、how＝下一步、wait＝還要幾秒（沒有就是 0）。o.write＝這是一次寫入；o.now＝機器人的現在時間 */
+  /* 你自己的狀態，不是哪裡壞了：不印小字代碼 */
+  var QUIET = {}; 'not_pig not_registered off limit cooldown no_round bad_input bad_pig need_admin busy too_many rate_limited link_missing link_bad link_expired no_access need_login need_identity need_gid network timeout too_large'.split(' ').forEach(function (k) { QUIET[k] = 1; });
+  var PYEXC = /^[A-Za-z_]*(?:Error|Exception)\b/;
+  /* → { code, why 原因, how 下一步, wait 還要幾秒, note 小字的代碼, show 要不要印 note }。o.write＝寫入；o.now＝機器人的現在時間；o.cn＝要簡體。
+     共用的句子與代碼的拆法在 js/helper-boot.js 的 HelperErr（跟設定頁、班表頁同一套），ERR 只放這一頁自己的狀態。e 也可以是頁面自己丟的 Error */
   function errInfo(e, o) {
-    e = e && typeof e === 'object' ? e : {}; o = o || {};
-    var st = +e.status || 0, code = str(e.code), msg = str(e.msg).slice(0, 200), r = ERR[code], why, how, wait;
-    if (!r && st === 403) r = ERR.no_access; if (!r && BY_STATUS[st]) r = ERR[BY_STATUS[st]];
+    o = o || {}; var H = root.HelperErr, hr = null;
+    if (e && typeof e.stack === 'string') {
+      hr = H ? H.read(e instanceof Error ? e : new Error(str(e.message)), o.cn) : null;
+      return { code: 'page', why: (hr && hr.hi) || '機器人回的資料這一頁讀不懂', how: '', wait: 0, note: hr ? str(hr.note).slice(0, 120) : 'Error', show: true };
+    }
+    e = e && typeof e === 'object' ? e : {};
+    var st = +e.status || 0, code = str(e.code), msg = str(e.msg).slice(0, 200), r = ERR[code], why, how, wait, note, b = e.body && typeof e.body === 'object' && !Array.isArray(e.body) ? e.body : {};
+    if (code && typeof b.code !== 'string') b = { code: code, files: b.files, upstream: b.upstream };
+    hr = H ? H.read({ code: str(e.raw) || code, status: st, body: b }, o.cn) : null;
+    if (PYEXC.test(msg)) msg = '';   // 機器人沒接住的例外原文不照登
+    if (!r && st === 403) r = ERR.no_access; if (!r && BY_STATUS[st] && !(hr && (hr.hi || hr.lo)) && !msg) r = ERR[BY_STATUS[st]];
     if (st === 401 && code !== 'need_login' && code !== 'need_identity' && code !== 'link_missing' && code !== 'link_bad') r = ERR.link_expired;
-    if (r) { why = r[0] === '$' ? msg || (code === 'limit' ? '今天的次數用完了' : code === 'cooldown' ? '還在冷卻' : code === 'host_error' ? '機器人那邊出了沒料到的錯' : '送出的內容不對') : r[0]; how = r[1]; }
-    else { why = msg || '出了沒有預期到的狀況'; how = '把這串代號告訴管理員：' + (code || 'HTTP ' + (st || '0')); }
+    if (hr && hr.hi && !(st === 401)) { why = hr.hi; how = ''; }
+    else if (r) { why = r[0] === '$' ? msg || (code === 'limit' ? '今天的次數用完了' : code === 'cooldown' ? '還在冷卻' : code === 'host_error' ? '機器人那邊出了沒料到的錯' : '送出的內容不對') : r[0]; how = r[1]; }
+    else if (msg) { why = msg; how = ''; }
+    else if (hr && hr.lo) { why = hr.lo; how = ''; }
+    else { why = '出了沒有預期到的狀況'; how = '請把下面的代碼告訴管理員'; }
+    if (hr && hr.files) how = (how ? how + '。' : '') + hr.files;
     wait = left(e.next_at, o.now == null ? e.now : o.now);
     if (wait) how = leftText(wait) + (code === 'limit' ? '才會重新算' : '') + (how ? '。' + how : '');
     if (o.write && (code === 'timeout' || code === 'network' || code === 'bot_timeout' || st === 504)) how = MAYBE;
-    return { code: code || (st ? 'http_' + st : 'unknown'), why: why, how: how, wait: wait };
+    note = (hr ? str(hr.note) : [/^[\x21-\x7e]+$/.test(code) ? code : '', st || ''].filter(Boolean).join(' ')).slice(0, 120); if (/^\d+$/.test(note)) note = 'HTTP ' + note;
+    return { code: code || (st ? 'http_' + st : 'unknown'), why: why, how: how, wait: wait, note: note, show: !!note && !QUIET[code] && r !== ERR.link_expired && r !== ERR.no_access && r !== ERR.too_many };
   }
-  /* 一句話版：「原因。下一步」 */
-  function errText(e, o) { var x = errInfo(e, o); return x.why + (x.how ? '。' + x.how : ''); }
+  /* 一句話版：「原因。下一步（代碼）」 */
+  function errText(e, o) { var x = errInfo(e, o); return x.why.replace(/[。.]$/, '') + (x.how ? '。' + x.how : '') + (x.show ? '（' + x.note + '）' : ''); }
 
   /* ---------- 下載 ---------- */
   function imgOk(s) { return typeof s === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/]+=*$/.test(s.length > 4096 ? s.slice(0, 4096).replace(/=+$/, '') : s) && s.length < 3e6; }

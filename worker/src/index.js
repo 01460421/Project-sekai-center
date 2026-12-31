@@ -22,7 +22,7 @@ import { handlePubPublic } from './pub.js';
 import { handleTr } from './tr.js';
 import { goodBody, staleSave, staleLoad } from './stale.js';
 import { handleAuth, currentUser } from './auth.js';
-import { corsHeaders } from './cors.js';
+import { corsHeaders, allowOrigin } from './cors.js';
 import { handleAccounts } from './accounts.js';
 import { handleCar } from './car.js';
 import { handleCarLink } from './carlink.js';
@@ -507,8 +507,8 @@ async function dispatch(req, env, ctx) {
     try {
       const stub = env.TRACKER.get(env.TRACKER.idFromName('main'));
       tracker = await (await stub.fetch(new Request('https://do/status'))).json();
-    } catch (e) { tracker = { error: String((e && e.message) || e).slice(0, 120) }; }
-    const pipe = env.DB ? await pipelineStatus(env).catch(e => ({ error: String((e && e.message) || e).slice(0, 120), items: [] })) : { items: [] };
+    } catch (e) { console.error('ops tracker', e && e.message); tracker = { error: '暫時讀不到' }; }   // 這頁是公開的：原文只進 log
+    const pipe = env.DB ? await pipelineStatus(env).catch(e => { console.error('ops pipeline', e && e.message); return { error: '暫時讀不到', items: [] }; }) : { items: [] };
     return new Response(JSON.stringify({ now: Date.now(), pipeline: pipe, tracker }), {
       headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=120', ...CORS },
     });
@@ -559,14 +559,15 @@ async function dispatch(req, env, ctx) {
 
 /* 分派時漏接的例外的最後一道。沒有這層的話任何一支 handler 拋錯都會變成 Cloudflare 的錯誤頁，
    上面沒有 CORS 標頭，瀏覽器只會報「連不上」，前端分不出是斷線還是伺服器壞了。
-   帶 cookie 的路由（/api、/admin、/auth、/car、/hi）照 cors.js 的規則回具體來源，其餘用公開路由那組萬用字元。
+   帶 cookie 的路由（/api、/admin、/auth、/car、/hi）與本站來源的請求照 cors.js 的規則回具體來源
+   （帶 cookie 的請求讀不到萬用字元的回應；具體來源則帶不帶 cookie 都讀得到），其餘用公開路由那組萬用字元。
    例外訊息只進 log，不回給前端。 */
 function crashResponse(req, env, e) {
   console.error('fetch', e && (e.stack || e.message) || e);
   let h = CORS;
   try {
     const p = new URL(req.url).pathname;
-    if (/^\/(?:api|admin|auth|car|hi)(?:\/|$)/.test(p)) h = corsHeaders(req, env || {});
+    if (/^\/(?:api|admin|auth|car|hi)(?:\/|$)/.test(p) || allowOrigin(req, env || {})) h = corsHeaders(req, env || {});
   } catch (e2) { /* 網址壞了就用公開那組 */ }
   return new Response(JSON.stringify({ error: 'server_error' }), {
     status: 500, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h },

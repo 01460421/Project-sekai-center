@@ -24,7 +24,7 @@ import { clientIp } from './accounts.js';
 import { newId } from './db.js';
 import { aiFetch } from './relay.js';
 import { injectSecrets } from './secrets.js';
-import { crossSite, identityOf, sendSigned, upstreamProblem, fetchFail, isTimeout } from './car.js';
+import { crossSite, identityOf, sendSigned, botFault, upstreamProblem, fetchFail, isTimeout } from './car.js';
 import { verifyLink, linkIdent, linkGid } from './carlink.js';
 import { caps, usageCost, badInput, hiStats } from './hi.js';
 import { gradeOf, gradeRequest, BETAS } from './hi-persona.js';
@@ -119,11 +119,13 @@ async function bot(env, job, path, query) {
   let r;
   try { r = await sendSigned(secret, base, { method: 'GET', pathq: '/api' + path + '?' + q, ident: job.ident, ip: job.ip, body: null, timeout: 15000 }); }
   catch (e) { const f = fetchFail(e); throw new Err(isTimeout(e) ? 504 : 502, f.error, '機器人現在連不上，等一下再試。'); }
+  const bf = await botFault(r);
+  if (bf) throw new Err(bf.status, bf.obj.error, bf.obj.message);
   const bad = await upstreamProblem(r, 'GET');
   if (bad) throw new Err(bad.status, bad.obj.error, bad.obj.error === 'bot_not_updated' ? '機器人還沒更新，更新後就能用了。' : '機器人現在連不上，等一下再試。');
   let d = null;
   try { d = JSON.parse(await r.text()); } catch (e) { throw new Err(502, 'bot_bad_response', '機器人現在連不上，等一下再試。'); }
-  if (!r.ok) throw new Err(r.status, String((d && d.error) || 'bot_error').slice(0, 40), scrub((d && (d.message || d.error)) || '機器人沒有回應這個問題').slice(0, 120));
+  if (!r.ok) throw new Err(r.status, d && typeof d.error === 'string' && /^[a-z_]{1,40}$/.test(d.error) ? d.error : 'bot_error', scrub((d && (d.message || d.error)) || '機器人沒有回應這個問題').slice(0, 120));
   return d && typeof d === 'object' ? d : {};
 }
 const ai = (env, job, part, q) => bot(env, job, '/neko/ai', Object.assign({ part }, q));
@@ -482,6 +484,8 @@ async function route(req, env, url, getUser, h) {
   /* 先確認這個人是誰、在這個伺服器是什麼角色，再談其他的 */
   const tok = req.headers.get('X-Car-Link'); let me;
   if (tok != null) {
+    // 密鑰沒設：跟 car.js／carlink.js 一樣回 503，不拿空密鑰去驗（也不能回 401，頁面會把存著的連結清掉）
+    if (!cleanSecret(env.CAIBOT_BRIDGE_SECRET)) throw new Err(503, 'car_not_configured', '機器人還沒接上網站。');
     const l = await verifyLink(cleanSecret(env.CAIBOT_BRIDGE_SECRET), tok);
     if (!l.ok) throw new Err(401, l.error, l.error === 'link_expired' ? '設定頁連結過期了，回聊天室再拿一個新的喔。' : '設定頁連結無效，回聊天室重新拿一個喔。');
     if (linkGid(l) !== job.gid) throw new Err(403, 'no_access', l.k === 'dc' ? '這個連結只能用在發出連結的伺服器。' : '這個連結只能用在發出連結的群。');

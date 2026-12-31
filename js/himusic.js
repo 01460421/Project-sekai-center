@@ -31,7 +31,7 @@
 
 /* 資料檔的戳記查 data/stamps.js（js/hi.js 先載好；沒有就每小時換一次），每天重建資料不必改這支 */
 const DATA = () => import('/data/hi-vocals.js?v=' + ((window.SC_DATA_V || {})['hi-vocals.js'] || 't' + Math.floor(Date.now() / 36e5)));
-const GUARD = () => import('/js/playguard.js?v=c3e4650dd2');
+const GUARD = () => import('/js/playguard.js?v=ac3debdce6');
 const SFX = () => import('/js/soundfx.js?v=9a66b13dc5');   // 環繞音效、EQ：跟本站播放器同一份設定，打開面板或已經開著才載
 const SEARCH = () => import('/js/songsearch.js?v=860456b68e');
 const HOUR = 3600000, CLIP = 30, VOL = .88, XF = .5, FADE = .8, SHOW = 60;

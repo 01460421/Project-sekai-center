@@ -11,7 +11,7 @@ const TODO = [], todo = (v, t, x) => { if (!v) TODO.push(t + (x === undefined ? 
 const FILES = ['pig.html', 'js/pigkit.js', 'js/pig.js', 'js/pig-demo.js', 'css/pig.css'], lost = FILES.filter(f => !fs.existsSync(path.join(ROOT, f))), opt = f => lost.includes(f) ? '' : rd(f);
 for (const f of lost) ok(false, '檔案不存在：' + f); if (lost.includes('js/pigkit.js')) { console.log('pig-page：js/pigkit.js 不在，沒辦法測'); process.exit(1); }
 const kit = rd('js/pigkit.js'), js = opt('js/pig.js'), demo = opt('js/pig-demo.js'), css = opt('css/pig.css'), html = opt('pig.html');
-const box = { console, atob, crypto: globalThis.crypto }; box.globalThis = box; box.window = box; box.self = box; vm.runInNewContext(kit, box); const K = box.PigKit;
+const box = { console, atob, crypto: globalThis.crypto }; box.globalThis = box; box.window = box; box.self = box; vm.runInNewContext(rd('js/helper-boot.js'), box); vm.runInNewContext(kit, box); const K = box.PigKit;   // 錯誤的句子與代碼的拆法跟設定頁、班表頁共用（HelperErr）
 
 /* 假機器人與示範共用的資料形狀（SPEC-WEB §2.2）；底色代號與色碼照機器人的 BGS */
 const BGS = [['oshi', '推角的顏色', ['#e9defa', '#f3e9fb', '#dfeaf4'], '#fffaf2', '#70493f', '#85706a', '#b48be0'], ['cream', '奶油', ['#fbe6dc', '#f9efd9', '#dfeaf4'], '#fffaf2', '#70493f', '#85706a', '#e79a7f'],
@@ -81,7 +81,7 @@ const HEXC = /^#[0-9a-f]{6}$/, CJK = /[\u4e00-\u9fff]/, RAW = /undefined|\[objec
 /* 錯誤：每個代號都有句子（SPEC-WEB §4.5 那張表） */
 { const say = (st, body, o) => K.errText(K.fail(st, body), o), T = [
     ['200 沒有 pig_api', 200, { ok: true, role: 'member' }, /機器人還沒更新到有這個功能的版本/, /管理員/], ['host_old', 404, { error: '主機還沒更新這個功能', code: 'host_old' }, /機器人還沒更新到有這個功能的版本/, /管理員/], ['bot_not_updated', 404, { error: 'bot_not_updated' }, /機器人還沒更新到有這個功能的版本/, /管理員/],
-    ['host_mixed', 503, { error: '主機的檔案版本不一致，請管理員把機器人的檔案整組更新', code: 'host_mixed' }, /機器人的檔案版本不一致/, /整組更新/], ['not_pig', 409, { error: '這個群還沒有開豬圈版', code: 'not_pig' }, /這個群還沒有開豬圈版/],
+    ['host_mixed', 503, { error: '主機的檔案版本不一致，請管理員把機器人的檔案整組更新', code: 'host_mixed' }, /檔案版本不一致/, /整組更新/], ['not_pig', 409, { error: '這個群還沒有開豬圈版', code: 'not_pig' }, /這個群還沒有開豬圈版/],
     ['not_registered', 409, { error: '還沒有登記，請先在群裡登記倍率', code: 'not_registered' }, /你還沒有登記/, /先在群裡登記倍率/], ['off', 409, { error: 'x', code: 'off' }, /管理員把這個功能關掉了/], ['limit', 409, { error: '今天已經餵滿三餐了', code: 'limit' }, /今天已經餵滿三餐了/], ['cooldown', 409, { error: '剛餵過', code: 'cooldown' }, /剛餵過/],
     ['no_round', 409, { error: 'x', code: 'no_round' }, /這一局已經失效了/, /再開一局/], ['bad_input', 400, { error: '名字太長了', code: 'bad_input' }, /名字太長了/], ['bad_pig', 400, { error: 'bad_pig', message: '網頁不能送這個動作' }, /網頁不能送這個動作/], ['bad_query', 400, { error: 'bad_query' }, /./],
     ['need_admin', 403, { error: 'x', code: 'need_admin' }, /只有管理員能改這個/], ['401 過期', 401, { error: 'link_expired', message: '個人連結已過期，請在 QQ 群裡打 /sch 重新取得' }, /連結過期了/, /回群裡再打一次指令/], ['401 沒內容', 401, null, /連結過期了/, /回群裡再打一次指令/], ['401 link_bad', 401, { error: 'link_bad' }, /連結/, /回群裡再打一次指令/],
@@ -93,6 +93,18 @@ const HEXC = /^#[0-9a-f]{6}$/, CJK = /[\u4e00-\u9fff]/, RAW = /undefined|\[objec
   ok(/今天已經餵滿三餐了/.test(say(409, { error: '今天已經餵滿三餐了', code: 'limit', next_at: NOW + 720 }, { now: NOW })) && /還要 12 分鐘/.test(say(409, { error: '今天已經餵滿三餐了', code: 'limit', next_at: NOW + 720 }, { now: NOW })), 'limit＋next_at：機器人那句＋還要多久', say(409, { error: '今天已經餵滿三餐了', code: 'limit', next_at: NOW + 720 }, { now: NOW }));
  ok(/可能已經送出/.test(K.errText({ status: 0, code: 'timeout' }, { write: true })) && /可能已經送出/.test(K.errText({ status: 0, code: 'network' }, { write: true })) && /可能已經送出/.test(say(504, { error: 'bot_timeout' }, { write: true })) && !/可能已經送出/.test(K.errText({ status: 0, code: 'timeout' })), '寫入逾時要說可能已經送出，讀取不用');
   ok(!/可能已經送出/.test(say(409, { error: 'x', code: 'limit' }, { write: true })) && !/可能已經送出/.test(say(400, { error: 'y', code: 'bad_input' }, { write: true })), '機器人明確拒絕的寫入不說可能已經送出'); const odd = say(500, { error: 'weird_new_code' }); ok(CJK.test(odd) && /weird_new_code/.test(odd) && !/出了點問題/.test(odd), '不認得的代號：說得出是哪個代號', odd);
+  /* 跟設定頁、班表頁同一套（js/helper-boot.js 的 HelperErr）：白話原因＋下一步＋小字代碼 */
+  { const inf = (st, body, o) => K.errInfo(K.fail(st, body), o), py = inf(500, { error: "AttributeError: module 'neko_hub' has no attribute 'PIG'" });
+    ok(/可能有檔案沒傳齊/.test(py.why) && /neko_hub\.py/.test(py.how) && py.note === 'AttributeError neko_hub.PIG 500' && py.show && !/has no attribute|module '/.test(py.why + py.how), '機器人沒接住的例外：白話＋可能要補傳的檔＋小字代碼，不照登原文', py);
+    const mix = inf(503, { error: '主機的檔案版本不一致', code: 'host_mixed', files: ['pig_farm.py', '../x', 'neko_hub.py'] }); ok(/版本不一致/.test(mix.why) && /要補傳的檔：pig_farm\.py、neko_hub\.py/.test(mix.how) && !/\.\./.test(mix.how) && mix.note === 'host_mixed 503' && mix.show, 'host_mixed 帶 files：列出要補傳的檔（檔名過白名單）', mix);
+    const bare = inf(409, { error: 'x', code: 'host_mixed' }); ok(K.errInfo({ status: 503, code: 'host_mixed', msg: '' }).why === '機器人主機上的檔案新舊混在一起，請機器人管理員把整包重新上傳', 'host_mixed 沒帶句子：用共用的那一句', bare);
+    for (const [st, body, re, note] of [[500, { error: 'bot_files_mismatch', message: '機器人的檔案版本不一致，請把這次更新的檔案全部重新上傳' }, /全部重新上傳/, 'bot_files_mismatch 500'], [500, { error: 'bot_error', message: '機器人的程式出錯了，請通知管理員' }, /程式出錯/, 'bot_error 500'],
+      [502, { error: 'bot_auth_failed', message: '網站與機器人之間的驗證失敗，請通知管理員', upstream: 'bad_ts' }, /驗證失敗/, 'bot_auth_failed 502'], [502, { error: 'bot_gateway_error', upstream: 500 }, /有回應但出錯了（500）/, 'bot_gateway_error 500'], [500, { error: 'server_error' }, /網站出了點問題/, 'server_error 500']]) {
+      const x = inf(st, body); ok(re.test(x.why) && x.note === note && x.show && !/連不上機器人/.test(x.why), '後端的固定代碼 ' + note + '：說得出真正原因', x); }
+    for (const [st, body] of [[409, { error: '今天已經餵滿三餐了', code: 'limit' }], [401, { error: 'link_expired' }], [409, { error: 'x', code: 'off' }], [429, null], [400, { error: '名字太長了', code: 'bad_input' }]]) ok(inf(st, body).show === false, '你自己的狀態不印小字代碼 ' + st + ' ' + J(body), inf(st, body));
+    const pg = K.errInfo(new TypeError('boom')); ok(/這一頁讀不懂/.test(pg.why) && /boom/.test(pg.note) && pg.show, '頁面自己炸掉：說版本可能不一致，小字帶例外名稱', pg);
+    const cn = K.errText(K.fail(500, { error: "ImportError: cannot import name 'API' from 'pig_farm'" }), { cn: true }); ok(/文件没传齐/.test(cn) && /pig_farm\.py/.test(cn) && /（ImportError pig_farm\.API 500）$/.test(cn), 'QQ 身分：簡體的句子，代碼放最後', cn);
+    const noH = {}; noH.globalThis = noH; noH.window = noH; vm.runInNewContext(kit, noH); const x0 = noH.PigKit.errInfo(noH.PigKit.fail(500, { error: 'weird_new_code' })); ok(CJK.test(x0.why) && x0.note === 'weird_new_code 500' && x0.show, 'js/helper-boot.js 沒載到：照樣有句子與代碼', x0); ok(K.errInfo(K.fail(520, null)).note === 'HTTP 520', '只有狀態碼：小字寫 HTTP 520', K.errInfo(K.fail(520, null))); }
   const evil = say(400, { error: '<img src=x onerror=1>', code: 'bad_input' }); ok(typeof evil === 'string' && evil.includes('<img src=x'), '句子原樣當字串回（畫面用 textContent）'); ok(say(400, { error: 'x'.repeat(5000), code: 'bad_input' }).length < 400, '超長的句子截短');
   for (const x of [[0, null], [NaN, undefined], ['x', 'y'], [500, []], [409, { error: {}, code: [] }], [409, { error: null, code: 'limit', next_at: 'x' }], [200, { pig_api: 'x' }]]) { let s = ''; try { s = say(x[0], x[1]); } catch (e) { s = ''; } ok(typeof s === 'string' && CJK.test(s) && !/undefined|\[object|NaN/.test(s), 'errText 亂輸入不炸 ' + J(x), s); } }
 
@@ -464,7 +476,7 @@ async function web(only) {
       /* 4. 檔案少一個（只部署了一部分、快取是舊的）：要有說明或退成沒有那個功能，不能卡在載入中 */
       { reset(); let s = await open({ t: 'qq', drop: /helper-qq\.js$/, wait: /Aoi/ }); ok(await has(s.p, 'Aoi') && (await tabs(s.p)).length === 4, 'helper-qq.js 沒載到：QQ 身分照樣能用（只是沒轉簡體）', (await text(s.p)).slice(0, 60)); await clean(s, '少 helper-qq.js');
         reset(); s = await open({ t: null, path: '/pig.html?demo=1', drop: /pig-demo\.js$/, wait: /連不上|載不到|重新整理/ }); const t = await text(s.p); ok(/連不上|載不到|重新整理/.test(t) && !/^\s*載入中/.test(t) && !GENERIC.test(t), 'pig-demo.js 沒載到：示範有說明', t.slice(0, 80)); ok(!log.length, 'pig-demo.js 沒載到：也不會改去連機器人', log.map(x => x.path)); await clean(s, '少 pig-demo.js');
-        reset(); s = await open({ drop: /pigkit\.js$/, wait: false }); await s.p.waitForTimeout(700); const t2 = await text(s.p); todo(!/載入中/.test(t2) && /[\u4e00-\u9fff]{4}/.test(t2), 'js/pigkit.js 沒載到時整頁停在「載入中…」，沒有任何說明（pig.js 開頭 if (!K) return）', t2.trim().slice(0, 40)); ok(!log.length, 'pigkit.js 沒載到：不送任何請求', log.length); await clean(s, '少 pigkit.js'); }
+        reset(); s = await open({ drop: /pigkit\.js$/, wait: false }); await s.p.waitForTimeout(700); const t2 = await text(s.p); ok(!/載入中/.test(t2) && /有檔案沒載到（pigkit\.js）/.test(t2) && /重新整理/.test(t2), 'js/pigkit.js 沒載到：說是哪個檔沒載到，給重新整理（js/helper-boot.js）', t2.trim().slice(0, 60)); { const bb = await s.p.locator('#app button').first().boundingBox(); ok(bb && bb.height >= 44 && bb.width >= 44, '那顆重新整理按鈕夠大', bb); } ok(!log.length, 'pigkit.js 沒載到：不送任何請求', log.length); await clean(s, '少 pigkit.js'); }
     },
 
     async hard2() {

@@ -80,7 +80,44 @@ def build(name, fam, want, least):
     print(f'寫出 css/{name}：{len(text.encode()) // 1024} KB，{text.count("@font-face")} 條 @font-face')
 
 
+# 數字字型 Num Mono（css/polish.css 的 @font-face，全站數字用）：JetBrains Mono 只留 unicode-range 列的那 17 個字，放在本站自己發。
+# 以前直接指 fonts.gstatic.com 的整份拉丁字型（31.4 KB＋一條外站連線），可是只用得到數字與 % + , - . / : −。
+# 子集保留 wght 400–800 的可變軸（規則寫 font-weight:400 800，做成單一字重的話粗體數字會變成瀏覽器硬加粗的）與連字規則，
+# 所以畫面上的字形、字寬都跟原本一樣（tests/perf-guard.mjs 會看檔案大小與 @font-face）。授權是 OFL，全文在 css/num-mono-OFL.txt。
+# 字型出新版才需要重做：pip install fonttools brotli 後跑 python3 tools/build-fonts.py --num-mono，再把 css/polish.css 那條的檔名改成新的。
+NUM_SRC = 'https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwg.woff2'
+NUM_OUT = 'num-mono-v24.woff2'
+NUM_RANGE = 'U+0025,U+002B-002F,U+0030-003A,U+2212'   # 要跟 css/polish.css 那條 @font-face 的 unicode-range 一樣
+
+
+def num_mono():
+    import io
+    from fontTools import subset
+    from fontTools.ttLib import TTFont
+    req = urllib.request.Request(NUM_SRC, headers={'User-Agent': UA})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        font = TTFont(io.BytesIO(r.read()))
+    opt = subset.Options()
+    opt.layout_features = ['*']
+    opt.name_IDs = ['*']
+    opt.notdef_outline = True
+    opt.flavor = 'woff2'
+    sub = subset.Subsetter(opt)
+    sub.populate(unicodes=subset.parse_unicodes(NUM_RANGE))
+    sub.subset(font)
+    if 'fvar' not in font:
+        print('子集後沒有可變軸，不寫檔', file=sys.stderr)
+        return 1
+    font.flavor = 'woff2'
+    out = ROOT / 'css' / NUM_OUT
+    font.save(out)
+    print(f'寫出 css/{NUM_OUT}：{out.stat().st_size} 位元組')
+    return 0
+
+
 def main():
+    if '--num-mono' in sys.argv:
+        return num_mono()
     for args in SETS:
         build(*args)
     return 0

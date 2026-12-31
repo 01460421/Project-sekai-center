@@ -23,7 +23,7 @@ export function pgSharezoneMembers() {
   return {
     szSrv() { const v = this.state.szSrv; return v === 'jp' || v === 'tw' ? v : this.SRV === 'jp' ? 'jp' : 'tw'; },
     szDark() { if (this._szDk == null) this._szDk = !!pref().dark; return this._szDk; },
-    szLib() { return this._szL || (this._szL = import(new URL('/js/sharecharts.min.js?v=2e43d9a8a8', location.origin).href).catch(e => { this._szL = null; throw e; })); },
+    szLib() { return this._szL || (this._szL = import(new URL('/js/sharecharts.min.js?v=e25433193b', location.origin).href).catch(e => { this._szL = null; throw e; })); },
     /* 同一張圖（伺服器＋編號）的資料只算一次；畫的時候再決定大小與深淺 */
     szSpec(id, srv, tick) {
       const C = this._szC || (this._szC = {}), k = srv + ':' + id; if (C[k]) return C[k];
@@ -50,7 +50,7 @@ export function pgSharezoneMembers() {
           if (this.state.page !== 'sharezone' || this.state.szId) break;
           const srv = this.szSrv(), dark = this.szDark(), key = srv + dark, T = this._szT || {};
           const id = Object.keys(T).find(i => T[i] && T[i].isConnected && T[i]._szSee && T[i]._szKey !== key + i && !(srv === 'jp' && ONLY[i])); if (!id) break;
-          const el = T[id]; el._szKey = key + id; el.dataset.st = 'load';
+          const el = T[id]; el._szKey = key + id; if (el.dataset.st !== 'ok') el.dataset.st = 'load';   // 已經畫過的（換配色、換伺服器重畫）不再蓋上「繪製中…」
           try { const c = await this.szDraw(id, srv, dark, 0.3); if (el._szKey === key + id) { el.width = c.width; el.height = Math.round(c.width * 0.8); const x = el.getContext('2d'); x.fillStyle = dark ? '#10172a' : '#f4f6fb'; x.fillRect(0, 0, el.width, el.height); x.drawImage(c, 0, 0); el.dataset.st = 'ok'; } }
           catch (e) { el.dataset.st = 'err'; }
           await new Promise(r => setTimeout(r, 16));

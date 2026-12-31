@@ -31,6 +31,10 @@ const SONG = [['播放 ロキ', 'play', 'ロキ'], ['播放《Tell Your World》
 SONG.forEach(x => { const r = parsePlay(x[0]); ok(x[0], r && r.action === x[1] && r.song === x[2] && (r.vocal || '') === (x[3] || ''), r); });
 const NO = `播放次數怎麼算|暫停活動是什麼意思|下一首新歌什麼時候出|下一首是誰唱的|推薦幾首歌|播放清單怎麼做|放你的歌|播放奏的歌|放一首適合下雨天的歌|為什麼沒有聲音|音量 200|音量多少比較好|200 分鐘後停|30 分鐘可以打幾場|這首歌的作曲是誰|這首歌的歌詞|隨機抽卡|單曲循環怎麼開|停止活動|繼續說|繼續上一題|可以暫停嗎|暫停？|下一首？|播放ロキ然後幫我算活動 P 怎麼算|聽歌推薦|夜間模式|高音|5 倍速|3 倍體力|關於 n25 電台的由來|跳過劇情|切換日服|幫我組卡|你好|/下一首||播放\nロキ|放棄這期活動好嗎|大一點|開大一點|速度|播什麼好|聽說新活動要來了嗎|play the event guide, how|next event|stop being mean|1:30 到 2:00|循環 2:00 到 1:00|回到首頁|不要慢一點|別放慢一點|慢一點說|可以慢一點嗎|播慢一點？|不要循環這一句，換下一首|循環這一句是什麼意思|這句話是什麼意思|這句歌詞是什麼意思|不要從這首開始電台|從這首開始電台嗎|怎麼從這首開始電台|不要換成 SEKAI 版|SEKAI 版|換成 SEKAI 版好嗎|SEKAI 版是誰唱的|不要播最常聽的|我最常聽的是什麼|最常聽的歌是哪首|不要對拍接歌好嗎|對拍接歌是什麼|對拍|淡入淡出|不要播我的收藏|怎麼匯出播放清單|不要匯出清單|不要播完接相似的歌|播完會怎樣|最近新增|好久沒聽|打歌快一點|推角是誰|我的收藏|活動快一點結束|跟這首類似的歌有哪些|今年活動聽說很多`.split('|');
 NO.forEach(t => ok('不該攔：' + t, parsePlay(t.replace(/\\n/, '\n')) === null, parsePlay(t)));
+{ /* 沒說是哪一種循環的才標 any（js/aplay.js 正在段落循環時會改成取消段落循環）；講明清單／單曲的不標 */
+  const any = t => { const r = parsePlay(t); return r && r.action === 'repeat' && r.value === 'off' ? (r.any ? 1 : 0) : -1; }, got = ['取消循環', '關掉循環', '關閉重複', '不循環', '不要循環播放', '取消清單循環', '取消單曲循環', '關掉全部重複', 'repeat off', 'リピートオフ'].map(any);
+  ok('取消循環：沒指定種類才標 any', got.join('') === '1111100000', got); ok('其他循環指令不標 any', !parsePlay('單曲循環').any && !parsePlay('清單循環').any && !parsePlay('取消段落循環').any);
+}
 ok('空的、奇怪的輸入不出錯', [null, undefined, '', '   ', 'a'.repeat(500), '((((', '播放', '《》', '播放《》'].every(x => { parsePlay(x); return true; }));
 ok('舊 Safari 相容', !/\(\?<[=!]|\.at\(|findLast|structuredClone|\?\?=|\|\|=/.test(readFileSync(new URL('../js/playcmd.js', import.meta.url), 'utf8')));
 console.log(fail ? fail + ' 項失敗' : '全部通過（' + (YES.length + SONG.length + NO.length) + ' 句）'); process.exit(fail ? 1 : 0);

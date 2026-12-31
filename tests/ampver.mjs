@@ -11,12 +11,20 @@ const off = h => { const d = h.slice(1).map((x, i) => (x - h[i]) - Math.round((x
 /* 慢的機器對齊超過 2 秒、4 秒時，js/ampver.js 會刻意放寬容許的差（35、100 毫秒），免得一直等；快的時候照 base */
 const lim = async (p, base) => { const d = await p.evaluate(async () => { const u = performance.getEntriesByType('resource').map(r => r.name).filter(n => /\/js\/ampver\.js/.test(n))[0]; return (await import(u)).dbg; }); return d.al > 4000 ? Math.max(base, 130) : d.al > 2000 ? Math.max(base, 65) : base; };
 const press = (p, v) => p.click(`.amp-ver [data-ver=${v}]`);
+/* 以下都在頁面裡量，不靠時鐘推算播放位置（機器忙的時候 evaluate 來回一趟就好幾百毫秒，聲音自己也會落後時鐘幾百毫秒）：
+   watch＝換過去的那一瞬間，新舊兩個 audio 的位置差幾秒（兩個都還在播，直接相減）；played＝等歌真的再播 sec 秒；
+   swapped＝等換版本整個做完，回播放器自己量的毫秒（沒換成是 -1） */
+const DBG = `(async () => (await import(performance.getEntriesByType('resource').map(r => r.name).filter(n => /\\/js\\/ampver\\.js/.test(n))[0])).dbg)()`;
+const watch = p => p.evaluate(() => { window.SW0 = APP._audio; window.SW = null; if (!window.SWon) { window.SWon = 1; MIX.on('leave', o => { if (o.why === 'version' && !SW) SW = { d: +(APP._audio.currentTime - SW0.currentTime).toFixed(3), at: SW0.currentTime, both: !SW0.paused && !APP._audio.paused && APP._audio !== SW0 }; }); } });
+const played = (p, sec) => p.evaluate(x => new Promise(r => { const a = APP._audio, t = a.currentTime, z = performance.now(), iv = setInterval(() => { if (APP._audio !== a || a.currentTime > t + x || performance.now() - z > 15000) { clearInterval(iv); r(); } }, 50); }), sec);
+const arm = p => p.evaluate(`${DBG}.then(d => { d.ms = -1; })`);
+const swapped = async (p, abn) => ((await p.until(`ST().abn === "${abn}" && !APP._verTo`, 20000)) < 0 ? -1 : p.evaluate(`${DBG}.then(d => d.ms)`));
 
 t('同一秒對切', {}, async p => {
-  await p.play([9001, 9002]); await p.full(); await p.seek(20); await sleep(800); const m = await p.mark(), t0 = (await p.st()).t; await press(p, 'sekai');
-  ok(await p.evaluate(() => document.querySelector('[data-ver=sekai]').getAttribute('aria-pressed') === 'true' && ST().abn === 'v1'), '按了馬上亮，舊的還在播'); const ms = await p.until('ST().abn === "s1"', 11000); ok(ms > 0, '換過去（毫秒）', ms); await sleep(1500);
-  const s = await p.st(), r = await p.evaluate(x => ({ g: GAP(x), h: HITS(x) }), m); ok(s.t > t0 + ms / 1000 && s.t < t0 + ms / 1000 + 3 && s.vol > .6 && s.ui === 's1' && s.pref === 'sekai' && s.i === 0, '接在同一秒', s); ok(r.g < 380 && r.h.length > 5, '一拍都沒少（空白毫秒，一拍 400）', r.g); ok(off(r.h) < await lim(p, 30), '拍點最大偏差（毫秒）', Math.round(off(r.h)));
-  ok(await p.evaluate(() => EV.join(' ').includes('leave:v1:version song:s1')), '事件', await p.evaluate(() => EV)); await press(p, 'virtual'); const b = await p.until('ST().abn === "v1"', 11000); ok(b > 0, '換回來（毫秒）', b);
+  await p.play([9001, 9002]); await p.full(); await p.seek(20); await sleep(800); await arm(p); await watch(p); const m = await p.mark(); await press(p, 'sekai');
+  ok(await p.evaluate(() => document.querySelector('[data-ver=sekai]').getAttribute('aria-pressed') === 'true' && ST().abn === 'v1'), '按了馬上亮，舊的還在播'); const ms = await swapped(p, 's1'); ok(ms >= 0 && ms <= 11000, '換過去（毫秒，播放器自己量的）', ms); await played(p, 1.5);
+  const s = await p.st(), r = await p.evaluate(x => ({ g: GAP(x), h: HITS(x) }), m), w = await p.evaluate(() => SW); ok(w && w.both && Math.abs(w.d) < .3 && s.t > w.at + 1.4 && s.vol > .6 && s.ui === 's1' && s.pref === 'sekai' && s.i === 0, '接在同一秒（換的那一瞬間新舊位置差幾秒）', [w, s]); ok(r.g < 380 && r.h.length > 5, '一拍都沒少（空白毫秒，一拍 400）', r.g); ok(off(r.h) < await lim(p, 30), '拍點最大偏差（毫秒）', Math.round(off(r.h)));
+  ok(await p.evaluate(() => EV.join(' ').includes('leave:v1:version song:s1')), '事件', await p.evaluate(() => EV)); await arm(p); await press(p, 'virtual'); const b = await swapped(p, 'v1'); ok(b >= 0 && b <= 11000, '換回來（毫秒，播放器自己量的）', b);
   await p.evaluate(() => { APP._plCtl('next'); }); ok(await p.yes('ST().abn === "v2" && ST().t < 12'), '下一首照常');
 });
 t('連按只算最後一次', {}, async p => {
@@ -24,7 +32,7 @@ t('連按只算最後一次', {}, async p => {
 });
 t('載不到就不動', {}, async p => {
   await p.play([9001, 9002]); await p.full(); await p.seek(20); K.hold.s1 = 1; const m = await p.mark(); await press(p, 'sekai'); ok(await p.yes('/先維持原本的/.test((document.querySelector(".amp-toast") || {}).textContent)', 9000), '有說明'); await p.yes('ST().vol > .6', 2000); /* 剛跳秒的淡入可能還沒完 */ let s = await p.st(); ok(s.abn === 'v1' && !s.paused && s.vol > .6 && s.pref === 'virtual', '原本的繼續播、偏好還原', s); ok(await p.evaluate(x => GAP(x), m) < 380, '聲音沒斷'); ok(await p.evaluate(() => document.querySelector('[data-ver=virtual]').getAttribute('aria-pressed') === 'true'), '按鈕回到原本的版本');
-  K.hold.a1 = 'hang'; const z = Date.now(), r = await p.cmd('ver', 'a1'); ok(!r.ok && Date.now() - z < 8000, '一直沒回應：6 秒放棄', [r, Date.now() - z]); s = await p.st(); ok(s.abn === 'v1' && !s.paused, '還在播', s);
+  K.hold.a1 = 'hang'; const [r, z] = await p.evaluate(async () => { const z = performance.now(), r = await __player.cmd('ver', 'a1'); return [r, Math.round(performance.now() - z)]; }); ok(!r.ok && z < 8000, '一直沒回應：6 秒放棄（頁面裡量的毫秒）', [r, z]); s = await p.st(); ok(s.abn === 'v1' && !s.paused, '還在播', s);
 });
 t('換到一半換歌、暫停', {}, async p => {
   await p.play([9001, 9002]); await p.full(); await p.seek(20); await press(p, 'sekai'); await p.evaluate(() => APP._plCtl('next')); await sleep(3000); let s = await p.st(); ok(s.abn === 'v2' && s.i === 1 && !s.paused, '換歌優先', s); await p.evaluate(() => APP._plCtl('prev')); await p.evaluate(() => APP._qIdx === 1 && APP._plCtl('prev')); ok(await p.yes('ST().abn === "s1" && !ST().paused'), '回到上一首用新的版本', await p.st());
@@ -32,7 +40,7 @@ t('換到一半換歌、暫停', {}, async p => {
   await press(p, 'sekai'); ok(await p.yes('ST().abn === "s1" && !ST().paused && ST().t > 29.9 && ST().t < 34', 8000), '暫停中按版本：從同一秒播', await p.st());
 });
 t('比較短的版本、變速中', {}, async p => {
-  await p.play([9003, 9002]); await p.evaluate(() => { APP.setState({ plRepeat: 'off' }); MIX.setSpeed(1.25); }); await p.seek(20); await sleep(400); const m = await p.mark(); const r = await p.cmd('ver', 'sekai'); let s = await p.st(); ok(r.ok && s.abn === 'sh' && s.rate === 1.25, '速度留著', [r.text, s]); await sleep(600); const h = await p.evaluate(x => HITS(x), m), d = h.slice(1).map((x, i) => x - h[i]); ok(d.every(x => Math.abs(x - Math.round(x / .32) * .32) < .04), '變速中也對得上', d.map(x => Math.round(x * 1000)));
+  await p.play([9003, 9002]); await p.evaluate(() => { APP.setState({ plRepeat: 'off' }); MIX.setSpeed(1.25); }); await p.seek(20); await sleep(400); const m = await p.mark(); const r = await p.cmd('ver', 'sekai'); let s = await p.st(); ok(r.ok && s.abn === 'sh' && s.rate === 1.25, '速度留著', [r.text, s]); await p.until(`HITS(${m}).length >= 5`, 8000); /* 錄到 4 個間隔才量；一個都沒錄到不能算過 */ const h = await p.evaluate(x => HITS(x), m), d = h.slice(1).map((x, i) => x - h[i]); ok(d.length >= 4 && d.every(x => Math.abs(x - Math.round(x / .32) * .32) < .04), '變速中也對得上', d.map(x => Math.round(x * 1000)));
   await p.cmd('ver', 'virtual'); await p.evaluate(() => { MIX.setSpeed(1); APP._audio.currentTime = 50; }); await sleep(500); await p.cmd('ver', 'sh'); ok(await p.evaluate(() => EV.includes('song:sh') && !/undefined/.test(EV.join())), '超過長度也不出錯'); ok(await p.yes('ST().abn === "v2"', 8000), '在短版本的結尾接下一首', await p.st());
 });
 t('更多版本與指令', { vp: { width: 360, height: 640 }, touch: true }, async p => {

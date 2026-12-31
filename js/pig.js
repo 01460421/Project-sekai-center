@@ -93,8 +93,8 @@
   });
   /* 錯誤：原因一行、下一步一行，可以再試就給按鈕。絕不只寫「出了點問題」 */
   function errBox(e, retry, write) {
-    var x = K.errInfo(e, { write: write, now: nowS() });
-    return h('div', { cls: 'res err', role: 'alert', 'data-err': x.code }, [T('p', 'why', x.why), x.how ? T('p', 's', x.how) : null, retry ? B('再試一次', retry, 'pill p') : null]);
+    var x = K.errInfo(e, { write: write, now: nowS(), cn: S.qq });
+    return h('div', { cls: 'res err', role: 'alert', 'data-err': x.code }, [T('p', 'why', x.why), x.how ? T('p', 's', x.how) : null, retry ? B('再試一次', retry, 'pill p') : null, x.show ? R('p', 's code', (S.qq ? '代码：' : '代碼：') + x.note) : null]);
   }
   function noteBox(n) { return n ? (n.err ? errBox(n.err, null, true) : h('div', { cls: 'res', role: 'status' }, T('p', '', n.text))) : null; }
   function bar(value, max, label) {
@@ -116,9 +116,9 @@
       [demoBtn(), h('a', { cls: 'go alt', href: './' }, '已經在主站綁定過：到主站登入')]);
   }
   function failGate(e, retry) {
-    var x = K.errInfo(e, { now: nowS() }), img = { not_pig: 'homebody-pig', host_old: 'pigsleep', host_mixed: 'stuck-pig', bot_not_updated: 'pigsleep' }[x.code] || (dead(e) ? 'pigsleep' : 'stuck-pig');
+    var x = K.errInfo(e, { now: nowS(), cn: S.qq }), img = { not_pig: 'homebody-pig', host_old: 'pigsleep', host_mixed: 'stuck-pig', bot_not_updated: 'pigsleep' }[x.code] || (dead(e) ? 'pigsleep' : 'stuck-pig');
     if (dead(e)) SS.set(KEY, '');
-    gate(img, x.why, [x.how].filter(Boolean), [retry && !dead(e) ? B('再試一次', retry, 'go') : null, DEMO ? null : demoBtn()]);
+    gate(img, x.why, [x.how].filter(Boolean), [retry && !dead(e) ? B('再試一次', retry, 'go') : null, DEMO ? null : demoBtn(), x.show ? R('p', 's code', (S.qq ? '代码：' : '代碼：') + x.note) : null]);
     var c = doc.querySelector('.gate'); if (c) { c.setAttribute('role', 'alert'); c.setAttribute('data-err', x.code); }
   }
   function pickGuild(G) {
@@ -130,7 +130,7 @@
     if (DEMO) {
       S.gid = 'demo'; S.qq = /[?&]qq=1(?:&|$)/.test(QS);
       if (demoFn) return boot();
-      var s = doc.createElement('script'); s.src = './js/pig-demo.js'; s.onload = function () { var m = /[?&]err=([a-z_]{1,20})(?:&|$)/.exec(QS); demoFn = root.PigDemo({ member: /[?&]member=1(?:&|$)/.test(QS), err: m ? m[1] : '' }); boot(); };
+      var s = doc.createElement('script'); s.src = './js/pig-demo.js?v=00ea936e5e'; s.onload = function () { var m = /[?&]err=([a-z_]{1,20})(?:&|$)/.exec(QS); demoFn = root.PigDemo({ member: /[?&]member=1(?:&|$)/.test(QS), err: m ? m[1] : '' }); boot(); };
       s.onerror = function () { failGate({ code: 'network' }, start); }; doc.head.appendChild(s); return;
     }
     if (token) {
@@ -212,7 +212,7 @@
       if (DEMO) a.appendChild(h('div', 'demo', [T('span', '', '示範：資料是假的，不會送到任何地方'), B(/[?&]member=1/.test(QS) ? '看管理員的' : '看成員的', function () { location.href = './pig.html?demo=1' + (/[?&]member=1/.test(QS) ? '' : '&member=1') + (S.qq ? '&qq=1' : ''); }, 'lnk')]));
       var v;
       try { v = S.tab === 'pig' ? viewPig() : S.tab === 'play' ? viewPlay() : S.tab === 'top' ? viewTop() : viewCard(); }
-      catch (e) { stopGame(); v = [T('h1', 'odd', NAMES[S.tab]), h('div', 'card', errBox({ status: 200, code: 'bot_bad_response', msg: '' }, function () { boot(); }))]; }   // 資料的形狀對不上（機器人與網站版本不一致）：寫原因，不留一片空白
+      catch (e) { stopGame(); v = [T('h1', 'odd', NAMES[S.tab]), h('div', 'card', errBox(e, function () { boot(); }))]; }   // 資料的形狀對不上（機器人與網站版本不一致）：寫原因，不留一片空白
       v.forEach(function (x) { if (x) a.appendChild(x); });
       drawNav();
     });

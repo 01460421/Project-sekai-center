@@ -20,13 +20,13 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HTML = ['index.html', 'app.html', 'ep-calculator.html', 'tutorial.html', 'starmap.html', 'theater.html', 'soundprint.html', 'echoes.html', 'mystudio.html', 'profile.html', 'plan.html', 'namecard.html', 'manual.html', 'pick.html', 'ep-calc.html', 'assets.html', 'live2d.html', 'botdemo.html', 'hi.html', 'api-keys.html']   # botdemo.html 用 import('./data/….js') 動態載資料檔，以前沒列進來就一直沒戳記，回訪的人黏在一年期快取的舊歌單
+HTML = ['index.html', 'app.html', 'ep-calculator.html', 'tutorial.html', 'starmap.html', 'theater.html', 'soundprint.html', 'echoes.html', 'mystudio.html', 'profile.html', 'plan.html', 'namecard.html', 'manual.html', 'pick.html', 'ep-calc.html', 'assets.html', 'live2d.html', 'botdemo.html', 'hi.html', 'api-keys.html', 'helper.html', 'qq.html', 'pig.html']   # botdemo.html 用 import('./data/….js') 動態載資料檔，以前沒列進來就一直沒戳記，回訪的人黏在一年期快取的舊歌單
 ASSET_DIRS = ['js', 'css', 'data', 'vendor']
-ASSET_FILES = ['support.js']
+ASSET_FILES = ['support.js', 'support.min.js']
 # js/*.js 內部也會用 import('./data/xxx.js?v=…') 動態載入資料檔,那些戳記
 # 以前是手改的,改完資料忘記改戳記,瀏覽器就會用一年期 immutable 快取黏住舊資料。
 # 這些檔案要先被改寫,改完之後它們自己的雜湊才算得準,所以分兩輪。
-CODE = ['js/hcfg.js', 'js/offlv.js', 'js/csplay.js', 'js/csplay.min.js', 'js/csdiag.js', 'js/csdiag.min.js', 'js/sus.js', 'js/chartsim.js', 'js/chartsim.min.js', 'js/pg-chartsim.js', 'js/pg-chartsim.min.js', 'js/pg-songs.js', 'js/pg-songs.min.js', 'js/musicx.js', 'js/b30plus.js', 'js/starsel.js', 'js/stkclean.js', 'js/stkclean.min.js', 'js/sharecharts.js', 'js/sharecharts.min.js', 'js/pg-sharezone.js', 'js/pg-sharezone.min.js', 'js/wallart2.js', 'js/wallart2.min.js', 'js/wallart.js', 'js/wallart.min.js', 'js/pg-wallpaper.js', 'js/pg-wallpaper.min.js', 'js/pg-teampower.js', 'js/pg-teampower.min.js', 'js/pg-quiz.js', 'js/pg-quiz.min.js', 'js/pg-gachasim.js', 'js/pg-gachasim.min.js', 'js/pg-calc.js', 'js/pg-calc.min.js', 'js/pg-admin.js', 'js/pg-admin.min.js', 'js/pg-borderdb.js', 'js/pg-borderdb.min.js', 'js/pg-analysis.js', 'js/pg-analysis.min.js', 'js/pg-wlsup.js', 'js/pg-wlsup.min.js', 'js/pg-bot.js', 'js/pg-bot.min.js', 'js/pg-botadm.js', 'js/pg-botadm.min.js', 'js/pg-story.js', 'js/pg-story.min.js', 'js/pg-db.js', 'js/pg-db.min.js', 'js/haruki.js', 'js/i18n.js', 'js/help.js', 'js/maker.js', 'js/recap.js', 'js/wl3pow.js', 'js/car.js', 'js/car.min.js', 'js/mailset.js', 'js/app.js', 'js/app.min.js', 'js/ai.js', 'js/ai.min.js', 'js/core.js', 'js/gsearch.js', 'js/tips.js', 'js/haptics.js', 'js/admrate.js', 'js/rate.js', 'js/uxfix.js', 'js/swup.js', 'js/vitals.js', 'js/offdex.js', 'js/oshi-home.js', 'js/gx.js', 'js/overlay.js', 'js/ytlink.js', 'js/songsearch.js', 'js/songpick.js', 'js/colframe.js', 'js/radio.js', 'js/viz.js', 'js/prefetch.js', 'js/offline.js', 'js/playguard.js', 'js/playerapi.js', 'js/aplay.js', 'js/amp.js', 'js/gloss.js', 'js/hires.js', 'js/drama.js', 'js/krkana.js', 'js/karaoke.js', 'js/ktvscore.js', 'js/krparts.js', 'js/krsp.js', 'js/l2dclip.js', 'js/pet.js', 'js/oshi-share.js', 'js/oshi.js', 'js/audiotest.js', 'js/report.js', 'js/admhealth.js', 'js/whatsnew.js', 'js/tabbar.js', 'support.js', 'js/a11y.js', 'js/l2danim.js', 'js/artdl.js', 'js/pg-twpend.js', 'js/pg-twpend.min.js', 'js/pg-profile.js', 'js/pg-profile.min.js', 'js/pg-story2.js', 'js/pg-story2.min.js', 'js/mine.js', 'js/mine.min.js', 'js/social.js', 'js/social.min.js', 'js/admann.js', 'js/siteann.js', 'js/guide.js', 'js/listnav.js', 'js/race.js', 'js/race.min.js', 'js/racex.js', 'js/racex.min.js', 'js/stkexp.js', 'js/mkguide.js', 'js/l2drec.js', 'js/mobdb.js', 'js/honor.js', 'js/honor.min.js', 'js/pcard.js', 'js/pcard.min.js', 'js/himusic.js', 'js/himusicback.js', 'js/hichar.js', 'js/hi.js', 'js/hikeys.js', 'js/hikeys-guide.js', 'js/hibridge.js', 'js/hichart-build.js', 'js/hichart-more.js', 'js/hiview.js', 'js/hidock.js', 'js/hifb.js', 'js/hicar.js', 'js/hipage.js', 'js/hientry.js', 'js/nameic.js', 'js/bgm.js', 'js/storylog.js', 'js/speak.js', 'js/sayset.js', 'js/hivoice.js', 'js/voiceui.js', 'js/liveaudio.js', 'js/live.js', 'js/voice.js', 'js/ampmix.js', 'js/amplevel.js', 'js/qrcode.js', 'js/ampio.js', 'js/ampver.js', 'js/amploop.js', 'js/amphist.js', 'js/ampsheet.js', 'js/amprecap.js', 'js/ampsmart.js', 'js/ampext.js']
+CODE = ['js/hcfg.js', 'js/offlv.js', 'js/csplay.js', 'js/csplay.min.js', 'js/csdiag.js', 'js/csdiag.min.js', 'js/sus.js', 'js/chartsim.js', 'js/chartsim.min.js', 'js/pg-chartsim.js', 'js/pg-chartsim.min.js', 'js/pg-songs.js', 'js/pg-songs.min.js', 'js/musicx.js', 'js/b30plus.js', 'js/starsel.js', 'js/stkclean.js', 'js/stkclean.min.js', 'js/sharecharts.js', 'js/sharecharts.min.js', 'js/pg-sharezone.js', 'js/pg-sharezone.min.js', 'js/wallart2.js', 'js/wallart2.min.js', 'js/wallart.js', 'js/wallart.min.js', 'js/pg-wallpaper.js', 'js/pg-wallpaper.min.js', 'js/pg-teampower.js', 'js/pg-teampower.min.js', 'js/pg-quiz.js', 'js/pg-quiz.min.js', 'js/pg-gachasim.js', 'js/pg-gachasim.min.js', 'js/pg-calc.js', 'js/pg-calc.min.js', 'js/pg-admin.js', 'js/pg-admin.min.js', 'js/pg-borderdb.js', 'js/pg-borderdb.min.js', 'js/pg-analysis.js', 'js/pg-analysis.min.js', 'js/pg-wlsup.js', 'js/pg-wlsup.min.js', 'js/pg-bot.js', 'js/pg-bot.min.js', 'js/pg-botadm.js', 'js/pg-botadm.min.js', 'js/pg-story.js', 'js/pg-story.min.js', 'js/pg-db.js', 'js/pg-db.min.js', 'js/haruki.js', 'js/i18n.js', 'js/help.js', 'js/maker.js', 'js/recap.js', 'js/wl3pow.js', 'js/car.js', 'js/car.min.js', 'js/mailset.js', 'js/app.js', 'js/app.min.js', 'js/ai.js', 'js/ai.min.js', 'js/core.js', 'js/gsearch.js', 'js/tips.js', 'js/haptics.js', 'js/admrate.js', 'js/rate.js', 'js/uxfix.js', 'js/swup.js', 'js/vitals.js', 'js/offdex.js', 'js/oshi-home.js', 'js/gx.js', 'js/overlay.js', 'js/ytlink.js', 'js/songsearch.js', 'js/songpick.js', 'js/colframe.js', 'js/radio.js', 'js/viz.js', 'js/prefetch.js', 'js/offline.js', 'js/playguard.js', 'js/playerapi.js', 'js/aplay.js', 'js/amp.js', 'js/gloss.js', 'js/hires.js', 'js/drama.js', 'js/krkana.js', 'js/karaoke.js', 'js/ktvscore.js', 'js/krparts.js', 'js/krsp.js', 'js/l2dclip.js', 'js/pet.js', 'js/oshi-share.js', 'js/oshi.js', 'js/audiotest.js', 'js/report.js', 'js/admhealth.js', 'js/whatsnew.js', 'js/tabbar.js', 'support.js', 'js/a11y.js', 'js/l2danim.js', 'js/artdl.js', 'js/pg-twpend.js', 'js/pg-twpend.min.js', 'js/pg-profile.js', 'js/pg-profile.min.js', 'js/pg-story2.js', 'js/pg-story2.min.js', 'js/mine.js', 'js/mine.min.js', 'js/social.js', 'js/social.min.js', 'js/admann.js', 'js/siteann.js', 'js/guide.js', 'js/listnav.js', 'js/race.js', 'js/race.min.js', 'js/racex.js', 'js/racex.min.js', 'js/stkexp.js', 'js/mkguide.js', 'js/l2drec.js', 'js/mobdb.js', 'js/honor.js', 'js/honor.min.js', 'js/pcard.js', 'js/pcard.min.js', 'js/himusic.js', 'js/himusicback.js', 'js/hichar.js', 'js/hi.js', 'js/hikeys.js', 'js/hikeys-guide.js', 'js/hibridge.js', 'js/hichart-build.js', 'js/hichart-more.js', 'js/hiview.js', 'js/hidock.js', 'js/hifb.js', 'js/hicar.js', 'js/hipage.js', 'js/hientry.js', 'js/nameic.js', 'js/bgm.js', 'js/storylog.js', 'js/speak.js', 'js/sayset.js', 'js/hivoice.js', 'js/voiceui.js', 'js/liveaudio.js', 'js/live.js', 'js/voice.js', 'js/ampmix.js', 'js/amplevel.js', 'js/qrcode.js', 'js/ampio.js', 'js/ampver.js', 'js/amploop.js', 'js/amphist.js', 'js/ampsheet.js', 'js/amprecap.js', 'js/ampsmart.js', 'js/ampext.js', 'support.min.js', 'js/gx.min.js', 'js/gsearch.min.js', 'js/overlay.min.js', 'js/haptics.min.js', 'js/tips.min.js', 'js/errmsg.min.js', 'js/pig.js']   # js/pig.js：示範資料 js/pig-demo.js 是進示範才載的，一樣要戳記
 
 
 
@@ -129,24 +129,42 @@ def restamp(path, assets, only_existing=False, dry=False):
     return False
 
 
-def check_min():
+def check_min(check_only=False):
     """app.html 載 js/app.min.js、app.js 動態載 js/ai.min.js、js/car.min.js 與頁面模組 js/pg-*.min.js；每個壓縮檔的檔頭都記著來源的雜湊
     （去掉 ?v= 戳記算的）。對不上代表改了來源沒重新壓縮 —— 直接失敗，別讓舊程式碼上線。"""
-    pg = tuple(sorted(p.stem for p in (ROOT / 'js').glob('pg-*.js') if not p.name.endswith('.min.js')))   # 頁面模組（js/pg-*.js）
-    for name in ('app', 'ai', 'car', 'stkclean', 'csplay', 'csdiag', 'csfun', 'chartsim', 'racex') + pg:
-        src, out = ROOT / 'js' / f'{name}.js', ROOT / 'js' / f'{name}.min.js'
+    # 清單直接讀 tools/build-min.py 的 TARGETS：以前這裡另外抄一份名單，新加的壓縮檔（mine、social、race…）沒抄到就永遠不會被核對
+    import importlib.util
+    sp = importlib.util.spec_from_file_location('build_min', ROOT / 'tools' / 'build-min.py')
+    bm = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(bm)
+    for src, out, _ in bm.TARGETS:
+        rs, ro = src.relative_to(ROOT).as_posix(), out.relative_to(ROOT).as_posix()
         if not out.is_file():
+            # 檔案不在：有人引用它就是壞的（會 404），沒人引用就照舊略過
+            used = [n for n in HTML + CODE if (ROOT / n).is_file() and re.search(r'[\'"/]' + re.escape(out.name) + r'[?\'"]', (ROOT / n).read_text(encoding='utf-8', errors='ignore'))]
+            if used:
+                return f'{ro} 不存在，但 {used[0]} 引用了它，請先跑 python3 tools/build-min.py'
             continue
-        want = hashlib.sha256(re.sub(r'\?v=[0-9a-f]+', '', src.read_text(encoding='utf-8')).encode('utf-8')).hexdigest()[:10]
+        want = bm.src_hash(src)
         m = re.match(r'/\*! src=([0-9a-f]+) \*/', out.read_text(encoding='utf-8', errors='ignore')[:64])
         if not m or m.group(1) != want:
-            return f'js/{name}.min.js 不是由目前的 js/{name}.js 壓出來的（檔頭 {m.group(1) if m else "缺"} != {want}），請先跑 python3 tools/build-min.py'
+            return f'{ro} 不是由目前的 {rs} 壓出來的（檔頭 {m.group(1) if m else "缺"} != {want}），請先跑 python3 tools/build-min.py'
+    # css/polish.min.css（每一頁載的那份，tools/build-css.py 去註解產生）：一樣要跟著原始檔
+    sp = importlib.util.spec_from_file_location('build_css', ROOT / 'tools' / 'build-css.py')
+    bc = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(bc)
+    old = bc.stale()
+    if old and not check_only:   # 純 Python、不需要 node：順手重產，少一個會忘記的步驟
+        bc.main()
+        old = bc.stale()
+    if old:
+        return f'{old[0]} 不是由目前的原始檔產生的，請先跑 python3 tools/build-css.py'
     return None
 
 
 def main():
     check_only = '--check' in sys.argv
-    err = check_min()
+    err = check_min(check_only)
     if err:
         print(err, file=sys.stderr)
         return 1
