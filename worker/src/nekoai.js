@@ -71,7 +71,11 @@ const SYSTEM = `你是 Discord 排班機器人「小幫手」的設定頁助手�
 - 試算表連不上時照順序檢查：設定頁「試算表」貼上整條試算表網址；在 Google 試算表按「共用」，把設定頁顯示的服務帳號信箱加成「編輯者」；回設定頁按檢查；再打開自動同步。同一張表只能給一個車隊用。先用 read_sync 看目前卡在哪裡。`;
 
 /* QQ 群的寫法不同；放在 context，不動共用的 SYSTEM（快取） */
-const QQ_NOTE = '這是 QQ 群，不是 Discord：沒有頻道、身分組、私訊提醒，也沒有出勤頁。指令寫法是 /h 20-24 推手報班、/s 20-24 報 S6、/砍 20-24 取消、/班表 看班表、/登记 登記倍率，不要教 h20-24、x20-24 這種 Discord 寫法。請改用簡體中文回答。';
+const QQ_NOTE = '這是 QQ 群，不是 Discord：沒有頻道、身分組、私訊提醒，也沒有出勤頁。請用簡體中文回答，三句以內。'
+  + '群裡的指令（照這樣寫，不要教 h20-24、x20-24 這種 Discord 寫法）：/班表 12/31 看那天、/我的班表、/缺 12/31、/h 20-24 12/31 推手報班、/s 20-24 報 S6、/砍 20-24 12/31 取消、/登记 名字 h3.88 登記倍率；管理員：/锁班 20-24 12/31、/解锁 20-24 12/31（不寫時段＝整天）、/报跑 20-24 12/31 開班、/开班 開放報班、/代报 名字 3.66 20-24。只提這次用得到的那一個。'
+  + '報班、取消、開班在這裡不會出卡片：propose_shift、propose_open 只會給你群裡的指令，照抄給對方，說清楚要誰在群裡打，不要叫他按「套用」。改設定照常出卡片。';
+/* 原版的 QQ 群、或機器人還沒更新：工具都讀不到，別叫模型一個一個試 */
+const QQ_BLIND = '這是 QQ 群，不是 Discord。請用簡體中文回答，三句以內。這個群目前讀不到班表和設定，不要用工具查；問到班表就說這裡查不到，請對方在群裡打 /班表 加日期（例如 /班表 12/31）看。';
 
 /* 豬圈版（同一個 Discord 伺服器，換成另一隻回話）：頁面帶 skin: 'pig' 只影響用語，不影響權限和資料 */
 const PIG_NOTE = '這個伺服器現在由「豬圈」負責回話，你就是豬圈的助手：自稱豬圈，不要自稱小幫手；語氣可愛一點，偶爾用「噗」，不要用「喵」。開設定頁的指令是 /豬圈 設定。頻道、身分組、h20-24 這些寫法都跟平常一樣。';
@@ -85,7 +89,7 @@ const WHY = S('一句話理由，30 字以內');
 /* need：至少要什麼角色。1 成員、2 排班身分、3 管理員。機器人那邊還會再判斷一次 */
 const RANK = { member: 1, scheduler: 2, admin: 3 };
 const TOOLS = [
-  { need: 1, name: 'read_schedule', step: '看班表', description: '某一天的班表：每個時段的跑者、推手、還缺幾位推手、候補、是否鎖住或手動排。', input_schema: obj({ date: DATE }, ['date']) },
+  { need: 1, name: 'read_schedule', step: '看班表', description: '某一天的班表：每個時段的跑者、推手、還缺幾位推手、候補、是否手動排；lock 是這一天鎖班的結論（哪幾段鎖了、整天有沒有鎖、手動還是照規則、什麼時候會自動鎖）。問「12/31 鎖班了嗎」用這個，照 lock.text 回答；沒開班、沒資料就照實說，不能說成沒鎖。', input_schema: obj({ date: DATE }, ['date']) },
   { need: 1, name: 'read_gaps', step: '算缺幾格', description: '接下來 14 天（或某一天）哪些時段還缺推手、各缺幾位。問「誰還缺班、哪天缺人」用這個。', input_schema: obj({ date: DATE }) },
   { need: 1, name: 'read_person', step: '查報班狀況', description: '某個人某一天每個時段的狀態與原因：跑者、已排上、候補、等確認、沒報，以及為什麼。問「為什麼沒排上」用這個。name 省略就是提問的人自己；一般成員只能查自己。', input_schema: obj({ date: DATE, name: S('成員名字') }, ['date']) },
   { need: 1, name: 'read_attendance', step: '查出勤', description: '出勤統計：準時、晚到、請假、找到代班、沒來（鴿班）、待確認的次數。管理員不填 name 就是全隊；其他人只能查自己。', input_schema: obj({ days: { type: 'integer', description: '最近幾天，預設 30' }, name: S('成員名字') }) },
@@ -151,7 +155,11 @@ function slotsOf(list) {
 }
 const group = rows => rows.reduce((o, r) => { (o[r.date] = o[r.date] || []).push(r.hour); return o; }, {});
 async function plan(env, job, q) {
-  const p = await ai(env, job, 'plan', q), go = p.rows.filter(r => r.go), skip = {};
+  const p = await ai(env, job, 'plan', q);
+  if (Array.isArray(p.cmds) && p.cmds.length) throw Object.assign(new Err(200, 'chat', ''), { chat: {   // QQ 群：沒有網頁能替他改的路，只給群裡的指令，不出卡片
+    shown: false, applied: false, commands: p.cmds.slice(0, 12), who_types: p.by || '你', rows: p.rows.map(r => ({ label: md(r.date) + ' ' + span(r.hour), from: r.from, can: !!r.can, why: r.can ? r.note || '' : r.why })),
+    next: '沒有卡片，也還沒有改。把 commands 原樣給對方，請' + (p.by && p.by !== '你' ? '那位本人' : '他') + '在 QQ 群裡打；can 是 false 的說明原因' } });
+  const go = p.rows.filter(r => r.go), skip = {};
   p.rows.forEach(r => { if (!r.go) (skip[r.why] = skip[r.why] || []).push(md(r.date) + ' ' + span(r.hour)); });
   const notes = Object.keys(skip).map(w => `${skip[w].join('、')} 不會動：${scrub(w)}`);
   if (!go.length) throw new Err(400, 'nothing', '沒有可以改的時段。' + notes.join('；'));
@@ -199,7 +207,9 @@ async function runTool(env, job, st, name, input, emit) {
     case 'read_settings': return ai(env, job, 'settings', input.section ? { section: input.section.slice(0, 20) } : {});
   }
   if (st.cards >= MAX_CARDS) throw new Err(429, 'too_many_cards', '這次的建議卡片夠多了');
-  const c = await (name === 'propose_shift' ? proposeShift : name === 'propose_open' ? proposeOpen : proposeSettings)(env, job, input);
+  let c;
+  try { c = await (name === 'propose_shift' ? proposeShift : name === 'propose_open' ? proposeOpen : proposeSettings)(env, job, input); }
+  catch (e) { if (e && e.chat) return e.chat; throw e; }
   st.cards++;
   c.id = newId(); c.reason = scrub(input.reason || '').replace(/\n/g, ' ').slice(0, 60);
   emit('card', c);
@@ -302,7 +312,7 @@ function event(st, ev, onText) {
 export async function answer(env, job, f, emit, signal) {
   const t = { use: newId(), guild: job.guild, who: job.who, day: twDay(), usd: 0, sum: { tin: 0, tout: 0, cread: 0, cwrite: 0 } }, st = { tools: 0, cards: 0 };
   const tools = toolsFor(job.role).map(wire), msgs = job.messages.slice(0, -1).map(m => ({ role: m.role, content: [{ type: 'text', text: m.text }] }));
-  const zone = `現在是 ${job.today}（${'日一二三四五六'[new Date(job.today + 'T00:00:00Z').getUTCDay()]}）${job.now}，台灣時間。提問的人是${{ admin: '管理員', scheduler: '排班身分（能排班，不能看或改設定）', member: '一般成員（只能看公開班表和自己的資料）' }[job.role]}${job.registered ? '' : '，還沒登記倍率'}。目前看的是第 ${job.car} 車，共 ${job.cars} 車；每車${job.runners === 1 ? '一位' : '兩位'}跑者。${job.gid.startsWith('qqg_') ? QQ_NOTE : job.pig ? PIG_NOTE : ''}`;
+  const zone = `現在是 ${job.today}（${'日一二三四五六'[new Date(job.today + 'T00:00:00Z').getUTCDay()]}）${job.now}，台灣時間。提問的人是${{ admin: '管理員', scheduler: '排班身分（能排班，不能看或改設定）', member: '一般成員（只能看公開班表和自己的資料）' }[job.role]}${job.registered ? '' : '，還沒登記倍率'}。目前看的是第 ${job.car} 車，共 ${job.cars} 車；每車${job.runners === 1 ? '一位' : '兩位'}跑者。${QQ_GID.test(job.gid) ? (job.blind ? QQ_BLIND : QQ_NOTE) : job.pig ? PIG_NOTE : ''}`;
   msgs.push({ role: 'user', content: [{ type: 'text', text: `<context>${zone}</context>` }, { type: 'text', text: job.messages[job.messages.length - 1].text }] });
   let wrote = false, held = false;
   const say = s => { if (s) { wrote = true; emit('text', { d: s }); } };
@@ -487,14 +497,14 @@ async function route(req, env, url, getUser, h) {
   const w = await ai(env, job, 'who', {});
   if (!has(RANK, w.role)) throw new Err(403, 'no_access', '你沒有這個伺服器的權限。');
   if (job.look && w.role !== 'admin') throw new Err(403, 'admin_only', '只有管理員能改圖片。');
-  Object.assign(job, { role: w.role, today: /^\d{4}-\d{2}-\d{2}$/.test(w.today) ? w.today : twDay(), now: /^\d{2}:\d{2}$/.test(w.now) ? w.now : '', open: !!w.schedule_open, registered: !!w.registered, cars: Math.max(1, (w.cars || []).length), runners: +w.runners || 2 });
+  Object.assign(job, { role: w.role, today: /^\d{4}-\d{2}-\d{2}$/.test(w.today) ? w.today : twDay(), now: /^\d{2}:\d{2}$/.test(w.now) ? w.now : '', open: !!w.schedule_open, registered: !!w.registered, cars: Math.max(1, (w.cars || []).length), runners: +w.runners || 2, blind: QQ_GID.test(job.gid) && w.readable !== true });   // 舊的機器人、原版的 QQ 群都不會說 readable
   job.guild = 'neko:' + await hash('neko-guild:' + job.gid);
 
   if (req.method === 'GET' && url.searchParams.get('keys')) return new Response(JSON.stringify({ ok: true, values: (await ai(env, job, 'values', { keys: url.searchParams.get('keys').slice(0, 600) })).values || {} }), { headers: h });
   await ready(env);
   if (req.method === 'GET') {
     const t = { use: '', day: twDay() }, e = await siteLeft(env, t) < costOf(env, 9000, MIN_OUT) ? capErr(t) : null;
-    return new Response(JSON.stringify({ ok: true, role: job.role, block: e ? errObj(e) : null }), { headers: h });
+    return new Response(JSON.stringify({ ok: true, role: job.role, read: !job.blind, block: e ? errObj(e) : null }), { headers: h });
   }
   let ns = null;
   try { ns = env.NEKO_AI ? env.NEKO_AI.get(env.NEKO_AI.idFromName(job.guild), { locationHint: 'wnam' }) : null; } catch (e) {}

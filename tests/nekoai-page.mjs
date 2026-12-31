@@ -59,6 +59,7 @@ try {
   await open({ closed: true }); ok(await page.locator('.nka-box').isHidden() && (await page.locator('.nka-fab button').boundingBox()).width >= 44, '一開始只有按鈕'); await shot('390-0');
   await page.evaluate(() => { document.getElementById('bar').hidden = false; }); ok((await page.locator('.nka-fab').boundingBox()).y < 760, '有儲存列時按鈕往上讓');
   await page.click('.nka-fab button'); await page.waitForSelector('.nka-ok:not([hidden])'); ok(await page.locator('.nka-ok').innerText() === '讀得到班表' && await page.locator('.nka-ask').count() === 4 && await page.evaluate(() => document.activeElement.tagName) === 'TEXTAREA', '打開：狀態、範例問題、可以直接打字'); await shot('390-1');
+  await open({ closed: true }); w.bot.blind = 1; await page.click('.nka-fab button'); await page.waitForFunction(() => /班表/.test(document.querySelector('.nka-ok').textContent)); ok(await page.locator('.nka-ok.no').innerText() === '讀不到班表', '讀不到就不說讀得到'); await open();
   ok(!/%|額度|剩/.test(await page.locator('.nka-box').innerText()), '畫面不寫額度');
 
   w.claude.script = seq({ blocks: [{ tool: 'read_person', input: { date: DAYS[0], name: '小海' } }] }, { blocks: [{ text: '小海 12/31 **20-21** 是候補第 1 位。\n- 三個推手位都坐滿了\n- 目前是倍率高的先，小海 3.00' }] });

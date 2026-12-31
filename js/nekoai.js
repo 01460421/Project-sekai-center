@@ -133,7 +133,7 @@
     }
     function stopped(e) { dead = true; ta.disabled = send.disabled = true; mood(false, '不能用'); return e.message; }   // 聊天框還在，但不能再送
     function status() {
-      return call('/nekoai').then(function (d) { if (gone) return; me = d; mood(!d.block, d.block ? '額度用完' : '讀得到班表'); if (!hist.length && !busy) hello(d.block ? d.block.message : ''); },
+      return call('/nekoai').then(function (d) { if (gone) return; me = d; var no = d.read === false; mood(!d.block && !no, d.block ? '額度用完' : no ? '讀不到班表' : '讀得到班表'); if (!hist.length && !busy) hello(d.block ? d.block.message : ''); },
         function (e) { if (gone || hist.length || busy) return; if (DEAD.test(e.code || '')) hello(stopped(e)); else { mood(false, '連不上'); if (e.code) hello(e.message); } });
     }
     function reset() { stop(); hist = []; seq++; hello(); ta.focus(); }
