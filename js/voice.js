@@ -5,11 +5,11 @@
    - 會寫入或刪除資料的動作由確認卡把關，這裡沒有任何一條路可以替使用者按同意。
    - 在聽的時候一定看得到彩球與邊框；切到背景、鎖定、離開頁面就停；多個分頁只有一個在聽（鎖在 js/mic.js）。
    - 等喚醒詞只用瀏覽器內建的辨識，聽到的字在這裡比對完就丟：不送本站、不送雲端辨識、不記錄。 */
-import { createStage, el, isDark } from './voiceui.js?v=0000000000';
-import { listen, prime, why, hasSR, SAY, TAG, SR, hint, claim, letGo, onLost } from './mic.js?v=0000000000';
-import { createSpeaker, prefs } from './speak.js?v=0000000000';
-import { ask, pickVoice, panel, NOTE } from './sayset.js?v=0000000000';
-import { STOP, WORD, heard, norm, opens } from './voicecmd.js?v=0000000000';
+import { createStage, el, isDark } from './voiceui.js?v=4c45b81dcd';
+import { listen, prime, why, hasSR, SAY, TAG, SR, hint, claim, letGo, onLost } from './mic.js?v=a04511de7c';
+import { createSpeaker, prefs } from './speak.js?v=a1df10abcc';
+import { ask, pickVoice, panel, NOTE } from './sayset.js?v=f7bb45e2a5';
+import { STOP, WORD, heard, norm, opens } from './voicecmd.js?v=c6ea515f6c';
 
 const LS = 'sekai-voice', R = document.documentElement, FINE = (() => { try { return matchMedia('(hover:hover) and (pointer:fine)').matches; } catch (e) { return false; } })();
 let app = null, sp = null, cfg = null, S = null;   // S：畫面（js/voiceui.js）

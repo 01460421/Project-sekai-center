@@ -94,6 +94,9 @@ def collect(only=None):
     return out
 
 
+REF = re.compile(r'(["\'])((?:\./|/)?([A-Za-z0-9._][A-Za-z0-9._/-]*))(\?v=[0-9a-f]+)?\1')
+
+
 def restamp(path, assets, only_existing=False, dry=False):
     """把 path 裡對這些資源的引用重新戳上版本。有改到回 True。
 
@@ -108,11 +111,20 @@ def restamp(path, assets, only_existing=False, dry=False):
     if not path.is_file():
         return False
     src = path.read_text(encoding='utf-8')
-    new = src
-    for rel, h in assets.items():
-        ver = r'\?v=[0-9a-f]+' if only_existing else r'(?:\?v=[0-9a-f]+)?'
-        pat = re.compile(r'(["\'])((?:\./|/)?' + re.escape(rel) + r')' + ver + r'\1')
-        new = pat.sub(lambda m: f'{m.group(1)}{m.group(2)}?v={h}{m.group(1)}', new)
+    in_js = only_existing and path.parent == ROOT / 'js'
+
+    def put(m):
+        rel = m.group(3)
+        h = assets.get(rel)
+        # js/ 裡的檔案用 './mic.js?v=…' 引用同資料夾的檔：一樣要換戳記，不然瀏覽器會一年都拿舊檔
+        if h is None and in_js and m.group(2).startswith('./') and '/' not in rel:
+            h = assets.get('js/' + rel)
+        if h is None or (only_existing and not m.group(4)):
+            return m.group(0)
+        return f'{m.group(1)}{m.group(2)}?v={h}{m.group(1)}'
+
+    # 一次掃完整份檔，不要每個資源各掃一遍（資源有幾百個、檔案有 1 MB，逐一掃要一分鐘）
+    new = REF.sub(put, src)
     if new != src:
         if not dry:
             path.write_text(new, encoding='utf-8')

@@ -960,7 +960,7 @@ export function mount(app) {
       case 'me': app.loadMe(true); break;
       case 'fb': app.hpSeenSync(); break;
       case 'ans': if (voCb) voCb(d); break;
-      case 'hush': if (voCb) voCb(d); import('./voicehold.js?v=0000000000').then(m => (d.on ? m.hold : m.release)(app, 'dock')).catch(() => {}); break;   // 小窗在唸或在聽：母頁的音樂先停
+      case 'hush': if (voCb) voCb(d); import('./voicehold.js?v=e613b77222').then(m => (d.on ? m.hold : m.release)(app, 'dock')).catch(() => {}); break;   // 小窗在唸或在聽：母頁的音樂先停
       case 'sent': if (voCb) voCb(d); onSent(d); break;
       case 'done': if (!vis && !app.state.hiDot) app.setState({ hiDot: true }); break;   // 沒在看的時候回答好了：右下角按鈕亮一點
       case 'zoom': onZoom(d); break;
