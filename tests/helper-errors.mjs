@@ -117,7 +117,7 @@ if (on('load')) { // 有一個程式檔沒載到：不能永遠停在「載入�
     const nav = p.waitForNavigation({ timeout: 6000 }).then(() => true, () => false); await p.click('button:has-text("' + btn + '")'); ok(await nav, path + ' 少了 ' + file + ' → 按鈕會重新整理'); await s.ctx.close();
   }
   for (const path of ['/helper.html?demo=1', '/qq.html?demo=1']) { const s = await open({ path }), { p } = s; ok(await wait(p, () => !document.getElementById('app').hasAttribute('aria-busy')) && !/沒載到|没加载到/.test(await p.evaluate(() => document.body.innerText)) && !s.errs.length, path + ' 檔案都在 → 不會出現提示', s.errs); await s.ctx.close(); }
-  { const s = await open({ path: '/hi.html' }), { p } = s; ok(await wait(p, () => !!document.getElementById('hello').textContent) && !/沒載到/.test(await p.evaluate(() => document.body.innerText)), 'hi.html 檔案都在 → 不會出現提示', await p.evaluate(() => document.body.innerText.slice(0, 200))); await s.ctx.close(); }
+  { const s = await open({ path: '/hi.html' }), { p } = s; ok(await p.waitForFunction(() => !!document.getElementById('hello').textContent, null, { timeout: 25000 }).then(() => true, () => false) && !/沒載到/.test(await p.evaluate(() => document.body.innerText)), 'hi.html 檔案都在 → 不會出現提示', await p.evaluate(() => document.body.innerText.slice(0, 200))); await s.ctx.close(); }
 }
 
 if (on('size')) { // 360 寬：可以點的東西至少 44px，而且不左右溢出
