@@ -186,7 +186,7 @@ export function pgAdminMembers() {
             /* AI 金鑰（worker/src/secrets.js）：後台貼上就加密存 D1，Cloudflare 沒設的才會用到；這裡只看得到狀態與末四碼 */
             secRows: (s.admSecrets || []).map(x => ({
               name: x.name,
-              label: x.name === 'VERCEL_API_TOKEN' ? 'Vercel API 權杖（頁尾「累積流量」的另一個來源：Vercel → Account Settings → Tokens 建立，範圍選這個 team；跟 Cloudflare 比，哪個數字大就顯示哪個）' : x.name === 'CF_ANALYTICS_TOKEN' ? 'Cloudflare 流量權杖（頁尾「累積流量」用：Cloudflare → My Profile → API Tokens 建立，權限 Zone → Analytics → Read 與 Zone → Zone → Read，範圍選 project-sekai-center.com）' : x.name === 'CF_ZONE_ID' ? 'Cloudflare Zone ID（選填：網域總覽頁右下角；有填就不必 Zone Read 權限）' : x.name === 'GEMINI_API_KEY' ? 'Gemini（AI 聽歌辨識歌詞、站內助手的 Gemini 路）' : x.name === 'YOUTUBE_API_KEY' ? 'YouTube Data API v3（搜完整版伴奏，讓完整版也能去人聲）' : x.name === 'SUPPORT_BOT_TOKEN' ? '每日客服排程金鑰（自己產生一串 32 字以上的亂碼，同一串也要存到 Claude 的排程環境）' : x.name === 'BOT_ADMIN_SECRET' ? '機器人管理的簽章密鑰（32 字以上的亂碼；SEKAI 機器人那邊要設同一串）' : x.name === 'BOT_API_BASE' ? '機器人管理：SEKAI 機器人 Worker 的網址（https://… 開頭）' : x.name === 'CAIBOT_OWNER' ? '機器人管理：菜根站長功能（菜根更新並驗收後填 1；空白或 0＝關閉）' : x.name,
+              label: x.name === 'VERCEL_API_TOKEN' ? 'Vercel API 權杖（頁尾「累積流量」的另一個來源：Vercel → Account Settings → Tokens 建立，範圍選這個 team；跟 Cloudflare 比，哪個數字大就顯示哪個）' : x.name === 'CF_ANALYTICS_TOKEN' ? 'Cloudflare 流量權杖（頁尾「累積流量」用：Cloudflare → My Profile → API Tokens 建立，權限 Zone → Analytics → Read 與 Zone → Zone → Read，範圍選 project-sekai-center.com）' : x.name === 'CF_ZONE_ID' ? 'Cloudflare Zone ID（選填：網域總覽頁右下角；有填就不必 Zone Read 權限）' : x.name === 'GEMINI_API_KEY' ? 'Gemini（AI 聽歌辨識歌詞、站內助手的 Gemini 路）' : x.name === 'YOUTUBE_API_KEY' ? 'YouTube Data API v3（搜完整版伴奏，讓完整版也能去人聲）' : x.name === 'GOOGLE_TTS_KEY' ? 'Google 語音（AI 唸回覆的自然語音：Google Cloud 啟用 Cloud Text-to-Speech API 後建立 API 金鑰；沒設就用裝置語音）' : x.name === 'SUPPORT_BOT_TOKEN' ? '每日客服排程金鑰（自己產生一串 32 字以上的亂碼，同一串也要存到 Claude 的排程環境）' : x.name === 'BOT_ADMIN_SECRET' ? '機器人管理的簽章密鑰（32 字以上的亂碼；SEKAI 機器人那邊要設同一串）' : x.name === 'BOT_API_BASE' ? '機器人管理：SEKAI 機器人 Worker 的網址（https://… 開頭）' : x.name === 'CAIBOT_OWNER' ? '機器人管理：菜根站長功能（菜根更新並驗收後填 1；空白或 0＝關閉）' : x.name,
               status: !x.set ? '尚未設定' : x.source === 'cloudflare' ? '已設定（Cloudflare）' + (x.overridden ? '，後台存的這把不會用到' : '') : '已設定（後台，末四碼 ' + (x.last4 || '????') + '，' + (x.updated_at ? new Date(x.updated_at).toLocaleString('zh-TW', { hour12: false }) : '') + '）',
               fg: x.set ? 'var(--good,#1f9d63)' : 'var(--bad,#d0435a)',
               canDel: x.source === 'admin' || !!x.last4,
@@ -314,6 +314,14 @@ export function pgAdminMembers() {
             this.setState({ secBusy: true, secMsg: '測試中…（用 YouTube Data API 搜 1 首）' });
             try { const r = await this.api('/admin/yt-inst/run', { method: 'POST', body: { n: 1 } });
               this.setState({ secBusy: false, admYtInst: r, secMsg: r.skipped ? '還沒設定 YOUTUBE_API_KEY' : r.quota ? '金鑰可以用，但今天的額度用完了' : '可以用：搜了 ' + (r.done || 0) + ' 首、找到 ' + (r.found || 0) + ' 首' }); }
+            catch (er) { this.setState({ secBusy: false, secMsg: '測試失敗：' + ((er && er.message) || '') }); }
+            return;
+          }
+          if (e && e.currentTarget && e.currentTarget.dataset.name === 'GOOGLE_TTS_KEY') {   // Google 語音：唸一句給站長聽
+            this.setState({ secBusy: true, secMsg: '測試中…（請 Google 唸一句）' });
+            try { const r = await this.api('/admin/diag/tts', { method: 'POST', body: {}, timeout: 20000 });
+              let heard = false; if (r.ok) try { await new Audio('data:audio/mpeg;base64,' + r.audio).play(); heard = true; } catch (er) {}   // 瀏覽器可能擋自動播放，金鑰還是好的
+              this.setState({ secBusy: false, secMsg: r.ok ? (heard ? '可以用，正在唸一句給你聽' : '可以用（瀏覽器擋住聲音，再按一次測試就會唸）') : '不能用：' + (r.error || '') }); }
             catch (er) { this.setState({ secBusy: false, secMsg: '測試失敗：' + ((er && er.message) || '') }); }
             return;
           }

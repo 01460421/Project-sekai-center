@@ -26,6 +26,7 @@ import { chatGemini, hasGemini, geminiModel, listGeminiModels, runLanes, lanesRe
 import { teleReport } from './telemetry.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
 import { listSecrets, setSecret } from './secrets.js';
+import { ttsTest } from './ttstest.js';
 import { aiLogReport } from './lyrics.js';
 import { asrJobReport, setAsrJobPaused } from './asrjob.js';
 import { surveyReport } from './survey.js';
@@ -832,6 +833,9 @@ export async function handleAdmin(req, env, url, user) {
     if (p === '/admin/lyrics-log' && req.method === 'GET') {
       return json(await aiLogReport(env, +url.searchParams.get('limit') || 50));
     }
+
+    /* 測試 Google 語音金鑰：唸一句固定的話（見 ttstest.js） */
+    if (p === '/admin/diag/tts' && req.method === 'POST') return json(await ttsTest(env));
 
     /* 後台設定的 AI 金鑰（見 secrets.js）：只回狀態與末四碼，原文不回傳 */
     if (p === '/admin/secrets' && req.method === 'GET') {

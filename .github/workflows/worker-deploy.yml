@@ -75,6 +75,7 @@ jobs:
           node worker/test/lyricsfix.mjs
           node worker/test/mail.mjs
           node worker/test/secrets.mjs
+          node worker/test/ttstest.mjs
           node worker/test/sign_vector.mjs
           node worker/test/stale.mjs
           node worker/test/supportbot.mjs
