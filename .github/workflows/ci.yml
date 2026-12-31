@@ -59,6 +59,8 @@ jobs:
         run: node worker/test/carlinkproxy.mjs
       - name: Worker 的設定頁助手（/nekoai：角色、額度、只收認得的代號；Claude 與機器人都是假的）
         run: node worker/test/nekoai.mjs
+      - name: Worker 的語音（/hi/voice、/hi/stt、/hi/chats/<id>/say：額度、快取、擁有權、金鑰不外洩；Google 與語音辨識都是假的）
+        run: node worker/test/voice.mjs
   helper-pages:   # 要瀏覽器的測試另外一個 job，不拖慢上面
     runs-on: ubuntu-latest
     steps:
@@ -74,3 +76,5 @@ jobs:
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1
           ORIGIN=http://127.0.0.1:8765 node tests/helper-gate.mjs && node tests/helper-page.mjs && node tests/helper-pig-page.mjs
+      - name: 語音助手與聊天頁的語音（開關、彩球、長按、喚醒詞、朗讀、確認卡、錯誤說明；語音服務與後端是假的）
+        run: node tests/voice.mjs

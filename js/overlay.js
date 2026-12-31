@@ -281,6 +281,7 @@ const FL = [
   ['mini', '.amp-mini:not(.disc)', 'fix'],
   ['fab', '.hp-fab'],
   ['tip', '.hp-tip', '', 'fab'],
+  ['vo', '.vo-pin'],
   ['rl', '#appReloadFab', 'left'],
   ['top', '#appToTop'],
   ['lh', '.lang-hint', 'left'],
