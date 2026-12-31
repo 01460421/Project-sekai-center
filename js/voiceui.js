@@ -1,7 +1,7 @@
 /* 語音的畫面：彩球、螢幕邊框、字幕卡、停止鈕、長駐的小球，以及音樂讓開。
    這裡不管「怎麼聽、怎麼回答、怎麼唸」：誰要用就告訴它現在是哪個狀態、音量多少、顯示什麼字。換一種對話方式時這支不用改。
    狀態：listen 聆聽、think 思考、speak 說話、done 答完、error 錯誤、idle 收起來。從 listen 開始到 done／error／收起來，站上的音樂都停著。 */
-import { Orb, Edge } from './voice-orb.js?v=11fdbbab5a';
+import { Orb, Edge } from './voice-orb.js?v=865cdc6333';
 import { hold, release } from './voicehold.js?v=e613b77222';
 
 const R = document.documentElement, FINE = (() => { try { return matchMedia('(hover:hover) and (pointer:fine)').matches; } catch (e) { return false; } })();

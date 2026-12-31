@@ -5,7 +5,7 @@
    - 會寫入或刪除資料的動作由確認卡把關，這裡沒有任何一條路可以替使用者按同意。
    - 在聽的時候一定看得到彩球與邊框；切到背景、鎖定、離開頁面就停；多個分頁只有一個在聽（鎖在 js/mic.js）。
    - 等喚醒詞只用瀏覽器內建的辨識，聽到的字在這裡比對完就丟：不送本站、不送雲端辨識、不記錄。 */
-import { createStage, el, isDark } from './voiceui.js?v=4c45b81dcd';
+import { createStage, el, isDark } from './voiceui.js?v=be77dc2e51';
 import { listen, prime, why, hasSR, SAY, TAG, SR, hint, claim, letGo, onLost } from './mic.js?v=a04511de7c';
 import { createSpeaker, prefs } from './speak.js?v=a1df10abcc';
 import { ask, pickVoice, panel, NOTE } from './sayset.js?v=f7bb45e2a5';
@@ -207,7 +207,7 @@ let linked = false;
 function apply() { R.classList.toggle('vo-lp', !!cfg.hold); if (!cfg.stay || !cfg.wake) wakeOff(); if (!cfg.stay && !cfg.hold && S.st !== 'idle') close(); S.pin(cfg.stay, W); wakeOn(); }
 export function mount(a) {
   if (app || window.top !== window) return; app = a; cfg = load();   // 小窗、嵌入頁不需要
-  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/voice.css?v=e4ad12fdb1'; document.head.appendChild(l);
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/voice.css?v=2a372da677'; document.head.appendChild(l);
   S = createStage({ app, T, onOrb: s => { if (s === 'listen') talk.done(); else talk.start('tap'); }, onStop: close, onType: t => { sp.unlock(); talk.say(t); } });
   sp = createSpeaker({ call, on: (s, i, w) => { if (s === 'play' && S.st === 'idle') S.music(true); onSay(s, i, w); if (s === 'stop' && S.st === 'idle') S.music(false); }, note: c => { if (Q && S.st !== 'idle') Q.note = NOTE[c] || ''; else if (NOTE[c]) S.tip(NOTE[c]); } });
   onLost(() => { if (W) { wakeOff(); wakeOn(); } });

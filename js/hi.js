@@ -397,7 +397,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   /* ---------- 語音（js/hivoice.js）：唸回答、用說的輸入 ---------- */
   var VO = null, voP = null;
   function loadVoice() {
-    return voP || (voP = import('/js/hivoice.js?v=3bc120f4ce').then(function (m) {
+    return voP || (voP = import('/js/hivoice.js?v=24ca7db853').then(function (m) {
       return (VO = m.mount({ T: T, h: h, ic: ic, raw: raw, DK: DK, dock: toDock, warn: warn, edited: edited, drawer: drawer, text: $('text'), sw: $('sw'), side: $('own'), cur: function () { return cur; }, music: function () { return M; }, lang: function () { return I18 ? I18.currentLang() : 'zh-TW'; } }));
     }, function () { voP = null; return null; }));
   }
