@@ -78,11 +78,11 @@ export function go(abn, o) {
       stop(); if (o.own) pin(abn);
       if (!H.mix.swap(n, 120)) { A._disposeAudio(n); done(false); return res(false); }
       n.dispatchEvent(new Event('playing'));   // 已經在播的 audio 不會再發這個事件：讓音效與波紋接到新的
-      dbg.err = err; dbg.ms = t - t0; done(true); res(true);
+      dbg.err = err; dbg.ms = t - t0; dbg.al = t - okAt; done(true); res(true);
     }, 100);
   }));
 }
-export const dbg = { err: 0, ms: 0 };
+export const dbg = { err: 0, ms: 0, al: 0 };   // al＝載好之後花多久對齊：超過 ALIGN 的一半、整段，容許的差會放寬（上面的 .035、.1）
 
 /* ---- 畫面：版本切換後面的「更多」 ---- */
 export function mark() {

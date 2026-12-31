@@ -22,7 +22,7 @@ export function item(o) {
 }
 export function command(name, fn) { CMD[name] = fn; return () => { if (CMD[name] === fn) delete CMD[name]; }; }
 export function status(fn) { ST.push(fn); return () => { const i = ST.indexOf(fn); if (i >= 0) ST.splice(i, 1); }; }
-/* 功能檔用到才載：const ver = lazy(() => import(new URL('/js/ampver.js?v=1b0a7f6446', location.origin).href)); ver().then(m => m.open(…))。
+/* 功能檔用到才載：const ver = lazy(() => import(new URL('/js/ampver.js?v=0820d8dd50', location.origin).href)); ver().then(m => m.open(…))。
    檔案有 init(H) 的話載好先叫一次；載不到會出提示，下次再試 */
 export function lazy(f) { let p = null; return () => p || (p = f().then(m => { if (m.init) m.init(H); return m; }).catch(e => { p = null; H.toast(H.tr('這個功能載不到，請再試一次')); throw e; })); }
 
@@ -105,7 +105,7 @@ function core() {
 
 /* ===== 版本對切、段落循環與速度、音量拉平：只有這一組改這一段 ===== */
 function groupVersion() {
-  let V = null, L = null; const A = H.A, js = f => import(new URL(f, location.origin).href), verJs = () => js('/js/ampver.js?v=1b0a7f6446').then(m => (V = m));
+  let V = null, L = null; const A = H.A, js = f => import(new URL(f, location.origin).href), verJs = () => js('/js/ampver.js?v=0820d8dd50').then(m => (V = m));
   H.pop = pop; H.repaint = repaint;
   const ver = lazy(verJs), loop = lazy(() => js('/js/amploop.js?v=884ae053e4').then(m => (L = m)));
   /* 換演唱版本（引擎的 _reVer 叫）：載好了就同步做，iPhone 才算在使用者按下的當下 */
