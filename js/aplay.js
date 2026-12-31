@@ -78,13 +78,13 @@ export function site(P) {
         return cmd('volume', Math.max(0, Math.min(100, n)));
       }
       case 'sleep': return v === 'song' ? cmd('sleep', 'song') : /^\d{1,3}$/.test(v) && +v <= 180 ? cmd('sleep', +v) : bad('bad', '睡眠定時是 1～180 分鐘');
-      case 'repeat': return /^(off|one|all)$/.test(v) ? cmd('repeat', v) : bad('bad');
+      case 'repeat': return v === 'off' && a.any && ((await cmd('now')).now || {}).loop ? cmd('loop', v) : /^(off|one|all)$/.test(v) ? cmd('repeat', v) : bad('bad');
       case 'shuffle': return on === null ? bad('bad') : cmd('shuffle', on);
       case 'version': return /^(another|sekai|virtual)$/.test(v) ? cmd('source', v) : bad('bad');
       case 'beat': return on === null ? bad('bad') : cmd('mix', on ? 'beat' : 'fade');
       case 'mix': return /^(cut|fade|beat)$/.test(v) ? cmd('mix', v) : bad('bad');
       case 'speed': return /^[+-]$/.test(v) ? cmd('speed', v) : +v >= .5 && +v <= 2 ? cmd('speed', +v) : bad('bad', '速度是 0.5～2 倍');
-      case 'loop': return /^(line|off|a|b)$/.test(v) || (/^\d+(\.\d+)?-\d+(\.\d+)?$/.test(v) && +v.split('-')[1] > +v.split('-')[0]) ? cmd('loop', v) : bad('bad');
+      case 'loop': { const s = x => x.split(':').reduce((t, n) => t * 60 + +n, 0), p = v.split('-'); return /^(line|off|a|b)$/.test(v) || (/^[\d.:]+-[\d.:]+$/.test(v) && s(p[1]) > s(p[0])) ? cmd('loop', v) : bad('bad'); }
       case 'level': return on === null ? bad('bad') : cmd('level', on);
       case 'after': return /^(stop|repeat|similar)$/.test(v) ? cmd('after', { stop: 'stop', repeat: 'replay', similar: 'like' }[v]) : bad('bad');
       case 'smart': return /^(new|top|old|fav|oshi|unheard)$/.test(v) ? cmd('smart', { new: 'new', top: 'most', old: 'idle', fav: 'fav', oshi: 'oshi', unheard: 'never' }[v]) : bad('bad');

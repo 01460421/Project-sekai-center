@@ -14,7 +14,7 @@ function world(cls = '', ls = {}) {
   const g = { document: doc, localStorage: store(ls), sessionStorage: store(w.ss), navigator: {}, HTMLMediaElement: M, Audio: class extends M { constructor() { super(); els.push(this); } },
     addEventListener() {}, dispatchEvent() {}, CustomEvent: class {}, setInterval: f => { for (let i = 0; i < 20; i++) f(); return 0; }, clearInterval() {}, setTimeout: f => { f(); return 0; }, clearTimeout() {}, Math, parseFloat, String, console,
     MutationObserver: class { constructor(f) { w.obs.push(f); } observe() {} } };
-  g.window = g; g.top = g; vm.runInNewContext(src, g); w.b = g.__bgm; w.el = () => els[els.length - 1]; w.skin = c => { html.className = c; w.obs.forEach(f => f()); }; return w;
+  g.window = g; g.top = g; vm.runInNewContext(src, g); w.b = g.__bgm; w.g = g; w.M = M; w.el = () => els[els.length - 1]; w.skin = c => { html.className = c; w.obs.forEach(f => f()); }; return w;
 }
 const id = w => w.b.state().id, tick = () => new Promise(r => setImmediate(r));
 const SK = ['literary', 'stage', 'notebook', 'idol', 'street', 'park', 'void', 'track'];
@@ -34,5 +34,12 @@ w.b.mode('07'); await tick(); ok('固定一首', id(w) === '07' && !w.b.state().
 w.b.mode('theme'); await tick(); ok('回到隨機', !('sekai-bgm-m' in w.ls) && w.b.state().many); { const a = new Set(); for (let i = 0; i < 40; i++) a.add(await step(w)); ok('回到隨機後 20 首都輪得到', a.size === 20, a.size); }
 { const x = world('', { 'sekai-bgm': '1', 'sekai-bgm-m': 'all' }); await tick(); ok('舊的選項（all、已移除的歌）當作隨機', x.b.state().mode === 'theme' && x.b.state().playing); x.el().emit('error'); await tick(); ok('一首抓不到先換下一首', !x.b.state().fail); const y = world('', { 'sekai-bgm': '1' }); y.el().play = () => new Promise(() => {}); for (let i = 0; i < 3; i++) y.el().emit('error'); ok('連三首抓不到才報錯', y.b.state().fail); }
 { const x = world(''); x.b.set(true); await tick(); x.b.set(false); x.skin('skin-park'); ok('關著時換外觀不會自己出聲', !x.b.state().playing); }
+/* 睡眠定時器把播放器停下來（js/musicx.js 設 window.__bgmHold）：背景音樂不接回來；別的聲音再出聲或重新打開才恢復 */
+{ const x = world(''); x.b.set(true); await tick(); const o = new x.M(), stop = () => { o.pause(); o.emit('pause'); };
+  o.play(); ok('別的聲音出聲就讓開', !x.b.state().playing); stop(); await tick(); ok('別的聲音停了接回來', x.b.state().playing);
+  o.play(); x.g.__bgmHold = 1; stop(); await tick(); ok('睡眠定時器停的不接回來', !x.b.state().playing && x.b.state().busy, x.b.state().playing);
+  o.play(); ok('再出聲就解除', !x.g.__bgmHold); stop(); await tick(); ok('之後自己暫停照常接回來', x.b.state().playing);
+  o.play(); x.g.__bgmHold = 1; stop(); await tick(); x.b.set(true); await tick(); ok('在設定重新打開背景音樂會響', x.b.state().playing && !x.g.__bgmHold);
+  const m = new x.M(); m.muted = true; x.g.__bgmHold = 1; m.play(); ok('靜音的影片不算使用者又開始聽', x.g.__bgmHold === 1); }
 { const miss = w.b.list.filter(r => !existsSync(new URL('audio/bgm/s' + r[0] + '.mp3', root))), files = readdirSync(new URL('audio/bgm/', root)); ok('音檔都在，也沒有多的', !miss.length && files.length === w.b.list.length, [miss, files.length]); }
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過'); process.exit(fail ? 1 : 0);

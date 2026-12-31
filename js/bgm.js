@@ -1,6 +1,8 @@
 /* ---------- 全站背景音樂（使用者自己打開才載這個檔與音檔；預設關） ----------
    設定在 localStorage：sekai-bgm＝'1' 開、sekai-bgm-v＝音量 0～1；播到第幾秒記在 sessionStorage，換到獨立頁面時接著播。
    · 其他聲音優先：播放器、練歌房、譜面模擬、劇情語音、PRO SEK“AI” 小窗的音樂一出聲就停，全部停了 1.5 秒後自己接回來。
+     例外：播放器的睡眠定時器（含「這首播完就停」）停下來時會設 window.__bgmHold，這時不接回來；
+     別的聲音再出聲，或使用者在設定重新打開背景音樂，才恢復原本的規則。
      做法是包一層 play()（影音元素）與 AudioBufferSource.start()（20 秒以上的才算音樂，按鍵音效不算）。
    · 切到別的分頁、鎖定畫面就停，回來接著播；瀏覽器擋自動播放時，等使用者第一次點畫面。
    · 歌單：MODE（sekai-bgm-m）＝ theme 全部隨機（預設）／某一首的代號。不管哪種外觀都輪 L 裡全部的歌，一輪之內不重複；
@@ -26,10 +28,12 @@
     media = media.filter(function (m) { return !m.paused && !m.ended; });
     bufs = bufs.filter(function (b) { return b.on; });
     var x = false; try { x = !!(window.__bgmBusy && window.__bgmBusy()); } catch (e) {}
-    return x || media.length > 0 || bufs.length > 0;
+    return x || !!window.__bgmHold || media.length > 0 || bufs.length > 0;   // __bgmHold：睡眠定時器剛把播放器停下來（js/musicx.js），不要接回來
   }
   function other(m) {
-    if (m === el || m.muted || media.indexOf(m) >= 0) return;   // 靜音的背景影片不算；播到一半才靜音的（音效的分身機制）仍然算
+    if (m === el || m.muted) return;   // 靜音的背景影片不算；播到一半才靜音的（音效的分身機制）仍然算
+    window.__bgmHold = 0;   // 別的聲音又出聲＝使用者又開始聽了，之後停下來照常接回來
+    if (media.indexOf(m) >= 0) return;
     media.push(m); quiet();
     if (!m.__bgmL) { m.__bgmL = 1; ['pause', 'ended', 'emptied', 'error'].forEach(function (k) { m.addEventListener(k, back); }); }
   }
@@ -41,7 +45,7 @@
     var B = w.AudioBufferSourceNode && w.AudioBufferSourceNode.prototype; if (!B) return;
     var start = B.start, stop = B.stop;
     B.start = function () {
-      if (this.buffer && this.buffer.duration > 20 && !this.context.startRendering) { var s = this.__bgmB = { on: true }; bufs.push(s); this.addEventListener('ended', function () { s.on = false; back(); }); quiet(); }
+      if (this.buffer && this.buffer.duration > 20 && !this.context.startRendering) { var s = this.__bgmB = { on: true }; window.__bgmHold = 0; bufs.push(s); this.addEventListener('ended', function () { s.on = false; back(); }); quiet(); }
       return start.apply(this, arguments);
     };
     B.stop = function (t) { var s = this.__bgmB; if (s && !(t > this.context.currentTime + 2)) { s.on = false; back(); } return stop.apply(this, arguments); };
@@ -103,7 +107,7 @@
     addEventListener('storage', function (e) { if (e.key === MK) { turn(); tell(); } if (e.key === KEY) { on = e.newValue === '1'; if (on) back(); else quiet(); tell(); } else if (e.key === VK && el && !el.paused && canVol()) el.volume = vol(); });
   }
   window.__bgm = {
-    set: function (v) { on = !!v; put(KEY, on ? '1' : '0'); if (on) { if (fail) { fail = false; bad = 0; el = null; } init(); go(); } else quiet(); tell(); },   // 要在使用者的點擊裡呼叫
+    set: function (v) { on = !!v; put(KEY, on ? '1' : '0'); if (on) { window.__bgmHold = 0; if (fail) { fail = false; bad = 0; el = null; } init(); go(); } else quiet(); tell(); },   // 要在使用者的點擊裡呼叫
     mode: function (m) { if (m === 'theme') { try { localStorage.removeItem(MK); } catch (e) {} } else put(MK, m); turn(); tell(); },
     next: function () { next(); }, list: L,
     volume: function (v) { v = Math.max(0, Math.min(1, +v || 0)); put(VK, String(v)); if (el && !el.paused && canVol()) { clearInterval(fadeT); el.volume = v; } },

@@ -550,11 +550,16 @@ function discDrag(m) {
   m.addEventListener('pointerup', up); m.addEventListener('pointercancel', up);
   addEventListener('resize', () => placeDisc());
 }
+/* 圓鈕時裡面的按鈕都收起來了，整顆要當一個按鈕：Tab 走得到、報讀器唸得出來（展開後改回一般的區塊） */
+function discKb(m, on) {
+  m.title = on ? tr('展開播放器') : ''; m.setAttribute('aria-label', tr(on ? '展開播放器' : '播放器')); m.setAttribute('role', on ? 'button' : 'region');
+  if (on) m.setAttribute('tabindex', '0'); else m.removeAttribute('tabindex');
+}
 function setDisc(on) {
   try { on ? localStorage.setItem(DISCK, '1') : localStorage.removeItem(DISCK); } catch (e) {}
   const m = ui && ui.mini; if (!m) return;
   m.classList.toggle('disc', on);
-  if (!on) ['left', 'top', 'right', 'bottom'].forEach(k => m.style.removeProperty(k)); m.title = on ? tr('展開播放器') : ''; m.setAttribute('aria-label', tr(on ? '展開播放器' : '播放器'));
+  if (!on) ['left', 'top', 'right', 'bottom'].forEach(k => m.style.removeProperty(k)); discKb(m, on);
   syncMini();
 }
 /* 第一次縮小成圓鈕：講一次怎麼展開、可以拖（只講一次） */
@@ -581,15 +586,19 @@ function buildMini() {
     <button type="button" class="am-pp" aria-label="${esc(tr('播放'))}">${IC.play}</button><button type="button" class="am-nx" aria-label="${esc(tr('下一首'))}">${IC.next}</button>
     <button type="button" class="am-fx" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(tr('音效'))}" title="${esc(tr('音效'))}">${IC_FX}</button><button type="button" class="am-rsx" aria-label="${esc(tr('不用接著聽'))}" title="${esc(tr('不用接著聽'))}">${IC.x}</button><button type="button" class="am-min" aria-label="${esc(tr('縮小成圓鈕'))}" title="${esc(tr('縮小成圓鈕'))}">${IC.shrink}</button><span class="am-hole"></span><div class="am-bar"><i></i></div>
     <span class="am-rt" hidden>${IC.radio}<span></span><button type="button" class="am-rx" aria-label="${esc(tr('停止電台'))}" title="${esc(tr('停止電台'))}">${IC.x}</button></span>`;
-  if (discOn()) m.classList.add('disc');
+  if (discOn()) { m.classList.add('disc'); discKb(m, true); }
   discDrag(m);
+  m.addEventListener('keydown', e => {   // 圓鈕本身拿到焦點時：Enter／空白鍵展開，焦點交給播放鍵。展開後裡面按鈕的按鍵不歸這裡管
+    if (e.target !== m || !m.classList.contains('disc') || (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar')) return;
+    e.preventDefault(); e.stopPropagation(); setDisc(false); const b = m.querySelector('.am-pp'); if (b) { try { b.focus(); } catch (x) {} }
+  });
   m.addEventListener('click', e => {
     if (m._noclick) { m._noclick = false; return; }   // 剛拖完放開，不算點一下
     if (e.target.closest('.am-rsx')) { e.stopPropagation(); dropLast(); return; }
     if (e.target.closest('.am-pp')) { e.stopPropagation(); if (last && !curSong()) { resumeLast(); return; } if (!m.classList.contains('idle') && (curSong() || audio())) A._plCtl('toggle'); else openFull('lib'); sync(); return; }
     if (e.target.closest('.am-nx')) { e.stopPropagation(); A._plCtl('next'); setTimeout(sync, 120); return; }
     if (e.target.closest('.am-fx')) { e.stopPropagation(); fxOpen(e.target.closest('.am-fx')); return; }
-    if (e.target.closest('.am-min')) { e.stopPropagation(); setDisc(true); discHint(); return; }
+    if (e.target.closest('.am-min')) { e.stopPropagation(); setDisc(true); try { m.focus({ preventScroll: true }); } catch (x) {} discHint(); return; }   // 按鈕收起來了，焦點留在圓鈕上，不要掉到頁面最上面
     if (e.target.closest('.am-rx')) { e.stopPropagation(); if (RM) RM.stop(); return; }   // 電台小標籤的 ×：停止電台（歌照常播）
     if (m.classList.contains('disc')) { setDisc(false); return; }   // 唱片：點一下展開回播放列
     openFull(curSong() ? '' : 'lib');

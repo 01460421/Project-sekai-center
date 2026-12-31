@@ -34,7 +34,7 @@ export function sleepLabel() {
   return slp.song ? tr('睡眠定時器：這首播完就停') : tr('睡眠定時器：剩 {0}').replace('{0}', mmss(slp.end - Date.now()));
 }
 /* 收掉計時；引擎停好才呼叫 */
-function done(msg) { slp = null; clearInterval(slpT); slpT = 0; A._stopEnd = null; paint(); if (msg && H.toast) H.toast(tr(msg)); }
+function done(msg) { slp = null; clearInterval(slpT); slpT = 0; A._stopEnd = null; paint(); if (msg) { try { window.__bgmHold = 1; } catch (e) {} } /* 定時器停的：全站背景音樂（js/bgm.js）不要接著響 */ if (msg && H.toast) H.toast(tr(msg)); }
 function stopNow() {
   const a = A && A._audio;
   if (!a || !playingNow()) return done();
