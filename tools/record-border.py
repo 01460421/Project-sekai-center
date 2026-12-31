@@ -133,6 +133,18 @@ def repair_rows(data):
     return n
 
 
+def pad_rows(data):
+    """samples 每一列補 None 到跟 tiers 一樣長（主榜與 WL 各章）。只在列尾補,既有的值與欄位順序不動。回傳補了幾列。"""
+    n = 0
+    for slot in [data] + list((data.get('wl') or {}).values()):
+        want = 1 + len(slot.get('tiers') or [])
+        for row in slot.get('samples') or []:
+            if isinstance(row, list) and 0 < len(row) < want:
+                row.extend([None] * (want - len(row)))
+                n += 1
+    return n
+
+
 def add_sample(data, now, tiers, by_rank, rank_scores, rank_uids, wl, rank_nos=None):
     """把一筆快照接到 data 後面。tiers 是這筆的段位順序，by_rank 是 {名次: 分數}，rank_scores／rank_uids 是前百
     （名次由小到大；rank_nos 是對應的名次，沒有就照順序），wl 是 HiSekai 格式的 World Link 章節列表。距上一筆不足 4 分鐘就不記，回 False。"""
@@ -143,7 +155,8 @@ def add_sample(data, now, tiers, by_rank, rank_scores, rank_uids, wl, rank_nos=N
     # 不能重排欄位順序,那會讓所有既有列錯位;但也不該直接中止,
     # 否則整期就再也記不到任何東西(這次就是這樣卡了兩天)。
     # 做法:既有順序原封不動,新段位往後追加。舊列因此比新列短,
-    # 讀取端本來就是依 rank 查找、查不到就略過,不會出錯。
+    # 寫入前由 pad_rows 補 None 對齊（讀取端查到 None 就略過）。以前留著短列,
+    # 分析中心的走勢圖讀到 undefined 當成數字,整張圖變 NaN（第 191 期 T100）。
     if not data.get('tiers'):
         data['tiers'] = list(tiers)
     known = list(data['tiers'])
@@ -182,6 +195,7 @@ def add_sample(data, now, tiers, by_rank, rank_scores, rank_uids, wl, rank_nos=N
             slot['samples'].append([now] + [by.get(r) for r in wk])
 
     data['samples'].append([now] + scores)
+    pad_rows(data)
     if rank_scores:
         rank_scores, rank_uids = fit_top(rank_scores, rank_uids, rank_nos)
         if rank_scores[0] is not None:

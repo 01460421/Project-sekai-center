@@ -12,6 +12,9 @@
 @media (max-width:640px){.sz-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 .sz-it{display:flex;flex-direction:column;min-width:0;padding:0;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer;overflow:hidden}
 .sz-it canvas{display:block;width:100%;aspect-ratio:5/4;background:var(--card-2);border-bottom:1px solid var(--border);object-fit:cover;object-position:top}
+.sz-it{position:relative}
+.sz-ph{position:absolute;left:0;right:0;top:0;padding-top:36%;text-align:center;font-style:normal;font-size:13px;font-weight:700;color:var(--text-3);pointer-events:none}
+.sz-it canvas[data-st="ok"]+.sz-ph,.sz-it canvas[data-st="err"]+.sz-ph{display:none}
 .sz-it b{padding:9px 12px 0;font-size:15px;font-weight:800;line-height:1.4;color:var(--ink)}
 .sz-it span{padding:2px 12px 11px;font-size:13px;line-height:1.5;color:var(--text-3)}
 .sz-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
@@ -36,7 +39,7 @@
       </div>
       <div class="sz-cats" role="group" aria-label="分類"><sc-for list="{{ szCats }}" as="t" hint-placeholder-count="8"><button type="button" onClick="{{ onSzCat }}" data-v="{{ t.v }}" aria-pressed="{{ t.on }}">{{ t.n }}</button></sc-for></div>
       <div class="sz-grid">
-        <sc-for list="{{ szItems }}" as="x" hint-placeholder-count="12"><button type="button" class="sz-it" onClick="{{ onSzOpen }}" data-id="{{ x.id }}"><canvas ref="{{ x.ref }}" width="480" height="384" aria-hidden="true"></canvas><b>{{ x.n }}</b><span>{{ x.d }}</span></button></sc-for>
+        <sc-for list="{{ szItems }}" as="x" hint-placeholder-count="12"><button type="button" class="sz-it" onClick="{{ onSzOpen }}" data-id="{{ x.id }}"><canvas ref="{{ x.ref }}" width="480" height="384" aria-hidden="true"></canvas><i class="sz-ph" aria-hidden="true">繪製中…</i><b>{{ x.n }}</b><span>{{ x.d }}</span></button></sc-for>
       </div>
     </sc-if>
     <sc-if value="{{ szOne }}">

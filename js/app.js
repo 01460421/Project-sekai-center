@@ -520,15 +520,18 @@ class Component extends DCLogic {
     if (P[src]) return P[src];
     const reg = window.__dcTpl || (window.__dcTpl = {});
     P[src] = this.fetchT(src, {}, 20000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })   // 加逾時：連線卡住不回時以前會一直停在「載入中…」，也輪不到下面的重試
-      .then(t => { reg[src] = t; }, () => {
+      .then(t => { reg[src] = t; }, e => {
         /* 沒抓到（多半是離線）：先放一句說明，30 秒後允許下一次 render 再試 */
-        reg[src] = this.TPL_ERR;
+        reg[src] = this.tplErr(e);
         setTimeout(() => { delete P[src]; delete reg[src]; }, 30000);
       })
       .then(() => this.setState({ tplV: (this.state.tplV || 0) + 1 }));
     return P[src];
   }
   TPL_ERR = '<div class="empty">這一頁的內容沒有載到，可能是網路斷了；連上網路後重新整理一次。<div style="margin-top:12px"><button type="button" class="set-btn" data-em-reload="1">重新整理</button></div></div>';   // 按鈕由 js/errmsg.js 接
+  /* 本站的模板回 401／403：主機的安全驗證擋下背景抓檔（短時間內連線太多）。驗證只在整頁載入時做得了，所以說清楚並請使用者重新整理，不要寫成網路斷了 */
+  tplErr(e) { return /HTTP 40[13]/.test(String(e && e.message)) ? this.TPL_ERR.replace(/>[^<]+</, () => '>' + this.TPL_403 + '<') : this.TPL_ERR; }
+  TPL_403 = '這一頁被網站的安全驗證擋下了（短時間內連線太頻繁時會這樣，不是你的裝置壞了）；重新整理一次讓瀏覽器通過驗證，還是不行請隔幾分鐘再開。';
   tplGate(o, src) {
     const v = o[src];
     if (v == null || typeof src !== 'string') return v;
@@ -3575,6 +3578,7 @@ class Component extends DCLogic {
      opt.fc={ score, at, proj, lo, hi }：還沒結算才用。先把目前分數（at 時刻）接在快照後面，再從那一點直線連到結算時的預測終線（fcLine），
      lo／hi 都有時多一塊區間扇形（fan）。測試 tests/border-order.mjs */
   mkChart(list, opt) {
+    { const k = list.filter(x => x && x[1] != null && isFinite(x[1])); if (k.length) list = k; }   // 沒有值的點不畫：留著的話 Math.min 得 NaN，整條 path 都是 NaN（第 191 期 T100）
     const sp = (opt && opt.span) || null, live = !!sp && sp[2] < sp[1];
     if (sp && !live) { const k = list.filter(x => x[0] <= sp[1]), z = list[list.length - 1]; if (k.length && k.length < list.length) list = k.concat([[sp[1], z[1]]]); }   // 結算後還在記的快照：只留最後的分數，畫在結算那一刻
     const n0 = list.length;
