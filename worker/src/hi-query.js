@@ -180,7 +180,7 @@ async function checkJobs(X, c) {
   const j = c.jobs[0], t = c.jobs.find(x => x.chart === 'borderline' && x.tier && !TIERS.includes(x.tier)); if (!j.event_id && !t) return null;
   try {
     const C = await X.cur(); if (t && !j.event_id) return !/t/i.test(X.raw) && C.rows.some(r => r.id === t.tier) ? S(t.tier < C.cur ? X.V.borders([t.tier]) : X.V.noBorder(t.tier)) : S(noTier(X, t.tier));
-    if (!C.cur || C.rows.some(r => r.id === j.event_id && r.id <= C.cur)) return null; return S(X.V.noEvent(j.event_id));
+    if (!C.cur || C.rows.some(r => r.id === j.event_id && r.id <= C.cur)) return null; return S(C.rows.some(r => r.id === j.event_id) ? X.V.noBorder(j.event_id) : X.V.noEvent(j.event_id));
   } catch (e) { return null; }
 }
 const noTier = (X, n) => X.V.none('沒有 T' + n + ' 的榜線', '有紀錄的段位：T100～T500、T1000～T5000、T10000 以上的整數段位', [['T100', '/榜線 100'], ['T1000', '/榜線 1000'], ['全部榜線', '/榜線']]);
@@ -376,7 +376,7 @@ async function ranks(X) {
   const s0 = Q.s, ev = await evRef(X), E = ev ? { event_id: ev } : {}, C = ev ? await X.cur() : null, past = ev && ev < C.cur, chartJ = o => J(Object.assign(o, ev && ev !== C.cur ? E : {}));
   /* 期數還原：這一段沒處理的話，後面的規則還要看得到 */
   const back = () => { X.ev = ev; Q.s = s0; return null; };
-  if (ev && ev > C.cur && Q.has('榜線|t ?\\d{3,}|(?:百|千|萬)名')) return S(V.noEvent(ev));
+  if (ev && ev > C.cur && Q.has('榜線|t ?\\d{3,}|(?:百|千|萬)名') && !(Q.has('獎勵') && C.rows.some(x => x.id === ev && x._rw))) return S(C.rows.some(x => x.id === ev) ? V.noBorder(ev) : V.noEvent(ev));
   if (Q.has('百牌.*時速|時速.*百牌|時速.*進前百|(?:幾小時|多久).*(?:前百|百名|百牌)') && Q.only('進|前百|百牌|百名|才|時速|需要|跑|幾小時|小時|多久|名|每小時')) return J(Z('hours'));
   const rg = /^\s*(?:第|前)?\s*(\d{1,3})\s*名?\s*(?:到|至|~|-)\s*第?\s*(\d{1,3})\s*名\s*(?:的?(?:比较|周回|走势|情况))?\s*$/.exec(Q.s); if (rg) { const r = parseCommand('/e' + rg[1] + '-' + rg[2] + (ev && ev !== C.cur ? ' ' + ev : '')); if (r) return r; }
   const t9 = /^t ?(\d{1,2})$/.exec(full); if (t9 && +t9[1]) return chartJ({ chart: 'player', who: String(+t9[1]) });   // T10 就是第 10 名的分數
