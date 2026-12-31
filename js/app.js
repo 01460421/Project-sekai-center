@@ -1946,6 +1946,7 @@ class Component extends DCLogic {
   _skip(d) {
     const q = this._queue, a = this._audio; if (!q || !q.length) return;
     if (d < 0 && !this._skT && a && ((a.currentTime || 0) - (a._st || 0) > 5 || (this._qIdx === 0 && this.state.plRepeat === 'off' && !this.state.plShuffle))) { try { a.currentTime = a._st || 0; } catch (e) {} if (a._fo) { a._fo = false; this._fadeTo(a, this._AC.vol, .25); } return; }   // 播超過 5 秒先回到開頭；「播完就停」時第一首沒有上一首（跟最後一首沒有下一首一致），也是回到開頭，不繞到最後一首
+    if (d < 0 && this._skT && this._qIdx === 0 && this.state.plRepeat === 'off' && !this.state.plShuffle) return;   // 連按上一首已經退到第一首（還在等載入）：同上，不繞到最後一首
     const t = Date.now(), fast = t - (this._skAt || 0) < 500 && !this._one(); this._skAt = t;
     this._man = 1;   // 手動：不管單曲循環，一律往前
     try {
