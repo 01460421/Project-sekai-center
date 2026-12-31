@@ -225,7 +225,7 @@ function voSync() {
   if (VO) { VO.sync(); return; }
   if (!APP || voP || Date.now() - voAt < 15000 || !(voOn() || document.getElementById('set-voice'))) return;
   voAt = Date.now();   // 載入失敗時隔一陣子再試：每次重畫都會叫到這裡
-  voP = import(new URL('/js/voice.js?v=c610ddcb58', location.origin).href).then(m => { VO = m; m.mount(APP); }).catch(() => { voP = null; });
+  voP = import(new URL('/js/voice.js?v=9a1ffdf996', location.origin).href).then(m => { VO = m; m.mount(APP); }).catch(() => { voP = null; });
 }
 /* ---------- 推角主題＋推角專屬頁入口（推角存在 localStorage['sekai-oshi']＝角色 id；頁面本體在 js/oshi.js，點了才載） ----------
    · 有選推角、而且快速開關的「團體遊戲元素」開著：側欄與空白狀態的 Q 版固定是推角，團徽／背景用推角所屬團，

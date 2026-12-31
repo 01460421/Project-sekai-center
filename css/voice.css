@@ -99,8 +99,15 @@ button.vo:active .vo-ball{transform:scale(.93)}
 /* ---- 字幕卡：辨識文字與回答重點。色票全用站上的 ---- */
 .vo-card{position:fixed;z-index:1660;left:12px;right:12px;bottom:calc(168px + env(safe-area-inset-bottom,0px));max-width:420px;margin:0 auto;padding:14px 16px 16px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);color:var(--text);box-shadow:var(--sh-3);text-align:left}
 .vo-card h3{margin:0;font:var(--text-label-12);color:var(--text-subtle)}
+/* 即時對話：剩餘時間跟標題同一列，放不下就換行；提醒一行 */
+.vo-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px}
+.vo-left{font:600 13px/20px var(--font-sans);color:var(--text-muted);font-variant-numeric:tabular-nums}
+.vo-left.warn{color:var(--danger-text,#c2334d)}
+.vo-left[hidden],.vo-card p[hidden]{display:none}
+.vo-br{position:fixed;left:-9px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none}
 .vo-card p{margin:6px 0 0;font:500 17px/27px var(--font-sans);color:var(--text-strong);overflow-wrap:anywhere}
 .vo-card p.dim{color:var(--text-subtle)}
+.vo-card p.vo-note{margin-top:8px;font-size:14px;line-height:21px;color:var(--text)}
 .vo-card q{display:block;quotes:none;margin-top:6px;font:var(--text-body-13);color:var(--text-muted)}
 /* 球底下墊一層淡出的底色，後面的字才不會穿過球 */
 .vo-scrim{position:fixed;z-index:1640;left:0;right:0;bottom:0;height:270px;background:var(--bg);-webkit-mask-image:linear-gradient(transparent,#000 62%);mask-image:linear-gradient(transparent,#000 62%)}
@@ -120,7 +127,9 @@ button.vo:active .vo-ball{transform:scale(.93)}
 .vo-form{display:flex;gap:8px;margin-top:12px}.vo-form[hidden]{display:none}
 .vo-form input{flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid var(--line-strong,var(--line));border-radius:12px;background:var(--bg);color:var(--text-strong);font:400 16px/24px var(--font-sans)}
 /* ---- 長駐的小球：右下角 AI 鈕的上面；要錯開的其他浮動元件交給 js/overlay.js ---- */
-.vo-pin{position:fixed;z-index:71;right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:52px;height:52px;margin-bottom:var(--ov-vo,0px)}
+.vo-pin{position:fixed;z-index:71;right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:52px;height:52px;margin-bottom:var(--ov-vo,0px);transition:transform .25s ease}
+:root.a-rm .vo-pin{transition:none}
+@media (prefers-reduced-motion:reduce){.vo-pin{transition:none}}
 .vo-pin[hidden]{display:none}
 /* 等喚醒詞時，球的左邊多一顆停止鈕：在聽的時候隨時一鍵就能停 */
 .vo-off{position:absolute;right:62px;top:4px;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text-strong);box-shadow:var(--sh-3);cursor:pointer}

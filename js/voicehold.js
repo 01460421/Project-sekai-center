@@ -4,7 +4,7 @@
 let held = null; const who = {};
 export function hold(app, key) {
   if (key === 'voice' && !who[key] && app._dock && app._dock.voice) app._dock.voice.hold(true);   // 小窗自己在唸或在聽也要停：先說，不管音樂是不是已經停著
-  who[key] = 1; app._voDrop = drop; if (held) return; const s = held = {}, P = window.__player, b = window.__bgm, st = b && b.state && b.state();
+  who[key] = 1; app._voDrop = () => { drop(); if (app._voPlay) app._voPlay(); }; if (held) return; const s = held = {}, P = window.__player, b = window.__bgm, st = b && b.state && b.state();
   /* 播放器那條線提供了暫停與恢復就用它的 */
   if (P && typeof P.hold === 'function' && typeof P.release === 'function') { s.p = P; try { P.hold('voice'); } catch (e) { s.p = null; } }
   if (!s.p && app._audio && app.state.playAbn) { s.a = app._audio; app._plCtl('toggle'); }

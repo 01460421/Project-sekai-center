@@ -1,4 +1,4 @@
-/* 語音的用量（tts.js 唸出來、stt.js 聽寫共用）。一列一個計數：k＝哪種額度＋誰＋哪一天（月），n＝用掉多少。
+/* 語音的用量（tts.js 唸出來、stt.js 聽寫、live.js 即時對話共用）。一列一個計數：k＝哪種額度＋誰＋哪一天（月），n＝用掉多少。
    先扣再打外面的服務，失敗才退回；同時來很多個請求也不會超過，因為「檢查」與「加上去」是同一句 SQL。 */
 export class VoiceErr extends Error {
   constructor(status, code, message) { super(code); this.status = status; this.code = code; this.text = message; }
@@ -22,6 +22,11 @@ export async function claim(db, rows, n) {
   const have = (await db.prepare(`SELECT k, n FROM voice_use WHERE k IN (${rows.map(() => '?').join(', ')})`).bind(...rows.map(x => x[0])).all()).results || [];
   const full = rows.find(([k, c]) => ((have.find(h => h.k === k) || {}).n || 0) + n > c) || rows[0];
   return { ok: false, k: full[0] };
+}
+/* 還剩多少（好幾列取最少的），不扣 */
+export async function remain(db, rows) {
+  const have = (await safe(db, () => db.prepare(`SELECT k, n FROM voice_use WHERE k IN (${rows.map(() => '?').join(', ')})`).bind(...rows.map(x => x[0])).all())).results || [];
+  return Math.max(0, Math.min(...rows.map(([k, c]) => c - ((have.find(h => h.k === k) || {}).n || 0))));
 }
 export const refund = (db, rows, n) => db.prepare(`UPDATE voice_use SET n = MAX(0, n - ?) WHERE k IN (${rows.map(() => '?').join(', ')})`).bind(n, ...rows.map(x => x[0])).run().catch(() => {});
 export const sweep = db => safe(db, () => db.prepare('DELETE FROM voice_use WHERE at < ?').bind(Date.now() - 62 * 86400e3).run());   // hiMaintain 每小時

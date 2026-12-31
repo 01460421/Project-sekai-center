@@ -502,6 +502,32 @@
         <sc-if value="{{ secMsg }}"><div style="font-size:12px;color:var(--accent-deep);margin-top:6px;word-break:break-all">{{ secMsg }}</div></sc-if>
       </div>
 
+      <!-- 即時對話（worker/src/live.js）：開關、上限、測試連線；程式在 js/admhealth.js 的 liveVals -->
+      <div class="set-card adm-card" id="adm-live">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><div class="adm-t" style="flex:1;margin:0">即時對話</div>
+          <sc-if value="{{ lvHas }}"><span style="font-size:12px;color:var(--text-2)">{{ lvState }}</span><button type="button" role="switch" aria-label="即時對話" aria-checked="{{ lvOn }}" onClick="{{ onLvOn }}" disabled="{{ lvBusy }}" style="flex:none;width:52px;height:44px;padding:6px 0;border:0;background:none;cursor:pointer"><span style="display:block;width:52px;height:32px;padding:3px;border-radius:16px;box-sizing:border-box;background:{{ lvBg }}"><span style="display:block;width:26px;height:26px;border-radius:50%;background:#fff;transform:{{ lvKnob }}"></span></span></button></sc-if>
+        </div>
+        <div style="font-size:12px;color:var(--text-3);line-height:1.75;margin-bottom:8px">語音助手多一種邊說邊答的方式，聲音即時送到 Google。Google 條款規定不可用在很可能有未滿 18 歲使用者的網站，開啟前請先確認。</div>
+        <sc-if value="{{ lvWait }}"><div class="adm-empty">載入中…</div></sc-if>
+        <sc-if value="{{ lvNone }}"><div class="adm-empty">讀不到即時對話的設定。<button type="button" class="set-btn" onClick="{{ onLvLoad }}" style="margin-left:6px">重試</button></div></sc-if>
+        <sc-if value="{{ lvHas }}">
+          <sc-if value="{{ lvHard }}"><div style="font-size:12px;color:var(--warn);margin-bottom:8px">部署設定已強制關閉，這裡打開也不會生效。</div></sc-if>
+          <sc-if value="{{ lvNoKey }}"><div style="font-size:12px;color:var(--warn);margin-bottom:8px">還沒有設定 Gemini 金鑰，請先在上面的「AI 金鑰」貼上。</div></sc-if>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+            <sc-for list="{{ lvRows }}" as="r" hint-placeholder-count="3">
+              <label style="display:block;font-size:12px;color:var(--text-2)"><span style="display:block;margin-bottom:4px">{{ r.label }}</span><input type="number" inputmode="decimal" step="any" min="{{ r.min }}" max="{{ r.max }}" value="{{ r.val }}" onInput="{{ onLvField }}" data-k="{{ r.k }}" class="adm-in" style="width:100%;min-height:44px;box-sizing:border-box"></label>
+            </sc-for>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+            <button type="button" onClick="{{ onLvSave }}" disabled="{{ lvBusy }}" class="set-btn set-btn-p adm-tall">儲存</button>
+            <button type="button" onClick="{{ onLvTest }}" disabled="{{ lvBusy }}" class="set-btn adm-tall">測試連線</button>
+            <span style="font-size:12px;color:var(--text-2)">本月已用</span><span style="font-size:12px;color:var(--text-2);font-family:var(--font-num)">{{ lvUsed }}</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-3);line-height:1.75;margin-top:6px">已用金額是本站自己算的，不是 Google 帳單。測試每分鐘一次，會用到一點額度。</div>
+        </sc-if>
+        <div role="status" style="font-size:12px;color:var(--accent-deep);margin-top:6px;word-break:break-word"><span>{{ lvMsg }}</span> <span>{{ lvErr }}</span></div>
+      </div>
+
       <!-- 首頁二選一問卷統計（worker/src/survey.js）：每題兩個選項的票數、最近留言 -->
       <div class="set-card adm-card">
         <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px"><div style="font-size:14px;font-weight:800;color:var(--ink)">首頁問卷</div><span style="font-size:12px;color:var(--text-3)">{{ svText }}</span></div>

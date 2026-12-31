@@ -61,6 +61,8 @@ jobs:
         run: node worker/test/nekoai.mjs
       - name: Worker 的語音（/hi/voice、/hi/stt、/hi/chats/<id>/say：額度、快取、擁有權、金鑰不外洩；Google 與語音辨識都是假的）
         run: node worker/test/voice.mjs
+      - name: Worker 的即時對話（/hi/live：每天與每月上限、多分頁、跨日跨月、上游不回應、確認卡、金鑰不外洩；Google 是假的）
+        run: node worker/test/live.mjs
   helper-pages:   # 要瀏覽器的測試另外一個 job，不拖慢上面
     runs-on: ubuntu-latest
     steps:
@@ -82,3 +84,5 @@ jobs:
         run: node tests/playcmd.mjs && node tests/aplay.mjs
       - name: 語音助手與聊天頁的語音（開關、彩球、長按、喚醒詞、朗讀、確認卡、錯誤說明；語音服務與後端是假的）
         run: node tests/voice.mjs
+      - name: 即時對話（選了才載、連線與結束、打斷、確認卡、剩餘時間、用完改回一問一答、彩球讓開；後端是假的）
+        run: node tests/live.mjs
