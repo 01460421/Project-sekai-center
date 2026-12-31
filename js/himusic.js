@@ -4,7 +4,7 @@
      getChar  () => 目前角色 id（1～26）
      api      可省：{ tr(字串)=>翻譯, say(字串) 給讀屏播報, incoming:false 不接本站播放器、離開時也不交回去（小窗跟本站同一頁，不是換頁）, onPlay(布林) 開始與停下時各叫一次 }
      onBeat   可省：({ bpm, ms }) 或 (null)。這位角色正在唱自己的歌時給「每下點頭幾毫秒」，停下、換成別人的歌、
-              分頁隱藏或減少動態時給 null。只在變化時呼叫，拿去設 CSS 的 animation-duration 就好
+              分頁隱藏或減少動態時給 null。只在變化時呼叫
    M.button            音符鈕（<button class="ib">），放進輸入框左下；按了開關面板並解鎖音訊
    M.play(tracks,opt)  從第一首播，多首就一首接一首；opt：full 完整版、shuffle 打散、at 從第幾秒。可給單首
    M.queue(tracks)     接在後面；現在沒東西在播就直接播
@@ -13,7 +13,7 @@
    M.set({ vol 0～100, rep 'off'|'one'|'all', shuf 布林, sleep 分鐘|'song'|0 })   只改有給的；iOS 不能調音量，回 false。狀態在 M.state
    M.renderCard(part)  {t:'music', tracks:[…]} → 歌曲卡片 DOM（播放狀態自己會跟著變）
    M.run(part)         執行 play_music 的結果（action＋tracks＋full）。只給「剛收到的」，重看舊對話只用 renderCard
-   M.unlock()          在使用者按下去的當下同步呼叫（送出鈕、範例、音符鈕），iOS 之後才放得出聲音；重複呼叫沒關係
+   M.unlock()          在使用者按下去的當下同步呼叫，iOS 之後才放得出聲音
    M.setChar()         換角色之後呼叫：面板與點頭跟著換。顏色跟頁面的 --c／--ac／--on
    曲目：{ id, vocal_id 音源名, title, singers, type, chars, cover, bpm, fil, tw }，只有 vocal_id 必填，其餘從 data/hi-vocals.js 補。
 
@@ -26,13 +26,13 @@
    （_audio、_queue、_cur、_wire、_recover…名稱與意思同 js/app.js），第一次播放才載。
    iOS 音量唯讀、背景只認使用者按過的那個 audio，所以只用一個元素、直接接下一首；其他系統兩個元素交替，淡接 0.5 秒。
 
-   與本站播放器：進場讀 sessionStorage 的 sekai-snap.pl（要有 on:1，app.js 的 _snapOf 要加三個欄位），從同一秒接著播完整版；
+   與本站播放器：進場讀 sessionStorage 的 sekai-snap.pl（要有 on:1），從同一秒接著播完整版；
    離開時寫回 sekai-snap 與 hi-music，本站端由 js/himusicback.js 接。 */
 
 /* 資料檔的戳記查 data/stamps.js（js/hi.js 先載好；沒有就每小時換一次），每天重建資料不必改這支 */
 const DATA = () => import('/data/hi-vocals.js?v=' + ((window.SC_DATA_V || {})['hi-vocals.js'] || 't' + Math.floor(Date.now() / 36e5)));
-const GUARD = () => import('/js/playguard.js?v=4849ca10f0');
-const SFX = () => import('/js/soundfx.js?v=33f0b1bb43');   // 環繞音效、EQ：跟本站播放器同一份設定，打開面板或已經開著才載
+const GUARD = () => import('/js/playguard.js?v=c3e4650dd2');
+const SFX = () => import('/js/soundfx.js?v=9a66b13dc5');   // 環繞音效、EQ：跟本站播放器同一份設定，打開面板或已經開著才載
 const SEARCH = () => import('/js/songsearch.js?v=860456b68e');
 const HOUR = 3600000, CLIP = 30, VOL = .88, XF = .5, FADE = .8, SHOW = 60;
 const NAMES = ['', '星乃一歌', '天馬咲希', '望月穗波', '日野森志步', '花里實乃理', '桐谷遙', '桃井愛莉', '日野森雫', '小豆澤心羽', '白石杏', '東雲彰人', '青柳冬彌', '天馬司', '鳳笑夢', '草薙寧寧', '神代類',
@@ -445,7 +445,7 @@ export function createMusic(o) {
     const a = ss('hi-music'), b = ss('sekai-snap'), s = [a, b].filter(x => x && x.t && Date.now() - x.t < 60000 && x.pl).sort((x, y) => y.t - x.t)[0]; ss('hi-music', null);
     const p = s && s.pl, l = p && p.on && Array.isArray(p.q) ? p.q : null; if (!l) return;
     /* 原聲帶（ost:）沒有演唱版本，不帶過來。正在播的那首用實際的音源名 */
-    const it = l.map((x, i) => { const t = track({ id: x.id, abn: i === p.i && p.abn ? p.abn : x.abnV || x.abnS || x.abn, title: x.title, jkt: x.jkt }); return t && { t, mode: 'full', src: x }; }), cur = it[p.i]; if (!cur) return;
+    const it = l.map((x, i) => { const t = track({ id: x.id, abn: i === p.i && p.abn ? p.abn : x.abnV || x.abnS || x.abn, title: x.title, jkt: x.jkt }); if (t && x._h) t._h = 1; return t && { t, mode: 'full', src: x }; }), cur = it[p.i]; if (!cur) return;
     const list = it.filter(Boolean); cur.at = Math.max(0, +p.pos || 0);
     E._queue = list; jump(list.indexOf(cur)); guard();
     loadTable().then(db => { list.forEach(x => { if (db.by[x.t.abn]) Object.assign(x.t, db.by[x.t.abn]); }); barAbn = ''; paint(); E._msSoon(); }, () => {});

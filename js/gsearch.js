@@ -438,7 +438,7 @@ function clickData(attr) {   // gx.js／report.js 用 document 層級的 click �
 function act(id) {
   const A = APP; A.setState({ cmdk: false });
   if (id === 'hi') { A.goHi(); return; }
-  if (id === 'radio' || id === 'lib') { setTimeout(() => { try { window.dispatchEvent(new CustomEvent('sc-amp-open', { detail: { p: 'lib' } })); } catch (e) {} }, 60); return; }
+  if (id === 'radio' || id === 'lib') { setTimeout(() => { try { window.dispatchEvent(new CustomEvent('sc-amp-open', { detail: { p: id === 'radio' ? 'radio' : 'lib' } })); } catch (e) {} }, 60); return; }
   setTimeout(() => clickData(id === 'oshi' ? 'data-oshi' : 'data-report'), 60);
 }
 function openSong(id) {

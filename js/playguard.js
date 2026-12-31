@@ -163,7 +163,7 @@ function watch(a) {
     if (!cur(a)) return;
     msPos(a);
     if (a._fo && !ios() && isFinite(a.duration)) {   // 淡出途中往回拖：把音量拉回來、取消淡出後的停止
-      const c = A._AC, full = A.state.plFull || a._full, end = full ? a.duration : Math.min(a._st + c.clip, a.duration);
+      const c = A._AC, end = A._endOf ? A._endOf(a) : A.state.plFull || a._full ? a.duration : Math.min(a._st + c.clip, a.duration);   // 聊天頁的引擎（js/himusic.js）沒有 _endOf
       if (a.currentTime < end - c.fout - 0.5) { a._fo = false; A._fadeTo(a, c.vol, .25); }
     }
   });

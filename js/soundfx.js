@@ -311,7 +311,8 @@ const lat = () => Math.min(.3, +ctx.outputLatency || 0);   // Web Audio 多出�
 function align(r) { const a = r.tw.a, t = r.el.currentTime + (r.el.paused ? 0 : lat() + r.lead); r.sAt = now(); r.at0 = 0; r.dz = 0; r.fix = 0; try { a.currentTime = isFinite(a.duration) ? Math.min(t, a.duration) : t; } catch (e) {} }
 function rate(r, d) { const k = r.el.playbackRate * (1 - Math.max(-.008, Math.min(.008, d / 4))); try { r.tw.a.preservesPitch = r.el.preservesPitch; if (Math.abs(r.tw.a.playbackRate - k) > 1e-4) r.tw.a.playbackRate = k; } catch (e) {} }
 function hold(tw) { if (!tw.a.paused) { tw.own = now(); tw.a.pause(); } }
-function level(r) { r.tw.g.gain.setTargetAtTime(r.wet ? (canVol() ? (r.el.muted ? 0 : r.v) : 1) : 0, ctx.currentTime, .035); }
+/* _gl：iPhone 不能改音量，音量拉平（js/amplevel.js）的倍率在這裡乘 */
+function level(r) { r.tw.g.gain.setTargetAtTime(r.wet ? (canVol() ? (r.el.muted ? 0 : r.v) : r.el._gl || 1) : 0, ctx.currentTime, .035); }
 function dry(r, k) { r.k = k; if (canVol()) VOL.set.call(r.el, Math.max(0, Math.min(1, r.v * k))); else r.el.muted = k < .5; }
 const vizHold = (r, on) => binds.forEach(b => { try { if (b.E.__vizHold) b.E.__vizHold(r.el, on); } catch (e) {} });
 /* 原音 ↔ 分身交叉，約 0.14 秒 */

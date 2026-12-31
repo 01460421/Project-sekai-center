@@ -20,14 +20,17 @@ const VER = { virtual: '虛擬歌手版', sekai: 'SEKAI 版', anvo: 'Another Voc
 
 function now() {
   const s = cur(), a = A._audio, q = A._queue || [], i = A._qIdx || 0, l = P && P.lastOf && !s ? P.lastOf() : null;
-  const nx = []; for (let k = 1; k < q.length && nx.length < 5; k++) { let j = i + k; if (j >= q.length) { if (A.state.plRepeat === 'off') break; j -= q.length; } nx.push({ id: q[j].id, title: q[j].title }); }
+  const nx = []; for (let k = 1; k < q.length && nx.length < 5; k++) { let j = i + k; if (j >= q.length) { if (A.state.plRepeat === 'off') break; j -= q.length; } nx.push(Object.assign({ id: q[j].id, title: q[j].title }, q[j]._h && { h: 1 })); }
   const o = {
     id: s ? s.id : 0, title: s ? s.title : '', playing: playing(), pos: a ? Math.round(a.currentTime || 0) : 0, dur: a && isFinite(a.duration) ? Math.round(a.duration || 0) : 0,
     next: nx, left: Math.max(0, q.length - 1 - i), total: q.length, repeat: A.state.plRepeat || 'all', shuffle: !!A.state.plShuffle,
     vocal: A._pref || A.state.vocalPref || 'virtual', volume: ios() || !P ? null : P.getVol(), full: !!A.state.plFull
   };
   o.version = VER[o.vocal] || '';
+  if (A._extNow) A._extNow(o);   // js/ampext.js 登記的功能把自己的狀態加進來
   if (l) o.last = { title: l.song.title, pos: Math.round(l.pos) };
+  /* _h：這首是從聆聽紀錄挑出來的。hid 現在這首、hidn 接下來有；js/aplay.js 交給 AI 前會拿掉歌名 */
+  if ((s || (l && l.song) || {})._h) o.hid = true; if (nx.some(x => x.h)) o.hidn = true;
   return o;
 }
 /* 等到真的出聲才說好了 */
@@ -95,6 +98,7 @@ const C = {
     const s = cur();
     if (!v) { const a = A._audio; if (!a || !s) return none(); return A._altSrc(a) ? sound(tr('已換一個音源')) : fail(tr('這首沒有別的音源可以換')); }
     if (!VER[v]) return fail(tr('沒有這個版本'), 'bad');
+    { const r = await ext('ver', v); if (r && r.code !== 'swap') return r; }   // js/ampver.js：同一秒直接換、音樂不斷；換不了才照下面重播
     const on = playing(); A.renderVals().onVocalPref({ currentTarget: { dataset: { v } } });
     for (let i = 0; i < 50 && (A._pref || A.state.vocalPref) !== v; i++) await wait(100);
     if ((A._pref || A.state.vocalPref) !== v) return fail(tr('Another Vocal 清單載入失敗'));
@@ -113,7 +117,9 @@ const C = {
     const p = P.newPl(String(o.name || '').slice(0, 30)); if (!p) return fail(tr('播放清單最多 10 個，先刪掉一個再試'), 'full');
     P.addToPl(p.id, ids.slice(0, 300)); P.refresh(); return say(tr('已建立播放清單「{0}」，共 {1} 首', p.name, Math.min(300, ids.length)), { list: p.id });
   },
+  /* 種類：m:心情、u:團體、c:角色、o:推角、t:速度（slow mid fast max）、s:歌曲 id（從那首延伸；song＝現在這首） */
   async radio(v) {
+    if (v === 'song' || v === 's') { const s = cur(); if (!s || !s.id) return none(); v = 's:' + s.id; }
     const m = await P.radioMod(); if (!v || v === 'off') { if (!m.state()) return fail(tr('電台沒有開著'), 'none'); m.stop(); return say(tr('已停止電台')); }
     if (!await m.start(String(v))) return fail(tr('沒有這個電台，或歌太少')); const s = m.state(); return sound(tr('正在收聽 {0}', s ? s.name : ''));
   },
@@ -124,15 +130,18 @@ function step(k) {
   A._plCtl(k); if (A._qIdx === i && A._audio === a && k === 'next') return fail(tr('已經是最後一首了'), 'end');
   return sound(tr('播放《{0}》', title()));
 }
-export function add(name, fn) { C[name] = (x) => fn(x, { app: A, amp: P, tr, say, fail, now, sound }); }
+/* js/ampext.js 登記的指令；沒有登記回 undefined */
+const kit = () => ({ app: A, amp: P, tr, say, fail, now, sound });
+const ext = (name, args) => P.extMod().then(x => x.run(name, args, kit()), () => undefined);
+export function add(name, fn) { C[name] = x => fn(x, kit()); }
 
 async function load() {
-  P = await import(new URL('/js/amp.js?v=553dd27fe0', location.origin).href); P.mount(A);
+  P = await import(new URL('/js/amp.js?v=0325e64983', location.origin).href); P.mount(A);
   if (!songs().length && A.loadSongs) { try { await A.loadSongs(); } catch (e) {} for (let i = 0; i < 60 && !songs().length; i++) await wait(100); }
 }
 export function cmd(app, name, args) {
   A = app; const f = Object.prototype.hasOwnProperty.call(C, name) ? C[name] : null;
-  const go = () => { if (!f) return fail(tr('播放器沒有「{0}」這個功能', name), 'unknown'); try { return Promise.resolve(f(args)).catch(() => fail(tr('播放器出了點問題，請再試一次'))); } catch (e) { return fail(tr('播放器出了點問題，請再試一次')); } };
+  const go = () => { if (!f) return ext(name, args).then(r => r || fail(tr('播放器沒有「{0}」這個功能', name), 'unknown')).catch(() => fail(tr('播放器出了點問題，請再試一次'))); try { return Promise.resolve(f(args)).catch(() => fail(tr('播放器出了點問題，請再試一次'))); } catch (e) { return fail(tr('播放器出了點問題，請再試一次')); } };
   if (P && songs().length) return Promise.resolve(go());   // 都在手上：同步做，保住使用者點擊的授權
   prep = prep || load().finally(() => { prep = null; });
   return prep.then(go, () => ({ ok: false, code: 'load', text: tr('播放器載不到，請重新整理') }));

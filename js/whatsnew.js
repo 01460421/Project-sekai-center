@@ -58,8 +58,8 @@ export function wnMembers() {
         if (b && b.offsetParent) { b.click(); try { b.scrollIntoView({ block: 'nearest' }); } catch (er) {} } else A.setState({ sheet: true });
         return;
       }
-      if (p === 'x_radio') {   // 播放器全螢幕的「曲庫」面板，最上面就是 SEKAI 電台；播放器被關掉時退回歌曲清單
-        try { dispatchEvent(new CustomEvent('sc-amp-open', { detail: { p: 'lib' } })); } catch (er) {}
+      if (p === 'x_radio') {   // 播放器全螢幕的曲庫面板，直接到「電台」那一頁；播放器被關掉時退回歌曲清單
+        try { dispatchEvent(new CustomEvent('sc-amp-open', { detail: { p: 'radio' } })); } catch (er) {}
         setTimeout(() => { if (!document.querySelector('.amp-full')) A.go('songs'); }, 400);
         return;
       }

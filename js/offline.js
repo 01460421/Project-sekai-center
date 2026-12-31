@@ -68,7 +68,7 @@ const post = () => { const c = ctlr(); if (c) { try { c.postMessage({ sekaiOff: 
 const haptic = k => { try { window.sekaiHaptic && window.sekaiHaptic[k] && window.sekaiHaptic[k](); } catch (e) {} };
 const toast = m => { try { H.toast ? H.toast(m) : A._toast && A._toast(m); } catch (e) {} };
 const pls = () => { try { return (H.loadPls && H.loadPls()) || []; } catch (e) { return []; } };
-const plSongs = pl => (pl && pl.ids || []).map(id => { try { return H.songById(id); } catch (e) { return null; } }).filter(s => s && songKey(s));
+const plSongs = pl => { try { return (pl ? H.plSongs(pl) : []).filter(s => songKey(s)); } catch (e) { return []; } };   // 跟播放用同一份（js/amp.js）：清單有指定演唱版本就下載那一版
 
 function loadIdx() {
   try { const o = JSON.parse(localStorage.getItem(IDX) || 'null'); if (o && typeof o === 'object') { idx = { pl: o.pl || {}, sz: o.sz || {} }; return; } } catch (e) {}
@@ -404,7 +404,7 @@ function html(pl) {
   if (s.n === s.total) {
     return card('ok', IC.ok, tr('已可離線播放'), [f2('{0} 首 · {1} MB', s.total, mb(s.bytes))].concat(kn ? [kn] : []), btn('rm', tr('移除下載'), true));
   }
-  if (s.rec && s.rec.keys && s.rec.keys.length && !s.n) {
+  if (s.rec && s.rec.keys && s.rec.keys.length && !s.n && !s.rec.keys.some(k => have.has(k))) {   // 別的版本還在＝換過演唱版本，不是被清掉
     return card('warn', IC.warn, tr('下載的歌已被瀏覽器清掉'), [tr('太久沒開本站或空間不夠時，瀏覽器會自動清掉；重新下載就好')], btn('dl', tr('重新下載'), false, off) + btn('rm', tr('移除下載'), true));
   }
   if (s.rec) {
@@ -423,8 +423,9 @@ export function paint(side, pl) {
 export function deco(side) {
   if (!A || !side) return;
   if (side.querySelector('.amp-plg')) gc();   // 清單總覽：順便清掉已刪清單的下載
+  const at = side.querySelector('.amp-off[data-pl]'), pl = at && pls().find(p => p.id === at.dataset.pl), own = {}; if (pl) plSongs(pl).forEach(s => { own[s.id] = s; });   // 清單頁的列照清單指定的版本看
   side.querySelectorAll('.amp-row[data-id]').forEach(r => {
-    const s = H.songById && H.songById(r.dataset.id), on = !!s && have.has(songKey(s)), b = r.querySelector('.t b'), cur = b && b.querySelector('.amp-offb');
+    const s = own[r.dataset.id] || (H.songById && H.songById(r.dataset.id)), on = !!s && have.has(songKey(s)), b = r.querySelector('.t b'), cur = b && b.querySelector('.amp-offb');
     if (!b || !!cur === on) return;
     if (on) b.insertAdjacentHTML('afterbegin', `<i class="amp-offb" title="${esc(tr('已下載，可離線播放'))}" aria-label="${esc(tr('已下載，可離線播放'))}">${IC.badge}</i>`); else cur.remove();
   });
@@ -435,7 +436,7 @@ export function deco(side) {
     else if (!on && cur) cur.remove();
   });
 }
-function repaint() {
+export function repaint() {
   clearTimeout(rpT); rpT = 0;
   const side = document.querySelector('.amp-full .amp-side'); if (!side) return;
   const slot = side.querySelector('.amp-off[data-pl]');

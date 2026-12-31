@@ -104,7 +104,7 @@ export function shareUrl(pl) {
 }
 export async function share(pl) {
   if (!pl || !(pl.ids || []).length) { if (H.toast) H.toast(tr('清單是空的，先加幾首歌再分享')); return; }
-  const url = shareUrl(pl), title = tr('播放清單「{0}」').replace('{0}', pl.name);
+  let url = shareUrl(pl); if (pl.vo && H.io) { try { url = await H.io('urlOf', pl); } catch (e) {} } const title = tr('播放清單「{0}」').replace('{0}', pl.name);
   try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); if (H.toast) H.toast(tr('已複製分享連結，貼給朋友就能匯入')); }
   catch (e) { prompt(tr('複製這個連結分享給朋友：'), url); }
@@ -116,12 +116,13 @@ export function parseShare(q) {
 }
 /* 開了分享連結：曲庫載好後打開播放清單面板，最上面問要不要匯入 */
 async function offerImport() {
-  const got = parseShare(A._plShareQ); A._plShareQ = null; if (!got) return;
+  const q = A._plShareQ, got = parseShare(q); A._plShareQ = null; if (!got) return;
   try { await (A.loadSongs && A.loadSongs()); } catch (e) {}
   for (let i = 0; i < 40 && !((A.state.songs || []).length); i++) await new Promise(r => setTimeout(r, 250));
-  const list = got.ids.map(H.songById).filter(Boolean);
+  let own = null; if (q.v && H.io) own = await H.io('openShared', q).catch(() => null);   // 有附演唱版本（js/ampio.js）；載不到就只帶歌
+  const list = own ? own.songs : got.ids.map(H.songById).filter(Boolean);
   if (!list.length) { if (H.toast) H.toast(tr('分享的播放清單裡的歌這裡都找不到')); return; }
-  H.openFull('lib');
+  H.openFull('pl');
   setTimeout(() => {
     const side = document.querySelector('.amp-full .amp-side'); if (!side) return;
     const box = document.createElement('div'); box.className = 'amp-shr'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', tr('收到分享的播放清單'));
@@ -132,7 +133,8 @@ async function offerImport() {
     box.addEventListener('click', e => {
       const b = e.target.closest('[data-s]'); if (!b) return; e.stopPropagation();
       const a = b.dataset.s; box.remove();
-      if (a === 'imp') { const p = H.newPl(name); if (!p) return; H.addToPl(p.id, list.map(s => s.id)); H.openPl(p.id); }
+      if (a === 'imp' && own) { const r = own.save(name); if (r) H.openPl(r[0]); }
+      else if (a === 'imp') { const p = H.newPl(name); if (!p) return; H.addToPl(p.id, list.map(s => s.id)); H.openPl(p.id); }
       else if (a === 'play') H.playList(list, 0);
     });
     try { box.querySelector('button').focus({ preventScroll: true }); } catch (e) {}

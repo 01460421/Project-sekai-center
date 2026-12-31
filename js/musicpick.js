@@ -5,7 +5,7 @@
    musicDb(HI_VOCALS, HI_OUTSIDE, SONG_ALIAS, SONG_META)   最後一個可省；沒有就不能用作曲者、團體曲、心情挑
    pickMusic(db, input, { self, now, rand })               回傳格式見 worker/src/hi-music.js 開頭 */
 export const PICK = ['play', 'queue', 'next_up', 'make_list'];   // 要選歌的動作；其他都是控制播放器
-export const CTRL = ['next', 'pause', 'stop', 'prev', 'resume', 'status', 'volume', 'sleep', 'repeat', 'shuffle', 'version', 'fx', 'radio', 'undo'];
+export const CTRL = ['next', 'pause', 'stop', 'prev', 'resume', 'status', 'volume', 'sleep', 'repeat', 'shuffle', 'version', 'fx', 'radio', 'undo', 'mix', 'speed', 'loop', 'level', 'after', 'smart', 'history'];
 export const MOODS = ['hype', 'genki', 'chill', 'cry'];
 /* 心情只能從 BPM、團體與歌名推估（資料裡沒有心情），回傳的 note 要講明。數值取自 js/radio.js 的 MOODS，少了 MASTER 等級那一條 */
 const SAD = /涙|泣|さよなら|サヨナラ|さようなら|別れ|バイバイ|グッバイ|追憶|思い出|記憶|手紙|祈|雨|ひとり|独り|孤独|goodbye|tears|ending|letter|memory/i;

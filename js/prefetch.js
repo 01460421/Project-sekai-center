@@ -77,7 +77,7 @@ function hook() {
 }
 const fresh = k => Date.now() - (bad.get(k) || 0) >= 600000;   // 10 分鐘內抓失敗過的不再試
 /* 目前這首還剩幾秒 */
-const left = () => { const a = A._audio, d = a && a.duration; if (!d) return 999; const c = A._AC; return (A.state.plFull || a._full ? d : Math.min(a._st + c.clip, d)) - a.currentTime; };
+const left = () => { const a = A._audio, d = a && a.duration; if (!d) return 999; return A._endOf(a) - a.currentTime; };
 /* 預載的下一首在等預抓：預抓還有進度就等（以前固定 30 秒，時間到就同一首再抓一份）；
    停住、沒在抓、或照目前速度來不及，就中止預抓、改由 audio 直接從網路載（邊載邊播，只要幾秒就能出聲） */
 function wait4(a, k, idle) {

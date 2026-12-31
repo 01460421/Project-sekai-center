@@ -117,6 +117,7 @@ function scanDlg() {
     const a = document.activeElement, r = a && a !== document.body && !d.contains(a) ? a : (lastAct && lastAct.isConnected && !d.contains(lastAct) ? lastAct : null);
     opened.set(d, { r, s: selOf(r), p: r && r.closest && r.closest(DLG) });
     // 各彈窗自己會放焦點的（js/app.js 的圖鑑詳情、搜尋框）先讓它放；兩個畫面後焦點還在外面才移進去
+    if (d.classList.contains('tw-tip')) return;   // 自己跳出來的新功能提示（js/tips.js）：不是使用者打開的，不搶焦點，免得打字打到一半被打斷；內容用 aria-live 報讀
     setTimeout(() => {
       const a2 = document.activeElement;
       if (!vis(d) || d.contains(a2)) return;
