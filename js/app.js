@@ -547,13 +547,13 @@ class Component extends DCLogic {
     wlsup: ['./js/pg-wlsup.min.js?v=73d2a9a8b9', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
     analysis: ['./js/pg-analysis.min.js?v=d9c1f6571f', 'pgAnalysisMembers', ['analysis'], ['analysis']],
     borderdb: ['./js/pg-borderdb.min.js?v=6905006c4e', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
-    admin: ['./js/pg-admin.min.js?v=61eff106ff', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
+    admin: ['./js/pg-admin.min.js?v=e196cd997f', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
     botadm: ['./js/pg-botadm.min.js?v=dc3bcb96ca', 'pgBotadmMembers', ['botadm'], ['botadm']],   // 機器人管理（伺服器清單、設定、管理動作、紀錄；權限由 /api/botadmin/* 決定）
     calc: ['./js/pg-calc.min.js?v=743b87812b', 'pgCalcMembers', ['calc'], ['calc']],
     gachasim: ['./js/pg-gachasim.min.js?v=783191a6f1', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
     quiz: ['./js/pg-quiz.min.js?v=90fa981040', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket', 'guessmusic']],
     teampower: ['./js/pg-teampower.min.js?v=e8f57da267', 'pgTeampowerMembers', ['teampower'], ['teampower']],
-    sharezone: ['./js/pg-sharezone.min.js?v=c392a01f10', 'pgSharezoneMembers', ['sharezone'], ['sharezone']],   // 分享專區：圖表清單與下載；計算與畫法在 js/sharecharts.js
+    sharezone: ['./js/pg-sharezone.min.js?v=da555da1e9', 'pgSharezoneMembers', ['sharezone'], ['sharezone']],   // 分享專區：圖表清單與下載；計算與畫法在 js/sharecharts.js
     wallpaper: ['./js/pg-wallpaper.min.js?v=d7a701357a', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
     songs: ['./js/pg-songs.min.js?v=7b88a39ce2', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
     twpend: ['./js/pg-twpend.min.js?v=7062b16a44', 'pgTwpendMembers', ['twpend'], ['twpend']],
@@ -4313,7 +4313,7 @@ class Component extends DCLogic {
   }
   /* 小窗裡的 PRO SEK“AI”：外殼、頁面工具與確認卡在 js/hidock.js，第一次打開小窗才載 */
   dockMod() {
-    return this._dockP || (this._dockP = import('./js/hidock.js?v=401d6af40c').then(m => (this._dock = m.mount(this))).catch(e => { this._dockP = null; throw e; }));
+    return this._dockP || (this._dockP = import('./js/hidock.js?v=3f3f6beff4').then(m => (this._dock = m.mount(this))).catch(e => { this._dockP = null; throw e; }));
   }
   /* 模組還沒載入時的右下角按鈕：只要位置與點擊 */
   hpBase(s) {
@@ -4592,7 +4592,7 @@ class Component extends DCLogic {
 
   /* PRO SEK"AI"（hi.html，獨立的 AI 聊天頁）：入口人人看得到。轉場、預載與播放器交接在 js/hientry.js，滑過、聚焦或點入口才載，開站不多抓東西 */
   hiHref() { return this._pathMode() ? '/prosekai' : '/hi.html'; }
-  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=cf11c4f0b7').catch(e => { this._hiP = null; throw e; })); }
+  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=8ecda4acdd').catch(e => { this._hiP = null; throw e; })); }
   hiUp() { return this.hiMod().then(m => { m.mount(this.hiHref(), this); this._hiOk = true; return m; }); }
   hiNear(e) {
     if ((e.type === 'focusin' || e.pointerType === 'touch') && !this._dockP && e.target && e.target.closest && e.target.closest('.hic [data-hi]')) this.dockMod().catch(() => {});   // 首頁卡片在原地聊：點到才載小窗的程式
@@ -7487,7 +7487,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=c4b0153703').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=acbc1800c8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=33084869fe').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=acbc1800c8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -10086,6 +10086,7 @@ class Component extends DCLogic {
     ['顯示版本', 'set-look', '顯示版本 外觀 皮膚 skin 換裝 文青 舞台 筆記本 偶像 街頭 遊樂園 虛空 賽道 セカイ'],
     ['配色風格與合鳴', 'set-look', '配色 顏色 色彩 合鳴 tone color'],
     ['團體主題色', 'set-look', '團體 主題色 應援色 顏色 ln mmj vbs ws 25'],
+    ['語音助手與唸回答', 'set-voice', '語音 助手 麥克風 聲音 唸 朗讀 喚醒 彩球 說話 聽寫 voice siri tts'],
     ['開場動畫', 'set-look', '開場 動畫 自動播放 intro 關掉動畫'],
     ['首頁與側欄版面', 'set-layout', '版面 排序 順序 隱藏 側欄 選單 首頁 區塊 自訂 layout'],
     ['備份與還原', 'set-data', '備份 匯出 匯入 還原 清除 本機 資料 換手機 backup'],
@@ -11490,7 +11491,7 @@ class Component extends DCLogic {
       themeLabel: { light: '淺色', dark: '深色', auto: '跟隨系統' }[s.theme] || '跟隨系統',
       /* 設定頁 */
       isSettings: s.page === 'settings',
-      setToc: [['set-game', '遊戲與資料'], ['set-look', '外觀'], ['set-layout', '版面'], ['set-data', '資料與說明']].map(([id, n]) => ({ id, n })),
+      setToc: [['set-game', '遊戲與資料'], ['set-look', '外觀'], ['set-voice', '語音助手'], ['set-layout', '版面'], ['set-data', '資料與說明']].map(([id, n]) => ({ id, n })),
       themeChips: [['auto', '跟隨系統'], ['light', '淺色'], ['dark', '深色']].map(([v, n]) => { const on = (s.theme || 'auto') === v;
         return { v, n, on: on ? 'true' : 'false', bg: on ? 'var(--cta)' : 'var(--card-2)', fg: on ? '#fff' : 'var(--text-2)', bd: on ? 'var(--cta)' : 'var(--border)' }; }),
       setAccountBtn: s.me ? '前往我的帳號 →' : '登入 →',

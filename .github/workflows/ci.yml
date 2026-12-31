@@ -59,6 +59,8 @@ jobs:
         run: node worker/test/carlinkproxy.mjs
       - name: Worker 的設定頁助手（/nekoai：角色、額度、只收認得的代號；Claude 與機器人都是假的）
         run: node worker/test/nekoai.mjs
+      - name: Worker 的語音（/hi/voice、/hi/stt、/hi/chats/<id>/say：額度、快取、擁有權、金鑰不外洩；Google 與語音辨識都是假的）
+        run: node worker/test/voice.mjs
   helper-pages:   # 要瀏覽器的測試另外一個 job，不拖慢上面
     runs-on: ubuntu-latest
     steps:
@@ -78,3 +80,5 @@ jobs:
         run: node tests/player.mjs
       - name: 用說的操作播放器（指令解析、直接執行不送 AI、小窗操作站上播放器、整頁聊天的循環與睡眠；假後端與假音檔）
         run: node tests/playcmd.mjs && node tests/aplay.mjs
+      - name: 語音助手與聊天頁的語音（開關、彩球、長按、喚醒詞、朗讀、確認卡、錯誤說明；語音服務與後端是假的）
+        run: node tests/voice.mjs

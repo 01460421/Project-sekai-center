@@ -33,6 +33,10 @@
 
 import { originIsSite, corsHeaders, preflight } from './cors.js';
 import { newId } from './db.js';
+import { VoiceErr, sweep } from './voiceuse.js';
+import { say, sample, ttsOn, VOICES } from './tts.js';
+import { stt, sttOn, sttMax } from './stt.js';
+import { pageLang } from '../../js/saytext.js';
 import { priceOf } from './pricing.js';
 import { aiFetch } from './relay.js';
 import { injectSecrets } from './secrets.js';
@@ -594,6 +598,7 @@ export class HiChat {
       if (p === '/byok-test') return json(await testKey(b.byok));
       if (p === '/result') return this.result(b);
       if (p === '/stream') return this.turn ? this.follow(this.turn, b.tab) : new Response(null, { status: 204 });
+      if (p === '/say') { const t = this.turn, v = t && t.user === b.user && t.view.id === b.msg ? t.view : null; return json({ parts: v ? v.parts : null }); }   // 還在回答：文字要整則結束才進 D1，先從這裡拿
       if (p === '/stop') { await this.halt(); return json({ ok: true }); }
       if (p === '/drop') { await this.drop(b); return json({ ok: true }); }
       if (p !== '/send' && p !== '/retry') return json({ error: 'not_found' }, 404);
@@ -1533,7 +1538,7 @@ export async function handleHi(req, env, url, getUser) {
   const h = Object.assign({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, corsHeaders(req, env));
   try { return await route(req, env, url, getUser, h); }
   catch (e) {
-    if (e instanceof HiErr) return new Response(JSON.stringify(errOut(e)), { status: e.status, headers: h });
+    if (e instanceof HiErr || e instanceof VoiceErr) return new Response(JSON.stringify(errOut(e)), { status: e.status, headers: h });
     console.error('hi', e && e.name);
     return new Response(JSON.stringify({ error: 'server_error', message: '非常抱歉，伺服器發生問題。請稍後再試。' }), { status: 500, headers: h });
   }
@@ -1637,6 +1642,14 @@ async function route(req, env, url, getUser, h) {
     return json(r.ok ? await r.json() : { ok: false, error: 'network' });
   }
 
+  /* 語音（tts.js 唸出來、stt.js 聽寫）。前端先問有沒有啟用，沒有就用裝置自己的 */
+  if (p === '/hi/voice') return m === 'GET' ? json({ tts: ttsOn(env) ? VOICES : null, stt: sttOn(env) ? { sec: sttMax(env).sec } : null }) : m === 'POST' ? sample(env, u, await readJson(req), h) : bad();
+  if (p === '/hi/stt') {
+    if (m !== 'POST') return bad();
+    let hint = ''; try { hint = decodeURIComponent(req.headers.get('x-voice-hint') || ''); } catch (e) {}
+    return json(await stt(env, u, await readBody(req, sttMax(env).bytes, '錄音太大，請說短一點。'), pageLang(url.searchParams.get('lang')), hint));
+  }
+
   if (p === '/hi/chars') return m === 'GET' ? json(publicChars()) : bad();
   if (p === '/hi/files') return m === 'POST' ? json(await upload(req, env, u)) : bad();
   let k = /^\/hi\/files\/([0-9a-f-]{36})$/.exec(p);
@@ -1658,7 +1671,7 @@ async function route(req, env, url, getUser, h) {
     return json({ chats: rows.map(r => ({ id: r.id, title: r.title, updated_at: r.updated_at, busy: isBusy(r), ...whoOf(r) })) });
   }
 
-  k = /^\/hi\/chats\/([0-9a-f-]{36})(?:\/(send|stream|stop|retry|result))?$/.exec(p);
+  k = /^\/hi\/chats\/([0-9a-f-]{36})(?:\/(send|stream|stop|retry|result|say))?$/.exec(p);
   if (!k) return json({ error: 'not_found', message: '沒有這個功能。' }, 404);
   const id = k[1], act = k[2];
   const chat = await one(db, 'SELECT id, title, busy_at, char, grade FROM hi_chats WHERE id = ? AND user_id = ?', id, u.id);
@@ -1681,6 +1694,12 @@ async function route(req, env, url, getUser, h) {
   if (act === 'stream') return m === 'GET' ? pass(await go('/stream', { tab: tabOf(url.searchParams.get('tab')) })) : bad();
   if (m !== 'POST') return bad();
   if (act === 'stop') return pass(await go('/stop'));
+  if (act === 'say') return say(env, u, await readJson(req), h, async msg => {
+    if (isBusy(chat)) { const r = await go('/say', { msg }), o = r.ok ? await r.json() : null; if (o && o.parts) return { parts: o.parts, done: false }; }
+    const [r] = joinRows(await all(db, `SELECT m.id, d.data FROM hi_msgs m JOIN hi_data d ON d.msg_id = m.id AND d.kind = 'view'
+      WHERE m.id = ? AND m.chat_id = ? AND m.user_id = ? AND m.role = 'assistant' ORDER BY d.n`, msg, id, u.id));
+    return r && r.data ? { parts: r.data.parts || [], done: true } : null;
+  });
   if (act === 'result') {
     const b = await readJson(req), out = b.output;
     if (typeof b.id !== 'string' || typeof out !== 'string') return json({ error: 'bad_result', message: '結果格式不正確。' }, 400);
@@ -1761,7 +1780,7 @@ async function upload(req, env, u) {
 /* 每小時一次（index.js 的排程）：刪掉 7 天沒動的訪客對話。用量紀錄留著，額度才不會重來 */
 export async function hiMaintain(env) {
   const db = env.DB, cut = Date.now() - GUEST_KEEP, old = "user_id >= 'guest:' AND user_id < 'guest;' AND updated_at < ?", has = 'EXISTS (SELECT 1 FROM hi_files f WHERE f.chat_id = hi_chats.id)';
-  await schema(db);
+  await schema(db); await sweep(db);
   const ids = `SELECT id FROM hi_chats WHERE ${old} AND NOT ${has} ORDER BY updated_at LIMIT 200`;
   await db.batch([...['hi_data', 'hi_msgs'].map(x => db.prepare(`DELETE FROM ${x} WHERE chat_id IN (${ids})`).bind(cut)), db.prepare(`DELETE FROM hi_chats WHERE id IN (${ids})`).bind(cut)]);
   /* 有檔案的要連 Anthropic 端一起刪，交給那個對話的 Durable Object；一次請求能對外連的次數有限，所以分批 */

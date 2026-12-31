@@ -43,7 +43,7 @@ class Headless {
 }
 /* 主程式用行內 <script> 建：裡面的 import('./js/…') 要照文件的 <base> 解析，用 new Function 會變成相對於這支檔案 */
 let mk = null;
-const make = () => mk || (mk = fetch('/js/app.min.js?v=d3b0f6fefe').then(r => { if (!r.ok) throw new Error('主程式載入失敗（' + r.status + '）'); return r.text(); }).then(src => {
+const make = () => mk || (mk = fetch('/js/app.min.js?v=497ac26d00').then(r => { if (!r.ok) throw new Error('主程式載入失敗（' + r.status + '）'); return r.text(); }).then(src => {
   const s = document.createElement('script');
   s.textContent = 'window.__hiApp=function(DCLogic){' + src + '\nreturn Component}';
   document.head.appendChild(s); s.remove();
@@ -341,7 +341,7 @@ function reply(m, src) {
 function zoneDraw(m) {
   const p = tail.then(async () => {
     if (m.srv === 'jp' && TW_ONLY.includes(m.zone)) throw new Error('這張圖只有台服資料'); srv = m.srv === 'jp' ? 'jp' : 'tw'; const A = await app(srv);
-    if (!A.szDraw) Object.assign(A, (await imp('/js/pg-sharezone.min.js?v=c392a01f10')).pgSharezoneMembers());
+    if (!A.szDraw) Object.assign(A, (await imp('/js/pg-sharezone.min.js?v=da555da1e9')).pgSharezoneMembers());
     const c = await A.szDraw(m.zone, srv, !!m.dark, 1);
     return new Promise((ok, no) => c.toBlob(b => { c.width = c.height = 0; if (b) ok(b); else no(new Error('圖片產生失敗')); }, 'image/png'));
   });

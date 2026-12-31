@@ -192,7 +192,7 @@ function swInit() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.hd-sw.open')) { swOpen(null, false); const b = document.querySelector('.hsw-b'); if (b) b.focus(); } });
   // 側欄與「更多」是模板畫的，打開／換頁會換新的空容器：看到沒填的就補
   let q = 0;
-  new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; if (document.querySelector('.nav-sw:not([data-on])')) swFill(); hpEntry(); }); }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; if (document.querySelector('.nav-sw:not([data-on])')) swFill(); hpEntry(); voSync(); }); }).observe(document.body, { childList: true, subtree: true });
 }
 /* ---- 手機的線上客服入口：浮動客服鈕在手機上收起來（上面 CSS 的 600px 段；有未讀回覆時照樣浮出來），
    改在「更多」最上面左邊放一顆「PRO SEK“AI”」，點了先關「更多」再替使用者按客服鈕（客服鈕一直在 DOM 裡，只是藏起來） ---- */
@@ -217,6 +217,15 @@ function petSync() {
   const on = swOn('pet');
   if (PET) { if (on) PET.mount(APP, { onClose: () => swSet('pet', false) }); else PET.unmount(); return; }
   if (on && !petP) petP = import(new URL('/js/pet.js?v=f2222607bc', location.origin).href).then(m => { PET = m; petSync(); }).catch(() => { petP = null; });
+}
+/* ---- 語音助手（js/voice.js）：設定裡開了，或打開設定頁時才載；沒開的人一個字都不用下載 ---- */
+let VO = null, voP = null, voAt = 0;
+const voOn = () => { try { const c = JSON.parse(localStorage.getItem('sekai-voice') || '{}') || {}; return !!(c.stay || c.hold); } catch (e) { return false; } };
+function voSync() {
+  if (VO) { VO.sync(); return; }
+  if (!APP || voP || Date.now() - voAt < 15000 || !(voOn() || document.getElementById('set-voice'))) return;
+  voAt = Date.now();   // 載入失敗時隔一陣子再試：每次重畫都會叫到這裡
+  voP = import(new URL('/js/voice.js?v=d3bf4c5bd1', location.origin).href).then(m => { VO = m; m.mount(APP); }).catch(() => { voP = null; });
 }
 /* ---------- 推角主題＋推角專屬頁入口（推角存在 localStorage['sekai-oshi']＝角色 id；頁面本體在 js/oshi.js，點了才載） ----------
    · 有選推角、而且快速開關的「團體遊戲元素」開著：側欄與空白狀態的 Q 版固定是推角，團徽／背景用推角所屬團，
@@ -415,7 +424,7 @@ export function boot(app) {
   if (window.name === 'sekai-offrec') return;   // 「下載整個圖鑑」在畫面外開的 iframe（js/offdex.js）：只要頁面自己抓資料，不掛播放器、桌寵、問卷這些
   swFill(true); oshiBoot(); later(oshiHome);
   try { tplBoot(); } catch (e) {}
-  import(new URL('/js/overlay.js?v=e9303e48b9', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 浮動層協調：彈窗排隊（一次一個、一次造訪最多兩個）＋底部浮動元件自動錯開
+  import(new URL('/js/overlay.js?v=07985b46a3', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 浮動層協調：彈窗排隊（一次一個、一次造訪最多兩個）＋底部浮動元件自動錯開
   // 錯誤訊息（講清楚原因＋重試／回報）與離線提示：包住主程式的 _toast，主程式本身不加字
   const em = import(new URL('/js/errmsg.js?v=b4612f56ce', location.origin).href).then(m => { m.mount(app); return m; });
   em.catch(() => {});
@@ -454,11 +463,17 @@ export function boot(app) {
     import(new URL('/js/drama.js?v=b1920aa42c', location.origin).href).then(m => m.open(APP)).catch(e => em.then(m => m.show(e, { what: '廣播劇', module: true }))
       .catch(() => { try { APP._toast(swTr('廣播劇載入失敗，請檢查網路後再試一次。')); } catch (er) {} }));
   });
-  petSync();
+  // 劇情閱讀器的「整理台詞」（模板上的 data-stlog）：第一次按才載 js/storylog.js
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest && e.target.closest('[data-stlog]'); if (!b) return;
+    e.preventDefault();
+    import(new URL('/js/storylog.js?v=e83b6fe671', location.origin).href).then(m => m.open(APP, b)).catch(e => em.then(m => m.show(e, { what: '整理台詞', module: true })).catch(() => {}));
+  });
+  petSync(); later(voSync);
   later(() => import(new URL('/js/report.js?v=f1cbd41f87', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 站內「回報問題」：表單、診斷資訊收集、後台「使用者回報」分頁
   later(() => import(new URL('/js/siteann.js?v=265f330c21', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 站內公告橫幅（依伺服器、語言）＋後台「站內公告」分頁
-  import(new URL('/js/tips.js?v=1dcf3a214d', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
-  import(new URL('/js/rate.js?v=545c017e5d', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站滿意度評分：常來的人才自動問一次（js/overlay.js 排隊、低優先）、快速開關「給網站評分」、後台「滿意度」分頁
+  import(new URL('/js/tips.js?v=6158789ed1', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
+  import(new URL('/js/rate.js?v=46a2974ddc', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站滿意度評分：常來的人才自動問一次（js/overlay.js 排隊、低優先）、快速開關「給網站評分」、後台「滿意度」分頁
   import(new URL('/js/a11y.js?v=8908968445', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 無障礙：換頁後焦點移到頁名 h1＋aria-live 念頁名、側欄方向鍵移動（一個 Tab 停點）、區塊標題標成第 2 層標題
   import(new URL('/js/tabbar.js?v=f64095f114', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 分頁籤不再橫滑：全部列出（手機格子＋「目前：○○ 切換」收合條）、圖示、分組（.subtabs、後台分頁、data-tabbar）
   import(new URL('/js/mobdb.js?v=86227aa83f', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 手機精簡（圖鑑與內容）：篩選底部面板與條件計數、長說明收合、詳情彈窗分頁籤（樣式在 css/polish.css）
