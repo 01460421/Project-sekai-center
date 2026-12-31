@@ -78,13 +78,21 @@ export function site(P) {
         return cmd('volume', Math.max(0, Math.min(100, n)));
       }
       case 'sleep': return v === 'song' ? cmd('sleep', 'song') : /^\d{1,3}$/.test(v) && +v <= 180 ? cmd('sleep', +v) : bad('bad', '睡眠定時是 1～180 分鐘');
-      case 'repeat': return /^(off|one|all)$/.test(v) ? cmd('repeat', v) : bad('bad');
+      case 'repeat': {
+        if (!/^(off|one|all)$/.test(v)) return bad('bad');
+        if (v === 'off' && a.any) { const r = await cmd('now'); if (r.now && r.now.loop) return cmd('loop', 'off'); }   // 只說「取消循環」而正在段落循環：取消的是段落循環，清單的重複設定不動
+        return cmd('repeat', v);
+      }
       case 'shuffle': return on === null ? bad('bad') : cmd('shuffle', on);
       case 'version': return /^(another|sekai|virtual)$/.test(v) ? cmd('source', v) : bad('bad');
       case 'beat': return on === null ? bad('bad') : cmd('mix', on ? 'beat' : 'fade');
       case 'mix': return /^(cut|fade|beat)$/.test(v) ? cmd('mix', v) : bad('bad');
       case 'speed': return /^[+-]$/.test(v) ? cmd('speed', v) : +v >= .5 && +v <= 2 ? cmd('speed', +v) : bad('bad', '速度是 0.5～2 倍');
-      case 'loop': return /^(line|off|a|b)$/.test(v) || (/^\d+(\.\d+)?-\d+(\.\d+)?$/.test(v) && +v.split('-')[1] > +v.split('-')[0]) ? cmd('loop', v) : bad('bad');
+      case 'loop': {   // 開始-結束：秒數，或播放器自己回報的「分:秒」（now.loop 是 0:20-0:24），一律換成秒再送
+        if (/^(line|off|a|b)$/.test(v)) return cmd('loop', v);
+        const sec = x => { const k = /^(\d{1,3}):(\d{1,2}(?:\.\d+)?)$/.exec(x); return k ? +k[1] * 60 + +k[2] : /^\d+(\.\d+)?$/.test(x) ? +x : NaN; }, p = v.split('-'), x = sec(p[0]), y = sec(p[1] || '');
+        return p.length === 2 && y > x ? cmd('loop', x + '-' + y) : bad('bad');
+      }
       case 'level': return on === null ? bad('bad') : cmd('level', on);
       case 'after': return /^(stop|repeat|similar)$/.test(v) ? cmd('after', { stop: 'stop', repeat: 'replay', similar: 'like' }[v]) : bad('bad');
       case 'smart': return /^(new|top|old|fav|oshi|unheard)$/.test(v) ? cmd('smart', { new: 'new', top: 'most', old: 'idle', fav: 'fav', oshi: 'oshi', unheard: 'never' }[v]) : bad('bad');
