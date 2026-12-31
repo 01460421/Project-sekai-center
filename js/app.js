@@ -1062,8 +1062,8 @@ class Component extends DCLogic {
     this.loadEventArt();
     const idle0 = window.requestIdleCallback || (fn => setTimeout(fn, 2500));
     /* 省流量模式或 2G（navigator.connection；iOS Safari 沒有，行為不變）：下面四個純預載（小幫手、更新紀錄、成員、教學資料，合計約 0.1 MB）
-       不在閒置時抓，等第一次碰畫面或按鍵才排；各功能點開時本來就會自己載。直接開教學頁的照載，不然那頁會是空的。 */
-    const nc = navigator.connection, lite = !!(nc && (nc.saveData || /2g/.test(nc.effectiveType || ''))), liteQ = [], liteEv = ['pointerdown', 'keydown', 'touchstart'];
+       不在閒置時抓，等第一次碰畫面、按鍵或滾輪才排；各功能點開時本來就會自己載。直接開教學頁的照載，不然那頁會是空的。 */
+    const nc = navigator.connection, lite = !!(nc && (nc.saveData || /2g/.test(nc.effectiveType || ''))), liteQ = [], liteEv = ['pointerdown', 'keydown', 'touchstart', 'wheel'];   // wheel：桌機只用滾輪往下看的人，首頁成員區塊也要長出來
     const liteGo = () => { liteEv.forEach(e => removeEventListener(e, liteGo, true)); liteQ.splice(0).forEach(f => idle0(f)); };
     if (lite) liteEv.forEach(e => addEventListener(e, liteGo, { capture: true, passive: true }));
     const idle = fn => { if (lite) liteQ.push(fn); else idle0(fn); };
