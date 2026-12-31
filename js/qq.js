@@ -489,6 +489,9 @@
     return h('div', 'act' + (S.res ? '' : ' stick'), b);
   }
   function nav2(t) { S.tab = t; SS.set('qq-tab', t); S.res = null; window.scrollTo(0, 0); draw(); if (t === 'rank') rankTick(); }
+  /* 名片与小猪在另一页（pig.html），用同一个链接；token 已经在 sessionStorage，网址不带 */
+  function toPig(tab) { go2('./pig.html' + (DEMO ? '?demo=1&qq=1' : EXTRA ? '?' + EXTRA : '') + '#p=' + tab); }
+  function pigCard() { return h('div', 'card row', [pig('pig', 'mini'), T('span', 'sp', '我的名片／小猪'), B('名片', function () { toPig('card'); }, 'pill', { 'data-k': 'pg-card' }), B('小猪', function () { toPig('pig'); }, 'pill', { 'data-k': 'pg-pig' })]); }
   function hubCard() { return S.hub ? h('div', 'card row', [T('span', 'sp', '借用机器人：看名额、申请'), B('打开', function () { manage('borrow'); }, 'pill')]) : null; }
   function empty(img, a, b) { return h('div', 'card empty', [pig(img), T('h2', '', a), T('p', 's', b)]); }
   function dayWord() { var d = day(); return d ? (d.xday ? '深夜' : dayName(d.date, S.st.today) === '今天' ? '今天' : md(d.date)) : '今天'; }
@@ -614,7 +617,7 @@
     a.push(card('我的倍率', [kv ? h('div', '', kv.map(function (x) { return h('div', 'kv', [T('span', '', x[0]), T('span', '', String(x[1]))]); })) : T('p', 's', !S.members ? (S.memErr ? '名单没加载出来：' + S.memErr : '加载中…') : '还没登记，登记后就能报班'), S.reg ? regForm() : B(m ? '改倍率和综合力' : '登记倍率', function () { S.reg = { n: (m && m.name) || S.meName || S.name || '', h: m ? fmtB(m.bonus) : '', s: m ? fmtB(m.s6_bonus) : '', d: m ? fmtB(m.bonus_2) : '', r: '', p: '' }; draw(); }, 'go alt p', { disabled: S.busy })]));
     var b = []; if (isAdmin()) b.push(card('设置', h('div', 'menu', [['换颜色', '说一句话，整个群一起换', openTheme, 'hot'], ['图片与文字', '班表图、句子、相框、换版本', function () { go2(DEMO ? './helper.html?demo=qq' : './helper.html#t=' + encodeURIComponent(token)); }, 'hot']].concat([['排座位', '换人、占位、重排', 'seat'], ['时段操作', '锁班、帮跑者报', 'slot'], ['代报', '帮不在群里的人', 'proxy'], ['报班开关', '开班、关班', 'sw'], ['群功能', '哪些指令能用', 'feat'], ['车队设置', '排位和锁班规则', 'set'], ['表格', '连 Google 表格', 'sheet']].map(function (x) { return [x[0], x[1], function () { manage('admin', x[2]); }]; })).map(function (x) { return h('button', { cls: x[3], type: 'button', on: x[2], 'data-k': 's' + x[0] }, [T('b', '', x[0]), T('i', '', x[1])]); }))));
     b.push(card('其他', h('div', 'menu', [h('a', { href: DEMO ? '#' : '/app.html?page=car#carlink', on: DEMO ? function (e) { e.preventDefault(); toast('示范没有这一页'); } : null }, [T('b', '', '完整车队页'), T('i', '', '更多统计和标记')]), h('button', { type: 'button', on: function () { nav2('board'); }, 'data-k': 'mb' }, [T('b', '', '大家的倍率'), T('i', '', '在班表那一页')])])));
-    return [head(IMG.me, S.meName || S.name || '我的', isAdmin() ? '管理员' : '')].concat([hubCard(), cols(a, b)]);
+    return [head(IMG.me, S.meName || S.name || '我的', isAdmin() ? '管理员' : '')].concat([pigCard(), hubCard(), cols(a, b)]);
   }
   var FD = [['h', '推手', '例 3.88'], ['s', 'S6', '例 3.70'], ['d', '双开', '没有就空着'], ['r', '跑者', '没有就空着']];
   var LIKE = /^(s6|\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\/\d{1,2}|[\d０-９,，.．\-－]+|[+＋][\d０-９]+|[hsdrp][\d０-９.．]+万?|今天|明天|后天|後天|大后天|大後天|[单單双雙三][开開]|推手|外援|跑者)$/i;

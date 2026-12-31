@@ -290,16 +290,166 @@ function decodeURIComponentSafe(s) { try { return decodeURIComponent(s.replace(/
 
 /* rate 預設 LINK_RATE；車隊頁代理（car.js 的 X-Car-Link）用自己的桶 LINK_PROXY_RATE —— 完整車隊頁一次會打好幾個請求（多車 /state、標籤、成員、輪詢） */
 export const LINK_PROXY_RATE = { kind: 'clkp', max: 120, win: 60 };
-export async function rateOk(env, l, rate) {
+export async function rateOk(env, l, rate) { return rateKeyOk(env, l.g + '\n' + l.m, rate); }
+/* 直接給鍵的版本（登入身分用 'u:<站內帳號 id>'）；D1 壞掉時一樣不擋 */
+export async function rateKeyOk(env, key, rate) {
   const R = rate || LINK_RATE;
   if (!env.DB) return true;
   try {
-    const d = await crypto.subtle.digest('SHA-256', enc.encode(l.g + '\n' + l.m));
+    const d = await crypto.subtle.digest('SHA-256', enc.encode(String(key)));
     const k = [...new Uint8Array(d)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
     if ((await failCount(env.DB, R.kind, k, R.win)) >= R.max) return false;
     await addFail(env.DB, [[R.kind, k]]);
   } catch (e) { console.error('carlink rate', e && e.message); }
   return true;
+}
+
+/* ---------- 名片／小豬／小遊戲（pig.html）：/car/api/neko 上這次新增的 part 與 action ----------
+   只有 car.js 的代理用；/car/link/* 不收這組。這裡只看「是不是登記過的動作、形狀對不對」，
+   誰能做、次數、冷卻、飼料上限全部在機器人。其他 /neko 請求（設定頁）不經過這幾支。 */
+export const PIG_PARTS = ['card', 'farm', 'farm_top', 'game', 'hours', 'ics'];
+export const PIG_ACTS = ['farm_act', 'farm_name', 'game_start', 'game_end', 'game_draw', 'farm_cfg'];
+export const PIG_RATES = {
+  write: { kind: 'pgw', max: 20, win: 60 },    // 寫入：每人每分鐘
+  pic: { kind: 'pgc', max: 6, win: 600 },      // 名片圖：每人每 10 分鐘
+  user: { kind: 'pgu', max: 120, win: 60 },    // 登入身分這組請求的總量（個人連結已有 clkp）
+};
+export const PIG_TOO_MANY = { error: 'too_many', message: '操作太頻繁，請等一下再試' };
+export const PIG_BAD_ACT = '網頁不能送這個動作';
+const PIG_PREFIX = /^(farm|game|card)_/;
+const PIG_GID = /^(?:\d{5,25}|qqg_[A-Za-z0-9_-]{4,120})$/;   // 同 botadm-core 的 GID_DC／GID_QQ
+const PIG_WORD = /^[a-z][a-z0-9_]{0,23}$/;
+const PIG_RID = /^[A-Za-z0-9_-]{8,24}$/;
+const PIG_ROUND = /^[A-Za-z0-9_-]{8,64}$/;
+const PIG_BG = /^[a-z]{0,12}$/;
+const PIG_NAME_BAD = /[<>@`]/;
+const PIG_KEYS = {
+  farm_act: ['act', 'rid'], farm_name: ['name'], game_start: ['game', 'rid'], game_draw: ['game', 'rid'],
+  game_end: ['round', 'score'], farm_cfg: ['farm', 'game', 'card'],
+};
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+/* 比對用：去頭尾空白與看不見的字、轉小寫。只拿來「認出這是小豬那組」，放不放行另外用原字串嚴格比 */
+const pigNorm = v => String(v).replace(/[\s\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u2064\uFEFF]+/g, '').toLowerCase();
+function pigPairs(search) {
+  const out = [];
+  for (const pair of (search && search.length > 1 ? search.slice(1).split('&') : [])) {
+    const i = pair.indexOf('=');
+    out.push([decodeURIComponentSafe(i < 0 ? pair : pair.slice(0, i)), i < 0 ? '' : decodeURIComponentSafe(pair.slice(i + 1))]);
+  }
+  return out;
+}
+
+/* 這個請求歸不歸這組：'read'｜'pic'｜'write'｜'bad'｜null（null＝照舊，不碰）。
+   GET（HEAD 視同 GET）：query 有 part（鍵名解碼後再比，%70art 也算）而且值在 PIG_PARTS；part=card 又帶 img → 'pic'。
+   POST：action 在 PIG_ACTS、或 action 是 me 而且帶了 card_bg → 'write'；
+         action 長得像這組（farm_／game_／card_ 開頭）但沒登記 → 'bad'（白名單：不轉給機器人）。 */
+export function pigKind(method, search, bodyObj) {
+  if (method === 'GET' || method === 'HEAD') {
+    /* 認的時候把 ; 也當分隔（舊版的 Python／yarl 會把 a=1;part=card 拆成兩個鍵）；放行用的 pigQueryOk 只拆 &，
+       所以帶 ; 的一律過不了檢查、回 400，不會原樣送到機器人。 */
+    const pairs = pigPairs(String(search || '').replace(/;/g, '&'));
+    const parts = pairs.filter(p => pigNorm(p[0]) === 'part').map(p => pigNorm(p[1]));
+    if (!parts.some(v => PIG_PARTS.indexOf(v) >= 0)) return null;
+    return parts.indexOf('card') >= 0 && pairs.some(p => pigNorm(p[0]) === 'img') ? 'pic' : 'read';
+  }
+  if (method !== 'POST') return null;
+  const b = bodyObj;
+  if (!b || typeof b !== 'object' || Array.isArray(b) || typeof b.action !== 'string') return null;
+  const a = pigNorm(b.action);
+  if (PIG_ACTS.indexOf(a) >= 0) return b.action === a ? 'write' : 'bad';
+  if (a === 'me' && own(b, 'card_bg')) return b.action === a ? 'write' : 'bad';
+  if (PIG_PREFIX.test(a)) return 'bad';
+  return null;
+}
+/* car.js 用：把 POST 的 body 讀成物件再問 pigKind。回 { kind, b }。
+   JS 讀不懂、但 Python 的 json 可能讀得懂的 body（NaN、Infinity 這類）只要出現這組的字就當 'bad'，
+   不然同一個動作換個寫法就能跳過下面的檢查直接送到機器人。 */
+export function pigBody(method, search, bodyBuf) {
+  if (method !== 'POST') return { kind: pigKind(method, search, null), b: null };
+  if (!bodyBuf || !bodyBuf.byteLength) return { kind: null, b: null };
+  let b = null, ok = false;
+  try { b = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bodyBuf)); ok = true; } catch (e) {}
+  if (ok) return { kind: pigKind('POST', search, b), b };
+  const raw = new TextDecoder('utf-8').decode(bodyBuf);
+  return { kind: /farm_|game_|card_|\\u[0-9a-f]{4}/i.test(raw) ? 'bad' : null, b: null };
+}
+
+/* 帶 body 的請求：Content-Type 宣告的 charset 只准 utf-8（或不寫）。
+   Worker 一律當 UTF-8 讀 body 來檢查，機器人（aiohttp 的 request.json()）卻照 charset 解碼；
+   宣告 utf-16／utf-7 之類，同一串位元組兩邊會讀成不同的內容，這裡所有檢查（白名單、形狀、gid 範圍、指令白名單）就全部繞過了。 */
+export function bodyCharsetOk(ct) {
+  const s = String(ct == null ? '' : ct).toLowerCase();
+  if (s.indexOf('charset') < 0) return true;
+  return /^[^;,]*;\s*charset\s*=\s*(?:utf-?8|"utf-?8")\s*$/.test(s);
+}
+
+/* GET 的 query：gid、part 各一次；img 只有 part=card 可帶、值只能是 1；page 只有 part=farm_top 可帶（1..50）。
+   其他鍵（as、uid、member、target_gid…）、重複的鍵、編碼過的鍵名、大小寫不同的值一律不放行。 */
+export function pigQueryOk(search) {
+  const seen = {};
+  for (const [k, v] of pigPairs(search)) {
+    if (k !== 'gid' && k !== 'part' && k !== 'img' && k !== 'page') return false;
+    if (own(seen, k)) return false;
+    seen[k] = v;
+  }
+  if (!own(seen, 'gid') || !own(seen, 'part')) return false;
+  if (!PIG_GID.test(seen.gid) || PIG_PARTS.indexOf(seen.part) < 0) return false;
+  if (own(seen, 'img') && !(seen.part === 'card' && seen.img === '1')) return false;
+  if (own(seen, 'page') && !(seen.part === 'farm_top' && /^[1-9]\d?$/.test(seen.page) && +seen.page <= 50)) return false;
+  return true;
+}
+/* POST 的 query：只准 gid（最多一次，而且就是 body 的 gid）。as 由 car.js 先拿掉，這裡看到也不算錯。 */
+export function pigPostQueryOk(search, gid) {
+  let n = 0;
+  for (const [k, v] of pigPairs(search)) {
+    if (k === 'as') continue;
+    if (k !== 'gid' || v !== gid || ++n > 1) return false;
+  }
+  return true;
+}
+
+/* POST 的 body 檢查（個人連結、Discord 連結、登入身分都要過）。回 null（可以送）或錯誤訊息（繁中、短）。
+   會就地整理 b：先刪 uid／member／target_gid（對象永遠是自己），每個動作只留自己的鍵；farm_name 的名字去頭尾空白。 */
+export function checkPig(b) {
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return '資料格式不正確';
+  delete b.uid; delete b.member; delete b.target_gid;
+  if (typeof b.gid !== 'string' || !PIG_GID.test(b.gid)) return '車隊代號（gid）格式不正確';
+  const a = b.action;
+  if (a === 'me') {
+    if (!own(b, 'card_bg')) return PIG_BAD_ACT;
+    if (typeof b.card_bg !== 'string' || !PIG_BG.test(b.card_bg)) return '名片底色的代號不正確';
+    return null;
+  }
+  if (typeof a !== 'string' || PIG_ACTS.indexOf(a) < 0) return PIG_BAD_ACT;
+  const keep = ['gid', 'action'].concat(PIG_KEYS[a]);
+  for (const k of Object.keys(b)) if (keep.indexOf(k) < 0) delete b[k];
+  if (a === 'farm_act') {
+    if (typeof b.act !== 'string' || !PIG_WORD.test(b.act)) return '動作代號（act）格式不正確';
+    if (typeof b.rid !== 'string' || !PIG_RID.test(b.rid)) return '請求編號（rid）格式不正確';
+    return null;
+  }
+  if (a === 'farm_name') {
+    const n = b.name;
+    if (typeof n !== 'string' || n.length > 200 || CMD_BAD_CHARS.test(n) || PIG_NAME_BAD.test(n)) return '名字不能有換行、看不見的字元或 < > @ `';
+    const t = n.trim(), len = Array.from(t).length;
+    if (len < 1 || len > 24) return '名字要填 1 到 24 字';
+    b.name = t;
+    return null;
+  }
+  if (a === 'game_start' || a === 'game_draw') {
+    if (typeof b.game !== 'string' || !PIG_WORD.test(b.game)) return '遊戲代號（game）格式不正確';
+    if (typeof b.rid !== 'string' || !PIG_RID.test(b.rid)) return '請求編號（rid）格式不正確';
+    return null;
+  }
+  if (a === 'game_end') {
+    if (typeof b.round !== 'string' || !PIG_ROUND.test(b.round)) return '這一局的編號（round）格式不正確';
+    if (!Number.isInteger(b.score) || b.score < 0 || b.score > 100000) return '分數（score）必須是 0 到 100000 的整數';
+    return null;
+  }
+  // farm_cfg
+  let n = 0;
+  for (const k of PIG_KEYS.farm_cfg) if (own(b, k)) { if (typeof b[k] !== 'boolean') return '開關只能是開或關'; n++; }
+  return n ? null : '沒有要改的開關';
 }
 
 export async function handleCarLink(req, env, url) {
