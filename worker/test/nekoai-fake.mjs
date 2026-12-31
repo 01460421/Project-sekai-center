@@ -28,7 +28,7 @@ export function fakeBot() {
     if (['person', 'plan'].includes(q.part) && !who) return deny('no_member', '找不到這個名字', 404);
     const day = d => Object.keys(b.seats[d] || {}).sort();
     switch (q.part) {
-      case 'who': return J({ ok: true, role, today: D1, now: '18:30', me: b.names[id], registered: true, runners: 2, car: 1, cars: [{ no: 1, name: '1車' }], schedule_open: b.v.schedule_open });
+      case 'who': return J({ ok: true, role, today: D1, now: '18:30', me: b.names[id], registered: true, runners: 2, car: 1, cars: [{ no: 1, name: '1車' }], schedule_open: b.v.schedule_open, ...(b.blind ? {} : { readable: true }) });
       case 'day': return J({ ok: true, date: q.date, rows: day(q.date).map(h => ({ hour: h, seats: at(q.date, h).map(k => ({ name: b.names[k], role: '推手', bonus: 3 })), missing_pushers: 3 - at(q.date, h).length })) });
       case 'gaps': return J({ ok: true, missing: 5, days: DAYS.map(d => ({ date: d, hours: day(d).filter(h => at(d, h).length < 3).map(h => ({ hour: h, missing: 3 - at(d, h).length })) })) });
       case 'person': return J({ ok: true, name: b.names[who], me: who === id, date: q.date, rows: day(q.date).map(h => ({ hour: h, state: state(who, q.date, h) || 'none', why: state(who, q.date, h) === 'wait' ? '位子坐滿了，倍率高的先，倍率 3.00' : '' })) });
@@ -47,6 +47,7 @@ export function fakeBot() {
         if (q.what === 'open' && !need(role, 2)) return deny('sched_only', '開班要管理員或排班身分');
         const rows = Object.entries(JSON.parse(q.slots)).flatMap(([d, hs]) => hs.map(h => { const on = !!at(d, h), st = state(who, d, h), why = q.what === 'open' ? (on ? '已經開了' : '') : !on ? '還沒開班' : q.what === 'add' ? (st ? '已經報了' : '') : st ? '' : '本來就沒報';
           return { date: d, hour: h, from: q.what === 'open' ? (on ? '已開班' : '沒開') : { seat: '已排上', wait: '候補' }[st] || '沒報', go: !why, why, role: q.role || 'pusher', multi: st === 'wait' ? '雙開' : '單開' }; }));
+        if (b.cmds) return J({ ok: true, rows: rows.map(r => ({ ...r, go: false, can: r.go })), cmds: b.cmds, by: '你' });   // QQ 群的機器人：只給指令
         return J(q.what === 'open' ? { ok: true, rows, signup_closed: !b.v.schedule_open } : { ok: true, rows, name: who === id ? '你' : b.names[who], _uid: who === id ? '' : id2(who) });
       }
     }

@@ -11,7 +11,7 @@ async function ask(w, who, text, o = {}) {
   const h = { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.9' };
   if (o.origin !== null) h.Origin = o.origin || SITE;
   if (o.tok !== null) h['X-Car-Link'] = o.tok === undefined ? mint(who) : o.tok;
-  const url = new URL(W + '/nekoai' + (o.get ? '?gid=' + GID + (o.keys ? '&keys=' + o.keys : '') : ''));
+  const url = new URL(W + '/nekoai' + (o.get ? '?gid=' + (o.gid || GID) + (o.keys ? '&keys=' + o.keys : '') : ''));
   const r = await handleNekoAi(new Request(url, { method: o.get ? 'GET' : 'POST', headers: h, body: o.get ? undefined : JSON.stringify(o.look ? { gid: o.gid || GID, car: 1, skin: o.skin, look: o.look } : { gid: o.gid || GID, car: 1, skin: o.skin, messages: o.messages || [{ role: 'user', text }] }) }), w.env, url, async () => o.user || null);
   if (!/event-stream/.test(r.headers.get('content-type'))) { const body = await r.json(); return { status: r.status, body, err: body, text: '', cards: [], ev: [] }; }
   const raw = await r.text(), ev = raw.split('\n\n').filter(x => x.startsWith('event:')).map(x => { const [a, b] = x.split('\n'); return [a.slice(7), JSON.parse(b.slice(6))]; });
@@ -173,6 +173,14 @@ async function useCard(w, who, c) { const r = []; for (const x of c.items) r.pus
   w.claude.calls.length = 0; r = await ask(w, U, 'x', { ...dc, gid: '900000000000000010', skin: 'pig' }); ok(r.status === 403 && !w.claude.calls.length, '帶 skin 不能多看別的伺服器', r.body);
   w.claude.calls.length = 0; w.claude.script = () => ({ blocks: [{ tool: 'choose', input: { deco: ['pig'] } }] }); await ask(w, U, '', { ...dc, skin: 'pig', look: { step: 'deco', text: '小豬' } }); ok(/<place>Discord 豬圈<\/place>/.test(last()), '佈置問答標出豬圈', last()); await ask(w, U, '', { ...dc, look: { step: 'deco', text: '小豬' } }); ok(/<place>Discord<\/place>/.test(JSON.stringify(w.claude.calls[1].messages)), '原本的照舊');
   r = await ask(w, U, 'x', { tok: mint(U, { k: 'dc', g }), gid: 'qqg_' + g }); ok(r.status === 403, 'Discord 連結不能拿去 QQ 群', r.body);
+}
+{ // QQ 群：讀不到就別說讀得到；報班、開班只給群裡的指令，不出卡片
+  const w = mk(), stat = async () => (await ask(w, 'A', '', { get: true })).body; w.claude.script = () => ({ blocks: [{ text: '好' }] });
+  ok((await stat()).read === true, '讀得到班表'); w.bot.blind = 1; ok((await stat()).read === false, '機器人沒說讀得到就不寫讀得到');
+  await ask(w, 'A', 'x'); let c = JSON.stringify(w.claude.calls[0].messages); ok(/目前讀不到班表/.test(c) && /\/班表 12\/31/.test(c), '讀不到時叫他在群裡看', c); w.bot.blind = 0;
+  const U = '910000000000000001', g = '900000000000000009'; w.bot.roles[U] = 'admin'; w.bot.blind = 1; const d = await ask(w, U, '', { get: true, tok: mint(U, { k: 'dc', g }), gid: g }); ok(d.body.read === true, 'Discord 照舊', d.body); w.bot.blind = 0;
+  w.bot.cmds = ['/h 20-21 12/31']; w.claude.calls.length = 0; w.claude.script = seq({ blocks: [{ tool: 'propose_shift', input: { action: 'add', slots: [{ date: D1, hours: ['20:00'] }] } }] }, B => { w.r = results(B)[0]; return { blocks: [{ text: '好' }] }; });
+  const r = await ask(w, 'A', 'x'), o = JSON.parse(w.r.content); ok(r.done && !r.cards.length && !w.r.is_error && o.shown === false && o.applied === false && o.commands[0] === '/h 20-21 12/31' && !w.bot.writes.length, 'QQ 報班：指令，沒有卡片', [r.cards, w.r]);
 }
 { // 佈置班表的問答：只回選項代號
   const w = mk(), pick = async (input, o = {}) => { w.claude.calls.length = 0; w.claude.script = () => (input ? { blocks: [{ tool: 'choose', input }] } : { blocks: [{ text: '你好' }] }); return ask(w, o.who || 'A', '', { look: Object.assign({ step: 'chara', text: '奏寶跟 miku', now: {} }, o.look) }); };
