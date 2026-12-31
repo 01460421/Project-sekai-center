@@ -9,7 +9,7 @@
 
    只跑 js/hitools.js 裡 where:'browser' 的工具；它們都是唯讀的，另外把這一頁的 localStorage／sessionStorage 寫入整個關掉，
    工具就算順手存東西也動不到使用者的設定。站上既有 AI 助手的行為不變：要修的地方都只改這一頁裡的實例。 */
-import { HI_TOOLS } from '/js/hitools.js?v=5caa5f71fd';
+import { HI_TOOLS } from '/js/hitools.js?v=61ea65e1d2';
 import * as CMD from '/js/hicmd.js?v=b9c892a245';
 const { ZONE_CHARTS } = CMD;
 /* 動態載入：失敗隔一秒換個查詢字串再試一次（有些瀏覽器會記住失敗的結果） */
@@ -43,7 +43,7 @@ class Headless {
 }
 /* 主程式用行內 <script> 建：裡面的 import('./js/…') 要照文件的 <base> 解析，用 new Function 會變成相對於這支檔案 */
 let mk = null;
-const make = () => mk || (mk = fetch('/js/app.min.js?v=a586e4415f').then(r => { if (!r.ok) throw new Error('主程式載入失敗（' + r.status + '）'); return r.text(); }).then(src => {
+const make = () => mk || (mk = fetch('/js/app.min.js?v=b6b1bb61d2').then(r => { if (!r.ok) throw new Error('主程式載入失敗（' + r.status + '）'); return r.text(); }).then(src => {
   const s = document.createElement('script');
   s.textContent = 'window.__hiApp=function(DCLogic){' + src + '\nreturn Component}';
   document.head.appendChild(s); s.remove();

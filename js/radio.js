@@ -163,7 +163,7 @@ function line(nx) {
   return tr('下一首，〈{0}〉！').replace('{0}', t);
 }
 const card = (c, text, ms, voice) => X.dj({ voice: !!voice, cid: c, name: cname(c), text, color: (A.CHARA_COLOR || {})[c] || R.color, img: A.charaSd ? A.charaSd(c) : A.ASSET + '/character/character_sd_l/chr_sp_' + c + '.webp' }, ms);
-const want = () => !!(R && djOn() && !document.hidden && A.state.plRepeat !== 'one' && isRadioQ() && nextSong());
+const want = () => !!(R && !A._stopEnd && djOn() && !document.hidden && A.state.plRepeat !== 'one' && isRadioQ() && nextSong());
 /* 開始串場：顯示 DJ 卡片；有預抓好的語音就播，播完（而且淡出結束）才呼叫 cont 換歌，回 true；沒有語音回 false（呼叫的人照常換歌）。
    cur：正在淡出／已經停下的這首，串場中 A._audio 換掉了（使用者改播別的）就不再接歌 */
 function djRun(cont, fadeMs, cur) {
@@ -191,7 +191,7 @@ function djRun(cont, fadeMs, cur) {
     if (!A.state.playAbn) fin(true);
   }, 250);
   // 交叉淡出時讓 DJ 在尾奏最後一秒多開口，比較像電台
-  setTimeout(() => { if (dj === st) { try { v.volume = 1; } catch (e) {} const p = v.play(); if (p && p.catch) p.catch(() => fin(false)); } }, Math.max(0, fadeMs - 1200));
+  setTimeout(() => { if (dj === st) { try { v.volume = Math.min(1, (A._AC.vol || .88) / .88); } catch (e) {} const p = v.play(); if (p && p.catch) p.catch(() => fin(false)); } }, Math.max(0, fadeMs - 1200));
   return true;
 }
 function djCancel() { const st = dj; if (!st) return; dj = null; st.done = true; clearInterval(st.iv); clearTimeout(st.to); try { st.v.pause(); } catch (e) {} }
@@ -235,9 +235,10 @@ export async function start(key) {
   if (R && R.next && R.next.url) { try { URL.revokeObjectURL(R.next.url); } catch (e) {} }
   R = { key, tok, kind: st.kind, v: st.v, cid: st.cid || 0, name: st.name, color: st.color, pool, used: new Set(), played: new Set(), round: 1, next: null };
   const first = pickN(FIRST, []);
+  const sn = isRadioQ() || !A._qSnap ? null : A._qSnap();   // 開電台會換掉整份佇列：可以復原
   A._queue = first; A._queueOrig = first.slice(); A._qIdx = 0;
   A.setState({ playerOn: true, playerMin: false, plShuffle: false });
-  A._playSong(first[0]); A._bumpQ();
+  A._playSong(first[0]); A._bumpQ(); if (sn && sn.q.length > 1) A._qUndo(sn, '已換成電台');
   if (djOn() && !document.hidden) card(djFor(first[0]), tr('歡迎收聽 {0}！第一首是〈{1}〉').replace('{0}', R.name).replace('{1}', first[0].title || ''), 5000);
   X.changed();
   return true;

@@ -116,8 +116,9 @@ export async function load(env, file, ...names) {
 /* 播歌用的曲目（play_music）。整理一次要算每首歌名的羅馬拼音，資料沒換就沿用 */
 let music = null;
 export async function musicData(env) {
-  const [a, b] = await Promise.all([load(env, 'data/hi-vocals.js', 'HI_VOCALS', 'HI_OUTSIDE'), load(env, 'data/song-alias.js', 'SONG_ALIAS')]);
-  if (!music || music.v !== a.HI_VOCALS || music.al !== b.SONG_ALIAS) music = { v: a.HI_VOCALS, al: b.SONG_ALIAS, db: musicDb(a.HI_VOCALS, a.HI_OUTSIDE, b.SONG_ALIAS) };
+  /* song-meta 只拿來用作曲者、團體、心情挑歌；抓不到時歌名與角色照常能播 */
+  const [a, b, c] = await Promise.all([load(env, 'data/hi-vocals.js', 'HI_VOCALS', 'HI_OUTSIDE'), load(env, 'data/song-alias.js', 'SONG_ALIAS'), load(env, 'data/song-meta.js', 'SONG_META').catch(() => ({}))]);
+  if (!music || music.v !== a.HI_VOCALS || music.al !== b.SONG_ALIAS || music.me !== c.SONG_META) music = { v: a.HI_VOCALS, al: b.SONG_ALIAS, me: c.SONG_META, db: musicDb(a.HI_VOCALS, a.HI_OUTSIDE, b.SONG_ALIAS, c.SONG_META) };
   return music.db;
 }
 

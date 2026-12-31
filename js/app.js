@@ -1010,6 +1010,10 @@ class Component extends DCLogic {
     this._winCtl(); window.addEventListener('resize', () => this._winCtl());
     this._mobileGestures();
     this._msInit();
+    /* 給站內 AI（js/hitools.js）與其他頁面用的播放器介面：第一次呼叫才載 js/playerapi.js，播放器還沒掛上它會自己先掛 */
+    let PM = null; window.__player = { cmd: (n, x) => PM ? PM.cmd(this, n, x) : import(new URL('/js/playerapi.js?v=7413d32242', location.origin).href).then(m => (PM = m).cmd(this, n, x)) };   // 載過就同步做：iPhone 要在點擊當下 play() 才會出聲
+    /* 「用說的點歌」（data-aplay，全螢幕播放器與歌曲頁）：第一次按才載 js/aplay.js。掛在這裡是因為歌曲頁可能比 js/amp.js 早出現，那時按也要有反應 */
+    document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-aplay]'); if (b) import(new URL('/js/aplay.js?v=5e31195ab0', location.origin).href).then(m => m.open(b, this)).catch(() => this._toast('載入失敗，請稍後再試')); }, true);
     this._snapInit(); this._snapRestore(); this._sbIdleInit();
     this._nativeFx();
     this._initErrorGuard();
@@ -1740,11 +1744,11 @@ class Component extends DCLogic {
     ['touchstart', 'wheel', 'keydown', 'mousedown'].forEach(k => window.addEventListener(k, touched, { passive: true, once: true }));
   }
   _snapOf() {
-    const s = this.state, a = this._audio, q = this._queue;
+    const s = this.state, a = this._audio, q = this._queue, b = Math.max(0, (this._qIdx || 0) - 50);   // 佇列很長時從目前這首的前 50 首存起，才不會接回來變成別首
     const pick = x => x && { id: x.id, title: x.title, composer: x.composer, abn: x.abn, abnV: x.abnV, abnS: x.abnS, jkt: x.jkt, url: x.url };
     return {
       u: location.pathname + location.search, y: Math.round(window.scrollY || 0), t: Date.now(),
-      pl: s.playerOn && q && q.length ? { q: q.slice(0, 300).map(pick), i: this._qIdx || 0, pos: a ? Math.floor(a.currentTime || 0) : 0, on: s.playAbn ? 1 : 0, abn: a ? a._abn : '', full: s.plFull ? 1 : 0 } : null   // on、abn、full：PRO SEK"AI"（js/himusic.js）從同一秒接著播
+      pl: s.playerOn && q && q.length ? { q: q.slice(b, b + 300).map(pick), i: (this._qIdx || 0) - b, pos: a ? Math.floor(a.currentTime || 0) : 0, on: s.playAbn ? 1 : 0, abn: a ? a._abn : '', full: s.plFull ? 1 : 0 } : null   // on、abn、full：PRO SEK"AI"（js/himusic.js）從同一秒接著播
     };
   }
   _snapRestore() {
@@ -1764,11 +1768,9 @@ class Component extends DCLogic {
       const q = pl.q.filter(x => x && (x.abnV || x.abnS || x.abn));
       q.forEach(x => { if (x.url && /^ost:/.test(x.abn || '')) this._ostUrl[x.abn] = x.url; });   // 原聲帶的 mp3 網址也要接回來
       if (q.length) {
-        const i = Math.min(Math.max(0, pl.i | 0), q.length - 1), song = q[i], abn = this.songAbn(song);
+        const i = Math.min(Math.max(0, pl.i | 0), q.length - 1), song = q[i];
         this._queue = q; this._queueOrig = q.slice(); this._qIdx = i; this._cur = song;
-        const a = this._audio = this._newAudio(abn); a._resume = Math.max(0, pl.pos | 0); this._wire(a);
-        this.setState({ playerOn: true, playerMin: true, playAbn: '', playerCur: song.title || '', playerJkt: song.jkt || '', plPos: a._resume, plDur: 0 });
-        this._msSoon(); back = true;
+        this._cue(song, pl.pos); this.setState({ playerMin: true }); back = true;
       }
     }
     if (back && !hi) setTimeout(() => this._toast('已接回離開前的位置'), 900);
@@ -1920,18 +1922,40 @@ class Component extends DCLogic {
     if (score != null) { const b = bs.find(x => x.rank > rank); if (b) down = { rank: b.rank, lead: Math.max(0, score - b.score) }; }
     return { rank, score, up, down };
   }
-  /* 播放器控制（待機畫面的大按鈕、之後別處也能共用）：上一首／播放暫停／下一首 */
+  /* 播放器控制：迷你列、全螢幕、鎖定畫面、待機畫面、js/playerapi.js 都走這裡。next／prev／play／pause／toggle */
   _plCtl(a) {
-    if (a === 'next') { if (this._queue && this._queue.length) this._onEnded(); return; }
-    if (a === 'prev') {
-      const au = this._audio;
-      if (au && (au.currentTime || 0) - (au._st || 0) > 5) { try { au.currentTime = au._st || 0; } catch (e) {} return; }
-      if (this._queue && this._queue.length) { this._qIdx = (this._qIdx - 1 + this._queue.length) % this._queue.length; this._playSong(this._queue[this._qIdx]); }
-      return;
+    if (a === 'next' || a === 'prev') return this._skip(a === 'next' ? 1 : -1);
+    const on = !!this.state.playAbn, au = this._audio;
+    if (a === 'pause' || (a !== 'play' && on)) {
+      if (this._skT) this._killAudio();   // 連按換歌還沒載就按暫停：不要 0.2 秒後又自己播起來
+      this._dropOut();   // 交叉淡入到一半：淡出中的上一首也要馬上停，不能暫停了還響
+      if (au) { if (au._ft) { clearInterval(au._ft); au._ft = null; } au._fo = false; try { au.pause(); } catch (e) {} }
+      this.setState({ playAbn: '' }); this._msSoon(); return;
     }
-    const au = this._audio; if (!au) return;
-    if (this.state.playAbn) { au.pause(); this.setState({ playAbn: '' }); }
-    else { au.play().catch(() => {}); this.setState({ playAbn: au._abn || (this._queue && this._queue[this._qIdx] ? this.songAbn(this._queue[this._qIdx]) : this.state.playAbn) }); }
+    if (a === 'play' && on && au && !au.paused) return;
+    const q = this._queue, end = this._endQ; this._endQ = 0;
+    if (end && q && q.length) { let n = 0; if (end === 2) { this._man = 1; n = Math.max(0, this._nextIdx(1)); this._man = 0; } this._qIdx = n; this._playSong(q[n]); this._bumpQ(); return; }   // 清單播完再按播放：從第一首；「這首播完就停」之後：接下一首
+    if (!this._audio) { const x = this._cur || (q && q[this._qIdx]); if (x) this._playSong(x); return; }   // 有歌但音源已經收掉：重新載，不要按了沒反應
+    if (end) { try { au.currentTime = au._st || 0; } catch (e) {} }
+    au._fo = false; au.play().catch(() => {}); if (au._fi) this._fadeTo(au, this._AC.vol, .25);   // 停在淡出途中的音量是 0，要拉回來
+    this.setState({ playAbn: au._abn || (q && q[this._qIdx] ? this.songAbn(q[this._qIdx]) : '') }); this._msSoon();
+  }
+  /* 手動上一首／下一首：第一下立刻換；半秒內連按只換歌名與封面，停手 0.22 秒才載最後那首（以前每按一下就開始下載一首，慢速網路要等很久）。
+     iPhone／iPad 要在點擊當下 play() 才會出聲，照舊每下直接換 */
+  _skip(d) {
+    const q = this._queue, a = this._audio; if (!q || !q.length) return;
+    if (d < 0 && !this._skT && a && (a.currentTime || 0) - (a._st || 0) > 5) { try { a.currentTime = a._st || 0; } catch (e) {} if (a._fo) { a._fo = false; this._fadeTo(a, this._AC.vol, .25); } return; }   // 播超過 5 秒先回到開頭
+    const t = Date.now(), fast = t - (this._skAt || 0) < 500 && !this._one(); this._skAt = t;
+    this._man = 1;   // 手動：不管單曲循環，一律往前
+    try {
+      if (d > 0 && !fast) { this._onEnded(); return; }
+      const i = this._nextIdx(d); if (i < 0) { this._listEnd(1); return; }
+      this._qIdx = i; if (!fast) { this._man = 0; this._playSong(q[i]); return; }
+      const x = this._cur = q[i]; this._dropOut();
+      if (a) { a._switching = true; if (a._ft) { clearInterval(a._ft); a._ft = null; } try { a.pause(); } catch (e) {} }
+      this.setState({ playAbn: this.songAbn(x), playerCur: x.title || '', playerJkt: x.jkt || '', plPos: 0, plDur: 0 }); this._msSoon();
+      clearTimeout(this._skT); this._skT = setTimeout(() => { this._skT = 0; this._playSong(this._queue && this._queue[this._qIdx]); }, 220);
+    } finally { this._man = 0; }
   }
   /* 閒置自動進入待機畫面（待機畫面的設定裡開，預設關）：沒有點、捲、打字超過設定的分鐘數，
      而且頁面在前景、沒有開著的彈窗、沒在輸入框裡，就自動打開 */
@@ -1954,15 +1978,11 @@ class Component extends DCLogic {
   _msInit() {
     const ms = navigator.mediaSession; if (!ms || this._msOn) return; this._msOn = true;
     const set = (k, fn) => { try { ms.setActionHandler(k, fn); } catch (e) {} };
-    set('play', () => { const a = this._audio; if (!a) return; a.play().catch(() => {}); this.setState({ playAbn: a._abn || this.state.playAbn }); this._msSoon(); });
-    set('pause', () => { const a = this._audio; if (!a) return; a.pause(); this.setState({ playAbn: '' }); this._msSoon(); });
+    set('play', () => this._plCtl('play'));
+    set('pause', () => this._plCtl('pause'));
     set('stop', () => this._playerStop());
-    set('nexttrack', () => { if (this._queue && this._queue.length) this._onEnded(); });
-    set('previoustrack', () => {
-      const a = this._audio;
-      if (a && (a.currentTime || 0) - (a._st || 0) > 5) { try { a.currentTime = a._st || 0; } catch (e) {} this._msPos(a); return; }   // 播超過 5 秒先回到開頭，跟一般播放器一樣
-      if (this._queue && this._queue.length) { this._qIdx = (this._qIdx - 1 + this._queue.length) % this._queue.length; this._playSong(this._queue[this._qIdx]); }
-    });
+    set('nexttrack', () => this._plCtl('next'));
+    set('previoustrack', () => { this._plCtl('prev'); this._msPos(this._audio); });
     const seek = t => { const a = this._audio; if (!a || !isFinite(a.duration)) return; try { a.currentTime = Math.max(0, Math.min(a.duration - 0.5, t)); } catch (e) {} this._msPos(a); };
     set('seekto', d => seek(d && d.seekTime));
     set('seekbackward', d => { const a = this._audio; if (a) seek(a.currentTime - ((d && d.seekOffset) || 10)); });
@@ -2026,8 +2046,47 @@ class Component extends DCLogic {
     }, 3000);
   }
   _killAudio(keep) {
-    this._disposeAudio(this._audio, keep); this._audio = null;
+    clearTimeout(this._skT); this._skT = 0; clearTimeout(this._pnT); this._endQ = 0; this._dropOut();
+    if (keep) this._park(this._audio, keep); else { this._disposeAudio(this._audio); this._disposeAudio(this._prevA); this._prevA = null; }
+    this._audio = null;
     this._disposeAudio(this._nextA); this._nextA = null;
+  }
+  /* 剛退下的那首：已經載完（或瀏覽器自己先停載了）就留著不清，按「上一首」馬上能播；還在下載的丟掉，不要搶頻寬 */
+  _park(a, keep) {
+    if (!a) return;
+    const b = a.buffered, d = a.duration, done = d && b && b.length && b.end(b.length - 1) >= d - 1;
+    if (this._one() || a.error || a.readyState < 2 || !(done || a.networkState === 1)) { this._disposeAudio(a, keep); return; }
+    if (this._prevA !== a) this._disposeAudio(this._prevA);
+    if (a._ft) { clearInterval(a._ft); a._ft = null; }
+    a.ontimeupdate = a.onended = a.onerror = a.onplaying = null; try { a.pause(); } catch (e) {}
+    this._prevA = a;
+  }
+  _dropOut() { const o = this._outA; this._outA = null; this._park(o); }   // 交叉淡入時正在淡出的那首：馬上收掉
+  /* 起播秒照「現在」是完整或試聽重算：預載之後可能切過，以前會跳過前 10 秒 */
+  _reSt(a) {
+    const c = this._AC, d = a && a.duration; if (!d || a.readyState < 1) return;
+    a._st = !this._one() && !this.state.plFull && !a._full && d > c.start + c.fin + c.fout + 2 ? c.start : 0;
+    if (Math.abs(a.currentTime - a._st) > .1) { try { a.currentTime = a._st; } catch (e) {} }
+  }
+  /* 已經載好的那個 audio（下一首、上一首、同一首重播）直接拿來播，當成新的一次載入 */
+  _reuse(a) {
+    a._tok = (this._aTok = (this._aTok || 0) + 1);
+    a._fi = a._fo = a._live = a._rec = a._retry = a._switching = false; a._lastT = a._spur = a._spur2 = a._resume = a._pgTry = a._pgGave = a._pgBusy = 0; a._pf0 = a._pfWait; a._pfWait = '';
+    const pf = a._pf0; a._pf0 = 0; if (a.preload !== 'auto') a.preload = 'auto';
+    if (pf && this._pfHas && this._pfHas(a._abn)) { try { a.load(); } catch (e) {} }   // 還在等預抓、而預抓剛好抓完：改從快取拿
+    try { a.volume = 0; } catch (e) {}
+    this._reSt(a); return a;
+  }
+  /* 目前這首夠不夠放心，可以開始抓下一首：載完了、瀏覽器自己停載了、或前方有 30 秒而且下載速度撐得住兩首一起抓；
+     剩不到 30 秒就提高優先順序。以前一出聲就同時抓兩首，慢速網路會害現在這首一直斷 */
+  _ahead() {
+    const a = this._audio, d = a && a.duration, t = a ? a.currentTime : 0; this._hd = 0; if (!d || !a._live) return false;
+    let e = t; const b = a.buffered; for (let i = 0; i < b.length; i++) if (b.start(i) <= t + .5 && b.end(i) >= t) e = b.end(i);
+    const end = this.state.plFull || a._full ? d : Math.min(a._st + this._AC.clip, d), h = this._hd = e - t, left = end - t, now = Date.now();
+    let w = this._bw; if (!w || w.k !== a._tok || e < w.e) w = this._bw = { k: a._tok, at: now, e, r: 0 };
+    if (now - w.at > 900 && e < d - 1 && a.networkState === 2) this._rate = w.r = (e - w.e) / ((now - w.at) / 1000);   // 每秒載進幾秒的音樂；0＝還不知道
+    if (e >= Math.min(end + 1, d - 1) || (a.networkState === 1 && h >= 15)) { this._hd = 999; return true; }
+    return left < 30 ? h >= 8 || left < 6 : h >= 30 && w.r >= 2.2;
   }
   songAbn(x) {   // 依偏好挑選音源版本：虛擬歌手 ver／世界 ver／Another Vocal（如無則回退）
     if (!x) return '';
@@ -2036,14 +2095,17 @@ class Component extends DCLogic {
       /* Another Vocal：同一首有好幾版時，同一次播放固定一版（換下一首才重抽），沒有就退回 SEKAI 版／虛擬歌手版 */
       const av = this._avMap && this._avMap[x.id];
       if (av && av.length) {
-        const k = x.id + ':' + (this._avSeed || 0);
-        if (!this._avPick || this._avPick.k !== k) {
+        /* 正在播的一格（_avPick），其他首另外記（_avNx）：預載下一首時抽到的那版，換過去就用同一版，才不會載了又丟；也不會害正在播的這首被重抽 */
+        const me = this._cur && this._cur.id === x.id, nx = this._avNx = this._avNx || {}, k = x.id + ':' + (me ? this._avSeed || 0 : 'c' + (this.state.avChar || 0));
+        let p = me ? this._avPick : nx[x.id];
+        if (!p || p.k !== k) {
           /* 選了歌手：只在有這位角色的版本裡挑；這首沒有就照樣從全部版本挑 */
           const ch = +this.state.avChar || 0, all = av.map((v, i) => i), mine = ch ? all.filter(i => (av[i][1] || []).indexOf(ch) >= 0) : [];
           const pool = mine.length ? mine : all;
-          this._avPick = { k, i: pool[Math.floor(Math.random() * pool.length)] };
+          p = { k, i: pool[Math.floor(Math.random() * pool.length)] };
+          if (me) this._avPick = p; else nx[x.id] = p;
         }
-        return av[this._avPick.i][0];
+        return av[p.i][0];
       }
       return x.abnS || x.abnV || x.abn || '';
     }
@@ -2080,14 +2142,15 @@ class Component extends DCLogic {
     a._st = 0; a._fi = false; a._fo = false; a._lastT = 0; a._spur = 0; a._abn = abn; a._full = isOst; a._live = false; a._rec = false; a._retry = false;
     a._tok = (this._aTok = (this._aTok || 0) + 1);   // 這次載入的序號：iPhone／iPad 共用同一個 audio，舊歌晚到的 play() 失敗要認得出來、不能算到新歌頭上
     // 系統（鎖定畫面、耳機、來電）直接暫停或繼續 audio 時，播放器的狀態跟著變；淡出、曲終、換歌的暫停不算
-    a.onpause = () => { if (a === this._audio && !a._fo && !a._switching && !a.ended && this.state.playAbn) this.setState({ playAbn: '' }); this._msSoon(); };
+    a.onprogress = () => { a._dl = Date.now(); };   // 有在收資料：慢，但不是掛住（換來源會從頭載，反而更慢）
+    a.onpause = () => { if (a === this._audio && !a._fo && !a._switching && !a.ended && this.state.playAbn) { this._dropOut(); this.setState({ playAbn: '' }); } this._msSoon(); };
     a.onplay = () => { if (a === this._audio && !this.state.playAbn) this.setState({ playAbn: a._abn }); this._msSoon(); };
     a.onloadedmetadata = () => { const st = (!this._one() && !this.state.plFull && !a._full && a.duration && a.duration > c.start + c.fin + c.fout + 2) ? c.start : 0; a._st = st; const at = Math.max(st, a._resume || 0); a._resume = 0; if (at) { try { a.currentTime = at; } catch (e) {} } if (a === this._audio) this.setState({ plDur: a.duration || 0 }); };   // _resume：被系統收掉重載後接回原本播到的秒數
     return a;
   }
   _wire(a) {   // 綁定「目前曲」事件：淡入、到點淡出／交叉、結束／錯誤前進
     const c = this._AC;
-    a.onplaying = () => { this._errRun = 0; a._switching = false; a._live = true; a._liveAt = Date.now(); if (!a._fi) { a._fi = true; this._fadeTo(a, c.vol, this.state.plFull ? 1.2 : c.fin); } };
+    a.onplaying = () => { this._errRun = 0; this._deadN = 0; a._switching = false; a._live = true; a._liveAt = Date.now(); if (!a._fi) { a._fi = true; this._fadeTo(a, c.vol, this.state.plFull ? 1.2 : c.fin); } };
     a.ontimeupdate = () => {
       if (a !== this._audio) return;
       { const ct = a.currentTime || 0, lt = a._lastT || 0; if (ct >= lt && ct - lt < 3) a._lastT = ct; }   // 實際播到哪：只認一路往前走的時間（跳到結尾那種不算）
@@ -2102,15 +2165,15 @@ class Component extends DCLogic {
       /* _live：這首真的開始出聲之後才算。Safari 換 src 後會先補發上一首的 timeupdate（currentTime 還是上一首的秒數），以前會被當成這首已經播完 */
       if (this._one()) { if (a._live && !full && !a._fo && a.duration && a.currentTime >= end) { a._fo = true; this._onEnded(); } return; }
       if (!a._fo && a.currentTime >= end - c.fout) {
+        const ni = this._nextIdx(1), x = this._queue && this._queue.length > 1 && ni >= 0 && ni !== this._qIdx, stop = this._stopEnd;
+        if (full && !x && !stop && this._queue && ni >= 0) return;   // 單曲循環：不淡出，播到底直接從頭接（onended）
         a._fo = true;
-        const ni = this._nextIdx(1);
-        if (this._queue && this._queue.length > 1 && ni >= 0 && ni !== this._qIdx) this._crossfade(a);
-        else this._fadeTo(a, 0, c.fout, () => { if (this._queue && ni >= 0) this._onEnded(); else { try { a.pause(); } catch (e) {} this.setState({ playAbn: '' }); } });
+        if (x && !stop) this._crossfade(a); else this._fadeTo(a, 0, c.fout, () => { if (a === this._audio) this._onEnded(); });
       }
     };
     /* 共用 audio：上一首殘留的 ended 不算。iPad Safari 在載入時跳秒，會剛出聲就丟 ended（實測：每 0.2 秒換一次歌、一直沒聲音）：
        開始出聲 2.5 秒內的 ended 當誤報，從頭重播一次；5 秒內自動換歌超過 5 次就停下來，不要無限循環 */
-    a.onseeked = () => { a._lastT = a.currentTime || 0; };   // 使用者拖進度、點歌詞跳轉：從新位置算起
+    a.onseeked = () => { a._lastT = a.currentTime || 0; if (a === this._audio) this._endQ = 0; };   // 使用者拖進度、點歌詞跳轉：從新位置算起
     a.onended = () => {
       if (a !== this._audio || a._fo || !(a._live || !this._one())) return;
       const t = Date.now();
@@ -2149,7 +2212,7 @@ class Component extends DCLogic {
     const n = a && a._cands && a._cands.shift();
     if (!n) return false;
     a._fi = false; a._fo = false; a._rec = false; a._retry = false; a._live = false;
-    const tok = a._tok;
+    const tok = a._tok; if (a === this._audio && !this.state.playAbn) { try { a.src = n; a.load(); } catch (e) {} return true; }   // 使用者已經按了暫停：只換來源，不要自己又播起來
     try { a.src = n; a.load(); a.play().catch(err => { if (a === this._audio && a._tok === tok && !(err && /Abort|NotAllowed/.test(err.name || ''))) this._recover(a, 'alt:' + ((err && err.name) || '')); }); } catch (e) { return false; }
     return true;
   }
@@ -2170,6 +2233,7 @@ class Component extends DCLogic {
       if (ok === false || (ok === null && /storage\.sekai\.best/.test(url))) { if (this._altSrc(a)) return; if (ok === false) { this._audioFail(); return; } }   // 檔案不在：換下一個來源，全都沒有才跳下一首
       if (!a._retry) {   // 檔案在（或查不到）：原地重試一次，接回原本的秒數
         a._retry = true; a._rec = false; a._resume = a.currentTime || 0;
+        if (!this.state.playAbn) { try { a.src = url; a.load(); } catch (e) {} return; }
         try { a.src = url; a.load(); a.play().catch(err => { if (live() && !(err && /Abort|NotAllowed/.test(err.name || ''))) this._recover(a, 'retry:' + ((err && err.name) || '')); }); } catch (e) {}
         return;
       }
@@ -2180,58 +2244,88 @@ class Component extends DCLogic {
     });
   }
   _audioFail() {   // 兩個桶都失敗：連續失敗計數，超過就停，不要把清單一路跳到底或無限重載同一首
+    if (!this.state.playAbn) return;   // 暫停中載不到：留在這首，等使用者按播放再說
     this._errRun = (this._errRun || 0) + 1;
     if (this._errRun > Math.min(5, Math.max(2, (this._queue || []).length))) {
       this._killAudio(); this.setState({ playAbn: '' }); this._toast('音檔無法載入，已暫停'); this._errRun = 0; return;
     }
-    if (this._queue) this._onEnded(); else this.setState({ playAbn: '' });
+    if (this._queue) { if (this._queue.length > 1 && this._cur) this._markBad(this._cur, 1); this._onEnded(); } else this.setState({ playAbn: '' });
   }
+  _markBad(x, now) { (this._dead = this._dead || {})[x.id] = Date.now(); this._toast('「' + (x.title || '') + (now ? '」的音檔載不到，已跳到下一首' : '」的音檔載不到，等一下會跳過'), 3500); }   // 10 分鐘內接歌時先跳過它
   /* 下一首的索引：單曲循環回自己；不循環播到底回 -1；其餘環狀。上一首永遠環狀往回。 */
   _nextIdx(dir) {
     const q = this._queue; if (!q || !q.length) return -1;
-    if (dir > 0 && this.state.plRepeat === 'one') return this._qIdx;
-    const n = this._qIdx + dir;
-    if (n >= q.length) return this.state.plRepeat === 'off' ? -1 : 0;
-    if (n < 0) return q.length - 1;
+    if (dir > 0 && this.state.plRepeat === 'one' && !this._man) return this._qIdx;   // _man：使用者自己按的下一首不受單曲循環影響
+    let n = this._qIdx;
+    for (let k = 0; k < q.length; k++) {
+      n += dir;
+      if (n >= q.length) { if (this.state.plRepeat === 'off') return -1; n = 0; }
+      if (n < 0) n = q.length - 1;
+      const t = this._dead && this._dead[q[n].id]; if (!t || Date.now() - t > 6e5) break;   // 音檔確定載不到的先跳過
+    }
     return n;
   }
   _bumpQ() { this.setState(st => ({ plQ: (st.plQ || 0) + 1 })); }
   _preloadNext() {   // 佇列模式：預先載入下一首，消除切歌空檔（iPhone 共用一個 audio，不預載）
     const q0 = this._queue;   // 隨機播到最後一首：其餘重新洗牌，下一輪換新順序（不會每輪都一樣）
     if (q0 && this.state.plShuffle && q0.length > 2 && this._qIdx === q0.length - 1) { const r = q0.slice(0, -1); for (let i = r.length - 1; i > 0; i--) { const j = this._rnd(i + 1); const t = r[i]; r[i] = r[j]; r[j] = t; } this._queue = r.concat(q0.slice(-1)); this._bumpQ(); }
-    this._disposeAudio(this._nextA); this._nextA = null;
-    if (this._one()) return;
-    const q = this._queue; if (!q || q.length < 2) return;
-    const ni = this._nextIdx(1); if (ni < 0 || ni === this._qIdx) return;
-    const nx = q[ni], abn = this.songAbn(nx);
-    if (!abn) return;
-    const n = this._nextA = this._newAudio(abn); n._song = nx;
+    clearTimeout(this._pnT);
+    const q = this._queue, ni = !this._one() && q && q.length > 1 ? this._nextIdx(1) : -1, nx = ni >= 0 && ni !== this._qIdx ? q[ni] : null;
+    const n = this._nextA, pk = (this._pref || this.state.vocalPref) + '|' + (this.state.avChar || 0);
+    if (n && nx && n._song === nx && n._pk === pk && !n.error) return;   // 下一首沒變：留著已經載的，不要重抓
+    this._disposeAudio(n); this._nextA = null;
+    if (nx) this._mkNext(nx, pk);
+  }
+  _mkNext(nx, pk) {   // 等目前這首緩衝夠了才真的開始抓；已經在快取裡的（js/prefetch.js 的 _pfHas）不用等
+    clearTimeout(this._pnT);
+    const abn = this.songAbn(nx); if (!abn) return;
+    if (!(this._pfHas && this._pfHas(abn)) && !this._ahead()) { this._pnT = setTimeout(() => this._mkNext(nx, pk), this.state.playAbn ? 1000 : 2500); return; }
+    const n = this._nextA = this._newAudio(abn); n._song = nx; n._pk = pk;
+    /* 預載時就檢查：出錯或 6 秒完全沒回應，馬上換下一個來源，不要等到接歌才發現（以前會空白十幾秒） */
+    const bad = hang => {
+      if (n !== this._nextA || (hang && n.readyState)) return;
+      if (hang && Date.now() - (n._dl || 0) < 4000) { this._pnT = setTimeout(() => bad(1), 4000); return; }
+      if (hang && /storage\.sekai\.best/.test(n.src)) { try { window.sbFallback && window.sbFallback.markDown(); } catch (e) {} }
+      const u = n._cands && n._cands.shift();
+      if (u) { try { n.src = u; n.load(); } catch (e) {} this._pnT = setTimeout(() => bad(1), 6000); return; }
+      if (hang || navigator.onLine === false || (this._deadN = (this._deadN || 0) + 1) > 2) return;   // 整個網路不通時不要把歌一首首標成壞的
+      this._markBad(nx); this._preloadNext();
+    };
+    n.onerror = () => { if (n === this._nextA && n.error && n.error.code !== 1) { clearTimeout(this._pnT); bad(0); } };
+    this._pnT = setTimeout(() => bad(1), 6000);
     try { n.load(); } catch (e) {}
   }
   _crossfade(cur) {   // 淡出目前曲、同時淡入已預載的下一首（重疊 → 連續不間斷）
     const c = this._AC;
-    this._fadeTo(cur, 0, c.fout, () => this._disposeAudio(cur));
+    this._dropOut(); this._outA = cur;
+    this._fadeTo(cur, 0, c.fout, () => { if (this._outA === cur) this._dropOut(); else this._disposeAudio(cur); });
     this._qIdx = this._nextIdx(1);
     const nx = this._queue[this._qIdx];
-    let n = this._nextA; this._nextA = null;
+    let n = this._nextA; this._nextA = null; clearTimeout(this._pnT);
+    if (n && (n.error || n._song !== nx)) { this._disposeAudio(n); n = null; }
     if (!n) { n = this._newAudio(this.songAbn(nx)); n._song = nx; }
-    this._audio = n; this._cur = nx;
+    this._audio = n; this._cur = nx; this._avTake(nx);
     n._fi = true; n._fo = false;   // 手動淡入，避免 onplaying 重複淡入
     this._wire(n);
-    try { if (n.currentTime < n._st) n.currentTime = n._st; } catch (e) {}
+    this._reSt(n);
     n.play().then(() => this._fadeTo(n, c.vol, c.fout)).catch(() => this._fadeTo(n, c.vol, c.fout));
     this.setState({ playAbn: this.songAbn(nx), playerCur: nx.title, playerJkt: nx.jkt || '', plPos: 0, plDur: n.duration || 0 });
     this._msSoon();
     this._preloadNext();
   }
-  _playSong(song) { if (!song) return; this._cur = song; this._avSeed = (this._avSeed || 0) + 1; this._playAbnDirect(this.songAbn(song), song.title, song.jkt || ''); }
+  _avTake(x) { const p = this._avNx && this._avNx[x.id], sd = this._avSeed = (this._avSeed || 0) + 1; if (p && p.k === x.id + ':c' + (this.state.avChar || 0)) { this._avPick = { k: x.id + ':' + sd, i: p.i }; delete this._avNx[x.id]; } }   // 換到這首：沿用預載時抽到的 Another Vocal 版本
+  _playSong(song) { if (!song) return; this._cur = song; if (this._dead) delete this._dead[song.id]; this._avTake(song); this._playAbnDirect(this.songAbn(song), song.title, song.jkt || ''); }
   _playAbnDirect(abn, title, jkt) {
     if (!abn) return;
     if (this._kr) this._kr.pause();   // 練歌房正在播：主播放器一開始就先停掉它
+    this._dropOut();
+    /* 下一首已經預載好、或就是剛聽過的上一首：直接沿用那個 audio，不重新下載 */
+    const old = this._one() ? null : [this._nextA, this._prevA, this._audio].find(x => x && x._abn === abn && !x.error && x.src && (x !== this._audio || x.readyState > 1));
+    if (old) { if (old === this._nextA) this._nextA = null; else if (old === this._prevA) this._prevA = null; else { this._audio = null; if (old._ft) { clearInterval(old._ft); old._ft = null; } } }
     this._killAudio(true);
     this.setState({ playAbn: abn, playerCur: title || this.state.playerCur, playerJkt: jkt != null ? jkt : this.state.playerJkt, plPos: 0, plDur: 0 });
     this._msSoon();
-    const a = this._audio = this._newAudio(abn);
+    const a = this._audio = old ? this._reuse(old) : this._newAudio(abn);
     this._wire(a);
     const tok = a._tok;
     a.play().catch(err => {
@@ -2243,21 +2337,71 @@ class Component extends DCLogic {
     this._preloadNext();   // 佇列模式先備好下一首
   }
   _onEnded() {   // 手動下一首／自然結束／錯誤時的硬切前進
-    const ni = this._nextIdx(1);
-    if (this._queue && this._queue.length && ni >= 0) { this._qIdx = ni; this._playSong(this._queue[this._qIdx]); }
-    else { try { if (this._audio) this._audio.pause(); } catch (e) {} this.setState({ playAbn: '' }); this._msSoon(); }
+    const man = this._man, ni = this._nextIdx(1), q = this._queue, a = this._audio; this._man = 0;
+    if (!man && this._stopEnd) {   // 睡眠定時「這首播完就停」（js/musicx.js）：停在這首的結尾，不讓下一首先響一下
+      const f = this._stopEnd; this._stopEnd = null; try { a && a.pause(); } catch (e) {} this._endQ = 2; this.setState({ playAbn: '' }); this._msSoon(); f(); return;
+    }
+    if (!q || !q.length || ni < 0) { this._listEnd(man); return; }
+    if (!man && ni === this._qIdx && a && a._live && !a.error && this._cur === q[ni] && (this._pref || this.state.vocalPref) !== 'anvo') {   // 單曲循環：同一個 audio 倒回開頭接著播，不重建、沒有空白
+      const f = a._fo; a._fo = false; a._fi = true; a._liveAt = Date.now(); a._lastT = a._st;
+      try { a.currentTime = a._st; } catch (e) {}
+      if (a.paused || a.ended) a.play().catch(() => {});
+      if (f) this._fadeTo(a, this._AC.vol, this._AC.fin);
+      this.setState({ plPos: a._st }); this._msSoon(); return;
+    }
+    this._qIdx = ni; this._playSong(q[ni]);
+  }
+  _listEnd(man) {   // 清單到底（不循環）：手動按的留在這首；自然播完就停，講清楚再按播放會怎樣
+    if (man) { if (navigator.onLine !== false) this._toast('已經是最後一首了'); return; }
+    try { if (this._audio) this._audio.pause(); } catch (e) {}
+    this._endQ = 1; this.setState({ playAbn: '' }); this._msSoon();
+    if (this._queue && this._queue.length && navigator.onLine !== false) this._toast(this._queue.length > 1 ? '清單播完了，按播放會從第一首開始' : '播完了，按播放再聽一次', 3500);
+  }
+  /* 換到某首但先停著（暫停中刪掉目前這首、重新整理後接回、復原佇列） */
+  _cue(song, pos) {
+    this._killAudio(); this._cur = song;
+    const a = this._audio = this._newAudio(this.songAbn(song)); a._resume = Math.max(0, pos | 0); this._wire(a);
+    this.setState({ playerOn: true, playAbn: '', playerCur: song.title || '', playerJkt: song.jkt || '', plPos: a._resume, plDur: 0 });
+    this._msSoon(); this._preloadNext();
+  }
+  /* 佇列的復原：清空、移除、整份換掉之前先記一份，提示上按「復原」就回到原本那首、那一秒 */
+  _qSnap() { const q = this._queue, a = this._audio; return q && q.length ? { q: q.slice(), o: (this._queueOrig || q).slice(), i: this._qIdx || 0, c: this._cur, p: a ? a.currentTime || 0 : 0, on: !!this.state.playAbn } : null; }
+  _qUndo(s, msg) { if (s) this._qLast = s; if (s) this._toastUndo(msg, () => this._qBack(s), 8000); }
+  _qBack(s) {
+    this._qLast = null;
+    const same = this._audio && this._cur === s.c, x = s.q[s.i];
+    this._queue = s.q; this._queueOrig = s.o; this._qIdx = s.i;
+    if (same) { this.setState({ playerOn: true }); this._preloadNext(); }
+    else if (s.on) { this.setState({ playerOn: true }); this._playSong(x); const a = this._audio; if (a) { if (a.readyState > 0) { try { a.currentTime = s.p; } catch (e) {} } else a._resume = s.p; } }
+    else this._cue(x, s.p);
+    this._bumpQ();
+  }
+  /* 把歌放進佇列：now＝插到目前這首後面馬上播（原本的佇列接在後面）、next＝下一首、end＝最後。已經在佇列裡的改成移動位置 */
+  _qPut(xs, w) {
+    xs = xs.filter(x => this.songAbn(x)); if (!xs.length) return 0;
+    const q = this._queue; if (!q || !q.length) { this._queueFrom(xs, xs[0]); return xs.length; }
+    const cur = q[this._qIdx], first = xs[0], has = {}; this._qLast = this._qSnap(); xs = xs.filter(x => x.id !== cur.id && !has[x.id] && (has[x.id] = 1));
+    const put = l => { const r = l.filter(x => x === cur || !has[x.id]), i = r.findIndex(x => x.id === cur.id); r.splice(w === 'end' ? r.length : i + 1, 0, ...xs); return r; };
+    if (xs.length) { this._queueOrig = put(this._queueOrig || q); this._queue = put(q); this._qIdx = this._queue.indexOf(cur); }
+    if (w === 'now' && first.id !== cur.id) { this._qIdx++; this._playSong(first); } else { if (w === 'now' && !this.state.playAbn) this._plCtl('play'); this._preloadNext(); }
+    this._bumpQ(); return xs.length;
   }
   /* 佇列：從清單「某一首起」連播（清單順序），或把單曲加到尾端 */
   _queueFrom(list, song) {
     const q = (list || []).filter(x => this.songAbn(x));
     let i = q.findIndex(x => x.id === song.id);
     if (i < 0) { q.unshift(song); i = 0; }
+    const sn = this._qSnap();
+    /* 只有一兩首的清單會一直重播同一首：用同團（不夠再用全部）的歌接下去 */
+    const few = q.length < 3 && !(list || [])._only;
+    if (few) { const h = {}, u = song.units || [], all = (this.state.songs || []).filter(x => this.songAbn(x)); q.forEach(x => { h[x.id] = 1; }); [all.filter(x => (x.units || []).some(y => u.indexOf(y) >= 0)), all].forEach(l => { l = l.filter(x => !h[x.id]); while (l.length && q.length < 30) { const x = l.splice(this._rnd(l.length), 1)[0]; h[x.id] = 1; q.push(x); } }); }
     this._queue = q; this._queueOrig = q.slice(); this._qIdx = i;
     if (this.state.plShuffle) this._applyShuffle();
     this.setState({ playerOn: true, playerMin: false });
     this._playSong(this._queue[this._qIdx]);
-    this._bumpQ();
+    this._bumpQ(); if (few && q.length > 2 && !sn) this._toast('播完會自動接相近的歌', 2600); this._qSwap(sn, q);
   }
+  _qSwap(s, q) { if (s && s.q.length > 1 && (s.o.length !== q.length || s.o.some((x, i) => x.id !== q[i].id))) this._qUndo(s, '已換成新的播放順序'); }   // 整份佇列被換掉：可以復原（同一份清單只是換首歌就不吵）
   _rnd(n) { try { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; } catch (e) { return Math.floor(Math.random() * n); } }   // 洗牌用真亂數：以前的固定公式（LCG）低位有週期，洗出來看得出規律
   _applyShuffle() {   // 目前這首留在原位，其餘洗牌
     const q = this._queue; if (!q || q.length < 3) return;
@@ -2673,11 +2817,12 @@ class Component extends DCLogic {
   }
   _shuffleList(list) {   // 洗牌 → 建立連播佇列（存歌曲物件，音源版本於播放時解析）並播放
     if (!list || !list.length) return;
+    const sn = this._qSnap();
     for (let i = list.length - 1; i > 0; i--) { const j = this._rnd(i + 1); const t = list[i]; list[i] = list[j]; list[j] = t; }
     this._queue = list.slice(); this._queueOrig = list.slice(); this._qIdx = 0;
     this.setState({ playerOn: true, playerMin: false, plShuffle: true });
     this._playSong(this._queue[0]);
-    this._bumpQ();
+    this._bumpQ(); this._qSwap(sn, this._queueOrig);
   }
   dur(ms) {
     if (ms == null) return '—';
@@ -4447,7 +4592,7 @@ class Component extends DCLogic {
 
   /* PRO SEK"AI"（hi.html，獨立的 AI 聊天頁）：入口人人看得到。轉場、預載與播放器交接在 js/hientry.js，滑過、聚焦或點入口才載，開站不多抓東西 */
   hiHref() { return this._pathMode() ? '/prosekai' : '/hi.html'; }
-  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=6ebbed6abe').catch(e => { this._hiP = null; throw e; })); }
+  hiMod() { return this._hiP || (this._hiP = import('./js/hientry.js?v=14785aed15').catch(e => { this._hiP = null; throw e; })); }
   hiUp() { return this.hiMod().then(m => { m.mount(this.hiHref(), this); this._hiOk = true; return m; }); }
   hiNear(e) {
     if ((e.type === 'focusin' || e.pointerType === 'touch') && !this._dockP && e.target && e.target.closest && e.target.closest('.hic [data-hi]')) this.dockMod().catch(() => {});   // 首頁卡片在原地聊：點到才載小窗的程式
@@ -7342,7 +7487,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=90d7264241').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=acbc1800c8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=4a4dfebd04').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=acbc1800c8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -12319,21 +12464,21 @@ class Component extends DCLogic {
         if (!abn) return;
         const song = (this.state.songs || []).find(y => this.songAbn(y) === abn || y.abnV === abn || y.abnS === abn || y.abn === abn);
         const cur = song ? this.songAbn(song) : abn;
-        if (this._audio && this.state.playAbn && (this.state.playAbn === abn || this.state.playAbn === cur)) { this._audio.pause(); this.setState({ playAbn: '' }); return; }   // 同一首：暫停（保留佇列與進度）
-        if (this._audio && this._cur && song && this._cur.id === song.id && !this.state.playAbn) { this._audio.play().catch(() => {}); this.setState({ playAbn: cur, playerOn: true }); return; }   // 同一首暫停中：續播
+        if (this._audio && this.state.playAbn && (this.state.playAbn === abn || this.state.playAbn === cur)) { this._plCtl('pause'); return; }   // 同一首：暫停（保留佇列與進度）
+        if (this._audio && this._cur && song && this._cur.id === song.id && !this.state.playAbn) { this._plCtl('play'); this.setState({ playerOn: true }); return; }   // 同一首暫停中：續播
         /* 從清單點播＝以目前篩選/排序的清單為佇列、從這首起接續播放；
            詳情面板等清單外的來源則把這首插到佇列最前面。 */
-        if (song) this._queueFrom(this.filteredSongs ? this.filteredSongs() : this.state.songs, song);
+        if (song) { const l = this.filteredSongs ? this.filteredSongs() : this.state.songs; if (this._queue && this._queue.length > 1 && l.length < 5) this._qPut([song], 'now'); else this._queueFrom(l, song); }   // 搜到一兩首就點播：插進去馬上播，原本的佇列接在後面，不要整份蓋掉
         else { this._queue = null; this.setState({ playerOn: true, playerMin: false }); this._playAbnDirect(abn, '', ''); }
       },
       onQueueAdd: e => {   // ＋：加到播放清單尾端；沒有佇列就從這首開始
         if (e && e.stopPropagation) e.stopPropagation();
         const id = +e.currentTarget.dataset.id;
         const song = (this.state.songs || []).find(y => y.id === id); if (!song || !this.songAbn(song)) return;
-        if (!this._queue || !this._queue.length) { this._queue = [song]; this._queueOrig = [song]; this._qIdx = 0; this.setState({ playerOn: true, playerMin: false }); this._playSong(song); this._bumpQ(); this._toast('開始播放：' + song.title); return; }
-        if (this._queue.some(x => x.id === id)) { this._toast('已在清單裡'); return; }
-        this._queue.push(song); if (this._queueOrig) this._queueOrig.push(song);
-        this._preloadNext(); this._bumpQ(); this._toast('已加入清單（' + this._queue.length + '）');
+        if (!this._queue || !this._queue.length) { this._qPut([song], 'end'); this._toast('開始播放：' + song.title); return; }
+        const cur = this._queue[this._qIdx]; if (cur && cur.id === id) { this._toast('正在播放這首'); return; }
+        const has = this._queue.some(x => x.id === id);
+        this._qPut([song], has ? 'next' : 'end'); this._toast(has ? '改成下一首播放' : '已加到最後，再按一次改成下一首播放', 2600);
       },
       onPlayerQueue: () => this.setState(st => ({ plOpen: !st.plOpen })),
       /* Another Vocal 選歌手：之後每首都優先播有這位角色的版本 */
@@ -12363,13 +12508,13 @@ class Component extends DCLogic {
       onQueueRemove: e => {
         if (e && e.stopPropagation) e.stopPropagation();
         const i = +e.currentTarget.dataset.i; const q = this._queue; if (!q || !q[i]) return;
-        const removed = q.splice(i, 1)[0]; if (this._queueOrig) this._queueOrig = this._queueOrig.filter(x => x.id !== removed.id);
-        if (!q.length) { this._queue = null; this._killAudio(); this.setState({ playAbn: '', playerCur: '', playerJkt: '', plPos: 0, plDur: 0 }); this._bumpQ(); return; }
+        const sn = this._qSnap(), on = !!this.state.playAbn, removed = q.splice(i, 1)[0], undo = () => this._qUndo(sn, '已移除「' + (removed.title || '') + '」'); if (this._queueOrig) this._queueOrig = this._queueOrig.filter(x => x.id !== removed.id);
+        if (!q.length) { this._queue = null; this._killAudio(); this.setState({ playAbn: '', playerCur: '', playerJkt: '', plPos: 0, plDur: 0 }); this._cur = null; this._bumpQ(); undo(); return; }
         if (i < this._qIdx) this._qIdx--;
-        else if (i === this._qIdx) { this._qIdx = Math.min(this._qIdx, q.length - 1); this._playSong(q[this._qIdx]); }
-        this._preloadNext(); this._bumpQ();
+        else if (i === this._qIdx) { this._qIdx = Math.min(this._qIdx, q.length - 1); if (on) this._playSong(q[this._qIdx]); else this._cue(q[this._qIdx], 0); }   // 暫停中移除：換到下一首但停著，不要突然出聲
+        this._preloadNext(); this._bumpQ(); undo();
       },
-      onQueueClear: () => { this._queue = null; this._queueOrig = null; this._killAudio(); this.setState({ playAbn: '', playerCur: '', playerJkt: '', plOpen: false, plPos: 0, plDur: 0, playerOn: false, playerMin: false }); this._bumpQ(); },
+      onQueueClear: () => { const sn = this._qSnap(); this._queue = null; this._queueOrig = null; this._killAudio(); this._cur = null; this.setState({ playAbn: '', playerCur: '', playerJkt: '', plOpen: false, plPos: 0, plDur: 0, playerOn: false, playerMin: false }); this._msSoon(); this._bumpQ(); this._qUndo(sn, '已停止並清空佇列'); },
       onPlayerRepeat: () => { const nx = { all: 'one', one: 'off', off: 'all' }[this.state.plRepeat] || 'all'; this.setState({ plRepeat: nx }, () => this._preloadNext()); },
       onPlayerShuffle: () => {
         const on = !this.state.plShuffle;
@@ -12381,7 +12526,7 @@ class Component extends DCLogic {
       },
       onPlayerFull: () => {   // 完整／試聽切換：立即生效，試聽模式下超過片段會在下一拍淡出
         const full = !this.state.plFull;
-        this.setState({ plFull: full }, () => { const a = this._audio; if (a) { a._fo = false; if (!full && a._st === 0 && a.duration > this._AC.start + 8 && a.currentTime < this._AC.start) { try { a.currentTime = this._AC.start; } catch (e) {} } } });
+        this.setState({ plFull: full }, () => { const a = this._audio; if (this._nextA) this._reSt(this._nextA); if (a) { if (a._fo) { a._fo = false; this._fadeTo(a, this._AC.vol, .25); } if (!full && a._st === 0 && a.duration > this._AC.start + 8 && a.currentTime < this._AC.start) { try { a.currentTime = this._AC.start; } catch (e) {} } } });
       },
       onPlayerSeek: e => {   // 點進度條跳到該位置；若已在淡出，把音量拉回來
         const a = this._audio; if (!a || !a.duration) return;
@@ -12404,24 +12549,23 @@ class Component extends DCLogic {
       },
       onVocalPref: e => {   // 切換音源版本（虛擬／世界／Another Vocal）；播放中則立即以新版本重播當前曲
         const p = e.currentTarget.dataset.v; if (!p) return;
-        const go = () => { this._pref = p; try { localStorage.setItem('sekai-vocal-pref', p); } catch (e) {} this.setState({ vocalPref: p }); if (this._cur && this.state.playAbn) this._playSong(this._cur); };
+        const go = () => { this._pref = p; try { localStorage.setItem('sekai-vocal-pref', p); } catch (e) {} this.setState({ vocalPref: p }); if (this._cur && this.state.playAbn) this._playSong(this._cur); else this._preloadNext(); };
         if (p === 'anvo') this._avLoad().then(m => { if (!m) { this._toast('Another Vocal 清單載入失敗'); return; } go(); });
         else go();
       },
-      onPlayerNext: () => { if (this._queue) this._onEnded(); },
-      onPlayerPrev: () => { if (this._queue) { this._qIdx = (this._qIdx - 1 + this._queue.length) % this._queue.length; this._playSong(this._queue[this._qIdx]); } },
-      onPlayerToggle: () => {
-        if (!this._audio) return;
-        if (this.state.playAbn) { this._audio.pause(); this.setState({ playAbn: '' }); }
-        else { this._audio.play().catch(() => {}); this.setState({ playAbn: this._queue && this._queue[this._qIdx] ? this.songAbn(this._queue[this._qIdx]) : this.state.playAbn }); }
-      },
+      onPlayerNext: () => this._plCtl('next'),
+      onPlayerPrev: () => this._plCtl('prev'),
+      onPlayerToggle: () => this._plCtl('toggle'),
       onPlayerMin: () => this.setState(st => ({ playerMin: !st.playerMin })),
       onPlayerStop: () => this._playerStop(),
       onDock: e => {
         if (!this._navClick(e)) return;
         const p = e.currentTarget.dataset.p;
         if (p === 'more') this.setState(st => ({ sheet: !st.sheet }));
-        else if (p === 'music') { if (this.state.sheet) this.setState({ sheet: false }); const m = document.querySelector('.amp-mini'); if (m) m.click(); }   // 跟點迷你播放器一樣：有歌就展開、沒歌打開曲庫
+        else if (p === 'music') {   // 更多面板收起時會退一筆歷史，等它退完再開播放器，不然退掉的是播放器剛推的那筆、一打開就自己關掉
+          const go = () => { const m = document.querySelector('.amp-mini'); if (m) m.click(); }, t = Date.now();
+          if (!this.state.sheet) go(); else { this.setState({ sheet: false }); const w = () => { if ((this._ovPushed || this._ovSkip) && Date.now() - t < 900) setTimeout(w, 30); else go(); }; setTimeout(w, 30); }
+        }   // 跟點迷你播放器一樣：有歌就展開、沒歌打開曲庫
         else this.go(p);
       },
       onSheetClose: () => this.setState({ sheet: false }),

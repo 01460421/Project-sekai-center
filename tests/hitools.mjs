@@ -55,7 +55,8 @@ const prop = (n, k) => HI_TOOLS.find(t => t.name === n).input_schema.properties[
 ok('site_data 的表跟 Worker 一致', prop('site_data', 'table').slice(1).sort().join() === data.TABLE_NAMES.slice().sort().join(), [prop('site_data', 'table'), data.TABLE_NAMES]);
 ok('site_files 的種類跟 Worker 一致', prop('site_files', 'kind').slice().sort().join() === data.KIND_NAMES.slice().sort().join(), data.KIND_NAMES);
 const size = JSON.stringify(HI_TOOLS.map(t => ({ name: t.name, description: t.description, input_schema: t.input_schema }))).length;
-ok('定義總長不超過 40,000 字（每則訊息都會帶）：' + size, size <= 40000);
+/* 40,000 → 40,900：play_music 從 5 個動作變成能操作整個播放器（同一支工具，舊對話凍結的定義才能繼續用）。它每輪都載入，再加參數前先縮別的說明 */
+ok('定義總長不超過 40,900 字（每則訊息都會帶）：' + size, size <= 40900);
 
 console.log(fail ? fail + ' 項沒過' : '全部通過');
 process.exit(fail ? 1 : 0);
