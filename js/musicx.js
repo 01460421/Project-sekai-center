@@ -1,5 +1,6 @@
 /* ---------- 播放器的附加功能（js/amp.js 掛上播放器時載入） ----------
    · 睡眠定時器：15／30／45／60／90 分鐘後，或「這首播完」就停。時間到先花 8 秒把音量淡出再暫停，音量再調回原本的。
+     引擎接歌前會先問 A._stopEnd（有掛就不接下一首、停在這首結尾），所以剛好碰到換歌也一定會停，下一首不會先響一下。
      計時中「正在播放」頂端有一顆小膠囊顯示剩下的時間，點了可以取消；重新整理就不算了（不存）。
    · 播放清單分享連結：清單名稱與曲目 id 直接放在網址（app.html?pln=名稱&pli=1.2.1a…，id 用 36 進位），不經伺服器。
      開連結的人會看到「收到分享的播放清單」：匯入成自己的清單、直接播放，或不用了。
@@ -22,36 +23,39 @@ const CSS = `.amp-slp{display:inline-flex;align-items:center;gap:6px;height:32px
 const IC_MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>';
 
 /* ================= 睡眠定時器 ================= */
-let slp = null, slpT = 0, slpMenu = null;   // slp: { end: ms } 或 { song: key }
+let slp = null, slpT = 0, slpMenu = null;   // slp: { end: ms }、{ song: key }，或時間到正在淡出 { off: 音源 }
 const curKey = () => { try { const q = A._queue, s = (q && q[A._qIdx]) || A._cur; return s ? String(s.id) : String((A._audio && A._audio._abn) || ''); } catch (e) { return ''; } };
 const playingNow = () => !!(A && A.state && A.state.playAbn);
 const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 export const sleepOn = () => !!slp;
 export function sleepLabel() {
   if (!slp) return tr('睡眠定時器');
+  if (slp.off) return tr('正在淡出，馬上停止播放');
   return slp.song ? tr('睡眠定時器：這首播完就停') : tr('睡眠定時器：剩 {0}').replace('{0}', mmss(slp.end - Date.now()));
 }
+/* 收掉計時；引擎停好才呼叫 */
+function done(msg) { slp = null; clearInterval(slpT); slpT = 0; A._stopEnd = null; paint(); if (msg && H.toast) H.toast(tr(msg)); }
 function stopNow() {
-  const a = A && A._audio; slp = null; clearInterval(slpT); slpT = 0; paint();
-  if (!a || !playingNow()) return;
-  const v0 = typeof a.volume === 'number' ? a.volume : 1;
-  const fin = () => { if (playingNow()) { try { A._plCtl('toggle'); } catch (e) {} } setTimeout(() => { try { a.volume = v0; } catch (e) {} }, 200); if (H.toast) H.toast(tr('睡眠定時器時間到，已暫停播放')); };
+  const a = A && A._audio;
+  if (!a || !playingNow()) return done();
+  const v0 = typeof a.volume === 'number' ? a.volume : 1, me = slp = { off: a };   // 淡出完、真的暫停了才算結束
+  const fin = () => { if (slp !== me) return; if (playingNow()) { try { A._plCtl('pause'); } catch (e) {} } setTimeout(() => { try { a.volume = v0; } catch (e) {} }, 200); done('睡眠定時器時間到，已暫停播放'); };
+  me.fin = fin; A._stopEnd = fin; paint();
   if (A._fadeTo) A._fadeTo(a, 0, 8, fin); else fin();
 }
 function tick() {
   if (!slp) return;
+  if (slp.off) { if (!playingNow()) done(); else if (A._audio !== slp.off) slp.fin(); return; }   // 淡出中自己按了暫停就不用再管；淡出中換了歌，對新的那首也要停
   if (slp.end) { if (Date.now() >= slp.end) return stopNow(); }
-  else {
-    const a = A._audio, k = curKey();
-    if (k !== slp.song) { slp = null; clearInterval(slpT); slpT = 0; if (playingNow()) { try { A._plCtl('toggle'); } catch (e) {} } paint(); if (H.toast) H.toast(tr('這首播完了，已暫停播放')); return; }
-    if (a && a.duration && isFinite(a.duration) && !a._clip && a.currentTime >= a.duration - 0.4) { slp = null; clearInterval(slpT); slpT = 0; try { a.pause(); } catch (e) {} if (playingNow()) { try { A._plCtl('toggle'); } catch (e) {} } paint(); return; }
-  }
+  else slp.song = curKey();   // 自己換了歌：改成新的這首播完就停
   paint();
 }
 export function setSleep(v) {
-  clearInterval(slpT); slpT = 0;
+  if (slp && slp.off && A._audio === slp.off && A._fadeTo) A._fadeTo(slp.off, (A._AC || {}).vol || .88, .4);   // 正在淡出時改設定：音量先拉回來
+  clearInterval(slpT); slpT = 0; A._stopEnd = null;
   if (!v) { slp = null; paint(); if (H.toast) H.toast(tr('已取消睡眠定時器')); return; }
   slp = v === 'song' ? { song: curKey() } : { end: Date.now() + v * 60000 };
+  if (slp.song) A._stopEnd = () => done('這首播完了，已暫停播放');
   slpT = setInterval(tick, 500);
   paint();
   if (H.toast) H.toast(v === 'song' ? tr('這首播完就停') : tr('{0} 分鐘後停止播放').replace('{0}', v));
@@ -68,10 +72,10 @@ export function paint() {
     const more = top.querySelector('.amp-more'); top.insertBefore(p, more || null);
   }
   p.hidden = false;
-  const txt = slp.song ? tr('這首播完') : mmss(slp.end - Date.now());
+  const txt = slp.off ? '0:00' : slp.song ? tr('這首播完') : mmss(slp.end - Date.now());
   if (p._t !== txt) { p._t = txt; p.innerHTML = IC_MOON + '<span>' + esc(txt) + '</span>'; p.setAttribute('aria-label', sleepLabel() + '，' + tr('按一下調整或取消')); }
 }
-function closeSleepMenu() { if (slpMenu) { slpMenu.remove(); slpMenu = null; document.removeEventListener('pointerdown', outside, true); } }
+export function closeSleepMenu() { if (!slpMenu) return false; { slpMenu.remove(); slpMenu = null; document.removeEventListener('pointerdown', outside, true); } return true; }
 const outside = e => { if (slpMenu && !slpMenu.contains(e.target)) closeSleepMenu(); };
 export function openSleepMenu(anchor) {
   if (slpMenu) return closeSleepMenu();

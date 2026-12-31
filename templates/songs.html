@@ -15,6 +15,10 @@
 /* 難度格、團體標籤：在列內垂直置中 */
 .sg-tbl .sd-cell{display:inline-flex;align-items:center;justify-content:center;height:28px;padding:0;line-height:1}
 @media (min-width:641px){.sg-tbl .song-row>.sgs-un{align-self:center;align-items:center;align-content:center}}
+/* 用說的點歌：不放進篩選面板（手機平常收著，會找不到）；手機只留圖示，才跟搜尋框、篩選鈕排得進同一行 */
+.sgs-ask{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;font-size:13px;font-weight:800}
+.sgs-ask svg{flex:none}
+@media (max-width:640px){.sgs-q{min-width:130px!important}.sgs-ask{width:44px;padding:0!important}.sgs-ask span{display:none}}
 .sgs-lg i{font-style:normal}
 .sgs-empty{padding:28px 18px;text-align:center;font-size:14px;color:var(--text-2)}
 .sgs-empty button{margin-top:12px}
@@ -23,7 +27,7 @@
   .sg-fx:not(.on){display:none}
 }
 @media (max-width:640px){
-  .sgs-q input{padding-right:48px!important}
+  .sgs-q input{padding-right:48px!important;text-overflow:ellipsis}
   .sgs-q button{right:0!important;background:none!important}
   .sgs-bar{flex-wrap:nowrap;justify-content:space-between}
   .sgs-lg{gap:4px 9px}
@@ -37,6 +41,7 @@
       <input type="search" enterkeyhint="search" aria-label="搜尋曲名、譯名、羅馬拼音、作曲者" placeholder="曲名／譯名／羅馬拼音" value="{{ sq }}" onInput="{{ onField }}" data-k="sq" style="flex:1;min-width:0;padding:11px 36px 11px 14px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font-size:14px;min-height:44px;outline:none;box-shadow:var(--sh-xs)" style-focus="border-color:var(--accent)">
         <sc-if value="{{ sq }}"><button type="button" onClick="{{ onClearField }}" data-k="sq" aria-label="清除搜尋" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:none;border-radius:50%;background:var(--card-2);color:var(--text-3);font-size:12px;cursor:pointer">✕</button></sc-if>
       </span>
+      <button type="button" class="set-btn sgs-ask" data-aplay="1" aria-haspopup="dialog" aria-label="用說的點歌" title="用說的點歌"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg><span>用說的點歌</span></button>
       <button type="button" class="mf-btn" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>篩選</button>
       <div class="mf-sheet mf-c" data-mf="songs"><div class="mf-hd"><b>篩選</b><button type="button" class="mf-clr">清除全部</button><button type="button" class="mf-x">完成</button></div>
       <select aria-label="排序" value="{{ ssort }}" onChange="{{ onField }}" data-k="ssort" style="padding:11px 15px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font-size:14px;min-height:44px;cursor:pointer;outline:none;box-shadow:var(--sh-xs)">

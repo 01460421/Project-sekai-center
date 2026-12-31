@@ -386,12 +386,26 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   /* ---------- 播歌 ---------- */
   var M = null, music = null;
   function loadMusic() {
-    return music || (music = Promise.all([import('/js/himusic.js?v=170cc4c918'), stamps()]).then(function (got) {
+    return music || (music = Promise.all([import('/js/himusic.js?v=e0b9cd2468'), stamps()]).then(function (got) {
       M = got[0].createMusic({ mount: $('mu'), getChar: function () { return H.getChar(who.char).id; }, api: { tr: T, say: say, incoming: !DK, onPlay: function (on) { if (DK) toDock('music', { on: on }); } }, onBeat: function (b) { beat = b; var s = awake.el.getAttribute('data-s'); if (s === 'idle' || s === 'nod') rest(awake); } });
       $('add').parentNode.insertBefore(M.button, $('file').nextSibling);
       if (window.MutationObserver) new MutationObserver(keep).observe($('mu'), { childList: true });   // 播放列出現會把訊息往上推
+      if (DK) ap();   // 小窗：卡片上的播放交給站上播放器
       return M;
     }, function () { music = null; return null; }));
+  }
+  /* js/aplay.js：AI 操作播放器，與「下一首」這種直接做、不送 AI 的指令。開始打字才載 */
+  var A = null, apP = null, skip = '';
+  function ap() { return apP || (apP = import('/js/aplay.js?v=5e31195ab0').then(function (m) { return (A = m.forHi({ dock: DK, music: loadMusic, self: function () { return H.getChar(who.char).id; }, tr: T })); }, function () { apP = null; return null; })); }
+  function direct(t) {   // 認得就當場做掉，回 true。這則只在畫面上，不進對話紀錄、不送出去
+    var z = $('msgs').lastChild; if (M) M.unlock();
+    var p = A && t !== skip && !files.length && !sending && A.direct(t, !!live || !!(z && z._m && z._m.state === 'max')); if (!p) return false;   // 回答寫到一半的「繼續」是要 AI 接著寫
+    if ($('text').value === t) { $('text').value = ''; edited(); }
+    p.then(function (r) {
+      if (!r) { skip = t; if (!$('text').value) { $('text').value = t; edited(); submit(); } return; }
+      at(true); $('msgs').appendChild(h('div', { 'class': 'm new' }, h('div', { 'class': 'u' }, h('div', { 'class': 'q', translate: 'no' }, t)), h('div', { 'class': 'note', role: 'status' }, h('span', { translate: 'no' }, A.say(r)), h('small', null, '直接執行，沒有用到 AI 額度')))); pin = null; bottom(); button();
+    });
+    return true;
   }
   function musicEl(p) { var e = h('div', { 'class': 'mus' }); loadMusic().then(function (m) { if (!m) return; e.appendChild(m.renderCard(p)); keep(); }); return e; }
 
@@ -626,7 +640,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   function button() {
     flag('busy', !!live); var b = $('send'), on = !!live, ready = files.every(function (f) { return f.id; }) && (/\S/.test($('text').value) || files.length > 0);
     if (b._on !== on) { b._on = on; clear(b).appendChild(ic(on ? 'stop' : 'up')); b.setAttribute('aria-label', on ? '停止' : '送出'); b.title = on ? '停止' : '送出'; }
-    b.disabled = on ? !!live.stopping : (me ? !!me.block && !own() : !booting) || sending || !ready;
+    b.disabled = on ? !!live.stopping : !(A && !files.length && A.has($('text').value)) && (me ? !!me.block && !own() : !booting) || sending || !ready;
   }
   function newLive(q) {
     var v = ansEl({ id: '', role: 'assistant', parts: [], files: [], sources: [] }, true);
@@ -663,7 +677,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     v = newLive(ids.length ? '' : text); sending = false; drawList(); button();
     var id = cur, up = ids.filter(function (f) { return f.own; }), msg = { text: text, files: ids.filter(function (f) { return !f.own; }).map(function (f) { return f.id; }), grade: who.grade };
     if (up.length) msg.attach = up.map(function (f) { return f.own; });
-    await stream(v, async function (sig) { return raw('/hi/chats/' + id + '/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: await withKey(msg, v), signal: sig }); }, async function (e) {
+    await stream(v, async function (sig) { if (A) msg.play = await A.now(); return raw('/hi/chats/' + id + '/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: await withKey(msg, v), signal: sig }); }, async function (e) {
       if (e.code === 'network' || e.status >= 502) {   // 不知道後端收到沒：去看一眼，收到了就接著看，沒收到才放回去
         for (var k = 0; k < 3; k++) {
           try { var d = await api('/hi/chats/' + id); if (v.off) return; var q = (d.msgs || []).filter(function (m) { return m.role === 'user'; }).pop(); if (d.busy || (q && plain(q) === text.trim() && Date.now() - ms(q.at) < 180000)) { reload(d); return; } break; } catch (x) { if (v.off) return; await wait(1500); }
@@ -672,7 +686,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       back(e);
     });
   }
-  function pack(b) { b.tab = TAB; var e = dock && dock.env; if (e && e.page) b.page = { id: e.page, srv: e.srv }; return JSON.stringify(b); }   // 哪個分頁送的、小窗下面是哪一頁
+  function pack(b) { b.tab = TAB; b.player = 1; var e = dock && dock.env; if (e && e.page) b.page = { id: e.page, srv: e.srv }; return JSON.stringify(b); }   // 哪個分頁送的、小窗下面是哪一頁
   function reload(d) { var hold = !!pin; stopView(); clear($('msgs')); padded = null; title(d.title); draw(d, hold); if (d.busy) follow(); else button(); loadMe().catch(function () {}); }
   function follow() { var v = newLive(), id = cur; v.late = true; drawList(); resume(v, id); }
 
@@ -700,6 +714,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     page_read: async function (d) { if (!DK) return { output: JSON.stringify({ error: '要在本站右下角的小窗裡用。請使用者回到本站任一頁，打開小窗再問一次', code: 'not_dock' }), is_error: true }; return (await dockP).run(d); }
   };
   HERE.page_act = HERE.page_read;
+  HERE.play_music = async function (d) { var a = await ap(); if (!a) throw new Error('播放器載不到，請重新整理'); return a.run(d); };
   async function runCall(chat, d) {
     var c = calls[d.id], out;
     if (c) { if (c.body) post(c); return; }
@@ -792,7 +807,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     else if (n === 'music') {
       m.parts.push(Object.assign({}, d, { t: 'music' })); v.wait = true;
       /* 接續時後端會從頭補一次：這頁放過的不再放；重新整理後補來的（v.late，剛接上那一下）也不放，只留卡片 */
-      if (++v.k > (v.sung || 0)) { v.sung = v.k; if (!v.late || Date.now() - v.at > 1500) loadMusic().then(function (x) { if (x && !v.off) x.run(d); }); }
+      if (!d.ran && ++v.k > (v.sung || 0)) { v.sung = v.k; if (!v.late || Date.now() - v.at > 1500) loadMusic().then(function (x) { if (x && !v.off) x.run(d); }); }
     }
     else if (n === 'call') { runCall(v.chat, d); return; }
     else if (n === 'title') { chats.forEach(function (c) { if (c.id === v.chat) c.title = d.title; }); title(d.title); drawList(); return; }
@@ -914,8 +929,10 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   /* 頁面剛開、身分還沒查回來就按送出：先記著，好了自動送（字留在輸入框，要登入或連不上時不會不見） */
   function flush(yes) { booting = false; var q = queued; queued = false; button(); if (!q) return; warn(''); if (yes) (showP || Promise.resolve()).then(submit, submit); }
   function submit() {
-    var t = $('text').value; if ($('send').disabled || live) return;
+    var t = $('text').value; if (direct(t)) return;
+    if ($('send').disabled || live) return;
     if (V) V.hide();
+    if (me ? me.block && !own() : !booting) { button(); $('send').disabled = true; return; }   // 看起來像指令才亮著的送出鈕，實際上做不到：額度用完時不送
     if (!me) { queued = true; warn(T('連線中，好了會自動送出')); return; }
     if (t.length > me.max_text) { warn(F('一次最多 {0} 個字', me.max_text)); return; }
     var go2 = function () { send((V ? V.join(t) : t).replace(/\s+$/, ''), files.slice(), true); if (TOUCH) $('text').blur(); };
@@ -953,7 +970,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   }
   if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
   if (DK) window.addEventListener('resize', fit);
-  $('text').addEventListener('input', edited); $('text').addEventListener('input', slashMenu);
+  $('text').addEventListener('input', edited); $('text').addEventListener('input', slashMenu); $('text').addEventListener('input', function () { if (A) A.warm($('text').value); else ap().then(function () { if (A) { A.warm($('text').value); button(); } }); });
   $('cmdB').addEventListener('click', function () { var t = $('text'); if (!SLASH.test(t.value)) t.value = '/' + t.value; edited(); t.focus(); slashMenu(); });
   $('text').addEventListener('keydown', function (e) {
     if (e.isComposing || e.keyCode === 229 || (V && V.key(e)) || e.key !== 'Enter' || e.shiftKey) return;   // 229：輸入法選字的 Enter（Safari 的 isComposing 已經是 false）
@@ -973,7 +990,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   $('file').addEventListener('change', function (e) { addFiles(e.target.files); e.target.value = ''; if (!TOUCH) $('text').focus(); });
   $('down').addEventListener('click', function () { var f = V && V.next(); if (f) { pin = { to: f }; stick = false; top1(); return; } pin = null; stick = !!live; bottom(); if (!TOUCH) $('text').focus({ preventScroll: true }); });   // 觸控聚焦會叫出鍵盤，蓋住剛要看的回答
   $('warnX').addEventListener('click', function () { warn(''); });
-  ['new1', 'new2'].forEach(function (k) { $(k).addEventListener('click', function () { drawer(false); if (fbUp) fbUp.close(true); if (!me) return; if (cur) go(''); $('text').focus(); }); });
+  ['new1', 'new2'].forEach(function (k) { $(k).addEventListener('click', function () { drawer(false); if (fbUp) fbUp.close(true); if (!me) return; if (cur || $('msgs').firstChild) go(''); $('text').focus(); }); });
   $('menu').addEventListener('click', function () { side(true); if (me) loadChats().catch(function () {}); });
   $('close').addEventListener('click', function () { side(false); }); $('scrim').addEventListener('click', function () { drawer(false); });
   document.addEventListener('keydown', function (e) {   // 從最上面那層開始關，都沒有才關小窗
@@ -1028,7 +1045,8 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   /* 首頁卡片按了送出：等開頁與舊對話載完才送；現在不能送就改成草稿。ok(1) 已送出、ok(0) 變草稿 */
   var upR, upP = new Promise(function (ok) { upR = ok; });
   function fromHome(t, ok) {
-    upP.then(function () { return showP; }).then(function () {
+    upP.then(function () { return showP; }).then(ap).then(function () {
+      if (direct(t)) { ok(1); return; }
       if (me && !live && !sending && !(me.block && !own()) && !files.length && !/\S/.test($('text').value)) { send(t, [], true); ok(1); return; }
       var d = me ? $('text').value : store('sessionStorage', draftKey()); if (/\S/.test(d)) t = d + '\n' + t;   // 母頁收到回報會清掉它那一份
       if (me) $('text').value = t; store('sessionStorage', draftKey(), t); grow(); ok(0);

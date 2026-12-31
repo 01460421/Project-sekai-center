@@ -9,7 +9,7 @@ const CSS = '@view-transition{navigation:auto}'
   + '::view-transition-old(hi-box),::view-transition-new(hi-box){height:100%;width:100%;object-fit:none;object-position:-1px -1px;animation-duration:.2s}'
   + '::view-transition-old(root),::view-transition-new(root){animation-duration:.3s}'
   + 'html.hi-out body{opacity:0;transition:opacity .2s ease-out}';
-const HOT = ['/js/hi.js?v=01d71ca5ae', '/js/himd.js?v=65f4cbb809', '/js/hichar.js?v=e6ca4041f8', '/css/hichar.css?v=fe9b536dca'];
+const HOT = ['/js/hi.js?v=a80a938c9e', '/js/himd.js?v=65f4cbb809', '/js/hichar.js?v=e6ca4041f8', '/css/hichar.css?v=fe9b536dca'];
 let named = null, on = false, tm = 0;
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -35,7 +35,7 @@ function back() {
 export function open(url, el) { leave(el); location.href = url; }
 export function mount(url, app) {
   if (on) return; on = true;
-  import('/js/himusicback.js?v=cd5404c058').then(m => m.mount(app)).catch(() => {});   // 在聊天頁播的完整版，回來接著播
+  import('/js/himusicback.js?v=b4f40320d6').then(m => m.mount(app)).catch(() => {});   // 在聊天頁播的完整版，回來接著播
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a[data-hi]');
     if (a && !e.defaultPrevented && !e.button && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) leave(a);

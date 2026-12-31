@@ -4,6 +4,14 @@
      所以要在 pageshow 當下就換掉。聊天頁最後播的是精華時，本站的先暫停，不自動出聲。
    - 重新載入回來：曲目與秒數已由 _snapRestore 照 sekai-snap 接好（停著），這裡只補「離開時在播就繼續播」。
    sessionStorage 的 hi-music：{ t, pl:{ q 歌單, i 第幾首, pos 秒, on 在播, abn 音源名, full } }；pl 是 null 表示不接。 */
+/* 在聊天頁設的循環與睡眠定時帶回來。播放器可能還沒掛上，等一下再試，等不到就算了 */
+function keep(pl, n) {
+  const P = window.__player; if (!pl.rep && !pl.end) return;
+  if (!P) { if (n) setTimeout(() => keep(pl, n - 1), 500); return; }
+  const go = (k, v) => { try { Promise.resolve(P.cmd(k, v)).catch(() => {}); } catch (e) {} };
+  if (/^(one|all)$/.test(pl.rep)) go('repeat', pl.rep);
+  if (pl.end === 'song') go('sleep', 'song'); else if (pl.end > Date.now()) go('sleep', Math.max(1, Math.round((pl.end - Date.now()) / 6e4)));
+}
 let done = false;
 function read() {
   let d = null; try { d = JSON.parse(sessionStorage.getItem('hi-music') || 'null'); sessionStorage.removeItem('hi-music'); } catch (e) {}
@@ -24,7 +32,7 @@ export function apply(A, d, fresh) {
     const a = A._audio = A._newAudio(pl.abn || A.songAbn(s)); a._resume = Math.max(0, +pl.pos || 0); A._wire(a);
     A.setState({ playerOn: true, plFull: true, playAbn: '', playerCur: s.title || '', playerJkt: s.jkt || '', plPos: a._resume, plDur: 0 }); A._msSoon();
   }
-  if (pl.on) start(A);
+  keep(pl, 20); if (pl.on) start(A);
 }
 /* 換一個停著的同曲元素：playguard 認的是離開時的那個，換掉它就不會自動續播 */
 function stopOnly(A) {
