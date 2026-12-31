@@ -18,7 +18,7 @@ export function pgAnalysisMembers() {
     histChart(ck, rank, row) {
       const list = this.snapList(ck.id).map(s => {
         const f = (s[1] || []).find(x => x[0] === rank);
-        return f ? [s[0], f[1]] : null;
+        return f && f[1] != null ? [s[0], f[1]] : null;   // 晚出現的段位：早期的列沒有這一欄（undefined）或留空（null），當成 0 會畫出 NaN 與假的「起 0」
       }).filter(Boolean);
       if (list.length < 2) return null;
       return this.mkChart(list, { key: 'border', span: [ck.st, ck.en, ck.now], fc: row && { score: row.score, at: +new Date(this.state.liveStaleAt || ck.now), proj: row.proj, lo: row.lo, hi: row.hi } });

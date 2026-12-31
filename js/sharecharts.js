@@ -35,7 +35,7 @@ export function makeData(app, srv) {
   const D = {
     srv, jp, app,
     ch: id => (app.charShort ? app.charShort(id) : '') || '#' + id,
-    sd: id => [app.ASSET + '/character/character_sd_l/chr_sp_' + id + '.webp'],
+    sd: id => [new URL('/img/gx/sd_' + id + '.webp', location.origin).href],   // 本站有同一批 Q 版頭像（26 張）；素材站的兩個鏡像都沒有 chr_sp，以前每張先等一次 404
     card: (abn, tr) => [app.ASSET + '/thumbnail/chara/' + abn + '_' + (tr === false ? 'normal' : 'after_training') + '.webp'],
     jkt: j => [app.ASSET + '/music/jacket/' + j + '/' + j + '.webp'],
     at: k => [new URL('/' + app.attrIc(k), location.origin).href],

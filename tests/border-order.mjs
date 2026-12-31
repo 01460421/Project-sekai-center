@@ -2,6 +2,8 @@
    走勢圖接到預測終線（mkChart 的 span／fc）與近 3 小時平均時速（bdSpeed）也在這裡驗。
    用法：node tests/border-order.mjs   任何一項失敗就 exit 1。 */
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 const src = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 let fail = 0;
 const ok = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (c || x === undefined ? '' : '：' + JSON.stringify(x))); if (!c) fail++; };
@@ -65,6 +67,57 @@ const nums = d => d.match(/-?[\d.]+/g).map(Number);
 { const c = ch().mkChart(snaps.concat([[101 * H, 9000], [150 * H, 9100]]), { span: [0, 100 * H, 150 * H] }), L = nums(c.line);
   ok(c.n === 4 && L[L.length - 2] === 632 && c.last === '9100', '結算後還在記的快照：橫軸停在結算，分數用最後一筆', [c.n, L]); }
 ok(nums(ch().mkChart(snaps, {}).line)[4] === 632 && ch().mkChart(snaps, {}).nowOn === false, '沒給 span 的圖照舊畫滿');
+
+/* 晚出現的段位（官方中途加開、或榜線端點一開始沒回）：公用時序早期的列沒有那一欄。以前 histChart 把 undefined／null 當分數，
+   整條線是 NaN、圖下寫「起 0、期間增加 0」（第 191 期預設的 T100 整張空白）。資料端（histSamples → snapList → histChart）與畫圖端（mkChart）都要擋。 */
+{
+  const pg = readFileSync(new URL('../js/pg-analysis.js', import.meta.url), 'utf8');
+  const hc = /\n    histChart\([^)]*\) \{[\s\S]*?\n    \},\n/.exec(pg); if (!hc) throw new Error('找不到 histChart');
+  const Ana = new Function('return class {' + grab('mkChart') + grab('histSamples') + grab('histT100') + grab('fixMono') + grab('snapList') + hc[0].replace(/\},\n$/, '}\n') + '}')();
+  /* 同 data/history/191.json 的形狀：tiers 最後才加 100，第一列比 tiers 短；第二列那一欄留空；T200 開頭兩列是 null */
+  const hist = { eventId: 191, tiers: [200, 1000, 100], ranks: [], samples: [[1 * 3600, null, 500], [10 * 3600, null, 900, null], [20 * 3600, 30000, 1500, 48000], [30 * 3600, 52000, 2100, 90000], [49 * 3600, 80000, 4900, 130000]] };
+  const an = () => Object.assign(new Ana(), { n: String, short: String, anaRng: (a, b) => a + '~' + b, state: { hist } });
+  const ck = { id: 191, st: 0, en: 100 * H, now: 50 * H }, bad = c => JSON.stringify(c).match(/NaN|null,"label"|undefined/);
+  const row = { score: 131000, proj: 260000, lo: 200000, hi: 330000 };
+  const c = an().histChart(ck, 100, row);
+  ok(c && !bad(c) && !/NaN/.test(c.line + c.area + c.fcLine + c.fan), 'T100（第一列沒有這一欄）：走勢圖沒有 NaN', c && c.line);
+  ok(c && c.n === 3 && c.first === '48000' && c.last === '131000' && c.delta === 83000 && nums(c.line)[0] === 132.8, 'T100：從第一筆有值的快照（第 20 小時）畫起，「起」不是 0', c && [c.n, c.first, c.last, c.delta, c.line]);
+  ok(c && /^縱軸 48000 ～ /.test(c.axisNote), 'T100：縱軸下限是實際分數', c && c.axisNote);
+  const t2 = an().histChart(ck, 200);
+  ok(t2 && t2.n === 3 && t2.first === '30000' && /^縱軸 30000 ～ 80000/.test(t2.axisNote) && !bad(t2), 'T200（開頭兩列留空）：null 不當成 0', t2 && [t2.n, t2.first, t2.axisNote]);
+  const t1 = an().histChart(ck, 1000);
+  ok(t1 && t1.n === 5 && t1.first === '500' && nums(t1.line)[0] === 14.2, '一直都有的段位照舊：5 筆、從第 1 小時畫起', t1 && [t1.n, t1.first]);
+  ok(an().histChart(ck, 5000) === null, '沒有這一段：回 null（模板顯示「尚無資料」的說明）');
+  ok(Object.assign(an(), { state: { hist: Object.assign({}, hist, { samples: hist.samples.slice(0, 3) }) } }).histChart(ck, 100) === null, '有值的只有 1 筆：回 null，不畫只有一個點的圖');
+  /* 畫圖端自己也要擋：別的呼叫端傳進沒有值的點時不得畫出 NaN */
+  const m = ch().mkChart([[1 * H, undefined], [10 * H, null], [20 * H, NaN], [30 * H, 3000], [49 * H, 4900]], { key: 'k', span, fc: { score: 5000, at: 50 * H, proj: 11000, lo: 9000, hi: 14000 } });
+  ok(!/NaN/.test(JSON.stringify(m)) && m.n === 2 && m.first === '3000' && nums(m.line)[0] === 195.2, 'mkChart：沒有值的點不畫', [m.n, m.first, m.line]);
+}
+
+/* 紀錄端（tools/record-border.py）：中途新增段位時，既有的列補 None 對齊，不再留下比 tiers 短的列 */
+{
+  const py = `
+import importlib.util, json, sys
+sp = importlib.util.spec_from_file_location('rb', sys.argv[1]); rb = importlib.util.module_from_spec(sp); sp.loader.exec_module(rb)
+d = {'tiers': [], 'samples': [], 'top1': [], 'ranks': [], 'users': [], 'roster': []}
+wl = lambda rows: [{'chapter': 1, 'character': 5, 'player_border_rankings': [{'rank': r, 'score': v} for r, v in rows]}]
+rb.add_sample(d, 1000, [200, 1000], {200: 5, 1000: 3}, [], [], wl([[100, 7]]))
+rb.add_sample(d, 2000, [200, 1000, 100], {200: 6, 1000: 4, 100: 9}, [], [], wl([[100, 8], [500, 2]]))
+rb.add_sample(d, 3000, [200, 100], {200: 7, 100: 10}, [], [], [])
+old = {'tiers': [100, 200], 'samples': [[1, 5], [2, 6, 3]], 'wl': {'1': {'tiers': [100, 500], 'samples': [[1, 7]]}}}
+n = rb.pad_rows(old)
+print(json.dumps({'d': d, 'old': old, 'n': n}))
+`;
+  const r = spawnSync('python3', ['-c', py, fileURLToPath(new URL('../tools/record-border.py', import.meta.url))], { encoding: 'utf8' });
+  let o = null; try { o = JSON.parse(String(r.stdout).trim().split('\n').pop()); } catch (e) {}   // 前面幾行是「新增段位…」的紀錄
+  ok(!!o, 'record-border.py 可以載入並記三筆', (r.stderr || '').slice(-300));
+  if (o) {
+    const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    ok(eq(o.d.tiers, [200, 1000, 100]) && eq(o.d.samples, [[1000, 5, 3, null], [2000, 6, 4, 9], [3000, 7, null, 10]]), '新增段位：舊列補 None，欄位順序與既有的值不動', o.d.samples);
+    ok(eq(o.d.wl['1'].tiers, [100, 500]) && eq(o.d.wl['1'].samples, [[1000, 7, null], [2000, 8, 2]]), 'WL 章節榜線同樣補齊', o.d.wl['1'].samples);
+    ok(o.n === 2 && eq(o.old.samples, [[1, 5, null], [2, 6, 3]]) && eq(o.old.wl['1'].samples, [[1, 7, null]]), '既有檔案裡的短列：下一次寫入時補齊', o.old);
+  }
+}
 
 /* 近 3 小時平均：每 30 分鐘一筆、每小時 3.2 萬 */
 {
