@@ -112,6 +112,9 @@ button.vo:active .vo-ball{transform:scale(.93)}
 :root.vo-on .hp-fab,:root.vo-on .amp-mini.idle{visibility:hidden}
 @media (min-width:901px){.vo-scrim{display:none}.vo-card{left:auto;right:28px;bottom:182px;width:380px;margin:0}.vo-at{left:auto;margin:0;right:156px;bottom:28px}.vo-stop{right:28px;bottom:68px}}
 .vo-at[hidden]{display:none}
+.vo-card{max-height:calc(100vh - 186px);overflow:auto;-webkit-overflow-scrolling:touch}
+/* 手機橫放：球縮小、卡片往下移，標題才不會頂到螢幕外 */
+@media (max-height:430px){.vo-scrim{height:170px}.vo-at{left:50%;right:auto;margin:0 0 0 -36px;bottom:14px}.vo-at .vo{--vo-d:72px!important}.vo-card{left:12px;right:12px;bottom:100px;width:auto;margin:0 auto;padding:10px 14px 12px;max-height:calc(100vh - 108px)}.vo-stop{right:20px;bottom:28px}}
 .vo-card p{max-height:35vh;overflow:auto;-webkit-overflow-scrolling:touch}
 .vo-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.vo-acts:empty{display:none}
 .vo-form{display:flex;gap:8px;margin-top:12px}.vo-form[hidden]{display:none}
@@ -119,6 +122,10 @@ button.vo:active .vo-ball{transform:scale(.93)}
 /* ---- 長駐的小球：右下角 AI 鈕的上面；要錯開的其他浮動元件交給 js/overlay.js ---- */
 .vo-pin{position:fixed;z-index:71;right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:52px;height:52px;margin-bottom:var(--ov-vo,0px)}
 .vo-pin[hidden]{display:none}
+/* 等喚醒詞時，球的左邊多一顆停止鈕：在聽的時候隨時一鍵就能停 */
+.vo-off{position:absolute;right:62px;top:4px;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text-strong);box-shadow:var(--sh-3);cursor:pointer}
+.vo-off[hidden]{display:none}.vo-off svg{width:14px;height:14px}
+.vo-off:focus-visible,.vo-stop:focus-visible{outline:2px solid var(--focus,var(--accent-text));outline-offset:2px}
 @media (min-width:601px){.vo-pin{bottom:22px;right:18px}}
 .vo-tip{position:fixed;z-index:1662;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100vw - 32px);padding:10px 16px;border-radius:12px;background:var(--text-strong);color:var(--surface);font:500 14px/20px var(--font-sans);pointer-events:none}
 /* ---- 長按右下角的 AI 鈕：開了才加 vo-lp。不讓系統跳出選字、另存圖片的選單；手機平常藏起來的鈕也要看得到才按得到 ---- */

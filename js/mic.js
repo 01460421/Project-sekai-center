@@ -4,7 +4,8 @@
      只拿來顯示即時文字；最後以雲端為準。手機不同時開：Android 與 iPhone 的麥克風一次只給一邊，另一邊會錄到空白。
    - 瀏覽器內建辨識：雲端沒啟用或失敗時用。
    兩條都不行就回報原因，讓畫面改成打字，不可以假裝在聽。
-   錄音只放在記憶體，送出後就丟。沒偵測到人聲就不送。 */
+   錄音只放在記憶體，送出後就丟。沒偵測到人聲就不送。
+   看不到頁面（切到背景、鎖定）就一律停止收音，不管進行到哪一步；使用者說完了，錄音與瀏覽器辨識也同時停。 */
 const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition || null;
 export const TAG = { 'zh-TW': 'zh-TW', 'zh-CN': 'zh-CN', ja: 'ja-JP', en: 'en-US' };
 const UA = navigator.userAgent, MOBILE = /Android|iPhone|iPad|iPod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
@@ -64,33 +65,36 @@ export function prime() { try { const C = window.AudioContext || window.webkitAu
 const fromErr = e => { const n = (e && e.name) || ''; return n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError' ? 'denied' : n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError' ? 'nomic' : n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError' ? 'busy' : 'fail'; };
 const fromSR = c => (c === 'not-allowed' || c === 'service-not-allowed' ? 'denied' : c === 'audio-capture' ? 'nomic' : c === 'network' ? (navigator.onLine === false ? 'offline' : 'fail') : c === 'no-speech' ? 'nospeech' : 'fail');
 
-/* o：{ lang, cloud（後端有沒有啟用）, call(path, 選項), hint, max 秒, onText(字, 是不是最後), onLevel(0~1 或 null), onState('listen'|'wait'), onEnd({ text } 或 { err }) }
+/* o：{ lang, cloud（後端有沒有啟用）, call(path, 選項), hint, max 秒, onText(字, 是不是最後), onLevel(0~1 或 null), onState('listen' 麥克風真的開了|'wait' 轉文字中), onEnd({ text } 或 { err }) }
    回 { stop()：說完了，拿結果, cancel()：不要了 }。onEnd 只叫一次。 */
 export function listen(o) {
   let over = false, stream = null, rec = null, sr = null, srText = '', srErr = '', srEnd = false, timer = 0, src = null, an = null, chunks = [], voiced = false, meter = false, sent = false, cap = 0, useRec = !!o.cloud && hasRec();
   const max = Math.min(o.max || 30, 30) * 1000 - 700;
+  const quitSR = () => { if (!sr) return; const x = sr; sr = null; x.onresult = x.onerror = x.onend = x.onstart = x.onaudiostart = null; try { x.abort(); } catch (e) {} };
   const free = () => {
     clearInterval(timer); clearTimeout(cap); try { if (src) src.disconnect(); } catch (e) {} src = null;
     if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }   // 麥克風的指示燈要跟著熄
-    if (sr) { const x = sr; sr = null; x.onresult = x.onerror = x.onend = null; try { x.abort(); } catch (e) {} }
-    chunks = [];
+    quitSR(); chunks = [];
   };
-  const done = r => { if (over) return; over = true; letGo(2); lost.splice(lost.indexOf(taken), 1); free(); o.onEnd(r); };
-  const taken = () => done({ err: 'other' }); lost.push(taken); claim(2);
-  if (navigator.onLine === false) { setTimeout(() => done({ err: 'offline' }), 0); return { stop() {}, cancel() { done({ err: '' }); } }; }
+  const done = r => { if (over) return; over = true; document.removeEventListener('visibilitychange', away); letGo(2); lost.splice(lost.indexOf(taken), 1); free(); o.onEnd(r); };
+  const cancel = () => { if (rec && rec.state !== 'inactive') { rec.onstop = null; try { rec.stop(); } catch (e) {} } done({ err: '' }); }, away = () => { if (document.hidden) cancel(); };
+  const taken = () => done({ err: 'other' }); lost.push(taken); claim(2); document.addEventListener('visibilitychange', away);
+  if (document.hidden) { setTimeout(cancel, 0); return { stop() {}, cancel }; }
+  if (navigator.onLine === false) { setTimeout(() => done({ err: 'offline' }), 0); return { stop() {}, cancel }; }
 
   function startSR(only) {
-    const C = SR(); if (!C || inApp()) return false;
+    const C = SR(); if (!C || inApp()) return false; let live = false;
+    const go = () => { if (live || over || !only) return; live = true; o.onState('listen'); o.onLevel(null); cap = setTimeout(stop, max); loud(); };   // 使用者按了允許、真的開始收音才算在聽
     try {
       sr = new C(); sr.lang = TAG[o.lang] || 'zh-TW'; sr.interimResults = true; sr.continuous = false; sr.maxAlternatives = 1;
-      sr.onresult = e => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; srText = t.trim(); if (srText) { voiced = true; o.onText(srText, false); } };
+      sr.onstart = sr.onaudiostart = go; sr.onresult = e => { go(); let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; srText = t.trim(); if (srText) { voiced = true; o.onText(srText, false); } };
       sr.onerror = e => { srErr = (e && e.error) || 'x'; };
       sr.onend = () => { srEnd = true; if (only) done(srText ? { text: srText } : { err: srErr === 'aborted' ? 'nospeech' : srErr ? fromSR(srErr) : 'nospeech' }); };
       sr.start(); return true;
     } catch (e) { sr = null; return false; }
   }
   async function upload() {
-    if (over || sent) return; sent = true; clearInterval(timer);
+    if (over || sent) return; sent = true; clearInterval(timer); quitSR();
     const mime = (rec && rec.mimeType) || TYPE(), blob = new Blob(chunks, { type: mime.split(';')[0] }); chunks = [];
     if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
     if (meter && !voiced) { done({ err: 'nospeech' }); return; }   // 沒有人聲就不送：省額度，也避免辨識憑空編字
@@ -125,26 +129,34 @@ export function listen(o) {
       else if (ms > (meter ? max : Math.min(max, 15000))) stop();   // 量不到音量時不會自己停，縮短上限
     }, 66);
   }
-  function stop() { if (over) return; if (rec && rec.state !== 'inactive') { clearInterval(timer); try { rec.stop(); } catch (e) { upload(); } } else if (sr && !useRec) { try { sr.stop(); } catch (e) {} } }
+  /* 說完了：錄音與瀏覽器辨識都在這一刻停，後面說的話不收。已經收到的即時文字留著當備援 */
+  function stop() {
+    if (over) return;
+    if (useRec) { if (!rec) { cancel(); return; } quitSR(); if (rec.state !== 'inactive') { clearInterval(timer); try { rec.stop(); } catch (e) { upload(); } } return; }   // 還沒拿到麥克風就按：當成不要了
+    if (!sr) return; if (!cap) { cancel(); return; }
+    clearTimeout(cap); clearInterval(timer); if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    cap = setTimeout(() => done(srText ? { text: srText } : { err: 'nospeech' }), 5000); try { sr.stop(); } catch (e) {}
+  }
+  /* 電腦上另外開麥克風只為了量音量；手機會搶麥克風，改用不靠音量的動畫 */
+  function loud() {
+    if (MOBILE || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(s => {
+      if (over || document.hidden || stream) { s.getTracks().forEach(t => t.stop()); return; } stream = s; meterOn(); if (!an) return; const b = new Uint8Array(an.fftSize);
+      timer = setInterval(() => { an.getByteTimeDomainData(b); let q = 0; for (let i = 0; i < b.length; i++) { const x = (b[i] - 128) / 128; q += x * x; } o.onLevel(Math.min(1, Math.pow(Math.sqrt(q / b.length) * 6, 0.8))); }, 66);
+    }, () => {});
+  }
 
   if (useRec) {
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(s => {
-      if (over) { s.getTracks().forEach(t => t.stop()); return; }
+      if (over || document.hidden) { s.getTracks().forEach(t => t.stop()); cancel(); return; }
       stream = s; s.getAudioTracks().forEach(t => { t.onended = () => { if (!over && !sent) stop(); }; });
-      try { rec = new MediaRecorder(s, { mimeType: TYPE(), audioBitsPerSecond: 32000 }); } catch (e) { free(); useRec = false; if (!startSR(true)) done({ err: 'fail' }); else o.onState('listen'); return; }
+      try { rec = new MediaRecorder(s, { mimeType: TYPE(), audioBitsPerSecond: 32000 }); } catch (e) { free(); useRec = false; if (!startSR(true)) done({ err: 'fail' }); return; }
       rec.ondataavailable = e => { if (e.data && e.data.size && !over) chunks.push(e.data); };
       rec.onstop = () => { upload(); }; rec.onerror = () => done({ err: 'fail' });
       rec.start(); meterOn(); if (!MOBILE) startSR(false);
       o.onState('listen'); watch();
     }, e => done({ err: fromErr(e) }));
-  } else if (startSR(true)) {
-    o.onState('listen'); o.onLevel(null); cap = setTimeout(stop, max);
-    /* 電腦上另外開麥克風只為了量音量；手機會搶麥克風，改用不靠音量的動畫 */
-    if (!MOBILE && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) navigator.mediaDevices.getUserMedia({ audio: true }).then(s => {
-      if (over) { s.getTracks().forEach(t => t.stop()); return; } stream = s; meterOn(); if (!an) return; const b = new Uint8Array(an.fftSize);
-      timer = setInterval(() => { an.getByteTimeDomainData(b); let q = 0; for (let i = 0; i < b.length; i++) { const x = (b[i] - 128) / 128; q += x * x; } o.onLevel(Math.min(1, Math.pow(Math.sqrt(q / b.length) * 6, 0.8))); }, 66);
-    }, () => {});
-  } else setTimeout(() => done({ err: why(o.cloud) || 'unsupported' }), 0);
-  return { stop, cancel() { if (rec && rec.state !== 'inactive') { rec.onstop = null; try { rec.stop(); } catch (e) {} } done({ err: '' }); } };
+  } else if (!startSR(true)) setTimeout(() => done({ err: why(o.cloud) || 'unsupported' }), 0);
+  return { stop, cancel };
 }
 export { SR };

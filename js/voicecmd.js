@@ -5,8 +5,16 @@ export const STOP = ['停止', '停', '停下來', '停下来', '安靜', '安�
 export function opens(t) {
   return /^(?:請|请)?(?:幫我|帮我|帶我|带我)?(?:打開|打开|開啟|开启|前往|切到|切換到|切换到|跳到|回到|開|开|去|到|回)(?:一下)?(.+?)(?:的)?(?:頁面|页面|那頁|那页|頁|页)?(?:吧|謝謝|谢谢)?$/.exec(t) || /^(?:please)?(?:open|goto|show|showme|takemeto)(?:the)?(.+?)(?:page)?(?:please)?$/.exec(t) || /^(.+?)(?:の?ページ)?(?:を|に|へ)?(?:開いて|ひらいて|開く|移動して|移動|行って)(?:ください)?$/.exec(t);
 }
-const HEY = { 'zh-TW': /(?:嘿|嗨|哈囉|hey|hi|hello)(?:sekai|世界|西凱|助手)|語音助手/, 'zh-CN': /(?:嘿|嗨|哈喽|哈啰|hey|hi|hello)(?:sekai|世界|西凯|助手)|语音助手/, ja: /(?:ねえ|ねぇ|ヘイ|へい|hey|オーケー|ok)(?:セカイ|せかい|世界|sekai)/, en: /(?:hey|hi|hello|ok|okay)(?:sekai|say?kai|psychi|secai)/ };
+/* 喚醒詞：等的時候旁邊的人可能在聊天，寧可漏聽也不要把平常的談話送出去。
+   所以只認「招呼＋SEKAI」連在一起，而且要在一句的開頭或停頓之後（前面最多一個語助詞）；英文的空格不算停頓，字母要對齊整個字。
+   「世界」是辨識常把 SEKAI 聽成的字，後面接成別的詞（世界計畫、世界上、世界の…）就不算。 */
+const GAP = '[\\s,.、。!?・~-]*', TAIL = '(?![a-z]|\\s*(?:計畫|計劃|计划|計画|盃|杯|上|第|級|级|各|大|末|觀|观|地圖|地图|中|一|初|的|の|は|が|を|に|で|も))';
+const zh = '(?:^|[\\s,.、。!?])(?:(?:欸|誒|诶|那|呃|嗯|啊|喂)[\\s,.]*)?(?:嘿|嗨|哈囉|哈啰|哈喽|hey|hi|hello)' + GAP;
+const HEY = {
+  'zh-TW': new RegExp(zh + '(?:(?:se\\s?kai|世界)' + TAIL + '|西凱|助手)', 'i'), 'zh-CN': new RegExp(zh + '(?:(?:se\\s?kai|世界)' + TAIL + '|西凯|助手)', 'i'),
+  ja: new RegExp('(?:^|[\\s,.、。!?])(?:(?:あの|えっと|ん)[\\s,、]*)?(?:ねえ|ねぇ|ヘイ|へい|hey|オーケー|ok)' + GAP + '(?:セカイ|せかい|世界|se\\s?kai)' + TAIL, 'i'),
+  en: /(?:^|[,.!?]\s*)(?:(?:uh|um|so|well)[\s,]+)?(?:hey|hi|hello|ok|okay)[\s,.!?-]+(?:se[\s-]?kai|say[\s-]?kai|secai|sekhai)(?![a-z])/i,
+};
 export const WORD = { 'zh-TW': '嘿 SEKAI', 'zh-CN': '嘿 SEKAI', ja: 'ねえ、セカイ', en: 'Hey SEKAI' };
-const plain = s => String(s).toLowerCase().replace(/[\s,，。.、!！?？]/g, '');
 /* 沒有喚醒詞回 null；有就回後面接著說的話 */
-export function heard(s, l) { const k = plain(s), m = HEY[l].exec(k); if (!m) return null; let n = m.index + m[0].length, i = 0; for (; i < s.length && n > 0; i++) if (plain(s[i])) n--; return s.slice(i).replace(/^[\s,，。.、!！?？]+/, '').trim(); }
+export function heard(s, l) { s = String(s).normalize('NFKC').trim(); const m = HEY[l].exec(s); return m ? s.slice(m.index + m[0].length).replace(/^[\s,。.、!?]+/, '').trim() : null; }

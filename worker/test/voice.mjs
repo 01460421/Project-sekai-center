@@ -149,6 +149,12 @@ const rec = (u, b, type = 'audio/webm', o = {}) => J(call(u, 'POST', '/hi/stt?la
   const at = WEBM.indexOf(Buffer.from([0x1F, 0x43, 0xB6, 0x75])), long = Buffer.concat([WEBM.subarray(0, at), ...Array.from({ length: 60 }, () => WEBM.subarray(at))]);
   ok(audioInfo(long)[1] > 55, '後端自己算長度', audioInfo(long)); const k = ai.calls.length; r = await rec(BOB, long); ok(r[0] === 413 && r[1].error === 'stt_long' && ai.calls.length === k, '假的長度：檔頭寫 1 秒、實際 60 秒，擋掉', r);
   const m = Buffer.from(MP4), z = m.indexOf('stsz'); m.writeUInt32BE(5000, z + 12); r = await rec(BOB, m, 'audio/mp4'); ok(r[1].error === 'stt_long', 'mp4 也用實際格數算', r);
+  /* 在 ES_ID 塞假的「設定」（96 kHz）想把錄音報短：照結構解析，長度不變 */
+  const real = audioInfo(MP4)[1], es = MP4.indexOf(Buffer.from('esds')) + 8, fake = Buffer.from(MP4); let q = es + 1; while (fake[q] & 128) q++; q++; fake[q] = 5; fake[q + 1] = 2; fake[q + 2] = 0x10;
+  ok(MP4[es] === 3 && (audioInfo(fake)[1] === real || audioInfo(fake)[1] === 0), 'mp4 檔頭塞假的取樣率：不會變短', [real, audioInfo(fake)]);
+  const id2 = Buffer.from(MP4); id2[q] = 5; id2[q + 1] = 2; ok(audioInfo(id2)[1] === real, 'ES_ID 剛好是 0x0502 的正常檔案照樣算對', audioInfo(id2));
+  const asc = Buffer.from(MP4), d5 = asc.indexOf(Buffer.from([5, 0x80, 0x80, 0x80]), es) + 5; asc[d5] = 0x10; asc[d5 + 1] = 0x08; ok(audioInfo(asc)[1] === 0, '設定裡的取樣率跟檔案寫的不一致：拒收', audioInfo(asc));
+  const big = Buffer.concat([MP4, Buffer.alloc(300 * 1024, 7)]); ok((await rec(BOB, big, 'audio/mp4'))[0] === 415, '一秒的錄音卻有 300 KB：拒收');
   for (const [n, b] of [['不是錄音', Buffer.alloc(3000, 65)], ['空的', Buffer.alloc(0)], ['只有檔頭', WEBM.subarray(0, 60)]]) { r = await rec(BOB, b); ok(r[0] === 415, n + '：415', r); }
 }
 {

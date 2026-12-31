@@ -3,13 +3,13 @@
    流程：聽（js/mic.js）→ 即時文字 → 送進右下角小窗的同一個 AI 對話（js/hidock.js 的 voice，身分、額度、工具、確認卡都一樣）→ 唸出來（js/speak.js）。
    - 開某一頁、停止這類清楚的指令在這裡直接做，不花額度。
    - 會寫入或刪除資料的動作由確認卡把關，這裡沒有任何一條路可以替使用者按同意。
-   - 在聽的時候一定看得到彩球與邊框；切到背景、鎖定、離開頁面就停；多個分頁只有一個在聽（鎖在 js/mic.js）。
+   - 在聽的時候一定看得到彩球與邊框（球被藏起來或蓋住，喚醒詞也跟著停）；切到背景、鎖定、離開頁面就停；多個分頁只有一個在聽（鎖在 js/mic.js）。
    - 等喚醒詞只用瀏覽器內建的辨識，聽到的字在這裡比對完就丟：不送本站、不送雲端辨識、不記錄。 */
-import { createStage, el, isDark } from './voiceui.js?v=be77dc2e51';
-import { listen, prime, why, hasSR, SAY, TAG, SR, hint, claim, letGo, onLost } from './mic.js?v=a04511de7c';
+import { createStage, el, isDark } from './voiceui.js?v=a6c168cccf';
+import { listen, prime, why, hasSR, SAY, TAG, SR, hint, claim, letGo, onLost } from './mic.js?v=006dc814af';
 import { createSpeaker, prefs } from './speak.js?v=a1df10abcc';
-import { ask, pickVoice, panel, NOTE } from './sayset.js?v=f7bb45e2a5';
-import { STOP, WORD, heard, norm, opens } from './voicecmd.js?v=c6ea515f6c';
+import { ask, pickVoice, panel, NOTE } from './sayset.js?v=72423c6724';
+import { STOP, WORD, heard, norm, opens } from './voicecmd.js?v=c48127b518';
 
 const LS = 'sekai-voice', R = document.documentElement, FINE = (() => { try { return matchMedia('(hover:hover) and (pointer:fine)').matches; } catch (e) { return false; } })();
 let app = null, sp = null, cfg = null, S = null;   // S：畫面（js/voiceui.js）
@@ -23,37 +23,42 @@ const cardOn = () => !!(app._dock && app._dock.card);
 
 /* ================= 一問一答：聽一句 → 送進聊天 → 唸 =================
    對外只有 CHAT 這幾件事；球、長按、快速鍵、喚醒詞都透過 talk 叫它。要換一種對話方式，做一個同樣形狀的物件換掉 talk 就好，畫面不用改 */
-const CHAT = { start: f => wake(f), say: t => run(t), done() { if (H) H.stop(); }, again() { if (retry) wake('up'); }, stop() { turn++; if (H) { const x = H; H = null; x.cancel(); } retry = false; sp.stop(); halt(); } };
+const CHAT = { start: f => wake(f), say: t => run(t), done() { if (H) H.stop(); }, again() { if (retry) wake('up'); }, stop() { quit(); halt(); } };
 let talk = CHAT;
-let H = null, retry = false, turn = 0;
+/* turn、jobs：現在這一次「要聽」與「要做」的序號。每次等完都要比對，等的時候按了停止、切走了，就不可以再打開麥克風或送出 */
+let H = null, retry = false, turn = 0, jobs = 0, opening = false, moreT = 0, hushed = null;
+function quit() { turn++; jobs++; opening = retry = false; clearTimeout(moreT); moreT = 0; const x = H; H = null; if (x) x.cancel(); sp.stop(); }
 async function wake(from) {
+  if (document.hidden) return;
   if (cardOn()) { S.tip('請先在畫面上按「執行」或「取消」'); return; }
   if (app.state.page === 'karaoke') { S.tip('練歌房正在用麥克風，請離開練歌房再用語音助手'); return; }
   prime(); sp.unlock();   // iPhone 只有按下去的當下能解鎖聲音
-  if (H) { const x = H; H = null; x.cancel(); }
-  const my = ++turn; sp.stop(); wakeOff(); halt();   // 開口就停掉上一則的朗讀與回答
-  const z = await info(); if (my !== turn) return;   // 等的時候又按了一次或按了停止
+  quit(); wakeOff(); halt();   // 開口就停掉上一則的朗讀與回答
+  const my = turn, off = () => my !== turn || document.hidden, open = () => { opening = true; S.show('think', { h: '正在開啟麥克風' }); };
+  open(); const z = await info(); if (off()) return;   // 等的時候又按了一次、按了停止或切走了
   const cloud = !!z.stt, w = why(cloud);
-  if (w) { fail(w); return; }   // 聽不了就先說原因，不必先問同意
-  if (cfg.ok < (cloud ? 2 : 1) && !(await intro())) { wakeOn(); return; }   // 同意的當時還沒有雲端辨識，後來才啟用：錄音要送去別的地方，重新說明一次
-  if (my !== turn) return;
-  retry = false;
-  S.show('listen', { h: '聆聽中', p: T('請說，說完會自動停'), dim: true });
-  let me = null; const mine = () => !me || H === me;   // 瀏覽器辨識會在 listen 還沒回來前就先回報一次
+  if (w) { opening = false; fail(w); return; }   // 聽不了就先說原因，不必先問同意
+  if (cfg.ok < (cloud ? 2 : 1)) {   // 同意的當時還沒有雲端辨識，後來才啟用：錄音要送去別的地方，重新說明一次
+    opening = false; S.hide(); const yes = await intro(); if (off()) return; if (!yes) { wakeOn(); return; } open();
+  }
+  S.music(true); if (chatty) { await new Promise(ok => { hushed = ok; setTimeout(ok, 800); }); hushed = null; if (off()) return; }   // 聊天小窗正在唸：等它停好再聽，免得把自己的聲音錄進去
+  const t = setTimeout(() => { if (opening && my === turn) S.show('think', { h: '等待麥克風權限', p: T('瀏覽器問能不能用麥克風時，請按「允許」'), dim: true }); }, 700);
+  let me = null; const mine = () => my === turn && (!me || H === me);
   me = H = listen({ lang: lang(), cloud, max: z.stt && z.stt.sec, call, hint: songs(),
     onText: t => { if (mine()) S.text(t); }, onLevel: v => { if (mine()) S.level(v); },
-    onState: s => { if (mine() && s === 'wait') S.show('think', { h: '正在轉成文字', p: S.said }); },
+    onState: s => { if (!mine()) return; opening = false; clearTimeout(t); if (s === 'wait') S.show('think', { h: '正在轉成文字', p: S.said }); else S.show('listen', { h: '聆聽中', p: T('請說，說完會自動停'), dim: true }); },   // 麥克風真的開了才說「請說」
     onEnd: r => {
-      if (!mine()) return; H = null;
-      if (r.text) run(r.text); else if (r.err === 'denied' && from === 'hold' && pressing) { retry = true; S.show('listen', { h: '放開後開始說', p: T('放開手指後就會開始聽'), dim: true }); } else if (r.err) fail(r.err); else S.hide();
+      clearTimeout(t); if (!mine()) return; H = null; opening = false;
+      const none = r.err === 'nospeech' || r.err === 'unclear';
+      if (r.text) run(r.text); else if (r.err === 'denied' && from === 'hold' && pressing) { retry = true; S.show('think', { h: '放開後開始說', p: T('放開手指後就會開始聽'), dim: true }); } else if (!r.err || (none && from === 'more')) close(); else fail(r.err, none && from === 'word' ? 3500 : 0);   // 自己接著聽、喚醒詞叫來的：沒人說話就收起來，不要卡在錯誤卡
     } });
 }
 /* 後端太慢就先當沒有雲端辨識，不讓使用者對著沒反應的球等 */
 const info = () => Promise.race([sp.info(), new Promise(ok => setTimeout(() => ok({}), 3000))]);
 const songs = () => { const l = [], n = app.state.playAbn && app.state.playerCur; if (n) l.push(String(n).slice(0, 40)); return l.concat(hint(document).split('\n')).filter((x, i, y) => x && y.indexOf(x) === i).slice(0, 6).join('\n'); };
-function fail(code) {
+function fail(code, ttl) {
   const m = SAY[code] || SAY.fail, again = !/^(inapp|insecure|nomedia|unsupported|stt_day|stt_site)$/.test(code);
-  S.show('error', { h: m[0], p: T(m[1]), acts: again ? [['再說一次', () => wake('tap')]] : [], type: true });
+  S.show('error', { h: m[0], p: T(m[1]), acts: again ? [['再說一次', () => wake('tap')]] : [], type: true, ttl });
 }
 function close() { talk.stop(); S.hide(); wakeOn(); }
 
@@ -75,16 +80,17 @@ async function readyNames() { try { await app.loadAliases(); } catch (e) {} if (
 
 let Q = null;   // 現在這一題：{ id, q, chat, msg, list, end, state }
 let sendT = 0, waitEnd = null, chatty = false;
-function halt() { clearTimeout(sendT); if (Q && !Q.end && app._dock && app._dock.voice) { app._dock.voice.stop(); Q.dead = true; } }
+function halt() { clearTimeout(sendT); if (Q && !Q.end && app._dock && app._dock.voice) app._dock.voice.stop(); if (Q) Q.dead = true; }
 async function run(t) {
   t = String(t).trim().slice(0, 500); if (!t) { fail('unclear'); return; }
   if (STOP.indexOf(norm(t)) >= 0) { close(); return; }
-  S.show('think', { h: '想一下', p: t }); await readyNames(); if (S.st !== 'think') return;
+  const my = ++jobs, off = () => my !== jobs || S.st !== 'think';
+  S.show('think', { h: '想一下', p: t }); await readyNames(); if (off()) return;
   const p = pageOf(t);
   if (p) { const n = app.PAGES[p][0]; app.go(p); close(); S.tip(T('已打開') + '「' + T(n) + '」'); return; }
-  let d; try { d = await app.dockMod(); } catch (e) { fail('fail'); return; } if (S.st !== 'think') return;
+  let d; try { d = await app.dockMod(); } catch (e) { if (!off()) fail('fail'); return; } if (off()) return;
   d.voice.on(onDock);
-  if (Q && !Q.end) { d.voice.stop(); await new Promise(ok => { waitEnd = ok; setTimeout(ok, 8000); }); waitEnd = null; if (S.st !== 'think') return; }   // 上一則還在收尾：等它停好再送，不然會被當成「正在回答」擋下
+  if (Q && !Q.end) { d.voice.stop(); await new Promise(ok => { waitEnd = ok; setTimeout(ok, 8000); }); waitEnd = null; if (off()) return; }   // 上一則還在收尾：等它停好再送，不然會被當成「正在回答」擋下
   const id = d.voice.send(t); Q = { id, q: t, list: [], end: false, dead: false, i: -1 };
   clearTimeout(sendT); sendT = setTimeout(() => { if (Q && Q.id === id && !Q.sent) { d.voice.stop(); Q.end = true; S.show('error', { h: 'AI 聊天載入太久', p: T('請檢查網路後再試一次，或打開聊天視窗。'), acts: [['再試一次', () => run(t)], ['打開聊天', openChat]] }); } }, 25000);
 }
@@ -92,15 +98,20 @@ const openChat = () => { close(); app.loadHelp().then(() => app.hpToggle(true)).
 /* 小窗回報的進度 */
 function onDock(d) {
   if (d.type === 'card') {   // 要改資料：停止收音與朗讀，讓使用者在畫面上按
-    if (d.on) { if (H) { const x = H; H = null; x.cancel(); } sp.stop(); wakeOff(); if (S.st !== 'idle') S.show('think', { h: '請在畫面上確認', p: T('這個動作要你親手按「執行」才會做'), dim: true }); } else if (S.st === 'think' && Q && !Q.end) S.show('think', { h: '想一下', p: Q.q }); else wakeOn();
+    if (d.on) {
+      if (Q && sp.cur) Q.from = sp.cur.i;   // 唸到第幾句：按完再接著唸
+      const busy = S.st !== 'idle'; quit(); wakeOff(); if (busy) S.show('think', { h: '請在畫面上確認', p: T('這個動作要你親手按「執行」才會做'), dim: true });
+    } else if (S.st === 'think' && Q && !Q.dead && !Q.over) { S.show('think', { h: '想一下', p: Q.q }); const l = Q.late; Q.late = null; if (l) onDock(l); else tell(); } else { if (S.st !== 'idle') S.hide(); wakeOn(); }   // 不是這一題的卡片（聊天那邊的）：收起來，不要停在「請確認」
     return;
   }
-  if (d.type === 'hush') { chatty = !!d.on; if (chatty) wakeOff(); else wakeOn(); return; }   // 聊天視窗在唸或在聽：喚醒詞先停，免得把自己的聲音聽進去
+  if (d.type === 'user') { if (S.st === 'idle') return; clearTimeout(sendT); quit(); if (Q) Q.dead = true; S.hide(); wakeOn(); return; }   // 使用者改在聊天視窗打字、按唸出來或用那邊的麥克風：這裡立刻停
+  if (d.type === 'hush') { chatty = !!d.on; if (chatty) wakeOff(); else { if (hushed) hushed(); wakeOn(); } return; }   // 聊天視窗在唸或在聽：喚醒詞先停，免得把自己的聲音聽進去
   if (!Q || d.id !== Q.id) return;
-  if (d.type === 'sent') { Q.sent = true; clearTimeout(sendT); if (!d.ok) { Q.end = true; openChat(); S.tip('這句先放進聊天的輸入框，請看聊天視窗的說明'); } return; }
+  if (d.type === 'sent') { Q.sent = true; clearTimeout(sendT); if (!d.ok) { Q.end = true; openChat(); S.tip('這句先放進聊天的輸入框，請看聊天視窗的說明'); } else if (S.st !== 'idle') app._dock.voice.hold(true); return; }
   if (d.type !== 'ans') return;
   if (d.end) { Q.end = true; clearTimeout(sendT); if (waitEnd) waitEnd(); }
   if (Q.dead || S.st === 'idle' || S.st === 'listen') return;
+  if (cardOn()) { Q.late = d; return; }   // 確認卡開著時不開口，按完再接
   if (Array.isArray(d.list) && d.list.length >= Q.list.length) Q.list = d.list.filter(x => x && typeof x.t === 'string' && typeof x.d === 'string'); Q.chat = String(d.chat || ''); Q.msg = String(d.msg || '');
   if (d.end && d.state !== 'done' && !(d.state === 'max' && Q.list.length)) {
     sp.stop();
@@ -108,9 +119,13 @@ function onDock(d) {
     else if (d.state === 'refused') S.show('done', { h: '回答', p: String(d.note || T('這個問題沒有辦法回答，請換個方式問。')), q: Q.q, acts: END }); else S.hide();
     return;
   }
+  tell();
+}
+/* 把現在有的句子唸出來（或顯示出來） */
+function tell() {
   const reply = !!prefs().reply;
   if (reply && Q.list.length) {
-    if (!Q.say) { Q.say = true; S.music(true); sp.start({ chat: Q.chat, msg: Q.msg, lang: lang() }); }
+    if (!Q.say || (Q.from >= 0 && !sp.cur)) { const i = Q.from > 0 ? Q.from : 0; Q.say = true; Q.from = -1; S.music(true); sp.start({ chat: Q.chat, msg: Q.msg, lang: lang(), i }); }
     if (sp.cur) sp.feed(Q.list, Q.end); else if (Q.end) finish();
   } else if (Q.end) finish(); else if (!reply && Q.list.length) S.show('think', { h: '回答中', p: gist(), q: Q.q });
 }
@@ -118,9 +133,9 @@ function onDock(d) {
 const gist = () => { let s = ''; for (let i = 0; i < Q.list.length && s.length < 90; i++) s += (s && /[A-Za-z0-9.]$/.test(s) ? ' ' : '') + Q.list[i].d; return s; };
 const END = [['再問一句', () => wake('tap')], ['看完整回答', openChat]];
 function finish(note) {
-  if (!Q || S.st === 'idle' || S.st === 'listen' || cardOn()) return; const more = cfg.more && !note && !document.hidden;
+  if (!Q || S.st === 'idle' || S.st === 'listen' || cardOn()) return; Q.over = true; const more = cfg.more && !note && !document.hidden;
   S.show('done', { h: '回答', p: gist() || T('做好了，請看畫面。'), q: note ? T(note) : Q.q, acts: END, keep: more });
-  if (more) setTimeout(() => { if (S.st === 'done') wake('more'); }, 350); else wakeOn();
+  clearTimeout(moreT); moreT = more ? setTimeout(() => { moreT = 0; if (S.st === 'done') wake('more'); }, 350) : 0; if (!more) wakeOn();
 }
 function onSay(s, i, why2) {
   if (s === 'play') { if (Q && Q.say && S.st !== 'listen' && S.st !== 'idle' && !cardOn()) { const x = Q.list[i]; if (x) { Q.i = i; if (S.st === 'speak') S.text(x.d); else S.show('speak', { h: '回答', p: x.d, q: Q.note ? T(Q.note) : Q.q }); } } return; }
@@ -134,34 +149,37 @@ const fab = e => { const t = e.target; return t && t.closest && t.closest('.hp-f
 function endPress() { clearTimeout(lp); lp = 0; const f = document.querySelector('.hp-fab.vo-hold'); if (f) f.classList.remove('vo-hold'); }
 function bind() {
   document.addEventListener('pointerdown', e => {
+    eat = 0;   // 又按了一次：不是長按放開的那一下
     const f = fab(e); if (!cfg.hold || !f || e.button || !e.isTrusted || app.state.hpOpen) return;
     sx = e.clientX; sy = e.clientY; endPress(); f.classList.add('vo-hold');
     lp = setTimeout(() => { endPress(); pressing = true; eat = Date.now(); if (app._haptic) app._haptic(15); talk.start('hold'); }, 500);
   }, true);
   document.addEventListener('pointermove', e => { if (lp && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 10) endPress(); }, true);   // 手指滑開＝在捲動或反悔
   ['pointerup', 'pointercancel'].forEach(k => document.addEventListener(k, () => { if (lp) endPress(); if (!pressing) return; pressing = false; eat = Date.now(); prime(); sp.unlock(); talk.again(); }, true));   // 放開才算「使用者按過」：有的 iPhone 要等這一刻才准用麥克風
-  document.addEventListener('click', e => { if (eat && fab(e) && Date.now() - eat < 900) { eat = 0; e.preventDefault(); e.stopPropagation(); } }, true);   // 長按放開的那一下不要又打開聊天
+  /* 長按放開的那一下：AI 鈕這時已經藏起來，瀏覽器會改點到同一個位置上的別的東西（例如「停止」），所以不管點到誰都不算 */
+  document.addEventListener('touchend', e => { if (eat && Date.now() - eat < 300 && e.cancelable) e.preventDefault(); }, { capture: true, passive: false });
+  document.addEventListener('click', e => { if (eat && e.isTrusted && e.detail && Date.now() - eat < 900) { eat = 0; e.preventDefault(); e.stopPropagation(); } }, true);
   document.addEventListener('contextmenu', e => { if (cfg.hold && fab(e) && (lp || pressing)) e.preventDefault(); }, true);
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && S.st !== 'idle' && !cardOn() && !document.querySelector('.vq')) { e.preventDefault(); e.stopPropagation(); close(); return; }
     if (cfg.hold && cfg.key && e.isTrusted && e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyV' && !e.repeat) { e.preventDefault(); if (S.st === 'listen') talk.done(); else talk.start('key'); }
   }, true);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { wakeOff(); if (S.st === 'listen') close(); } else wakeOn(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { wakeOff(); if (H || opening || moreT) close(); } else wakeOn(); });   // 不看畫面是哪個樣子：正要開、正在錄、正在轉文字、等一下要接著聽，都停
   window.addEventListener('pagehide', () => { wakeOff(); close(); wakeOff(); });
   window.addEventListener('storage', e => { if (e.key === LS) { cfg = load(); apply(); } });
 }
 
 /* ================= 持續聆聽喚醒詞：只用瀏覽器內建的辨識 ================= */
-let W = null, wT = 0, wBad = 0, wAt = 0;
-function wakeOff() { clearTimeout(wT); if (!W) return; const x = W; W = null; x.onresult = x.onerror = x.onend = null; try { x.abort(); } catch (e) {} letGo(1); S.pin(cfg.stay, W); }
+let W = null, wT = 0, wBad = 0, wAt = 0, wN = 0, wSee = 0;
+function wakeOff() { wN++; clearTimeout(wT); clearInterval(wSee); if (!W) return; const x = W; W = null; x.onresult = x.onerror = x.onend = null; try { x.abort(); } catch (e) {} letGo(1); S.pin(cfg.stay, W); }
 function wakeOn() { clearTimeout(wT); if (W || !cfg.stay || !cfg.wake || !cfg.ok || !hasSR()) return; wT = setTimeout(wakeGo, 400); }
 async function wakeGo() {
-  if (W || !cfg.stay || !cfg.wake || document.hidden || S.st !== 'idle' || sp.busy || chatty || cardOn() || app.state.page === 'karaoke' || navigator.onLine === false) { if (cfg.stay && cfg.wake && !document.hidden) wT = setTimeout(wakeGo, 3000); return; }
-  if (!claim(1)) { wT = setTimeout(wakeGo, 5000); return; }   // 別的分頁在聽
-  const C = SR(), l = lang(), x = new C(); let hit = null, t = 0;
+  if (W || !cfg.stay || !cfg.wake || document.hidden || S.st !== 'idle' || !S.seen() || sp.busy || chatty || cardOn() || app.state.page === 'karaoke' || navigator.onLine === false) { if (cfg.stay && cfg.wake && !document.hidden) wT = setTimeout(wakeGo, 3000); return; }
+  const C = SR(), l = lang(), x = new C(), n = wN; let hit = null, t = 0;
   x.lang = TAG[l]; x.continuous = true; x.interimResults = true;
   if ('processLocally' in x && C.available) try { if (await C.available({ langs: [x.lang], processLocally: true }) === 'available') x.processLocally = true; } catch (e) {}   // 能在裝置上辨識就不要出去
-  if (W || S.st !== 'idle' || document.hidden) { if (!W) letGo(1); return; }
+  if (n !== wN || W) return; if (S.st !== 'idle' || document.hidden || !S.seen()) { wT = setTimeout(wakeGo, 3000); return; }
+  if (!claim(1)) { wT = setTimeout(wakeGo, 5000); return; }   // 別的分頁在聽。上面的等待都做完才搶：搶到之後到開始聽，中間不可以再等
   const go = () => { clearTimeout(t); const r = hit; wakeOff(); hit = null; if (r && norm(r).length > 1) { prime(); talk.say(r); } else setTimeout(() => talk.start('word'), 150); };
   x.onresult = e => {
     for (let i = e.resultIndex || 0; i < e.results.length; i++) {
@@ -170,9 +188,12 @@ async function wakeGo() {
     }
   };
   x.onerror = e => { const c = e && e.error; if (c === 'not-allowed' || c === 'service-not-allowed') { wBad = 99; } else if (c !== 'no-speech' && c !== 'aborted') wBad++; };
-  x.onend = () => { if (W !== x) return; W = null; letGo(1); S.pin(cfg.stay, W); if (wBad >= 99) { save({ wake: 0 }); wBad = 0; S.tip('沒有麥克風權限，已關掉持續聆聽'); drawSet(); return; } if (Date.now() - wAt > 20000) wBad = 0; wT = setTimeout(wakeGo, Math.min(30000, 400 * Math.pow(2, wBad))); };
+  x.onend = () => { if (W !== x) return; W = null; clearInterval(wSee); letGo(1); S.pin(cfg.stay, W); if (wBad >= 99) { save({ wake: 0 }); wBad = 0; S.tip('沒有麥克風權限，已關掉持續聆聽'); drawSet(); return; } if (Date.now() - wAt > 20000) wBad = 0; wT = setTimeout(wakeGo, Math.min(30000, 400 * Math.pow(2, wBad))); };
   W = x; wAt = Date.now(); try { x.start(); } catch (e) { W = null; letGo(1); return; } S.pin(cfg.stay, W);
+  clearInterval(wSee); wSee = setInterval(() => { if (W && !S.seen()) { wakeOff(); wakeOn(); } }, 700);   // 球被視窗蓋住、藏起來：看不到就不聽，露出來再接著等
 }
+/* 小球旁的停止鈕：關掉持續聆聽，要使用者自己到設定再打開 */
+function quietWake() { save({ wake: 0 }); drawSet(); S.tip('已停止持續聆聽，要再用請到設定打開'); }
 
 /* ================= 設定頁 ================= */
 async function intro() {
@@ -207,12 +228,13 @@ let linked = false;
 function apply() { R.classList.toggle('vo-lp', !!cfg.hold); if (!cfg.stay || !cfg.wake) wakeOff(); if (!cfg.stay && !cfg.hold && S.st !== 'idle') close(); S.pin(cfg.stay, W); wakeOn(); }
 export function mount(a) {
   if (app || window.top !== window) return; app = a; cfg = load();   // 小窗、嵌入頁不需要
-  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/voice.css?v=2a372da677'; document.head.appendChild(l);
-  S = createStage({ app, T, onOrb: s => { if (s === 'listen') talk.done(); else talk.start('tap'); }, onStop: close, onType: t => { sp.unlock(); talk.say(t); } });
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/voice.css?v=c88e056391'; document.head.appendChild(l);
+  S = createStage({ app, T, onOrb: s => { if (s === 'listen') talk.done(); else talk.start('tap'); }, onStop: close, onQuiet: quietWake, onType: t => { sp.unlock(); talk.say(t); } });
   sp = createSpeaker({ call, on: (s, i, w) => { if (s === 'play' && S.st === 'idle') S.music(true); onSay(s, i, w); if (s === 'stop' && S.st === 'idle') S.music(false); }, note: c => { if (Q && S.st !== 'idle') Q.note = NOTE[c] || ''; else if (NOTE[c]) S.tip(NOTE[c]); } });
   onLost(() => { if (W) { wakeOff(); wakeOn(); } });
+  try { new MutationObserver(sync).observe(R, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}   // 全螢幕打歌（cs-gaming）只改根元素的類別
   bind(); if (cfg.ok || !(cfg.stay || cfg.hold)) l.onload = apply; else l.onload = () => { cfg.stay = cfg.hold = 0; apply(); };   // 設定被匯入但這台還沒看過說明：先不開
   l.onerror = l.onload; setRows(); if (cfg.ok && (cfg.stay || cfg.hold)) sp.info();
 }
 /* 站上每次重畫都會叫到這裡（js/gx.js）：設定頁被 React 換掉就補回來 */
-export function sync() { if (!app) return; setRows(); if (app._dock && app._dock.voice && !linked) { linked = true; app._dock.voice.on(onDock); } const k = [app.state.hpOpen, app.state.page, isDark(), innerWidth <= 900].join(); if (k !== sync.k) { sync.k = k; S.pin(cfg.stay, W); } }
+export function sync() { if (!app) return; setRows(); if (app._dock && app._dock.voice && !linked) { linked = true; app._dock.voice.on(onDock); } const k = [app.state.hpOpen, app.state.page, isDark(), innerWidth <= 900, R.classList.contains('cs-gaming'), app.state.hpOpen && !!document.querySelector('.hp-panel')].join(); if (k !== sync.k) { sync.k = k; S.pin(cfg.stay, W); if (W && !S.seen()) wakeOff(); wakeOn(); } }
