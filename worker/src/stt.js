@@ -41,35 +41,53 @@ function webmSec(b) {
 }
 const RATES = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
 const BOX = new Set(['moov', 'trak', 'mdia', 'minf', 'stbl', 'moof', 'traf']);
+const str4 = (b, i) => String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]);
+/* esds 盒子的內容照描述子的結構一層一層走：ES(3) → DecoderConfig(4) → DecoderSpecificInfo(5)，回 AAC 的取樣率；結構不對回 0。
+   不可以用「找到值是 5 的位元組」這種找法：前面的欄位可以塞假的設定，把錄音報得比實際短。 */
+function esdsRate(b, i, end) {
+  const desc = (p, tag, to) => { if (p >= to || b[p] !== tag) return null; let n = 0, k = 0, q = p + 1; do { if (q >= to || k++ > 3) return null; n = n * 128 + (b[q] & 127); } while (b[q++] & 128); return q + n <= to ? [q, q + n] : null; };
+  const es = desc(i + 4, 3, end); if (!es || es[1] - es[0] < 3) return 0;
+  const fl = b[es[0] + 2]; let p = es[0] + 3; if (fl & 0x80) p += 2; if (fl & 0x40) p += 1 + b[p]; if (fl & 0x20) p += 2;
+  const dc = desc(p, 4, es[1]); if (!dc || dc[1] - dc[0] < 13 || (b[dc[0]] !== 0x40 && b[dc[0]] !== 0x67)) return 0;   // 0x40 MPEG-4 AAC、0x67 MPEG-2 AAC-LC
+  const si = desc(dc[0] + 13, 5, dc[1]); if (!si || si[1] - si[0] < 2) return 0;
+  const aot = b[si[0]] >> 3, fi = ((b[si[0]] & 7) << 1) | (b[si[0] + 1] >> 7);
+  return (aot === 2 || aot === 5 || aot === 29) && RATES[fi] ? RATES[fi] : 0;
+}
+/* 取樣設定裡的 AAC 取樣率；只收一種設定，而且要跟盒子外寫的取樣率一致（HE-AAC 外面寫的是兩倍） */
+function mp4Rate(b, at, e) {
+  if (u32(b, at + 4) !== 1) return 0;
+  const s = at + 8, to = Math.min(e, s + u32(b, s)); if (to - s < 44 || str4(b, s + 4) !== 'mp4a' || b[s + 16] || b[s + 17]) return 0;
+  const out = b[s + 32] * 256 + b[s + 33]; let r = 0, n = 0;
+  for (let i = s + 36; i + 8 <= to;) { const z = u32(b, i); if (z < 8 || i + z > to) return 0; if (str4(b, i + 4) === 'esds') { n++; r = esdsRate(b, i + 8, i + z); } i += z; }
+  return n === 1 && r && (out === r || out === r * 2) ? r : 0;
+}
 function mp4Sec(b) {
-  let frames = 0, rate = 0, tracks = 0;
+  let frames = 0, rate = 0, tracks = 0, scale = 0, ticks = 0, bad = false;
   const walk = (i, end, deep) => {
     while (i + 8 <= end) {
-      let n = u32(b, i), at = i + 8; const t = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]);
+      let n = u32(b, i), at = i + 8; const t = str4(b, i + 4);
       if (n === 1) { n = u32(b, i + 8) * 4294967296 + u32(b, i + 12); at = i + 16; } else if (n === 0) n = end - i;
       if (n < 8) return;
       const e = Math.min(end, i + n);
       if (t === 'trak') tracks++;
       if (BOX.has(t)) { if (deep < 8) walk(at, e, deep + 1); } else if (t === 'stsz') frames += u32(b, at + 8);
       else if (t === 'trun') frames += u32(b, at + 4);
-      else if (t === 'stsd') {
-        const s = at + 8; if (String.fromCharCode(b[s + 4], b[s + 5], b[s + 6], b[s + 7]) !== 'mp4a') { rate = -1; }
-        /* esds 裡 tag 5 是 AAC 的設定：前 5 位元是格式、接著 4 位元是取樣率代號 */
-        else for (let k = s + 36; k + 6 < e; k++) if (b[k] === 0x65 && b[k + 1] === 0x73 && b[k + 2] === 0x64 && b[k + 3] === 0x73) {
-          for (let j = k + 8; j + 3 < e; j++) if (b[j] === 5) { let q = j + 1; while (b[q] === 0x80) q++; const aot = b[q + 1] >> 3, fi = ((b[q + 1] & 7) << 1) | (b[q + 2] >> 7); if (b[q] >= 2 && b[q] < 64 && (aot === 2 || aot === 5 || aot === 29) && RATES[fi]) { rate = RATES[fi]; break; } }
-          break;
-        }
-      }
+      else if (t === 'mdhd') scale = u32(b, at + (b[at] === 1 ? 20 : 12));
+      else if (t === 'stts') { for (let k = u32(b, at + 4), p = at + 8; k > 0 && p + 8 <= e; k--, p += 8) ticks += u32(b, p) * u32(b, p + 4); }
+      else if (t === 'stsd') { if (rate) bad = true; rate = mp4Rate(b, at, e); if (!rate) bad = true; }
       i += n;
     }
   };
   walk(0, b.length, 0);
-  return tracks === 1 && rate > 0 ? frames * 1024 / rate : 0;
+  if (tracks !== 1 || bad || !(rate > 0)) return 0;
+  return Math.max(frames * 1024 / rate, scale ? ticks / scale : 0);   // 格數算的與時間表寫的，取長的那個
 }
+/* 檔案大小跟秒數對不上（每秒超過 512 kbps，錄音機不會錄成這樣）：多半是長度被動過手腳 */
+const fits = (b, sec) => (sec > 0 && (b.length - 16384) * 8 <= sec * 512000 ? sec : 0);
 /* 回 [格式, 秒數]；認不得回 null */
 export function audioInfo(b) {
-  if (b.length > 40 && b[0] === 0x1A && b[1] === 0x45 && b[2] === 0xDF && b[3] === 0xA3) return ['webm', webmSec(b)];
-  if (b.length > 40 && b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) return ['mp4', mp4Sec(b)];
+  if (b.length > 40 && b[0] === 0x1A && b[1] === 0x45 && b[2] === 0xDF && b[3] === 0xA3) return ['webm', fits(b, webmSec(b))];
+  if (b.length > 40 && b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) return ['mp4', fits(b, mp4Sec(b))];
   return null;
 }
 

@@ -397,8 +397,8 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   /* ---------- 語音（js/hivoice.js）：唸回答、用說的輸入 ---------- */
   var VO = null, voP = null;
   function loadVoice() {
-    return voP || (voP = import('/js/hivoice.js?v=24ca7db853').then(function (m) {
-      return (VO = m.mount({ T: T, h: h, ic: ic, raw: raw, DK: DK, dock: toDock, warn: warn, edited: edited, drawer: drawer, text: $('text'), sw: $('sw'), side: $('own'), cur: function () { return cur; }, music: function () { return M; }, lang: function () { return I18 ? I18.currentLang() : 'zh-TW'; } }));
+    return voP || (voP = import('/js/hivoice.js?v=70f4a1c66b').then(function (m) {
+      return (VO = m.mount({ T: T, h: h, ic: ic, raw: raw, DK: DK, dock: toDock, warn: warn, edited: edited, drawer: drawer, text: $('text'), sw: $('sw'), side: $('own'), cur: function () { return cur; }, music: function () { return M; }, lang: function () { return I18 ? I18.currentLang() : 'zh-TW'; }, shown: function () { return shown && !document.hidden; } }));
     }, function () { voP = null; return null; }));
   }
   function musicEl(p) { var e = h('div', { 'class': 'mus' }); loadMusic().then(function (m) { if (!m) return; e.appendChild(m.renderCard(p)); keep(); }); return e; }
@@ -645,7 +645,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   }
   async function send(text, ids, keep) {   // keep：從輸入框送的，失敗要把字和檔案放回去
     if (live || sending) return;
-    if (VO) { VO.stop(); VO.unlock(); }
+    if (VO) VO.fresh();
     if (M) M.unlock();   // iOS 只有在按下去的當下能解鎖聲音，等 AI 決定要播歌時就來不及了
     sending = true; warn(''); button();
     var put = files, uEl = null, v = null, from = cur, seq = openSeq;
@@ -838,7 +838,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       if (!/\S/.test($('text').value)) { $('text').value = plain(q._m); edited(); }
       warn('這則的附檔已經讀不到，請重新附加後再送出。'); $('text').focus(); return;
     }
-    if (VO) { VO.stop(); VO.unlock(); }
+    if (VO) VO.fresh();
     if (M) M.unlock();
     if (last && (st === 'error' || st === 'stopped' || st === 'max' || st === 'refused')) {
       warn(''); v.el.parentNode.removeChild(v.el);

@@ -62,7 +62,7 @@ const LEAVE = set('onSrvPick onJnSrvGo onStarEgg');   // 會整頁重載或離�
 const LOCAL_F = '#rc-calc [data-k="t"],#rc-calc [data-k="f"]';   // 計算中心「目標精準 P」的兩格：js/race.js 自己畫的，只存本機
 const LOCAL = '.mf-btn,.mf-x,.mf-clr';   // 沒有 React 處理函式、但只動畫面的按鈕：手機的篩選面板（js/mobdb.js）
 const DENY_PAGES = set('admin botadm');
-const SHELL = '.hp-panel,.hp-fab,.hp-tip,.hp-scrim,.hd-panel,.hd-cf,.chz,.vo,.vo-card,.vo-stop,.vq';   // .chz＝圖表的全螢幕檢視（js/hichart.js）
+const SHELL = '.hp-panel,.hp-fab,.hp-tip,.hp-scrim,.hd-panel,.hd-cf,.chz,.vo,.vo-pin,.vo-card,.vo-stop,.vq';   // .chz＝圖表的全螢幕檢視（js/hichart.js）
 const PRIVATE = SHELL + ',[data-hi-private],input[type=password],input[autocomplete$="password"],input[autocomplete^="cc-"],input[autocomplete="one-time-code"]';
 const SECRET = /密碼|密码|金鑰|密鑰|password|passwd|secret|token|api[\s_-]?key/i;   // 輸入框自己的名稱，不是按鈕文字
 const VIEW = /(Tab|View)$/;   // 切換檢視的分頁：跟要做的事無關，不列在確認卡上
@@ -959,12 +959,12 @@ export function mount(app) {
       case 'auth': if (d.p === 'discord' || d.p === 'google') { try { sessionStorage.setItem('hi-dock-open', '1'); } catch (er) {} location.href = G + '/auth/' + d.p + '?r=' + encodeURIComponent(back()); } break;
       case 'me': app.loadMe(true); break;
       case 'fb': app.hpSeenSync(); break;
-      case 'ans': if (voCb) voCb(d); break;
-      case 'hush': if (voCb) voCb(d); import('./voicehold.js?v=e613b77222').then(m => (d.on ? m.hold : m.release)(app, 'dock')).catch(() => {}); break;   // 小窗在唸或在聽：母頁的音樂先停
+      case 'ans': case 'user': if (voCb) voCb(d); break;
+      case 'hush': if (voCb) voCb(d); import('./voicehold.js?v=04041f0414').then(m => (d.on ? m.hold : m.release)(app, 'dock')).catch(() => {}); break;   // 小窗在唸或在聽：母頁的音樂先停
       case 'sent': if (voCb) voCb(d); onSent(d); break;
       case 'done': if (!vis && !app.state.hiDot) app.setState({ hiDot: true }); break;   // 沒在看的時候回答好了：右下角按鈕亮一點
       case 'zoom': onZoom(d); break;
-      case 'music': if (d.on && app._audio && app.state.playAbn) { app._audio.pause(); app.setState({ playAbn: '' }); } break;
+      case 'music': if (d.on && app._voDrop) app._voDrop(); if (d.on && app._audio && app.state.playAbn) { app._audio.pause(); app.setState({ playAbn: '' }); } break;
     }
   }
   window.addEventListener('message', onMsg);
