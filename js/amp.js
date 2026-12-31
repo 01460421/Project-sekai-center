@@ -9,7 +9,7 @@
    · 下一首的封面與歌詞先抓好；手機往下滑收合、Esc 收合、空白鍵播放暫停、方向鍵快轉
    · SEKAI 電台（曲庫面板最上面）：依團體／角色／推角／心情無限接歌、DJ 串場；邏輯在 js/radio.js，第一次按電台才載入 */
 
-import { show as errShow } from '/js/errmsg.js?v=b4612f56ce';   // 錯誤提示：講清楚原因＋重試／回報（js/errmsg.js）
+import { show as errShow } from '/js/errmsg.min.js?v=ea1659a194';   // 錯誤提示：講清楚原因＋重試／回報（js/errmsg.js）
 const MAX_PL = 10, PLK = 'sekai-amp-pls';
 const UNIT_COL = { ln: '#4455dd', mmj: '#88cc44', vbs: '#ee6644', wxs: '#ffbb33', n25: '#aa66cc', vs: '#44cccc' };
 /* 團體名稱表（全播放器只用這一份）：[短名, 正式名]。短名給電台卡片、佇列副標、迷你播放列這種小地方；正式名給標題（電台名稱、正在播放）。
@@ -550,11 +550,16 @@ function discDrag(m) {
   m.addEventListener('pointerup', up); m.addEventListener('pointercancel', up);
   addEventListener('resize', () => placeDisc());
 }
+/* 圓鈕時裡面的按鈕都收起來了，整顆要當一個按鈕：Tab 走得到、報讀器唸得出來（展開後改回一般的區塊） */
+function discKb(m, on) {
+  m.title = on ? tr('展開播放器') : ''; m.setAttribute('aria-label', tr(on ? '展開播放器' : '播放器')); m.setAttribute('role', on ? 'button' : 'region');
+  if (on) m.setAttribute('tabindex', '0'); else m.removeAttribute('tabindex');
+}
 function setDisc(on) {
   try { on ? localStorage.setItem(DISCK, '1') : localStorage.removeItem(DISCK); } catch (e) {}
   const m = ui && ui.mini; if (!m) return;
   m.classList.toggle('disc', on);
-  if (!on) ['left', 'top', 'right', 'bottom'].forEach(k => m.style.removeProperty(k)); m.title = on ? tr('展開播放器') : ''; m.setAttribute('aria-label', tr(on ? '展開播放器' : '播放器'));
+  if (!on) ['left', 'top', 'right', 'bottom'].forEach(k => m.style.removeProperty(k)); discKb(m, on);
   syncMini();
 }
 /* 第一次縮小成圓鈕：講一次怎麼展開、可以拖（只講一次） */
@@ -581,15 +586,19 @@ function buildMini() {
     <button type="button" class="am-pp" aria-label="${esc(tr('播放'))}">${IC.play}</button><button type="button" class="am-nx" aria-label="${esc(tr('下一首'))}">${IC.next}</button>
     <button type="button" class="am-fx" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(tr('音效'))}" title="${esc(tr('音效'))}">${IC_FX}</button><button type="button" class="am-rsx" aria-label="${esc(tr('不用接著聽'))}" title="${esc(tr('不用接著聽'))}">${IC.x}</button><button type="button" class="am-min" aria-label="${esc(tr('縮小成圓鈕'))}" title="${esc(tr('縮小成圓鈕'))}">${IC.shrink}</button><span class="am-hole"></span><div class="am-bar"><i></i></div>
     <span class="am-rt" hidden>${IC.radio}<span></span><button type="button" class="am-rx" aria-label="${esc(tr('停止電台'))}" title="${esc(tr('停止電台'))}">${IC.x}</button></span>`;
-  if (discOn()) m.classList.add('disc');
+  if (discOn()) { m.classList.add('disc'); discKb(m, true); }
   discDrag(m);
+  m.addEventListener('keydown', e => {   // 圓鈕本身拿到焦點時：Enter／空白鍵展開，焦點交給播放鍵。展開後裡面按鈕的按鍵不歸這裡管
+    if (e.target !== m || !m.classList.contains('disc') || (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar')) return;
+    e.preventDefault(); e.stopPropagation(); setDisc(false); const b = m.querySelector('.am-pp'); if (b) { try { b.focus(); } catch (x) {} }
+  });
   m.addEventListener('click', e => {
     if (m._noclick) { m._noclick = false; return; }   // 剛拖完放開，不算點一下
     if (e.target.closest('.am-rsx')) { e.stopPropagation(); dropLast(); return; }
     if (e.target.closest('.am-pp')) { e.stopPropagation(); if (last && !curSong()) { resumeLast(); return; } if (!m.classList.contains('idle') && (curSong() || audio())) A._plCtl('toggle'); else openFull('lib'); sync(); return; }
     if (e.target.closest('.am-nx')) { e.stopPropagation(); A._plCtl('next'); setTimeout(sync, 120); return; }
     if (e.target.closest('.am-fx')) { e.stopPropagation(); fxOpen(e.target.closest('.am-fx')); return; }
-    if (e.target.closest('.am-min')) { e.stopPropagation(); setDisc(true); discHint(); return; }
+    if (e.target.closest('.am-min')) { e.stopPropagation(); setDisc(true); try { m.focus({ preventScroll: true }); } catch (x) {} discHint(); return; }   // 按鈕收起來了，焦點留在圓鈕上，不要掉到頁面最上面
     if (e.target.closest('.am-rx')) { e.stopPropagation(); if (RM) RM.stop(); return; }   // 電台小標籤的 ×：停止電台（歌照常播）
     if (m.classList.contains('disc')) { setDisc(false); return; }   // 唱片：點一下展開回播放列
     openFull(curSong() ? '' : 'lib');
@@ -1061,7 +1070,7 @@ function oshiId() {
 }
 function radioMod() {
   if (RM) return Promise.resolve(RM);
-  return rmP || (rmP = import(new URL('/js/radio.js?v=be2f26b077', location.origin).href).then(m => {
+  return rmP || (rmP = import(new URL('/js/radio.js?v=d6ed1ecb78', location.origin).href).then(m => {
     m.init({ A, tr, songs, playable, loadBpm, toast, UNIT_N, UNIT_COL, MOOD, dj: showDj, changed: rdChanged }); RM = m; return m;
   }).catch(e => { rmP = null; throw e; }));
 }
@@ -1359,9 +1368,9 @@ export function mount(app) {
   bgReuse();
   import(new URL('/js/ampmix.js?v=24771ed957', location.origin).href).then(m => { m.init(A, { tr, toast }); return extMod(); }).catch(() => {});   // 起點、結束點、接歌方式、播放事件（js/ampmix.js）與登記新功能的地方（js/ampext.js）
   import(new URL('/js/prefetch.js?v=8dbf6c3ad9', location.origin).href).then(m => m.init(A)).catch(() => {});   // 接下來幾首先抓進快取、沿用預載好的下一首（js/prefetch.js；sekai-pf=0 關掉）
-  const pg = () => import(new URL('/js/playguard.js?v=c3e4650dd2', location.origin).href).then(m => m.init(A, { tr })).catch(() => {});   // 卡住看門狗、斷網接續、重複前進防護、鎖定畫面控制（js/playguard.js）；在 offline.js 之後包，才會在最外層
+  const pg = () => import(new URL('/js/playguard.js?v=ac3debdce6', location.origin).href).then(m => m.init(A, { tr })).catch(() => {});   // 卡住看門狗、斷網接續、重複前進防護、鎖定畫面控制（js/playguard.js）；在 offline.js 之後包，才會在最外層
   import(new URL('/js/offline.js?v=e01d3f4114', location.origin).href).then(m => { m.init(A, { tr, toast, loadPls, songById, plSongs }); OM = m; if (open && panel === 'lib') keepScroll(renderSide); pg(); }).catch(pg);   // 播放清單下載到這台裝置、離線時只播下載了的歌（js/offline.js）
-  import(new URL('/js/musicx.js?v=d88446f80a', location.origin).href).then(m => { MX = m; m.init(A, { tr, toast, songById, openFull, newPl, addToPl, playList, io: (k, q) => extMod().then(x => x.io(k, q)), openPl: id => { plView = id; cpView = null; if (open) setPanel('lib'); } }); }).catch(() => {});   // 睡眠定時器、播放清單分享連結（js/musicx.js）
+  import(new URL('/js/musicx.js?v=6a24a07008', location.origin).href).then(m => { MX = m; m.init(A, { tr, toast, songById, openFull, newPl, addToPl, playList, io: (k, q) => extMod().then(x => x.io(k, q)), openPl: id => { plView = id; cpView = null; if (open) setPanel('lib'); } }); }).catch(() => {});   // 睡眠定時器、播放清單分享連結（js/musicx.js）
   viz(); if (fxOn()) fx().catch(() => {});
   sync(true);
   clearInterval(poll); let slow = 0;   // 沒有歌、沒開電台：5 次才跑 1 次（2 秒），一開始播就恢復 0.4 秒
@@ -1376,7 +1385,7 @@ export function setEnabled(on) {
 }
 let EX = null, exP = null;
 export function extMod() {
-  return exP || (exP = Promise.all([import(new URL('/js/ampext.js?v=7ddd7fafa4', location.origin).href), import(new URL('/js/ampmix.js?v=24771ed957', location.origin).href)]).then(g => {
+  return exP || (exP = Promise.all([import(new URL('/js/ampext.js?v=a478c0503c', location.origin).href), import(new URL('/js/ampmix.js?v=24771ed957', location.origin).href)]).then(g => {
     g[0].init({ A, mix: g[1], tr, toast, esc, fmt, IC, SV, songs, songById, playable, curSong, abnOf, loadPls, savePls, newPl, addToPl, playList, loadBpm, radioMod, getVol, lyr: () => lyr, bars: () => MAX_PL, full: () => (open ? ui.full : null), panel: () => (open ? panel : ''), openFull, setPanel, refresh });
     EX = g[0]; if (open && ui.full) { fill(ui.full, {}); } return EX;
   }).catch(e => { exP = null; throw e; }));

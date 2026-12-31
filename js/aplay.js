@@ -8,7 +8,7 @@
    · 整頁聊天的 js/himusic.js（M）：沒有電台、清單、變速、段落循環這些，叫到就老實回做不到
    結果一律 { ok, code?, note, now? }。有做到才 ok:true；被瀏覽器擋住是 code:'blocked'，不可以說成已經在播。
    歌名、清單名只當文字用（textContent），不當 HTML，也不寫進 console。 */
-import { parsePlay } from '/js/playcmd.js?v=305e2fc7c6';
+import { parsePlay } from '/js/playcmd.js?v=9c0e9ba79e';
 import { make, PICK } from '/js/musicpick.js?v=f89868369f';
 const SEARCH = () => import('/js/songsearch.js?v=860456b68e');
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -78,13 +78,13 @@ export function site(P) {
         return cmd('volume', Math.max(0, Math.min(100, n)));
       }
       case 'sleep': return v === 'song' ? cmd('sleep', 'song') : /^\d{1,3}$/.test(v) && +v <= 180 ? cmd('sleep', +v) : bad('bad', '睡眠定時是 1～180 分鐘');
-      case 'repeat': return /^(off|one|all)$/.test(v) ? cmd('repeat', v) : bad('bad');
+      case 'repeat': return v === 'off' && a.any && ((await cmd('now')).now || {}).loop ? cmd('loop', v) : /^(off|one|all)$/.test(v) ? cmd('repeat', v) : bad('bad');
       case 'shuffle': return on === null ? bad('bad') : cmd('shuffle', on);
       case 'version': return /^(another|sekai|virtual)$/.test(v) ? cmd('source', v) : bad('bad');
       case 'beat': return on === null ? bad('bad') : cmd('mix', on ? 'beat' : 'fade');
       case 'mix': return /^(cut|fade|beat)$/.test(v) ? cmd('mix', v) : bad('bad');
       case 'speed': return /^[+-]$/.test(v) ? cmd('speed', v) : +v >= .5 && +v <= 2 ? cmd('speed', +v) : bad('bad', '速度是 0.5～2 倍');
-      case 'loop': return /^(line|off|a|b)$/.test(v) || (/^\d+(\.\d+)?-\d+(\.\d+)?$/.test(v) && +v.split('-')[1] > +v.split('-')[0]) ? cmd('loop', v) : bad('bad');
+      case 'loop': { const s = x => x.split(':').reduce((t, n) => t * 60 + +n, 0), p = v.split('-'); return /^(line|off|a|b)$/.test(v) || (/^[\d.:]+-[\d.:]+$/.test(v) && s(p[1]) > s(p[0])) ? cmd('loop', v) : bad('bad'); }
       case 'level': return on === null ? bad('bad') : cmd('level', on);
       case 'after': return /^(stop|repeat|similar)$/.test(v) ? cmd('after', { stop: 'stop', repeat: 'replay', similar: 'like' }[v]) : bad('bad');
       case 'smart': return /^(new|top|old|fav|oshi|unheard)$/.test(v) ? cmd('smart', { new: 'new', top: 'most', old: 'idle', fav: 'fav', oshi: 'oshi', unheard: 'never' }[v]) : bad('bad');

@@ -517,7 +517,7 @@ iframe[data-ok]+.ifr-sk{display:none}
 /* ===== 用字與排版一致（UI 細節審查 A 組）===== */
 /* 等寬字只給數字：--font-num 以前整串套 JetBrains Mono，「World Link」「第 188 期」「78% elapsed」的英文字母也被拉成等寬、字距很鬆。
    這個字族只涵蓋數字與數字符號（unicode-range），字母、中文自動落回內文字體；文青、舞台等版本自己的 --font-num 不受影響 */
-@font-face{font-family:'Num Mono';font-style:normal;font-weight:400 800;font-display:swap;src:url(https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwg.woff2) format('woff2');unicode-range:U+0025,U+002B-002F,U+0030-003A,U+2212}
+@font-face{font-family:'Num Mono';font-style:normal;font-weight:400 800;font-display:swap;src:url(num-mono-v24.woff2) format('woff2');unicode-range:U+0025,U+002B-002F,U+0030-003A,U+2212}
 :root{--font-num:'Num Mono',var(--font-sans,system-ui),sans-serif}
 /* 英日介面的底部欄：字距歸零、不換行（短字在 js/app.js 的 dockL） */
 :root:is([lang=en],[lang=ja]) .dock-bar :is(button,a){letter-spacing:0!important;white-space:nowrap}

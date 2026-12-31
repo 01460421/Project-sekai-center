@@ -176,12 +176,19 @@
   var DEAD = { link_missing: 1, link_bad: 1, link_expired: 1 };
   /* 機器人與後端的話多半是正體，換成簡體；名字不動 */
   function zh(s) { return root.HelperQQ ? root.HelperQQ.tr(String(s == null ? '' : s)) : String(s == null ? '' : s); }
+  /* 錯誤拆成：t 白話的一句、files 要補傳的檔、note 小字的代碼（截圖看得出原因）、show 一般提示要不要帶代碼。拆解與共用的句子在 js/helper-boot.js */
+  function errOf(e) {
+    e = e || {}; var c0 = e.code ? String(e.code) : '', r = root.HelperErr ? root.HelperErr.read(e, true) : { c: c0, files: '', zh: /[^\x00-\x7f]/.test(c0), st: e.status || 0, note: c0 || String(e.status || '') }, c = r.c,
+      t = r.hi || MSG[c] || (e.msg ? zh(e.msg) : '') || (r.zh ? zh(c) : '') || r.lo || (e.status === 429 ? MSG.too_many : '');
+    return { t: t || '出了点问题', files: r.files, note: r.note, show: !t || !!(r.k || r.lo || r.up) };
+  }
+  function errMain(e, o) { o = o || errOf(e); return o.t.replace(/[。.]$/, '') + (o.files ? '。' + o.files : ''); }   // 整頁的錯誤畫面用：代碼另外放小字
   function errText(e) {
-    var c = e && e.code ? String(e.code) : '', t = MSG[c] || (e && e.msg ? zh(e.msg) : '') || (/[^\x00-\x7f]/.test(c) ? zh(c) : '') || (e && e.status === 429 ? MSG.too_many : '');
-    if (!t) t = '出了点问题' + (c ? '（' + c + '）' : e && e.status ? '（' + e.status + '）' : '');
+    var o = errOf(e), t = errMain(e, o) + (o.note && o.show ? '（' + o.note + '）' : '');
     if (/找不到成[员員]/.test(t)) t += '。先到「我的」登记倍率';
     return t;
   }
+  function errNote(e) { return errOf(e).note; }
   function raw(url, body, o) {
     o = o || {};
     return new Promise(function (ok, no) {
@@ -278,17 +285,17 @@
   function segState(x) { return x.run ? '开车' : x.wait ? '候补' : x.app ? '待确认' : x.seat ? x.seat.toUpperCase() + (x.role === 's6' ? ' S6' : '') : '已报名'; }
 
   /* ================= 載入與即時更新 ================= */
-  function dead(e) { if (e && (DEAD[e.code] || e.status === 401)) { if (e.code !== 'link_missing') SS.set(KEY, ''); S.dead = true; close(); gate(MSG[e.code] || errText(e), '回 QQ 群打 /sch，用新的链接再打开就好', 'prison-break-pig', true); return true; } return false; }
-  function gate(t, sub, img, demoBtn, retry) {
+  function dead(e) { if (e && (DEAD[e.code] || e.status === 401)) { if (e.code !== 'link_missing') SS.set(KEY, ''); S.dead = true; close(); gate(MSG[e.code] || errMain(e), '回 QQ 群打 /sch，用新的链接再打开就好', 'prison-break-pig', true, false, errNote(e)); return true; } return false; }
+  function gate(t, sub, img, demoBtn, retry, note) {
     $('nav').hidden = true; toast(''); var a = $('app'); clear(a); a.removeAttribute('aria-busy');
-    a.appendChild(h('div', 'card gate', [pig(img || 'pig'), T('h1', '', t), sub ? T('p', 's', sub) : null, retry ? B('再试一次', boot, 'go') : null, retry ? B('用原本的网页', toClassic, 'go alt') : null, demoBtn ? B('先看示范', function () { go2('./qq.html?demo=1'); }, 'go alt') : null]));
+    a.appendChild(h('div', 'card gate', [pig(img || 'pig'), T('h1', '', t), sub ? T('p', 's', sub) : null, retry ? B('再试一次', boot, 'go') : null, retry ? B('用原本的网页', toClassic, 'go alt') : null, demoBtn ? B('先看示范', function () { go2('./qq.html?demo=1'); }, 'go alt') : null, note ? T('p', 's code', '代码：' + note) : null]));
   }
   function loadMe() {
     return api('/car/link/car/me').then(function (j) {
       var gs = (j && j.guilds) || [], g = null; gs.forEach(function (x) { if (!g && (x.cars || []).some(function (c) { return +c.no === +S.car; })) g = x; }); g = g || gs[0];
-      if (!g) { gate('找不到你的群', '回 QQ 群再打 /sch，用新的链接打开', 'stuck-pig'); return false; }
+      if (!g) { gate('找不到你的群', '回 QQ 群再打 /sch，用新的链接打开', 'stuck-pig', true); return false; }
       S.gid = String(g.gid); S.guild = String(g.name || ''); S.role = String(g.role || ''); S.cars = g.cars || []; if (S.cars.length && !S.cars.some(function (c) { return +c.no === +S.car; })) S.car = +S.cars[0].no || 1; return true;
-    }, function (e) { if (!dead(e)) gate('打不开班表', errText(e), 'stuck-pig', false, true); return false; });
+    }, function (e) { if (!dead(e)) gate('打不开班表', errMain(e), 'stuck-pig', false, true, errNote(e)); return false; });
   }
   var loadP = null, again = false;
   function load(user) {
@@ -296,7 +303,7 @@
     var car = S.car, s0 = S;
     loadP = api('/car/link/state' + q(car)).then(function (j) { if (s0 !== S || car !== S.car) { again = s0 === S; return; } S.fails = 0; S.note = ''; apply(j); }, function (e) {
       if (s0 !== S) return; S.fails = Math.min(S.fails + 1, 4); if (dead(e)) return;
-      if (!S.st) { gate('班表没加载出来', errText(e), 'stuck-pig', false, true); return; }
+      if (!S.st) { gate('班表没加载出来', errMain(e), 'stuck-pig', false, true, errNote(e)); return; }
       S.note = '更新没成功：' + errText(e) + '。' + Math.round(delay() / 1000) + ' 秒后再试'; if (user) toast(errText(e)); live();
     }).then(null, function () { S.note = '机器人给的班表看不懂，等一下再试'; if (!S.st || !document.querySelector('#app .card')) gate('班表没加载出来', S.note, 'stuck-pig', false, true); else live(); }).then(function () { loadP = null; if (again && !S.dead) { again = false; return load(user); } });
     return loadP;

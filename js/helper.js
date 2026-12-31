@@ -72,11 +72,16 @@
   function tw(s) { return PIG ? PG.tr(s) : s; }
   function useQQ() { if (QQ) return; QQ = PG = window.HelperQQ; M.ONE = true; ready = QQ.start(names); HOW = QQ.HOW; ssSet('helper-qq', '1'); for (var k in GATE) if (GATE[k].length < 3) { GATE[k][1] = QQ.HOW; if (/從 Discord/.test(GATE[k][0])) GATE[k][0] = '要从 QQ 群打开'; } GATE.no_access[0] = '这个链接不是给这个群的'; }
   var MSG = { network: '網路連不上，檢查一下再試', timeout: '等太久了，再試一次', too_many: '太快了，等一分鐘再試', bot_timeout: '機器人太久沒回應，再試一次', bot_unreachable: '機器人現在連不上，等一下再試', bot_gateway_error: '機器人現在連不上，等一下再試', bot_bad_response: '機器人的回應看不懂，再試一次', bad_signature: '網站和機器人對不上，請告訴管理員', too_large: '檔案太大了' };
-  function errText(e) {
-    var c = e && e.code || '';
-    if (GATE[c]) return GATE[c][0];
-    return MSG[c] || (e && e.msg) || (/[^\x00-\x7f]/.test(c) ? c : '') || (e && e.status === 403 ? '你沒有權限改這個' : '出了點問題，再試一次');
+  var QUIET = { too_many: 1, too_large: 1 };
+  /* 錯誤拆成：t 白話的一句（含下一步）、files 要補傳的檔、note 小字的代碼（截圖看得出原因）。拆解與共用的句子在 js/helper-boot.js */
+  var ER = window.HelperErr ? window.HelperErr.read : function (e) { var c = String(e.code || ''); return { c: c, files: '', zh: /[^\x00-\x7f]/.test(c), st: e.status || 0, note: c }; };
+  function errOf(e) {
+    e = e || {}; var r = ER(e), c = r.c;
+    return { t: GATE[c] ? c === 'no_access' && e.msg ? e.msg : GATE[c][0] : r.hi || MSG[c] || e.msg || (r.zh ? c : '') || r.lo || (e.status === 403 ? '沒有權限' : '出了點問題，再試一次'), files: r.files, note: r.note,
+      quiet: !(e instanceof Error) && !r.k && !r.files && !!(GATE[c] || !r.st || QUIET[c] || (r.zh && r.st < 500)) };
   }
+  function errLine(o) { return o.t.replace(/[。.]$/, '') + (o.files ? '。' + o.files : ''); }
+  function errText(e) { var o = errOf(e); return errLine(o) + (o.note && !o.quiet ? '（' + o.note + '）' : ''); }
   function net(path, body, q) {
     return new Promise(function (ok, no) {
       var done = false, ctl = null, t;
@@ -270,11 +275,13 @@
     var n = count(); p.className = 'pill' + (S.err ? ' bad' : n || S.saving ? ' dirty' : ''); p.textContent = S.saving ? '儲存中…' : S.err ? '沒存好' : n ? '還沒儲存' : '已儲存';
     if (!S.saving && !S.err && !n) { var w = S.route ? 0 : issues().length; if (!S.route) p.textContent = w ? w + ' 件事要看' : '都正常'; if (w) p.className = 'pill dirty'; if (/^(attend|sheet|log)$/.test(S.route)) p.textContent = S.route === 'log' ? '自動記錄' : '馬上生效'; }
   }
+  function staleText() {   // 「我的」那一頁沒有存草稿，不能說幫你留著
+    var kept = S.d && S.d.role === 'admin' && dirtyV().length + dirtyT().length + (styDirty() ? 1 : 0) > 0; return (kept ? '連結過期了，改的東西先幫你留著' + (meDirty() ? '（「我的」那一頁要重新選一次）' : '') : '連結過期了，這一頁改的要重新選一次') + '。' + HOW; }
   function barH() { document.documentElement.style.setProperty('--barh', (bar.hidden ? 0 : bar.offsetHeight) + 'px'); }   // 固定在底部的東西往上讓多少
   function drawBar() {
     drawPill(); var n = count(); setTimeout(barH, 0); bar.innerHTML = ''; bar.hidden = !n && !S.err && !S.saving; document.body.classList[bar.hidden ? 'remove' : 'add']('has-bar');
     if (bar.hidden) return;
-    bar.appendChild(h('div', { cls: 'in2' }, [S.err ? h('p', { cls: 'm bad', role: 'alert', text: S.stale ? '連結過期了，改的東西先幫你留著。' + HOW : S.err === '409' ? '剛才有別人改過' : S.err }) : null,
+    bar.appendChild(h('div', { cls: 'in2' }, [S.err ? h('p', { cls: 'm bad', role: 'alert', text: S.stale ? staleText() : S.err === '409' ? '剛才有別人改過' : S.err }) : null,
       h('p', { cls: 'm', text: S.saving ? '儲存中…' : n ? n + ' 項還沒儲存' : '' }),
       n ? btn('還原', function () { ask('要還原嗎', '會回到上次儲存的樣子，' + n + ' 項改動都不見', '還原', revert); }, '', { disabled: S.saving }) : null,
       n ? btn(S.saving ? '儲存中…' : '儲存', save, 'pri', { disabled: S.saving, id: 'save' }) : btn('知道了', function () { S.err = ''; drawBar(); })]));
@@ -488,7 +495,7 @@
     if (more) ul.appendChild(h('li', { cls: 'mr' }, h('button', { cls: 'lnk', type: 'button', text: '還有 ' + (all.length - cutN) + ' 條可以用', on: { click: function () { S.open.prio = 1; draw(); } } })));
     return ul;
   }
-  function busy(b, p) { var t = b.textContent; b.disabled = true; b.textContent = '等一下…'; return p.then(function (r) { b.disabled = false; b.textContent = t; return r; }, function (e) { b.disabled = false; b.textContent = t; toast(errText(e)); if (S.stale) { S.err = errText(e); drawBar(); } }); }
+  function busy(b, p) { var t = b.textContent; b.disabled = true; b.textContent = '等一下…'; return p.then(function (r) { b.disabled = false; b.textContent = t; return r; }, function (e) { b.disabled = false; b.textContent = t; toast(errText(e), '知道了', function () {}); if (S.stale) { S.err = errText(e); drawBar(); } }); }
 
   /* ---------- 對話框 ---------- */
   function dlg(title, kids, foot, onClose, cls) {
@@ -799,7 +806,7 @@
     var close = dlg('正在上傳', [h('p', { text: '等一下就好，先不要關掉' }), h('div', { cls: 'prg' }, fillb)], null, function () { stop = true; });
     function step() {
       if (stop) return; if (i >= n) { stop = true; close(); if (last && last.asset) { var id2 = typeof last.asset === 'object' ? last.asset.id : last.asset; S.local[id2] = url; if (last.style) { S.d.style.assets = last.style.assets || S.d.style.assets; } fn(id2); toast('傳好了，記得儲存'); } else toast('沒有傳成功，再試一次'); return; }
-      api({ action: 'chunk', up: id, i: i, n: n, data: b64(a.subarray(i * M.CHUNK, (i + 1) * M.CHUNK)), slot: slot, name: String(name || '').slice(0, 60) }).then(function (r) { last = r; i++; tries = 0; fillb.style.width = i / n * 100 + '%'; step(); }, function (e) { if ((e.status === 0 || e.status >= 500) && tries++ < 2) { setTimeout(step, 800); return; } if (!stop) { stop = true; close(); } toast(errText(e)); });
+      api({ action: 'chunk', up: id, i: i, n: n, data: b64(a.subarray(i * M.CHUNK, (i + 1) * M.CHUNK)), slot: slot, name: String(name || '').slice(0, 60) }).then(function (r) { last = r; i++; tries = 0; fillb.style.width = i / n * 100 + '%'; step(); }, function (e) { if ((e.status === 0 || e.status >= 500) && tries++ < 2) { setTimeout(step, 800); return; } if (!stop) { stop = true; close(); } toast(errText(e), '知道了', function () {}); });
     } step();
   }
 
@@ -821,7 +828,7 @@
   }
   function logView(el) {
     var box = h('section', { cls: 'box' }, [h('h2', { text: '最近的改動' })]);
-    if (!S.log) { box.appendChild(h('p', { text: '載入中…' })); api({ action: 'log' }).then(function (r) { S.log = r.items || []; if (S.route === 'log') draw(); }, function (e) { box.lastChild.textContent = e.body && e.body.error === 'bad_action' ? '機器人還沒更新到有紀錄的版本' : errText(e); }); }
+    if (!S.log) { box.appendChild(h('p', { text: '載入中…' })); api({ action: 'log' }).then(function (r) { S.log = r.items || []; if (S.route === 'log') draw(); }, function (e) { var old = e.body && e.body.error === 'bad_action'; box.lastChild.textContent = old ? '機器人還沒更新到有紀錄的版本' : errText(e); box.lastChild.setAttribute('role', 'alert'); if (!old) box.appendChild(h('div', { cls: 'row', style: 'margin-top:10px' }, btn('再試一次', function () { S.log = null; draw(); }, '', { 'data-fk': 'lgretry' }))); }); }
     else if (!S.log.length) box.appendChild(h('p', { text: '還沒有人改過' }));
     else S.log.slice(0, S.logN || 10).forEach(function (x) { box.appendChild(h('div', { cls: 'lg' }, [h('div', { cls: 'a' }, logWhat(x).concat([h('small', { text: x.who + '　' + logAt(x.at) })])), x.undo ? btn('復原', function (e) { if (count()) { toast('先儲存或還原手上的改動，再來復原'); return; } busy(e.target, undo(x.id)); }) : null])); });
     if (S.log && S.log.length > (S.logN || 10)) box.appendChild(h('div', { cls: 'row', style: 'justify-content:center;margin-top:10px' }, btn('看更多（還有 ' + (S.log.length - (S.logN || 10)) + ' 筆）', function () { S.logN = (S.logN || 10) + 20; draw(); }, '', { 'data-fk': 'lgmore' })));
@@ -854,17 +861,24 @@
   var VIEW = { attend: function (el) { AT.view(el); }, text: textView, look: lookView, sheet: sheetView, log: logView, me: meView };
 
   /* ---------- 開始 ---------- */
-  function gateView(t, s, retry) {
+  function gateView(t, s, retry, note, again) {
     S.d = null; bar.hidden = true; app.innerHTML = ''; app.removeAttribute('aria-busy');
-    app.appendChild(h('div', { cls: 'gate' }, [PG ? h('span', { cls: 'deco', 'aria-hidden': 'true', style: 'display:block' }, h('img', { src: PG.pig('pig'), alt: '', style: 'width:100%' })) : h('span', { cls: 'deco', svg: ART.cake, 'aria-hidden': 'true', style: 'display:block' }), h('h1', { text: t }), h('p', { text: s }), retry ? btn('再試一次', start, 'pri') : null, btn('先看示範', function () { location.href = location.pathname + '?demo=' + (QQ ? 'qq' : PIG ? 'pig' : '1'); })]));
+    app.appendChild(h('div', { cls: 'gate' }, [PG ? h('span', { cls: 'deco', 'aria-hidden': 'true', style: 'display:block' }, h('img', { src: PG.pig('pig'), alt: '', style: 'width:100%' })) : h('span', { cls: 'deco', svg: ART.cake, 'aria-hidden': 'true', style: 'display:block' }), h('h1', { text: t }), h('p', { text: s }), retry ? btn(again ? '重新整理' : '再試一次', again || start, 'pri') : btn('貼上新的連結', function () { platGate(QQ ? 'qq' : 'dc'); }, 'pri'), btn('先看示範', function () { location.href = location.pathname + '?demo=' + (QQ ? 'qq' : PIG ? 'pig' : '1'); }),
+      note ? h('p', { cls: 'gate-code', text: '代碼：' + note }) : null]));
   }
-  function fail(e) { var g = GATE[e && e.code]; if (g) gateView(g[0], g[1], g[2]); else gateView('打不開設定', errText(e), true); }
+  function fail(e) {
+    var g = GATE[e && e.code], o = errOf(e), byId = !token && /[?&]g=/.test(QS), miss = e instanceof Error && typeof window.HelperMiss === 'string' && window.HelperMiss;   // 有程式檔沒載到
+    if (miss) { gateView('打不開設定', '有檔案沒載到（' + miss + '），可能是網路斷了。連上網路後重新整理一次', true, o.note, function () { location.reload(); }); return; }
+    if (g && e.code === 'no_access' && e.msg) gateView(byId ? '你不在這個伺服器的名單裡' : '這個連結打不開這個伺服器的設定', e.msg.replace(/[。.]$/, '') + '。' + (byId ? '請伺服器的管理員確認你在名單裡' : HOW), false, o.note);
+    else if (g) gateView(g[0], g[1], g[2], o.note);
+    else gateView('打不開設定', errLine(o), true, o.note);
+  }
   /* 小幫手套用改動後重讀：還沒儲存的改動留著，只換掉沒動過的 */
   function refresh() {
     return api().then(function (d) {
       if (!S.d) return; var dv = {}, tx = S.tx, sd = styDirty() ? S.sty : null, me = meDirty() ? S.me : null, r = S.route; dirtyV().forEach(function (k) { dv[k] = S.v[k]; });
       adopt(d); for (var k in dv) if (has(k)) S.v[k] = dv[k]; S.tx = tx; if (sd) S.sty = sd; if (me) S.me = me; S.route = r; S.log = null; AT.reset(); draw();
-    })['catch'](function (e) { toast(errText(e)); });
+    })['catch'](function (e) { toast(errText(e), '知道了', function () {}); });
   }
   function mountAi() {
     if (window.HelperAI || !window.NekoAI) return;

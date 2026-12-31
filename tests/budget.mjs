@@ -10,7 +10,7 @@ const BUDGET = [
   // [路徑, 上限 KB（gzip）, 說明]
   ['app.html', 80, '殼層＋首頁模板（首屏必載）；其他頁的模板在 templates/，進頁才抓；彈窗模板（templates/m-*.html）2026/12 搬出去後約 67 KB，上限從 90 降到 80'],
   ['js/app.min.js', 255, '主程式（首屏必載）；2026/12 頁面專屬程式拆到 js/pg-*.js（進頁才載），從 274 KB 降到約 196 KB'],
-  ['support.js', 23, '範本引擎（首屏必載）'],
+  ['support.min.js', 15, '範本引擎（首屏必載，阻擋渲染）；2026/12 改載壓縮版（tools/build-min.py），22.3 → 13.6 KB，上限從 23 降到 15'],
   ['vendor/react.production.min.js', 8, 'React'],
   ['vendor/react-dom.production.min.js', 46, 'ReactDOM'],
   ['css/tokens.css', 6, '設計系統 2.0 色票＋舊變數相容層（首屏必載，在所有樣式之前）'],
@@ -172,10 +172,46 @@ const BUDGET = [
   ['data/stamps.js', 8, '資料檔戳記（每次開站都抓）'],
   ['data/songs-index.js', 40, '歌曲索引（歌曲頁）'],
   ['data/syslog.js', 40, '更新紀錄（閒置時才載）'],
+  // ---- 2026/12 補列：首頁冷開一定會下載、以前沒有任何上限的程式與樣式（正式站實測有 31 支、合計 437 KB 不在這張表裡） ----
+  ['css/polish.min.css', 21, '全站共用呈現層（每一頁的 <link>，阻擋渲染）：tools/build-css.py 去註解後的版本，約 19.1 KB（帶註解的原始檔 css/polish.css 是 34.9 KB，不上線）'],
+  ['js/sb-fallback.js', 6, '載不到主程式時的備援畫面（app.html 的 <head> 就載）'],
+  ['js/gx.min.js', 11, '開站後的延伸載入器（js/app.js 載；壓縮版 9.7 KB，原始檔 17.8 KB）'],
+  ['js/gsearch.min.js', 20, '全站搜尋（頁首搜尋／⌘K；js/gx.js 開站閒下來載；壓縮版 18.4 KB，原始檔 27.2 KB）'],
+  ['js/overlay.min.js', 6.5, '浮動層協調：彈窗排隊、底部浮動元件錯開（js/gx.js 開站後載；壓縮版 5.8 KB，原始檔 12.8 KB）'],
+  ['js/haptics.min.js', 5, '震動回饋（js/gx.js 開站閒下來載；壓縮版 4.6 KB，原始檔 10.2 KB）'],
+  ['js/tips.min.js', 8.5, '新功能小提示＋首頁「這週新功能」卡片（js/gx.js 開站後載；壓縮版 7.8 KB，原始檔 12.5 KB）'],
+  ['js/errmsg.min.js', 9, '錯誤訊息與離線提示（js/gx.js 開站後載；壓縮版 8.1 KB，原始檔 11.8 KB）'],
+  ['js/amp.js', 49, '播放器本體（js/gx.js 開站後載，約 44.3 KB；還沒壓縮，見 tools/build-min.py 的說明）'],
+  ['js/viz.js', 12.5, '音樂波紋（js/amp.js 開站就載）'],
+  ['js/offline.js', 13.5, '離線播放（js/amp.js 掛上播放器時載）'],
+  ['js/songsearch.js', 7.5, '歌曲搜尋的比對（譯名、暱稱、羅馬拼音；js/gx.js 開站後載）'],
+  ['js/gloss.js', 13.5, '術語小問號（js/gx.js 開站閒下來載）'],
+  ['js/guide.js', 11, '新手導引（js/gx.js 開站後載）'],
+  ['js/help.js', 14.5, '小幫手面板（js/app.js 開站閒下來載）'],
+  ['js/report.js', 17.5, '站內「回報問題」（js/gx.js 開站閒下來載）'],
+  ['js/ytlink.js', 7.5, '歌曲的 YouTube 連結（js/gx.js 開站閒下來載）'],
+  ['js/discover.js', 8, '首頁的成員區塊（js/app.js 開站閒下來載）'],
+  ['js/border-model.js', 5, '榜線預測模型的計算（首頁活動卡用）'],
+  ['js/nameic.js', 4, '素材名稱旁的小圖（js/app.js 開站後載）'],
+  ['js/rar.js', 4, '稀有度圖示（首頁就載）'],
+  ['js/colframe.js', 2.5, '收集室邊框分頁（js/gx.js 開站後載）'],
+  ['js/hires.js', 2.5, '放大的歌曲封面換高畫質（js/gx.js 開站閒下來載）'],
+];
+// 首頁冷開會抓的資料檔：每日排程會讓它們自然長大，超過只印「留意」、不算失敗（免得跟程式無關的每日提交把下一個 PR 擋住）
+const DATA_WATCH = [
+  ['data/borders-db.js', 43], ['data/tutorial-data.js', 41], ['data/lives-index.js', 28], ['data/sekai-data.js', 15.5], ['data/aliases.js', 14],
+  ['data/event-art.js', 4], ['data/card-chara.js', 2.2], ['data/mysekai-events.js', 2], ['data/support-events.js', 1.6], ['data/tw-extra.js', 1.2],
 ];
 // 首屏合計：開站一定會下載的那幾個檔
-const FIRST = ['app.html', 'css/tokens.css', 'js/app.min.js', 'support.js', 'vendor/react.production.min.js', 'vendor/react-dom.production.min.js', 'data/stamps.js'];
+// 2026/12：補上以前漏算的 css/polish.min.css（阻擋渲染）與 js/sb-fallback.js（都在 app.html 的 <head>），support.js 換成實際載的壓縮版；同一批檔原本是 434.5 KB，壓縮與去註解後約 410 KB，上限不動
+const FIRST = ['app.html', 'css/tokens.css', 'css/polish.min.css', 'js/app.min.js', 'support.min.js', 'js/sb-fallback.js', 'vendor/react.production.min.js', 'vendor/react-dom.production.min.js', 'data/stamps.js'];
 const FIRST_MAX = 440;   // 2.0 拆模板之後約 404 KB；設計系統的目標是 380
+// 首頁冷開合計：首屏那幾個檔＋開站後不等使用者動作就會載的程式（js/app.js、js/gx.js 的 boot()、js/amp.js 掛上時載的那批）。
+// 單檔各有上限，這裡再看總量：一次加好幾支小檔、每支都沒超過，總量照樣會長
+const HOME = FIRST.concat(['js/gx.min.js', 'js/overlay.min.js', 'js/errmsg.min.js', 'js/haptics.min.js', 'js/tips.min.js', 'js/gsearch.min.js', 'js/amp.js', 'js/ampmix.js', 'js/ampext.js', 'js/prefetch.js', 'js/offline.js', 'js/playguard.js', 'js/musicx.js', 'js/viz.js',
+  'js/songsearch.js', 'js/gloss.js', 'js/guide.js', 'js/uxfix.js', 'js/hires.js', 'js/colframe.js', 'js/mine.min.js', 'js/cdgrow.min.js', 'js/a11y.js', 'js/mobdb.js', 'js/listnav.js', 'js/tabbar.js', 'js/rate.js', 'js/report.js', 'js/ytlink.js', 'js/siteann.js',
+  'js/swup.js', 'js/vitals.js', 'js/hcfg.js', 'js/help.js', 'js/discover.js', 'js/border-model.js', 'js/nameic.js', 'js/rar.js']);
+const HOME_MAX = 745;   // 2026/12 第一次列出來時 724 KB（同一批檔在壓縮 support／gx／gsearch／overlay／haptics／tips／errmsg 與 polish.css 去註解之前是 788 KB）
 
 let fail = 0;
 const gz = p => gzipSync(readFileSync(p), { level: 9 }).length / KB;
@@ -195,8 +231,14 @@ if (existsSync('templates')) for (const f of readdirSync('templates').filter(x =
 const w = [4, Math.max(...rows.map(r => r[1].length)), 7, 5];
 for (const r of rows) console.log(`${r[0]} ${r[1].padEnd(w[1])} ${r[2].padStart(w[2])} / ${r[3].padStart(w[3])} KB  ${r[4]}`);
 const first = FIRST.filter(existsSync).reduce((a, p) => a + gz(p), 0);
-const fok = first <= FIRST_MAX;
+const fok = first <= FIRST_MAX && FIRST.every(existsSync);   // 清單裡的檔不存在（改名、沒建置）也算失敗，不然會靜靜少算
 if (!fok) fail++;
 console.log(`${fok ? 'ok  ' : 'FAIL'} 首屏合計 ${first.toFixed(1)} / ${FIRST_MAX} KB（${FIRST.join('、')}）`);
+{
+  const miss = HOME.filter(p => !existsSync(p)), home = HOME.filter(existsSync).reduce((a, p) => a + gz(p), 0), ok = !miss.length && home <= HOME_MAX;
+  if (!ok) fail++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} 首頁冷開合計 ${home.toFixed(1)} / ${HOME_MAX} KB（${HOME.length} 個檔${miss.length ? '；不存在：' + miss.join('、') : ''}）`);
+  for (const [p, max] of DATA_WATCH) { if (!existsSync(p)) continue; const kb = gz(p); if (kb > max) console.log(`留意 ${p} ${kb.toFixed(1)} KB，超過 ${max} KB（資料檔，不算失敗；持續變大請看是否該拆或延後載）`); }
+}
 console.log(fail ? `\n${fail} 項超過預算：先想辦法瘦身；真的需要才調 tests/budget.mjs 的上限並寫明原因。` : '\n全部在預算內');
 process.exit(fail ? 1 : 0);

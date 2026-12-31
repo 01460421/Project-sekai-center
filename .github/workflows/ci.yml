@@ -17,8 +17,12 @@ jobs:
         run: node tools/validate-data.mjs
       - name: 效能預算（首屏檔案 gzip 大小不能超過 tests/budget.mjs 的上限）
         run: node tests/budget.mjs
+      - name: 載入速度守門（壓縮版模組只有一個網址、去註解的樣式、省流量模式不預載、首頁賀圖與數字字型大小）
+        run: node tests/dyn-import.mjs && node tests/perf-guard.mjs
       - name: 榜線預測的次序、走勢圖的預測虛線與區間、近 3 小時平均時速
         run: node tests/border-order.mjs
+      - name: 正式站巡查修掉的項目（分享專區頭像與佔位字、譜面預覽貼圖來源、排名頁備援說明位置、模板 403 的說法）
+        run: node tests/live-fixes.mjs
       - name: 英日翻譯缺漏不能變多（基準在 tests/i18n-gap.mjs；要先裝 acorn，--missing 自己會裝）
         run: node tests/i18n-gap.mjs
       - name: 小幫手設定頁（helper.html）的設定表、衝突與句子檢查、對比、noindex、舊 iPad 相容
@@ -77,7 +81,7 @@ jobs:
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1
-          ORIGIN=http://127.0.0.1:8765 node tests/helper-gate.mjs && node tests/helper-page.mjs && node tests/helper-pig-page.mjs
+          ORIGIN=http://127.0.0.1:8765 node tests/helper-gate.mjs && node tests/helper-page.mjs && node tests/helper-pig-page.mjs && node tests/helper-errors.mjs
       - name: 音樂播放器（接歌、慢速與壞來源、暫停意圖、睡眠定時、佇列復原、小手機版面、__player 指令；假音檔，不連正式站）
         run: node tests/player.mjs
       - name: 播放器接歌（跳過空白、對拍、單曲循環、登記介面）

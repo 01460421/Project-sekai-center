@@ -79,7 +79,14 @@ console.log('執行端（不用瀏覽器）');
   for (const x of m) { const r = await run({ action: x[0], value: x[1] }), w = [x[2] || x[0]].concat(x[3] === undefined ? [] : [x[3]]); if (!r[0].ok || JSON.stringify(calls[0].filter(y => y !== undefined)) !== JSON.stringify(w)) miss.push([x, calls]); }
   ok(!miss.length, '每個動作都對到播放器的指令', miss);
   ok(!('evil' in S.last) && S.last.next[0] === 'n', '狀態只留固定欄位', S.last);
-  const wrong = [['speed', '9'], ['loop', '90-60'], ['loop', 'x'], ['level', '1'], ['after', ''], ['smart', 'constructor'], ['history', '<b>'], ['mix', 'x'], ['list_io', '']], hit = []; for (const x of wrong) { const r = await run({ action: x[0], value: x[1] }); if (r[0].ok || calls.length) hit.push(x); } ok(!hit.length, '新功能的值不對：不動播放器', hit);
+  ok(JSON.stringify((await run({ action: 'loop', value: '0:20-0:24' }))[1]) === '[["loop","0:20-0:24"]]' && JSON.stringify((await run({ action: 'loop', value: '1:05.5-70' }))[1]) === '[["loop","1:05.5-70"]]', '循環區間收「分:秒」（播放器回報的格式；換算在 js/amploop.js）', calls);
+  { /* 只說「取消循環」：正在段落循環就取消那個，清單的重複不動；沒在段落循環才是關掉重複。講明是清單／單曲、或 AI 自己選 repeat off 的不改 */
+    const c2 = [], st = { title: 'x', playing: true, repeat: 'all', loop: '0:20-0:24' }, S2 = site({ cmd: (n, a) => { c2.push(n + (a === undefined ? '' : ' ' + a)); if (n === 'loop' && a === 'off') delete st.loop; if (n === 'repeat') st.repeat = a; return Promise.resolve({ ok: true, text: n, now: Object.assign({}, st) }); } });
+    const say = async w => { c2.length = 0; const r = await direct(w, S2); return [c2.join(), st.repeat, st.loop || '', r && r.ok].join('|'); }, got = [];
+    for (const w of ['取消循環', '取消循環', '關掉循環']) got.push(await say(w)); st.loop = '0:20-0:24'; st.repeat = 'all'; got.push(await say('取消清單循環')); st.repeat = 'all'; got.push(await say('repeat off')); st.repeat = 'all'; c2.length = 0; await S2.run({ action: 'repeat', value: 'off', ai: 1 }); got.push(c2.join() + '|' + st.repeat + '|' + st.loop);
+    ok(got.join(' / ') === 'now,loop off|all||true / now,repeat off|off||true / now,repeat off|off||true / repeat off|off|0:20-0:24|true / repeat off|off|0:20-0:24|true / repeat off|off|0:20-0:24', '「取消循環」先取消段落循環', got);
+  }
+  const wrong = [['speed', '9'], ['loop', '90-60'], ['loop', 'x'], ['loop', '0:30-0:10'], ['loop', '1:2:3-40'], ['loop', '20-'], ['level', '1'], ['after', ''], ['smart', 'constructor'], ['history', '<b>'], ['mix', 'x'], ['list_io', '']], hit = []; for (const x of wrong) { const r = await run({ action: x[0], value: x[1] }); if (r[0].ok || calls.length) hit.push(x); } ok(!hit.length, '新功能的值不對：不動播放器', hit);
   { calls.length = 0; await S.run({ action: 'history', value: 'week', ai: 1 }); ok(JSON.stringify(calls[0]) === '["history",{"act":"info","range":"week"}]', 'AI 問聽歌紀錄：走要使用者同意的摘要', calls); }
   ok((await site({ cmd: () => Promise.resolve({ ok: false, code: 'unknown', text: 'x' }) }).run({ action: 'speed', value: '1.5' })).note === '播放器目前沒有這個功能', '播放器還沒有的功能：照實說');
   const B = site({ cmd: () => Promise.resolve({ ok: false, code: 'blocked', text: '按一下播放' }) }), D = site({ cmd: () => { throw new Error('x'); } });

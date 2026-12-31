@@ -912,7 +912,10 @@ export function mountChartSim(root, ctx) {
     if (GSK.req) return; GSK.req = true;
     const names = { notes: 'notes', tick: 'noteskin/notes_long_among', tickC: 'noteskin/notes_long_among_crtcl', fd: 'noteskin/notes_friction_among_long', fdC: 'noteskin/notes_friction_among_crtcl', fdF: 'noteskin/notes_friction_among_flick' };
     for (let i = 1; i <= 6; i++) for (const c of ['', 'crtcl_']) for (const d of ['', '_diagonal']) names['a' + c + i + d] = 'noteskin/notes_flick_arrow_' + c + '0' + i + d;
-    const load = (k, path) => { const list = ctx.cands ? ctx.cands(ctx.asset + path) : [ctx.asset + path]; const tryU = () => { const u = list.shift(); if (!u) return; const im = new Image(); im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; im.onload = () => { if (im.decode) im.decode().catch(() => {}); GSK.img[k] = im; if (k === 'notes') GSK.ok = true; if (k === 'bg') dirty.bg = true; }; im.onerror = tryU; im.src = u; }; tryU(); };
+    /* 音符貼圖與預設背景：鏡像 storage.pjsk.moe 沒有 live/note、live/2dmode 這兩類路徑（一律 404）。候選清單是音檔用的（iPhone／iPad 一律鏡像在前），
+       照用的話 31 張圖各先 404 兩次才輪到有檔的那一個；這裡把鏡像拿掉，其他素材的順序不動 */
+    const skinCands = path => { const all = ctx.cands ? ctx.cands(ctx.asset + path) : [ctx.asset + path], l = all.filter(u => String(u).indexOf('storage.pjsk.moe') < 0); return l.length ? l : all; };
+    const load = (k, path) => { const list = skinCands(path); const tryU = () => { const u = list.shift(); if (!u) return; const im = new Image(); im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; im.onload = () => { if (im.decode) im.decode().catch(() => {}); GSK.img[k] = im; if (k === 'notes') GSK.ok = true; if (k === 'bg') dirty.bg = true; }; im.onerror = tryU; im.src = u; }; tryU(); };
     for (const k in names) load(k, GSK.base + names[k] + '.png');
     load('bg', '/live/2dmode/background/default.png');
   }

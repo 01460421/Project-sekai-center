@@ -33,8 +33,7 @@
 import { corsHeaders, originIsSite } from './cors.js';
 import { cleanSecret, ctEq } from './bridge.js';
 import { clientIp } from './accounts.js';
-import { failCount, addFail } from './db.js';
-import { HARDEN, crossSite, sendSigned, upstreamProblem, fetchFail, isTimeout } from './car.js';
+import { HARDEN, crossSite, sendSigned, botFault, upstreamProblem, fetchFail, isTimeout } from './car.js';
 import { groupNames, applyGroupNames } from './carnames.js';
 
 export const LINK_MAX_BODY = 16 * 1024;
@@ -296,8 +295,14 @@ export async function rateOk(env, l, rate) {
   try {
     const d = await crypto.subtle.digest('SHA-256', enc.encode(l.g + '\n' + l.m));
     const k = [...new Uint8Array(d)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
-    if ((await failCount(env.DB, R.kind, k, R.win)) >= R.max) return false;
-    await addFail(env.DB, [[R.kind, k]]);
+    /* 數與寫是同一句：分成兩句的話，同時送出的請求都在別人寫入之前數到 0，上限形同沒有。
+       只有確定「沒寫進去」（changes 是 0）才擋；D1 出錯照檔頭的設計放行。 */
+    const t = Math.floor(Date.now() / 1000);
+    const w = await env.DB.prepare('INSERT INTO login_fail (kind, k, at) SELECT ?,?,? WHERE (SELECT COUNT(*) FROM login_fail WHERE kind=? AND k=? AND at>=?) < ?')
+      .bind(R.kind, k, t, R.kind, k, t - R.win, R.max).run();
+    if (w && w.meta && w.meta.changes === 0) return false;
+    // 舊列偶爾清一次就夠（登入那條路的 addFail 每次都會清），不必每個請求多兩句寫入
+    if (Math.random() < 0.05) await env.DB.prepare("DELETE FROM login_fail WHERE at < ? AND kind <> 'okip'").bind(t - 86400).run();
   } catch (e) { console.error('carlink rate', e && e.message); }
   return true;
 }
@@ -363,6 +368,8 @@ async function route(req, env, url) {
     console.error('carlink upstream', e && e.message);
     return out(fetchFail(e), isTimeout(e) ? 504 : 502);
   }
+  const bf = await botFault(up);
+  if (bf) return out(bf.obj, bf.status);
   const bad = await upstreamProblem(up, req.method);
   if (bad) return out(bad.obj, bad.status);
   const rh = new Headers(corsHeaders(req, env));

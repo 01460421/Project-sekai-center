@@ -167,6 +167,31 @@ export async function upstreamProblem(up, method) {
   return null;
 }
 
+/* 機器人自己出狀況時回的 JSON，不能原樣轉給頁面的兩種 → { obj, status }；其餘回 null（照原本的路走，body 沒被讀掉）。
+   - 401：機器人拒絕了 Worker 的簽章（時鐘差太多、密鑰不一致…）。這是網站與機器人之間的問題，
+     轉 401 的話頁面會當成「連結失效／沒登入」，叫人重拿連結也沒用 → 502 bot_auth_failed。
+   - 500 而且 error 是 Python 例外的樣子（"AttributeError: ..."）：換成固定代碼，原文只進 log 不回給頁面。
+     缺屬性／缺模組那幾種多半是「只上傳了一部分檔案」→ bot_files_mismatch。
+   機器人自己寫給人看的中文句子（500／503 都有）不是例外的樣子，照轉。
+   代理（car.js proxy）、個人連結（carlink.js）、設定頁助手（nekoai.js）三處在 upstreamProblem 之前各呼叫一次。 */
+const PY_EXC = /^[A-Z][A-Za-z]*(?:Error|Exception)\b/, PY_FILES = /^(?:AttributeError|ImportError|ModuleNotFoundError|NameError)\b/;
+export async function botFault(up) {
+  if ((up.status !== 401 && up.status !== 500) || !JSON_CT.test(up.headers.get('content-type') || '')) return null;
+  let er = '';
+  // 500 讀的是複本：不是例外的話原本的 body 還要照轉
+  try { const j = JSON.parse(await (up.status === 401 ? up : up.clone()).text()); if (j && typeof j.error === 'string') er = j.error; } catch (e) {}
+  if (up.status === 401) {
+    console.error('bot auth', er.slice(0, 60));
+    return { obj: { error: 'bot_auth_failed', message: '網站與機器人之間的驗證失敗，請通知管理員', upstream: /^[a-z_]{1,40}$/.test(er) ? er : 401 }, status: 502 };
+  }
+  if (!PY_EXC.test(er)) return null;
+  console.error('bot exception', er.slice(0, 200));
+  try { if (up.body) await up.body.cancel(); } catch (e) {}
+  return PY_FILES.test(er)
+    ? { obj: { error: 'bot_files_mismatch', message: '機器人的檔案版本不一致，請把這次更新的檔案全部重新上傳' }, status: 500 }
+    : { obj: { error: 'bot_error', message: '機器人的程式出錯了，請通知管理員' }, status: 500 };
+}
+
 /* ---------- carCall：Worker 內部（botadmin.js）呼叫菜根 ----------
    carCall(env, { method, rest, query, user, ip, body, own, contentType, timeout })
    carCall(env, user, rest, { method, query, ip, body, own, contentType, timeout })   ← 同一支，兩種寫法
@@ -374,6 +399,9 @@ async function proxy(req, env, url) {
     return out(fetchFail(e), isTimeout(e) ? 504 : 502);
   }
   // 機器人的回應原樣回給前端（狀態碼＋JSON body）,但不讓它的 Set-Cookie／轉址／非 JSON 內容穿過來
+  // 機器人拒絕簽章／程式例外：確定沒做完，記 fail
+  const bf = await botFault(up);
+  if (bf) { await fin('fail', bf.obj.error); return out(bf.obj, bf.status); }
   const bad = await upstreamProblem(up, req.method);
   if (bad) {
     // 純文字 404＝機器人沒有這條路由，確定沒做；其他（轉址、通道錯誤頁）不知道機器人有沒有收到

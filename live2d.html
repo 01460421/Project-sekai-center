@@ -58,7 +58,7 @@
 /* 手機：舞台矮一點，上下留得出能捲動頁面的空間；清單也矮一點，選了服裝看得到模型 */
 @media (max-width:860px){.stage{height:min(60dvh,560px)}.outfits{max-height:30dvh}}
 </style>
-<link rel="stylesheet" href="./css/polish.css?v=16ed5d3505">
+<link rel="stylesheet" href="./css/polish.min.css?v=93c5d8b61a">
 </head>
 <body>
 <div class="wrap">
@@ -353,6 +353,6 @@ fillChara();
 const first = fillOutfits();
 show(hm && list().some(x => x[0] === hm[2]) ? hm[2] : (first.find(x => /unit/.test(x[0])) || first[0] || [])[0]);
 </script>
-<script>try{if(localStorage.getItem("sekai-bgm")==="1"){var b=document.createElement("script");b.src="/js/bgm.js?v=2e4e757efa";document.body.appendChild(b)}}catch(e){}</script>
+<script>try{if(localStorage.getItem("sekai-bgm")==="1"){var b=document.createElement("script");b.src="/js/bgm.js?v=009953a8bb";document.body.appendChild(b)}}catch(e){}</script>
 </body>
 </html>

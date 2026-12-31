@@ -107,7 +107,7 @@ function core() {
 function groupVersion() {
   let V = null, L = null; const A = H.A, js = f => import(new URL(f, location.origin).href), verJs = () => js('/js/ampver.js?v=0820d8dd50').then(m => (V = m));
   H.pop = pop; H.repaint = repaint;
-  const ver = lazy(verJs), loop = lazy(() => js('/js/amploop.js?v=884ae053e4').then(m => (L = m)));
+  const ver = lazy(verJs), loop = lazy(() => js('/js/amploop.js?v=399270634a').then(m => (L = m)));
   /* 換演唱版本（引擎的 _reVer 叫）：載好了就同步做，iPhone 才算在使用者按下的當下 */
   A._ver = (abn, fail) => { if (V) V.go(abn, { fail }); else ver().then(m => m.go(abn, { fail }), () => { if (fail) fail(); }); };
   slot('now', { id: 'ver', when: () => { if (V) V.mark(); else if (H.curSong()) verJs().then(m => m.init(H), () => {}); return false; } });   // 打開播放器就先載，按下去才來得及；「更多」由它自己加
