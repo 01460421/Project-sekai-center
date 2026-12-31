@@ -24514,5 +24514,7 @@
 "開始後，你的聲音會即時傳到 Google 產生回答，直到你按停止、切到別的分頁或離開頁面。": "Once you start, your voice is sent live to Google to create answers until you press stop, switch tabs or leave the page.",
 "需年滿 18 歲。建議戴耳機，比較不會有回音。": "You must be 18 or older. Headphones are recommended to avoid echo.",
 "麥克風中斷了": "The microphone was interrupted",
-"開始播放音樂，已結束即時對話": "Music started, so live talk ended"
+"開始播放音樂，已結束即時對話": "Music started, so live talk ended",
+"語音助手的彩球會讓開按鈕，收音停得更快": "The voice assistant orb moves out of the way, and the mic stops faster",
+"彩球蓋到首頁的按鈕時會自己往上移，離開再回來。剛按下就停止或切走，麥克風會立刻關。沒有麥克風權限時，可以直接在同一張卡打字問。": "When the orb covers a button on the home page, it moves up and then returns. If you stop or switch away right after tapping, the microphone turns off at once. Without microphone permission, you can type your question in the same card."
 }
