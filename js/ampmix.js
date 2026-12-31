@@ -120,19 +120,19 @@ export const lastMix = () => Object.assign({}, last);
 /* ---- 兩個 audio 對齊（對拍、版本對切共用） ----
    want()＝n 現在應該在的秒數；rate＝目標速度。每 0.1 秒微調速度，差太多就重跳；step() 回目前的差（秒） */
 export function aligner(n, want, rate) {
-  let at = 0, off = 0, quiet = 0, errs = [], e = 9; const r = rate || 1, mid = () => errs.slice().sort((a, b) => a - b)[errs.length >> 1];
+  let at = 0, off = 0, quiet = 0, errs = [], e = 9, got = 9; const r = rate || 1, mid = () => errs.slice().sort((a, b) => a - b)[errs.length >> 1];
   speed(n, r); if (!ios() && n.volume < .001) { try { n.volume = .001; } catch (er) {} }   // 音量 0 時瀏覽器會省略變速處理，打開音量的瞬間位置會跳 60 毫秒；0.001 聽不到
   return {
     /* 瀏覽器一改速度，播放位置會跟著跳一點；所以推一下、回到目標速度、等它穩了再量，不要一直改 */
     step() {
       const t = Date.now(); e = n.currentTime - want(); if (n.seeking || n.readyState < 3) return 9;
-      if (Math.abs(e) > .3) { errs = []; if (t - at > 600) { if (at) off = Math.max(-.5, Math.min(.5, off - e)); at = t; quiet = t + 350; speed(n, r); try { n.currentTime = Math.max(0, want() + off); } catch (er) {} } return e; }   // 跳秒本身要花時間：下次多跳一點
+      if (Math.abs(e) > .3) { errs = []; got = 9; if (t - at > 600) { if (at) off = Math.max(-.5, Math.min(.5, off - e)); at = t; quiet = t + 350; speed(n, r); try { n.currentTime = Math.max(0, want() + off); } catch (er) {} } return e; }   // 跳秒本身要花時間：下次多跳一點
       if (t < quiet) { if (quiet - t <= 350) speed(n, r); return e; }
-      speed(n, r); errs.push(e); if (errs.length > 5) errs.shift();
+      speed(n, r); errs.push(e); if (errs.length > 5) errs.shift(); if (errs.length > 2) got = Math.abs(mid());   // got＝最近一次量到的差。微調時會清掉重量，但差只會變小，所以在容許範圍內就已經算對齊
       if (errs.length > 2 && Math.abs(mid()) > .008) { const m = mid(), d = Math.max(200, Math.ceil(Math.abs(m) / .08 * 10) * 100); speed(n, r * (1 - m / d * 1000 / r)); quiet = t + d + 350; errs = []; }
       return e;
     },
-    ok: tol => errs.length > 2 && Math.abs(mid()) < (tol || TOL), err: () => (errs.length > 2 ? Math.abs(mid()) : 9), done() { speed(n, r); }
+    ok: tol => got < (tol || TOL), err: () => got, done() { speed(n, r); }
   };
 }
 /* 換成另一個已經在播的 audio（同一首的別的版本）：n 用 A._newAudio(abn) 建、對齊後再給。ms＝交叉毫秒。不動佇列 */
