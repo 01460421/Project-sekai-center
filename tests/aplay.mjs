@@ -79,7 +79,7 @@ console.log('執行端（不用瀏覽器）');
   for (const x of m) { const r = await run({ action: x[0], value: x[1] }), w = [x[2] || x[0]].concat(x[3] === undefined ? [] : [x[3]]); if (!r[0].ok || JSON.stringify(calls[0].filter(y => y !== undefined)) !== JSON.stringify(w)) miss.push([x, calls]); }
   ok(!miss.length, '每個動作都對到播放器的指令', miss);
   ok(!('evil' in S.last) && S.last.next[0] === 'n', '狀態只留固定欄位', S.last);
-  ok(JSON.stringify((await run({ action: 'loop', value: '0:20-0:24' }))[1]) === '[["loop","20-24"]]' && JSON.stringify((await run({ action: 'loop', value: '1:05.5-70' }))[1]) === '[["loop","65.5-70"]]', '循環區間收「分:秒」（播放器回報的格式），換成秒再送', calls);
+  ok(JSON.stringify((await run({ action: 'loop', value: '0:20-0:24' }))[1]) === '[["loop","0:20-0:24"]]' && JSON.stringify((await run({ action: 'loop', value: '1:05.5-70' }))[1]) === '[["loop","1:05.5-70"]]', '循環區間收「分:秒」（播放器回報的格式；換算在 js/amploop.js）', calls);
   { /* 只說「取消循環」：正在段落循環就取消那個，清單的重複不動；沒在段落循環才是關掉重複。講明是清單／單曲、或 AI 自己選 repeat off 的不改 */
     const c2 = [], st = { title: 'x', playing: true, repeat: 'all', loop: '0:20-0:24' }, S2 = site({ cmd: (n, a) => { c2.push(n + (a === undefined ? '' : ' ' + a)); if (n === 'loop' && a === 'off') delete st.loop; if (n === 'repeat') st.repeat = a; return Promise.resolve({ ok: true, text: n, now: Object.assign({}, st) }); } });
     const say = async w => { c2.length = 0; const r = await direct(w, S2); return [c2.join(), st.repeat, st.loop || '', r && r.ok].join('|'); }, got = [];
