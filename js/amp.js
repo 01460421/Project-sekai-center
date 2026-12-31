@@ -1357,7 +1357,7 @@ export function mount(app) {
   window.addEventListener('pagehide', saveLast);
   guardEnded();
   bgReuse();
-  import(new URL('/js/ampmix.js?v=d2a63d4415', location.origin).href).then(m => { m.init(A, { tr, toast }); return extMod(); }).catch(() => {});   // 起點、結束點、接歌方式、播放事件（js/ampmix.js）與登記新功能的地方（js/ampext.js）
+  import(new URL('/js/ampmix.js?v=24771ed957', location.origin).href).then(m => { m.init(A, { tr, toast }); return extMod(); }).catch(() => {});   // 起點、結束點、接歌方式、播放事件（js/ampmix.js）與登記新功能的地方（js/ampext.js）
   import(new URL('/js/prefetch.js?v=8dbf6c3ad9', location.origin).href).then(m => m.init(A)).catch(() => {});   // 接下來幾首先抓進快取、沿用預載好的下一首（js/prefetch.js；sekai-pf=0 關掉）
   const pg = () => import(new URL('/js/playguard.js?v=c3e4650dd2', location.origin).href).then(m => m.init(A, { tr })).catch(() => {});   // 卡住看門狗、斷網接續、重複前進防護、鎖定畫面控制（js/playguard.js）；在 offline.js 之後包，才會在最外層
   import(new URL('/js/offline.js?v=e01d3f4114', location.origin).href).then(m => { m.init(A, { tr, toast, loadPls, songById, plSongs }); OM = m; if (open && panel === 'lib') keepScroll(renderSide); pg(); }).catch(pg);   // 播放清單下載到這台裝置、離線時只播下載了的歌（js/offline.js）
@@ -1376,7 +1376,7 @@ export function setEnabled(on) {
 }
 let EX = null, exP = null;
 export function extMod() {
-  return exP || (exP = Promise.all([import(new URL('/js/ampext.js?v=71736e4265', location.origin).href), import(new URL('/js/ampmix.js?v=d2a63d4415', location.origin).href)]).then(g => {
+  return exP || (exP = Promise.all([import(new URL('/js/ampext.js?v=71736e4265', location.origin).href), import(new URL('/js/ampmix.js?v=24771ed957', location.origin).href)]).then(g => {
     g[0].init({ A, mix: g[1], tr, toast, esc, fmt, IC, SV, songs, songById, playable, curSong, abnOf, loadPls, savePls, newPl, addToPl, playList, loadBpm, radioMod, getVol, lyr: () => lyr, bars: () => MAX_PL, full: () => (open ? ui.full : null), panel: () => (open ? panel : ''), openFull, setPanel, refresh });
     EX = g[0]; if (open && ui.full) { fill(ui.full, {}); } return EX;
   }).catch(e => { exP = null; throw e; }));

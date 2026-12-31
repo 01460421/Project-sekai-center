@@ -136,7 +136,7 @@ const ext = (name, args) => P.extMod().then(x => x.run(name, args, kit()), () =>
 export function add(name, fn) { C[name] = x => fn(x, kit()); }
 
 async function load() {
-  P = await import(new URL('/js/amp.js?v=0325e64983', location.origin).href); P.mount(A);
+  P = await import(new URL('/js/amp.js?v=e86c5596be', location.origin).href); P.mount(A);
   if (!songs().length && A.loadSongs) { try { await A.loadSongs(); } catch (e) {} for (let i = 0; i < 60 && !songs().length; i++) await wait(100); }
 }
 export function cmd(app, name, args) {
