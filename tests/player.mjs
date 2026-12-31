@@ -104,6 +104,15 @@ t('睡眠定時碰到換歌', {}, async ({ p }) => {
   await p.play([0, 1, 2]); await p.cmd('sleep', 'song'); await p.seek(36); ok(await p.until('!APP.state.playAbn', 8000) > 0, '這首播完就停'); const s = await p.st(); ok(s.i === 0 && s.paused && !(await p.evaluate(() => S.some(x => /v1 /.test(x[1])))), '停在這首、下一首沒有響', s);
   await p.evaluate(() => APP._plCtl('play')); await p.live(); ok((await p.st()).i === 1, '之後按播放接下一首'); await p.seek(30); await p.cmd('sleep', .05); await sleep(12500); ok((await p.st()).ui === '' && (await p.st()).n === 0, '淡出時剛好換歌也會停', await p.st());
 });
+t('睡眠定時停了以後背景音樂不接著響', {}, async ({ p }) => {
+  const wait = ms => p.evaluate(x => new Promise(r => setTimeout(r, x)), ms), bg = () => p.evaluate(() => { const s = __bgm.state(); return { playing: s.playing, busy: s.busy, hold: window.__bgmHold }; });   // 在頁面裡等：背景音樂的 1.5 秒也是頁面的計時器，一定排在前面
+  await p.evaluate(async () => { (await APP._bgm()).set(true); }); ok(await p.yes('__bgm.state().playing', 8000), '背景音樂打開了', await bg());
+  await p.play([0, 1, 2]); ok(await p.yes('!__bgm.state().playing'), '播放器出聲，背景音樂讓開', await bg());
+  await p.cmd('sleep', 'song'); await p.seek(36); ok(await p.until('!APP.state.playAbn', 8000) > 0, '這首播完就停'); await wait(3000); ok(!(await bg()).playing, '「這首播完就停」之後背景音樂沒有自己響', await bg());
+  await p.evaluate(() => APP._plCtl('play')); await p.live(); await p.until('!APP._audio.paused'); await p.evaluate(() => APP._plCtl('pause')); ok(await p.yes('__bgm.state().playing', 8000), '自己再按播放、暫停：背景音樂照常接回來', await bg());
+  await p.evaluate(() => APP._plCtl('play')); await p.until('!APP._audio.paused && !__bgm.state().playing'); await p.cmd('sleep', .02); ok(await p.until('!APP.state.playAbn && !window.ELS.some(a => a._abn && !a.paused)', 20000) > 0, '分鐘定時時間到停下來'); await wait(3000); ok(!(await bg()).playing, '分鐘定時停了之後背景音樂也沒有自己響', await bg());
+  await p.evaluate(() => { __bgm.set(false); __bgm.set(true); }); ok(await p.yes('__bgm.state().playing', 8000), '在設定重新打開背景音樂會響', await bg());
+});
 t('佇列：移除、清空、復原、插播', {}, async ({ p }) => {
   await p.play([0, 1, 2, 3]); await p.evaluate(() => APP._plCtl('pause')); await p.evaluate(() => APP.renderVals().onQueueRemove({ currentTarget: { dataset: { i: '0' } }, stopPropagation() {} })); await sleep(600); let s = await p.st(); ok(s.id === 9002 && s.paused && s.n === 0, '暫停中移除目前這首：不出聲', s);
   await p.evaluate(() => APP._undoFn()); await sleep(300); s = await p.st(); ok(s.q === 4 && s.id === 9001 && s.paused, '復原', s);
