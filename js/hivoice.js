@@ -4,15 +4,15 @@
    v＝hi.js 的一則回答：v.m 內容、v.chat 對話、v.vo 語音助手那一句的編號（有值時由母頁負責唸，這裡不唸，免得兩邊一起出聲）。 */
 import { sayParts } from './saytext.js?v=214a99afa2';
 import { createSpeaker, prefs } from './speak.js?v=a1df10abcc';
-import { ask, pickVoice, panel, NOTE } from './sayset.js?v=72423c6724';
-import { listen, prime, why, SAY, hint } from './mic.js?v=006dc814af';
+import { ask, pickVoice, panel, NOTE } from './sayset.js?v=4b36d942fa';
+import { listen, prime, why, SAY, hint } from './mic.js?v=3b20ff77c4';
 
 const I = { say: 'M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11', stop: 'M7 7h10v10H7z', mic: 'M12 4a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V7a3 3 0 0 0-3-3zM6 11.500a6 6 0 0 0 12 0M12 17.500V21' };
 
 /* X：hi.js 給的東西（見 hi.js 的 loadVoice） */
 export function mount(X) {
   const T = X.T, h = X.h; let now = null, at = 0, vo = '', mic = null, playing = false, paused = false, quietOn = false, tell = 0, assist = false, freed = null, tn = 0, shut = null;
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/css/voice.css?v=c88e056391'; document.head.appendChild(css);
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/css/voice.css?v=c34caa7e46'; document.head.appendChild(css);
 
   /* ---------- 音樂讓開 ---------- */
   function quiet() {

@@ -47,7 +47,7 @@ onWpCard onWpCh onWpChar onWpDoll onWpDollAll onWpEd onWpEv onWpFill onWpGate on
 onWzTier onYearRev onYrOpen`);
 export const DENY = set(`onAdmRetry onAsrJobToggle onBaAct onBaAll onBaBack onBaBool onBaBot onBaCf onBaCfGo onBaCfKey onBaCfNo onBaChip onBaF onBaLogMore onBaLogRe onBaMapAdd onBaMapDel onBaOpen onBaPApply onBaPReset onBaPSt
 onBaPText onBaPType onBaRetry onBaSel onBaTab onBaText onBaTextKey onBaTextSave onBuy onCancelOrder onConfirmOrder onDashReload onDashTab onHkStart onHpAct onHpClose onHpFab onHpInput onHpKey onHpReset onHpSend onHpTab
-onHpTipClose onLgKey onLgMode onLgQQReg onLgReset onLgRetry onLgSubmit onMailTest onPipeCheck onPwSet onPwShow onQQClose onQQCopy onQQLink onQQResetDone onQQRetry onQQUnlink onSecDel onSecField onSecSave
+onHpTipClose onLgKey onLgMode onLgQQReg onLgReset onLgRetry onLgSubmit onLvField onLvLoad onLvOn onLvSave onLvTest onMailTest onPipeCheck onPwSet onPwShow onQQClose onQQCopy onQQLink onQQResetDone onQQRetry onQQUnlink onSecDel onSecField onSecSave
 onSecTest onTeleVer onVerifyCheck onVerifyStart onYtiRun`);
 const KEYS = {
   onSet: set(`ctab ctrlMode ctrlNoLow diff effSort energy gcT mode moyuFMode moyuScope moyuSort scoreMode spBoost spRank spType carFSetQ gLive gu sdf songView su sv tcat`),
@@ -739,11 +739,12 @@ export function mount(app) {
   }
 
   /* ---------- 收工具呼叫：同一個 id 只做一次 ---------- */
-  const runs = new Map(); let runQ = Promise.resolve();
-  function onRun(d) {
-    const id = String(d.id || '').slice(0, 80), name = d.name;
-    if (!id || !/^page_(read|act)$/.test(name)) return;
-    const had = runs.get(id); if (had) { if (had.res) post(had.res); return; }
+  const PAGE_TOOL = /^page_(read|act)$/, runs = new Map(); let runQ = Promise.resolve();
+  /* to：結果送給誰；沒給就是小窗，語音助手的即時對話（voice.run）給自己的 */
+  function onRun(d, to) {
+    const send = to || post, id = String(d.id || '').slice(0, 80), name = d.name;
+    if (!id || !PAGE_TOOL.test(name)) return;
+    const had = runs.get(id); if (had) { if (had.res) send(had.res); return; }
     const R = { id, cancel: false, res: null }; runs.set(id, R);
     if (runs.size > 40) runs.delete(runs.keys().next().value);
     runQ = runQ.then(async () => {
@@ -757,7 +758,7 @@ export function mount(app) {
         out = JSON.stringify({ error: f.error, code: f.code }); bad = true;
       }
       run = null;
-      R.res = { type: 'result', id, output: out, is_error: bad }; post(R.res);
+      R.res = { type: 'result', id, output: out, is_error: bad }; send(R.res);
     });
   }
   function onCancel(d) { const R = runs.get(String(d.id || '').slice(0, 80)); if (!R || R.res) return; R.cancel = true; if (run === R && card) card.end('cancel'); }
@@ -960,7 +961,7 @@ export function mount(app) {
       case 'me': app.loadMe(true); break;
       case 'fb': app.hpSeenSync(); break;
       case 'ans': case 'user': if (voCb) voCb(d); break;
-      case 'hush': if (voCb) voCb(d); import('./voicehold.js?v=04041f0414').then(m => (d.on ? m.hold : m.release)(app, 'dock')).catch(() => {}); break;   // 小窗在唸或在聽：母頁的音樂先停
+      case 'hush': if (voCb) voCb(d); import('./voicehold.js?v=ea032740a1').then(m => (d.on ? m.hold : m.release)(app, 'dock')).catch(() => {}); break;   // 小窗在唸或在聽：母頁的音樂先停
       case 'sent': if (voCb) voCb(d); onSent(d); break;
       case 'done': if (!vis && !app.state.hiDot) app.setState({ hiDot: true }); break;   // 沒在看的時候回答好了：右下角按鈕亮一點
       case 'zoom': onZoom(d); break;
@@ -985,6 +986,9 @@ export function mount(app) {
       send(t) { const id = 'v' + Date.now().toString(36) + (++voN); voQ = { type: 'send', text: String(t).slice(0, 2000), id, vo: 1 }; if (!fr) build(); voFlush(); return id; },
       stop() { voQ = null; post({ type: 'stop' }); },
       hold(on) { post({ type: 'hold', on: !!on }); },
+      /* 即時對話（js/live.js）的 page_read、page_act：同一條隊伍、同一套判斷與確認卡 */
+      run(name, input, id) { return new Promise(ok => { if (PAGE_TOOL.test(name)) onRun({ id, name, input }, ok); else ok({ output: '{"error":"unknown tool"}', is_error: true }); }); },
+      cancel(id) { onCancel({ id }); },
     },
     get card() { return !!card; },
     back() { if (!card) return false; card.end('no'); return true; },   // 返回鍵：有確認卡就只收卡

@@ -27,6 +27,8 @@ import { teleReport } from './telemetry.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
 import { listSecrets, setSecret } from './secrets.js';
 import { ttsTest } from './ttstest.js';
+import { liveAdmin, liveDiag } from './live.js';
+import { setLive } from './liveset.js';
 import { aiLogReport } from './lyrics.js';
 import { asrJobReport, setAsrJobPaused } from './asrjob.js';
 import { surveyReport } from './survey.js';
@@ -836,6 +838,16 @@ export async function handleAdmin(req, env, url, user) {
 
     /* 測試 Google 語音金鑰：唸一句固定的話（見 ttstest.js） */
     if (p === '/admin/diag/tts' && req.method === 'POST') return json(await ttsTest(env));
+
+    /* 即時對話（見 live.js）：開關與數值、測試連線 */
+    if (p === '/admin/diag/live' && req.method === 'POST') return json(await liveDiag(env));
+    if (p === '/admin/live' && req.method === 'GET') return json(await liveAdmin(env));
+    if (p === '/admin/live' && req.method === 'POST') {
+      const no = await setLive(env, body); if (no) return json({ error: 'bad_value', message: no }, 400);
+      const now = await liveAdmin(env);
+      await logAdmin(db, user.id, `即時對話：${now.on ? '開' : '關'}，每人每天 ${now.day_min} 分、單次 ${now.one_min} 分、每月 ${now.month_usd} 美元`, '', 0, 0, { kind: 'live' }).catch(() => {});
+      return json(now);
+    }
 
     /* 後台設定的 AI 金鑰（見 secrets.js）：只回狀態與末四碼，原文不回傳 */
     if (p === '/admin/secrets' && req.method === 'GET') {

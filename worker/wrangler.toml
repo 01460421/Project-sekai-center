@@ -182,6 +182,17 @@ STT_MAX_SEC = "30"
 STT_MAX_KB = "1024"
 STT_OFF = ""
 
+# 即時對話（/hi/live，src/live.js）：瀏覽器連這個 Worker，再由它連 Google 的 gemini-live-1，用 GEMINI_API_KEY。
+# 預設關，在網站後台打開；分鐘數與每月上限也在後台改（src/liveset.js），下面三個數字只是還沒改過時的預設。
+# - LIVE_DAY_MIN 每人每天幾分鐘、LIVE_ONE_MIN 單次最長幾分鐘（不可超過 14）、LIVE_MONTH_USD 全站每月幾美元。
+# - 每人每天另外有金額上限，照分鐘數算（5 分鐘 1 美元，最少 0.5 美元；src/livecost.js 的 personCap），免得一個人用掉太多全站額度。
+# - LIVE_OFF："1" 強制關閉，後台開了也沒用。LIVE_PRICES（選填，JSON）：Google 改價時覆蓋 src/livecost.js 的單價。
+LIVE_OFF = ""
+LIVE_MODEL = "gemini-live-1"
+LIVE_DAY_MIN = "5"
+LIVE_ONE_MIN = "14"
+LIVE_MONTH_USD = "20"
+
 [ai]
 binding = "AI"
 

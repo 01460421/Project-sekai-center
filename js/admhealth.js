@@ -42,6 +42,33 @@ const ACT = { notify: '提醒通知', review_apply: '申請審核（已停用）
 
 export function admHealthMembers() {
   return {
+    /* 「即時對話」卡片（worker/src/live.js 的 /admin/live、/admin/diag/live）：開關、三個上限、測試連線。第一次畫這個分頁時才讀 */
+    async lvLoad() { this._lvLoad = true; try { this.setState({ lvA: await this.api('/admin/live', { timeout: 20000 }), lvIn: {}, lvBad: false }); } catch (e) { this.setState({ lvBad: true }); } },
+    async lvSave(body) {
+      if (this.state.lvBusy) return; this.setState({ lvBusy: true, lvMsg: '', lvErr: '' });
+      try { const a = await this.api('/admin/live', { method: 'POST', body, timeout: 20000 }); this.setState({ lvA: a, lvIn: {}, lvMsg: '已儲存，約 15 秒內生效。' }); }
+      catch (e) { this.setState({ lvMsg: '儲存失敗', lvErr: (e && e.data && e.data.message) || (e && e.message) || '' }); }
+      this.setState({ lvBusy: false });
+    },
+    liveVals() {
+      const a = this.state.lvA, bad = !!this.state.lvBad, I = this.state.lvIn || {}, busy = !!this.state.lvBusy;
+      if (!a && !this._lvLoad) { this._lvLoad = true; setTimeout(() => this.lvLoad(), 0); }
+      const F3 = [['day_min', '每人每天（分鐘）', 1, 60], ['one_min', '單次最長（分鐘）', 1, 14], ['month_usd', '全站每月（美元）', 0, 200]];
+      return {
+        lvHas: !!a, lvNone: !a && bad, lvWait: !a && !bad, lvBusy: busy, lvOn: a && a.on ? 'true' : 'false', lvKnob: a && a.on ? 'translateX(20px)' : 'none', lvBg: a && a.on ? 'var(--accent-solid)' : 'var(--border-strong,var(--text-3))', lvState: a && a.on ? '開啟中' : '已關閉',
+        lvHard: !!(a && a.hard_off), lvNoKey: !!(a && a.key === false), lvUsed: a ? '$' + (+a.used_usd || 0).toFixed(2) + ' / $' + a.month_usd : '', lvMonth: a ? String(a.month || '') : '', lvModel: a ? String(a.model || '') : '',
+        lvRows: a ? F3.map(([k, label, min, max]) => ({ k, label, min, max, val: I[k] === undefined ? String(a[k]) : I[k] })) : [], lvMsg: this.state.lvMsg || '', lvErr: this.state.lvErr || '',
+        onLvLoad: () => { this.setState({ lvBad: false }); this.lvLoad(); }, onLvField: e => { const t = e.target, k = t.dataset.k, v = t.value; this.setState(s => ({ lvIn: Object.assign({}, s.lvIn, { [k]: v }) })); },
+        onLvOn: () => { if (a) this.lvSave({ on: !a.on }); },
+        onLvSave: () => { const o = {}; F3.forEach(([k]) => { if (I[k] !== undefined && String(I[k]).trim() !== '' && +I[k] !== a[k]) o[k] = +I[k]; }); if (Object.keys(o).length) this.lvSave(o); else this.setState({ lvMsg: '數值沒有變動。', lvErr: '' }); },
+        onLvTest: async () => {
+          if (this.state.lvBusy) return; this.setState({ lvBusy: true, lvMsg: '測試中，最久約 30 秒…', lvErr: '' });
+          try { const r = await this.api('/admin/diag/live', { method: 'POST', body: {}, timeout: 45000 }); this.setState(r && r.ok ? { lvMsg: '連線正常', lvErr: r.model + '　' + r.ms + ' ms' } : { lvMsg: '連線失敗', lvErr: (r && r.error) || '' }); }
+          catch (e) { this.setState({ lvMsg: '連線失敗', lvErr: (e && e.data && (e.data.message || e.data.error)) || (e && e.message) || '' }); }
+          this.setState({ lvBusy: false });
+        },
+      };
+    },
     healthVals(R) {
       const busy = this.state.dashBusy;
       // Worker 回的是 {health:{...}}；舊版前端直接攤平才會出現 [object Object]。兩種都收

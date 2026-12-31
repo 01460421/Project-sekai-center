@@ -36,6 +36,7 @@ import { newId } from './db.js';
 import { VoiceErr, sweep } from './voiceuse.js';
 import { say, sample, ttsOn, VOICES } from './tts.js';
 import { stt, sttOn, sttMax } from './stt.js';
+import { liveInfo, liveOpen } from './live.js';
 import { pageLang } from '../../js/saytext.js';
 import { priceOf } from './pricing.js';
 import { aiFetch } from './relay.js';
@@ -1494,7 +1495,7 @@ export function cleanTeam(v) {
 }
 
 /* ---------- 站上工具 ---------- */
-function sitePages(env, i) {
+export function sitePages(env, i) {
   const base = String(env.SITE_BASE || 'https://project-sekai-center.com').replace(/\/+$/, '');
   if (i.page) {
     const r = pageUrl(base, i.page, i.params, i.server), p = HI_PAGES.find(x => x[0] === i.page);
@@ -1503,7 +1504,7 @@ function sitePages(env, i) {
   const w = String(i.q || '').toLowerCase().split(/\s+/).filter(Boolean), hit = HI_PAGES.filter(p => w.every(x => p.slice(0, 4).join(' ').toLowerCase().includes(x)));
   return { text: (hit.length ? '' : '沒有符合的頁面，以下是全部：\n') + (hit.length ? hit : HI_PAGES).map(p => `${p[0]}｜${p[2]}：${p[3]} ${base}${p[1]}${p[4] ? '（可帶參數）' : ''}`).join('\n') };
 }
-async function siteLive(env) {
+export async function siteLive(env) {
   /* 資料來自既有的逐局追蹤器（每 5 分鐘一筆快照），不另外打第三方 */
   const stub = env.TRACKER.get(env.TRACKER.idFromName('main')), get = async p => (await stub.fetch(new Request('https://do' + p))).json();
   const ev = (await get('/status')).event;
@@ -1620,7 +1621,8 @@ async function route(req, env, url, getUser, h) {
   const p = url.pathname, m = req.method;
   const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: h });
   if (m === 'OPTIONS') return preflight(req, env);
-  if (m !== 'GET' && !originIsSite(req, env)) return json({ error: 'origin', message: '請從本站操作。' }, 403);
+  const ws = p === '/hi/live' && /^websocket$/i.test(req.headers.get('upgrade') || '');   // WebSocket 是 GET，但別的網站也連得過來，一樣要看來源
+  if ((m !== 'GET' || ws) && !originIsSite(req, env)) return json({ error: 'origin', message: '請從本站操作。' }, 403);
   const off = String(env.HI_OFF || '') === '1';
   if (off || !env.DB || !env.HI_CHAT) return json({ error: 'off', message: 'PRO SEK"AI" 暫停使用中。' }, 503);
   const u = await whoIs(req, env, getUser, h), lim = LIMITS[u.kind];
@@ -1648,6 +1650,13 @@ async function route(req, env, url, getUser, h) {
     if (m !== 'POST') return bad();
     let hint = ''; try { hint = decodeURIComponent(req.headers.get('x-voice-hint') || ''); } catch (e) {}
     return json(await stt(env, u, await readBody(req, sttMax(env).bytes, '錄音太大，請說短一點。'), pageLang(url.searchParams.get('lang')), hint));
+  }
+
+  /* 即時對話（live.js）：不帶 Upgrade 是問能不能用，帶了就接成 WebSocket */
+  if (p === '/hi/live') {
+    if (m !== 'GET') return bad();
+    const closed = regionClosed('gemini', countryOf(req));
+    return ws ? liveOpen(env, u, closed) : json(await liveInfo(env, u, closed));
   }
 
   if (p === '/hi/chars') return m === 'GET' ? json(publicChars()) : bad();

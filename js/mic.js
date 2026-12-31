@@ -59,10 +59,10 @@ export const onLost = f => { lost.push(f); };
 window.addEventListener('storage', e => { if (e.key !== LOCK || !own) return; const x = peek(); if (x && x.p >= own) { own = 0; clearInterval(beat); lost.forEach(f => f()); } });
 
 let ctx = null;
-/* 按下去的當下先叫：iPhone 的聲音分析器要這時候才開得起來 */
-export function prime() { try { const C = window.AudioContext || window.webkitAudioContext; if (!ctx && C) ctx = new C(); if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); } catch (e) {} }
+/* 按下去的當下先叫：iPhone 的聲音分析器要這時候才開得起來。回傳開好的那個（即時對話 js/live.js 也用它收音與播放） */
+export function prime() { try { const C = window.AudioContext || window.webkitAudioContext; if (!ctx && C) ctx = new C(); if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); } catch (e) {} return ctx; }
 
-const fromErr = e => { const n = (e && e.name) || ''; return n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError' ? 'denied' : n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError' ? 'nomic' : n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError' ? 'busy' : 'fail'; };
+export const fromErr = e => { const n = (e && e.name) || ''; return n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError' ? 'denied' : n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError' ? 'nomic' : n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError' ? 'busy' : 'fail'; };
 const fromSR = c => (c === 'not-allowed' || c === 'service-not-allowed' ? 'denied' : c === 'audio-capture' ? 'nomic' : c === 'network' ? (navigator.onLine === false ? 'offline' : 'fail') : c === 'no-speech' ? 'nospeech' : 'fail');
 
 /* o：{ lang, cloud（後端有沒有啟用）, call(path, 選項), hint, max 秒, onText(字, 是不是最後), onLevel(0~1 或 null), onState('listen' 麥克風真的開了|'wait' 轉文字中), onEnd({ text } 或 { err }) }

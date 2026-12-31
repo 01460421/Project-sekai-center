@@ -12,7 +12,7 @@ export function ask(T, o) {
     o.body.forEach(t => a.appendChild(el('p', '', T(t)))); a.appendChild(row); box.appendChild(a);
     let over = false; const end = v => { if (over) return; over = true; document.removeEventListener('keydown', key, true); if (box.parentNode) box.parentNode.removeChild(box); try { if (from && from.focus) from.focus(); } catch (e) {} ok(v); };
     const btns = o.opts.map(x => { const b = el('button', 'vs-btn' + (x[2] ? ' pri' : ''), T(x[1])); b.type = 'button'; b.addEventListener('click', e => { if (e.isTrusted) end(x[0]); }); row.appendChild(b); return b; });
-    const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(null); } else if (e.key === 'Tab') { e.preventDefault(); const i = btns.indexOf(document.activeElement); btns[(i + (e.shiftKey ? -1 : 1) + btns.length) % btns.length].focus(); } };
+    const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(null); } else if (e.key === 'Tab') { if (e.defaultPrevented) return; e.preventDefault(); const i = btns.indexOf(document.activeElement); btns[(i + (e.shiftKey ? -1 : 1) + btns.length) % btns.length].focus(); } };
     box.addEventListener('click', e => { if (e.target === box) end(null); });
     if (o.off) o.off(() => end(null));   // 呼叫的人要收掉視窗時用（小窗關了）
     document.addEventListener('keydown', key, true); document.body.appendChild(box); btns[0].focus();

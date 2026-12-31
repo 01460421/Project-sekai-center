@@ -60,7 +60,7 @@ export function pgAdminMembers() {
             dashIsRating: tab === 'rating',   // 網站滿意度：內容由 js/admrate.js（js/rate.js 載的）畫進 #rt-adm
             dashIsAnn: tab === 'ann',   // 站內公告：內容由 js/admann.js（js/siteann.js 載的）畫進 #ann-adm
             ...(tab === 'tele' ? (this.teleVals ? this.teleVals(D.tele, D.errw) : { teleNone: true, errwLoad: true }) : {}),
-            ...(tab === 'health' && this.healthVals ? this.healthVals(D.health) : { hLoad: true }),   // 系統健康：js/admhealth.js 載好之前只顯示載入中
+            ...(tab === 'health' && this.healthVals ? this.healthVals(D.health) : { hLoad: true }), ...(tab === 'health' && this.liveVals ? this.liveVals() : { lvWait: true }),   // 系統健康：js/admhealth.js 載好之前只顯示載入中
             dashCards: cards,
             dashBusy: !!s.dashBusy, dashErr: s.dashErr || '',
             dashChartOk: !!ch,
