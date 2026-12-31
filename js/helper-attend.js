@@ -99,7 +99,7 @@
       if (A.key !== JSON.stringify([A.tab, q2()])) pull();
       var d = A.d, n = d && d.pending;
       el.appendChild(X.sg(TABS.map(function (t) { return [t[0], t[1] + (t[0] === 'todo' && n ? ' ' + n : '')]; }), A.tab, function (v) { A.tab = v; A.page = 1; A.d = A.d && { pending: A.d.pending, wait: 1, settings: A.d.settings }; X.draw(); }, 'att', '出勤'));
-      if (A.err) { el.appendChild(X.none('讀不到出勤紀錄', A.err)); return; }
+      if (A.err) { el.appendChild(X.none('讀不到出勤紀錄', A.err)); el.appendChild(h('div', { cls: 'row', style: 'justify-content:center' }, btn('再試一次', function () { A.err = ''; A.key = ''; A.d = null; X.draw(); }, 'pri', { 'data-fk': 'atretry' }))); return; }
       if (!d || d.wait) { el.appendChild(h('p', { cls: 'tail', style: 'text-align:center;padding:40px 0', text: '載入中…' })); return; }
       if (d.on === false && A.tab !== 'set') el.appendChild(h('p', { cls: 'warnl', text: '出勤紀錄關著，新的班不會記。到「設定」可以打開' }));
       ({ todo: todo, list: list, sum: sum, set: setv })[A.tab](el, d);

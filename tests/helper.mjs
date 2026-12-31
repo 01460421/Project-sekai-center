@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 let fail = 0; const ok = (c, n, x) => { if (!c) fail++; if (!c || process.env.V) console.log((c ? 'ok   ' : 'FAIL ') + n + (c ? '' : '  ' + JSON.stringify(x === undefined ? '' : x).slice(0, 400))); };
 const rd = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const JS = ['js/helper-art.js', 'js/helper-mods.js', 'js/helper-sample.js', 'js/helper-pic.js', 'js/helper-demo-texts.js', 'js/helper-demo.js', 'js/helper-attend.js', 'js/helper-link.js', 'js/helper.js'];
+const JS = ['js/helper-art.js', 'js/helper-mods.js', 'js/helper-sample.js', 'js/helper-pic.js', 'js/helper-demo-texts.js', 'js/helper-demo.js', 'js/helper-attend.js', 'js/helper-link.js', 'js/helper.js', 'js/helper-boot.js'];
 for (const f of JS.slice(0, 6)) vm.runInThisContext(rd(f), { filename: f });
 const M = globalThis.HelperMods, S = x => JSON.stringify(x), base = () => JSON.parse(S(M.DEF));
 
@@ -101,6 +101,17 @@ ok(M.importOf({}, cur) === null && M.importOf(null, cur) === null && M.importOf(
 ok(M.shown('signup_lock_trigger_time', { signup_lock_enabled: true }) && !M.shown('signup_lock_trigger_time', {}) && M.shown('rules.lock_before', { 'rules.lock_before': 6 }) && !M.shown('rules.lock_before', { 'rules.lock_before': 0 }) && !M.shown('rules.resort_at', { 'rules.resort': 'now' }), '沒用到的欄位收起來');
 
 // ---- 靜態 ----
+{ // 錯誤回應的拆解（js/helper-boot.js，helper.html 與 qq.html 共用）：例外原文不整句照登、檔名只收乾淨的、新欄位沒帶就照舊
+  const box = {}; vm.runInNewContext(rd('js/helper-boot.js'), box); const R = box.HelperErr.read, mix = R({ code: "AttributeError: module 'neko_hub' has no attribute 'PIG'", status: 500, body: {} });
+  ok(mix.note === 'AttributeError neko_hub.PIG 500' && /可能要補傳：neko_hub\.py$/.test(mix.files) && /程式出錯了/.test(mix.lo) && !mix.hi, '新舊檔混用的例外 → 類別、模組、要補傳的檔', mix);
+  ok(R({ code: "ModuleNotFoundError: No module named 'pig_rank'", status: 500 }).files === '可能要補傳：pig_rank.py' && R({ code: "AttributeError: module 'os' has no attribute 'x'", status: 500 }).files === '' && R({ code: "KeyError: 'style'", status: 500 }).note === 'KeyError style 500', '少一個檔、不是機器人的模組、別的例外');
+  const fx = R({ code: '主機上的檔案新舊不一致', status: 500, body: { code: 'host_mixed', files: ['neko_hub.py', '<b>', '../x', 7, 'a b.py'] } }); ok(fx.k === 'host_mixed' && fx.files === '要補傳的檔：neko_hub.py' && fx.note === 'host_mixed 500' && /新舊混在一起/.test(fx.lo) && fx.zh, '固定代碼與檔名：只收乾淨的檔名', fx);
+  ok(R({ code: 'host_mixed', status: 500 }).hi && R({ code: 'part_failed', status: 500 }, true).hi && /[\u4e00-\u9fff]/.test(R({ code: 'x', status: 500, body: { code: 'part_failed', files: 'neko_board.py' } }, true).files), 'host_mixed、part_failed 兩種語言都有句子');
+  const old = R({ code: '主機忙不過來，等一下再試一次', status: 503, body: { error: '主機忙不過來，等一下再試一次' } }); ok(!old.k && !old.files && !old.hi && !old.lo && old.note === '503', '沒帶新欄位 → 照舊', old);
+  ok(R({ code: 'bot_gateway_error', status: 502, body: { upstream: 500 } }).hi && !R({ code: 'bot_gateway_error', status: 502, body: { upstream: 530 } }).hi && R({ code: 'bot_gateway_error', status: 502, body: { upstream: 530 } }).note === 'bot_gateway_error 530', '主機回 500 才說機器人出錯；502、530 這些照舊說連不上');
+  ok(!R({ code: 'toString', status: 400 }).hi && !R({ code: 'x', status: 400, body: { code: 'constructor' } }).lo && !R({ code: '_py', status: 400 }).hi, '代碼撞到內建名字不會拿到怪東西');
+  for (const f of ['helper.html', 'qq.html']) ok(rd(f).split('<script src=')[1].startsWith('"./js/helper-boot.js'), f + '：helper-boot.js 排在所有程式檔之前（不然收不到載入失敗）');
+}
 const html = rd('helper.html'), all = [html, css, ...JS.map(rd)].join('\n');
 ok(/<meta name="robots" content="noindex, nofollow">/.test(html), 'noindex');
 const rt = JSON.parse(rd('vercel.json')).routes.filter(r => r.dest === '/helper.html'); ok(rt.length === 2 && rt.every(r => /noindex/.test(r.headers['x-robots-tag'])), 'vercel 路由有 noindex 標頭');
@@ -110,5 +121,5 @@ const em = /[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/u; ok(!em.test(all), '沒�
 for (const [re, n] of [[/\(\?<[=!]/, 'lookbehind'], [/\.at\(/, '.at()'], [/\?\?=|\?\?|\?\.[a-zA-Z(\[]/, '?? 或 ?.'], [/structuredClone\(/, 'structuredClone'], [/=>/, '箭頭函式'], [/\b(let|const)\s/, 'let／const']]) for (const f of JS) ok(!re.test(rd(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')), `${f} 舊 iPad 能跑：沒有 ${n}`);
 ok(!/\binset:|aspect-ratio:|:is\(|@container/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'css 沒有舊 Safari 不支援的寫法');
 for (const f of JS) for (const m of rd(f).matchAll(/(?<!function )\b(localStorage|sessionStorage)\.(get|set|remove)Item/g)) { const s = rd(f), i = s.lastIndexOf('try {', m.index); ok(i >= 0 && m.index - i < 90, `${f} 的 ${m[1]} 有包 try`); }
-for (const m of html.matchAll(/(?:src|href)="\.\/([^"]+)"/g)) ok(existsSync(new URL('../' + m[1], import.meta.url)), '檔案存在：' + m[1]);
+for (const m of html.matchAll(/(?:src|href)="\.\/([^"]+)"/g)) ok(existsSync(new URL('../' + m[1].split('?')[0], import.meta.url)), '檔案存在：' + m[1]);   // 之後加上 ?v= 戳記也認得
 console.log(fail ? `helper：${fail} 項失敗` : 'ok   helper：純函式與靜態檢查'); process.exit(fail ? 1 : 0);

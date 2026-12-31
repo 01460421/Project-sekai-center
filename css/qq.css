@@ -152,6 +152,7 @@ select.in{padding-right:30px}
 .gate img{width:150px;height:150px;object-fit:contain}
 .gate h1{font-size:25px;margin:12px 0 6px}
 .gate .go{margin-top:14px}
+.gate .code{font-size:13px;margin-top:20px;word-break:break-all;-webkit-user-select:text;user-select:text}
 .live{text-align:center;font-size:15px;color:var(--sub);padding:4px 0 8px}
 
 #nav{position:fixed;z-index:5;left:14px;right:14px;bottom:14px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:532px;margin:0 auto;background:rgba(255,255,255,.97);border-radius:32px;padding:7px;display:flex;box-shadow:0 8px 26px rgba(139,95,138,.2)}
