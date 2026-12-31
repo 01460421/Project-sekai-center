@@ -3,15 +3,13 @@
 // （同團同色 30 格、同團不限色 6 列、同色不限團 5 列）。
 // 本機：python3 -m http.server 8765 之後 node tests/skill-mine.mjs
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch (e) { pw = require('playwright-core'); }
 const BASE = process.env.BASE || 'http://127.0.0.1:8765/app.html';
 const launch = { headless: true, args: ['--no-sandbox'] };
 if (process.env.CHROME) launch.executablePath = process.env.CHROME;
 
-const src = readFileSync('data/skill-table.js', 'utf8');
-const T = JSON.parse(src.slice(src.indexOf('={') + 1).trim().replace(/;$/, ''));
+const { SKILL_TABLE: T } = await import('../data/skill-table.js');   // 時間已到的新卡由檔案自己蓋上去，跟網頁看到的一樣
 const ids = T.tw.pool.map(r => r[0]);
 // 與 app.js 的 ownCode() 相同：bitmap → base64
 let max = 0; ids.forEach(id => { if (id > max) max = id; });
