@@ -8,7 +8,7 @@
    · 整頁聊天的 js/himusic.js（M）：沒有電台、清單、變速、段落循環這些，叫到就老實回做不到
    結果一律 { ok, code?, note, now? }。有做到才 ok:true；被瀏覽器擋住是 code:'blocked'，不可以說成已經在播。
    歌名、清單名只當文字用（textContent），不當 HTML，也不寫進 console。 */
-import { parsePlay } from '/js/playcmd.js?v=305e2fc7c6';
+import { parsePlay } from '/js/playcmd.js?v=9c0e9ba79e';
 import { make, PICK } from '/js/musicpick.js?v=f89868369f';
 const SEARCH = () => import('/js/songsearch.js?v=860456b68e');
 const wait = ms => new Promise(r => setTimeout(r, ms));

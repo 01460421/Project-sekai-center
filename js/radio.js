@@ -15,7 +15,7 @@
 /* 選歌：每次從分數最高的 12 首裡依分數抽一首（score、choose，純函式）。加分：收藏；從一首歌延伸時再看團體、作曲、演唱角色、速度、年代。
    扣分：最近 30 首聽過、常被跳過（js/amphist.js 的本機紀錄）。同一位作曲家盡量不連兩首、前後兩首速度盡量接近。
    「播完之後接相似的歌」也用這裡的 similar()，登記在 js/ampext.js 的 groupRadio */
-import { show as errShow, isOnline } from '/js/errmsg.min.js?v=b4612f56ce';   // 錯誤提示：講清楚原因＋重試／回報
+import { show as errShow, isOnline } from '/js/errmsg.min.js?v=ea1659a194';   // 錯誤提示：講清楚原因＋重試／回報
 const HUMAN = ['ln', 'mmj', 'vbs', 'wxs', 'n25'];
 const UNIT_CH = { ln: [1, 2, 3, 4], mmj: [5, 6, 7, 8], vbs: [9, 10, 11, 12], wxs: [13, 14, 15, 16], n25: [17, 18, 19, 20], vs: [21, 22, 23, 24, 25, 26] };
 const CH_UNIT = c => c <= 4 ? 'ln' : c <= 8 ? 'mmj' : c <= 12 ? 'vbs' : c <= 16 ? 'wxs' : c <= 20 ? 'n25' : 'vs';

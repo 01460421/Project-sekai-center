@@ -9,7 +9,7 @@
    · 下一首的封面與歌詞先抓好；手機往下滑收合、Esc 收合、空白鍵播放暫停、方向鍵快轉
    · SEKAI 電台（曲庫面板最上面）：依團體／角色／推角／心情無限接歌、DJ 串場；邏輯在 js/radio.js，第一次按電台才載入 */
 
-import { show as errShow } from '/js/errmsg.min.js?v=b4612f56ce';   // 錯誤提示：講清楚原因＋重試／回報（js/errmsg.js）
+import { show as errShow } from '/js/errmsg.min.js?v=ea1659a194';   // 錯誤提示：講清楚原因＋重試／回報（js/errmsg.js）
 const MAX_PL = 10, PLK = 'sekai-amp-pls';
 const UNIT_COL = { ln: '#4455dd', mmj: '#88cc44', vbs: '#ee6644', wxs: '#ffbb33', n25: '#aa66cc', vs: '#44cccc' };
 /* 團體名稱表（全播放器只用這一份）：[短名, 正式名]。短名給電台卡片、佇列副標、迷你播放列這種小地方；正式名給標題（電台名稱、正在播放）。
@@ -1070,7 +1070,7 @@ function oshiId() {
 }
 function radioMod() {
   if (RM) return Promise.resolve(RM);
-  return rmP || (rmP = import(new URL('/js/radio.js?v=be2f26b077', location.origin).href).then(m => {
+  return rmP || (rmP = import(new URL('/js/radio.js?v=d6ed1ecb78', location.origin).href).then(m => {
     m.init({ A, tr, songs, playable, loadBpm, toast, UNIT_N, UNIT_COL, MOOD, dj: showDj, changed: rdChanged }); RM = m; return m;
   }).catch(e => { rmP = null; throw e; }));
 }
@@ -1368,9 +1368,9 @@ export function mount(app) {
   bgReuse();
   import(new URL('/js/ampmix.js?v=24771ed957', location.origin).href).then(m => { m.init(A, { tr, toast }); return extMod(); }).catch(() => {});   // 起點、結束點、接歌方式、播放事件（js/ampmix.js）與登記新功能的地方（js/ampext.js）
   import(new URL('/js/prefetch.js?v=8dbf6c3ad9', location.origin).href).then(m => m.init(A)).catch(() => {});   // 接下來幾首先抓進快取、沿用預載好的下一首（js/prefetch.js；sekai-pf=0 關掉）
-  const pg = () => import(new URL('/js/playguard.js?v=c3e4650dd2', location.origin).href).then(m => m.init(A, { tr })).catch(() => {});   // 卡住看門狗、斷網接續、重複前進防護、鎖定畫面控制（js/playguard.js）；在 offline.js 之後包，才會在最外層
+  const pg = () => import(new URL('/js/playguard.js?v=ac3debdce6', location.origin).href).then(m => m.init(A, { tr })).catch(() => {});   // 卡住看門狗、斷網接續、重複前進防護、鎖定畫面控制（js/playguard.js）；在 offline.js 之後包，才會在最外層
   import(new URL('/js/offline.js?v=e01d3f4114', location.origin).href).then(m => { m.init(A, { tr, toast, loadPls, songById, plSongs }); OM = m; if (open && panel === 'lib') keepScroll(renderSide); pg(); }).catch(pg);   // 播放清單下載到這台裝置、離線時只播下載了的歌（js/offline.js）
-  import(new URL('/js/musicx.js?v=d88446f80a', location.origin).href).then(m => { MX = m; m.init(A, { tr, toast, songById, openFull, newPl, addToPl, playList, io: (k, q) => extMod().then(x => x.io(k, q)), openPl: id => { plView = id; cpView = null; if (open) setPanel('lib'); } }); }).catch(() => {});   // 睡眠定時器、播放清單分享連結（js/musicx.js）
+  import(new URL('/js/musicx.js?v=6a24a07008', location.origin).href).then(m => { MX = m; m.init(A, { tr, toast, songById, openFull, newPl, addToPl, playList, io: (k, q) => extMod().then(x => x.io(k, q)), openPl: id => { plView = id; cpView = null; if (open) setPanel('lib'); } }); }).catch(() => {});   // 睡眠定時器、播放清單分享連結（js/musicx.js）
   viz(); if (fxOn()) fx().catch(() => {});
   sync(true);
   clearInterval(poll); let slow = 0;   // 沒有歌、沒開電台：5 次才跑 1 次（2 秒），一開始播就恢復 0.4 秒
@@ -1385,7 +1385,7 @@ export function setEnabled(on) {
 }
 let EX = null, exP = null;
 export function extMod() {
-  return exP || (exP = Promise.all([import(new URL('/js/ampext.js?v=7ddd7fafa4', location.origin).href), import(new URL('/js/ampmix.js?v=24771ed957', location.origin).href)]).then(g => {
+  return exP || (exP = Promise.all([import(new URL('/js/ampext.js?v=a478c0503c', location.origin).href), import(new URL('/js/ampmix.js?v=24771ed957', location.origin).href)]).then(g => {
     g[0].init({ A, mix: g[1], tr, toast, esc, fmt, IC, SV, songs, songById, playable, curSong, abnOf, loadPls, savePls, newPl, addToPl, playList, loadBpm, radioMod, getVol, lyr: () => lyr, bars: () => MAX_PL, full: () => (open ? ui.full : null), panel: () => (open ? panel : ''), openFull, setPanel, refresh });
     EX = g[0]; if (open && ui.full) { fill(ui.full, {}); } return EX;
   }).catch(e => { exP = null; throw e; }));

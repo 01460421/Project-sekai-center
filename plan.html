@@ -101,7 +101,7 @@ details.adv>div.row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap
 <link rel="stylesheet" href="./css/toolkit.css?v=c42c1ba2a8">
 <script src="./js/rar.js?v=237d8eb4f5"></script>
 <script src="./js/sb-fallback.js?v=4f13342548"></script>
-<link rel="stylesheet" href="./css/polish.min.css?v=16ed5d3505">
+<link rel="stylesheet" href="./css/polish.min.css?v=93c5d8b61a">
 </head>
 <body>
 <header>
@@ -540,6 +540,6 @@ if (S.pid && q.get('own') === '1') $('#loadOwn').click();
    現在 ResizeObserver 有才用，另外每次重畫、展開收合、點擊後與每 1.5 秒都再回報一次 */
 if (document.documentElement.classList.contains('embed') && window.parent !== window) { const post = () => { try { parent.postMessage({ sekaiCalcHeight: Math.ceil(document.body.getBoundingClientRect().height) }, '*'); } catch (e) {} }; window.__planPost = post; if (window.ResizeObserver) new ResizeObserver(post).observe(document.body); document.addEventListener('toggle', post, true); document.addEventListener('click', () => setTimeout(post, 60)); setInterval(post, 1500); post(); document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href') || ''; if (/app\.html|^\.\/(mystudio|profile|plan)\.html/.test(h)) { e.preventDefault(); const m = /page=([a-z0-9_]+)/.exec(h); const pg = m ? m[1] : (/\/(mystudio|profile|plan)\.html/.exec(h) || [])[1]; try { parent.postMessage({ sekaiGoto: pg || 'home' }, '*'); } catch (err) { window.top.location.href = h; } } }); }
 </script>
-<script>try{if(localStorage.getItem("sekai-bgm")==="1"){var b=document.createElement("script");b.src="/js/bgm.js?v=2e4e757efa";document.body.appendChild(b)}}catch(e){}</script>
+<script>try{if(localStorage.getItem("sekai-bgm")==="1"){var b=document.createElement("script");b.src="/js/bgm.js?v=009953a8bb";document.body.appendChild(b)}}catch(e){}</script>
 </body>
 </html>
