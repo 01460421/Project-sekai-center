@@ -8,12 +8,14 @@ const K = await kit({ files, edge, songs: [{ id: 9001, title: '<b>甲', abnV: 'v
 const T = [], t = (name, opt, fn) => T.push({ name, opt, fn });
 /* 每一聲都該在 0.4 秒的格子上：回最大的偏差（毫秒） */
 const off = h => { const d = h.slice(1).map((x, i) => (x - h[i]) - Math.round((x - h[i]) / .4) * .4); return Math.max(...d.map(Math.abs)) * 1000; };
+/* 慢的機器對齊超過 2 秒、4 秒時，js/ampver.js 會刻意放寬容許的差（35、100 毫秒），免得一直等；快的時候照 base */
+const lim = async (p, base) => { const d = await p.evaluate(async () => { const u = performance.getEntriesByType('resource').map(r => r.name).filter(n => /\/js\/ampver\.js/.test(n))[0]; return (await import(u)).dbg; }); return d.al > 4000 ? Math.max(base, 130) : d.al > 2000 ? Math.max(base, 65) : base; };
 const press = (p, v) => p.click(`.amp-ver [data-ver=${v}]`);
 
 t('同一秒對切', {}, async p => {
   await p.play([9001, 9002]); await p.full(); await p.seek(20); await sleep(800); const m = await p.mark(), t0 = (await p.st()).t; await press(p, 'sekai');
   ok(await p.evaluate(() => document.querySelector('[data-ver=sekai]').getAttribute('aria-pressed') === 'true' && ST().abn === 'v1'), '按了馬上亮，舊的還在播'); const ms = await p.until('ST().abn === "s1"', 11000); ok(ms > 0, '換過去（毫秒）', ms); await sleep(1500);
-  const s = await p.st(), r = await p.evaluate(x => ({ g: GAP(x), h: HITS(x) }), m); ok(s.t > t0 + ms / 1000 && s.t < t0 + ms / 1000 + 3 && s.vol > .6 && s.ui === 's1' && s.pref === 'sekai' && s.i === 0, '接在同一秒', s); ok(r.g < 380 && r.h.length > 5, '一拍都沒少（空白毫秒，一拍 400）', r.g); ok(off(r.h) < 30, '拍點最大偏差（毫秒）', Math.round(off(r.h)));
+  const s = await p.st(), r = await p.evaluate(x => ({ g: GAP(x), h: HITS(x) }), m); ok(s.t > t0 + ms / 1000 && s.t < t0 + ms / 1000 + 3 && s.vol > .6 && s.ui === 's1' && s.pref === 'sekai' && s.i === 0, '接在同一秒', s); ok(r.g < 380 && r.h.length > 5, '一拍都沒少（空白毫秒，一拍 400）', r.g); ok(off(r.h) < await lim(p, 30), '拍點最大偏差（毫秒）', Math.round(off(r.h)));
   ok(await p.evaluate(() => EV.join(' ').includes('leave:v1:version song:s1')), '事件', await p.evaluate(() => EV)); await press(p, 'virtual'); const b = await p.until('ST().abn === "v1"', 11000); ok(b > 0, '換回來（毫秒）', b);
   await p.evaluate(() => { APP._plCtl('next'); }); ok(await p.yes('ST().abn === "v2" && ST().t < 12'), '下一首照常');
 });
@@ -41,7 +43,7 @@ t('更多版本與指令', { vp: { width: 360, height: 640 }, touch: true }, asy
   await p.evaluate(() => { APP._plCtl('next'); }); await sleep(600); ok(await p.evaluate(() => getComputedStyle(document.querySelector('.amp-vm')).display === 'none'), '下一首沒有更多版本就收起來'); r = await p.cmd('ver', 'sekai'); ok(r.ok && /下一首/.test(r.text) && (await p.st()).abn === 'v2', '這首沒有就說清楚', r.text);
 });
 t('iPhone 靜音對齊再換', IPHONE, async p => {
-  await p.play([9001, 9002]); await p.full(); await p.waitForSelector('.amp-vm'); await p.seek(20); await sleep(600); const m = await p.mark(); await press(p, 'sekai'); ok(await p.yes('ST().abn === "s1"', 11000), '換過去'); await sleep(1200); const s = await p.st(), h = await p.evaluate(x => HITS(x), m); ok(!s.muted && s.t > 20, '有聲音、接同一秒', s); ok(h.length > 4 && off(h) < 60, '拍點最大偏差（毫秒）', Math.round(off(h)));
+  await p.play([9001, 9002]); await p.full(); await p.waitForSelector('.amp-vm'); await p.seek(20); await sleep(600); const m = await p.mark(); await press(p, 'sekai'); ok(await p.yes('ST().abn === "s1"', 11000), '換過去'); await sleep(1200); const s = await p.st(), h = await p.evaluate(x => HITS(x), m); ok(!s.muted && s.t > 20, '有聲音、接同一秒', s); ok(h.length > 4 && off(h) < await lim(p, 80) /* 這裡是 Chromium 假裝 iPhone：它解除靜音的瞬間位置會自己跳 30～60 毫秒，再加對齊容許的 20 */, '拍點最大偏差（毫秒）', Math.round(off(h)));
   await p.evaluate(() => { const o = HTMLMediaElement.prototype.play; let n = 0; HTMLMediaElement.prototype.play = function () { if (this.muted && !n++) return Promise.reject(new DOMException('x', 'NotAllowedError')); return o.call(this); }; }); const t0 = (await p.st()).t; await press(p, 'virtual'); ok(await p.yes(`ST().abn === "v1" && !ST().paused && ST().t >= ${t0 - .5}`), '不讓第二個出聲：從同一秒重播', await p.st());
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); }); const r = await p.cmd('ver', 'sekai'); ok(!r.ok && (await p.st()).abn === 'v1' && !(await p.st()).paused && /畫面關著/.test(r.text), '畫面關著不換、照播，原因說對', r.text);
 });

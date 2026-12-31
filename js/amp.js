@@ -1376,7 +1376,7 @@ export function setEnabled(on) {
 }
 let EX = null, exP = null;
 export function extMod() {
-  return exP || (exP = Promise.all([import(new URL('/js/ampext.js?v=71736e4265', location.origin).href), import(new URL('/js/ampmix.js?v=24771ed957', location.origin).href)]).then(g => {
+  return exP || (exP = Promise.all([import(new URL('/js/ampext.js?v=7ddd7fafa4', location.origin).href), import(new URL('/js/ampmix.js?v=24771ed957', location.origin).href)]).then(g => {
     g[0].init({ A, mix: g[1], tr, toast, esc, fmt, IC, SV, songs, songById, playable, curSong, abnOf, loadPls, savePls, newPl, addToPl, playList, loadBpm, radioMod, getVol, lyr: () => lyr, bars: () => MAX_PL, full: () => (open ? ui.full : null), panel: () => (open ? panel : ''), openFull, setPanel, refresh });
     EX = g[0]; if (open && ui.full) { fill(ui.full, {}); } return EX;
   }).catch(e => { exP = null; throw e; }));
