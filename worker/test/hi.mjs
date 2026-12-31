@@ -991,5 +991,27 @@ console.log('「/」指令出圖');
   api.script = () => ({ blocks: [{ text: '哈囉' }] }); r = await open2('你好'); ok(!r.done.parts.some(q => q.t === 'chart') && api.calls[api.calls.length - 1].body.max_tokens > 6000, '一般聊天不受影響');
 }
 
+console.log('播歌：交給送出的分頁操作播放器');
+{
+  reset(); const TAB = 'c'.repeat(32), AT = { tab: TAB, player: 1 }, id = await newChat(ADMIN, 1, 'akito'), bye = { blocks: [{ text: '好' }] };
+  const open = (id, text, o) => { sq.exec('UPDATE hi_usage SET t0 = 0'); return sse(call(ADMIN, 'POST', `/hi/chats/${id}/send`, { text, ...o })); };
+  const wait = id => until(() => { const t = dos.inst(id).turn; return t && t.calls.size; }), post = (id, b) => J(call(ADMIN, 'POST', `/hi/chats/${id}/result`, b));
+  const turn = async (input, answer, extra) => {
+    seq({ blocks: [{ tool: 'play_music', input }], stop: 'tool_use' }, bye); const q = open(id, '放歌', Object.assign({}, AT, extra)); await wait(id); const c = [...dos.inst(id).turn.calls.values()][0];
+    await post(id, { id: c.id, output: JSON.stringify(answer), is_error: false }); const r = await q, m = api.calls[api.calls.length - 1].body.messages, l = m[m.length - 1].content.find(z => z.type === 'tool_result');
+    return { r, c, out: JSON.parse(typeof l.content === 'string' ? l.content : l.content[0].text) };
+  };
+  let x = await turn({ action: 'play', song: 'ロキ' }, { ok: false, code: 'blocked', note: '按一下播放' });
+  ok(x.out.ok === false && x.out.code === 'blocked' && x.out.playing === undefined && x.out.tracks[0].title === 'ロキ', '被瀏覽器擋住：模型看到的是沒做到', x.out);
+  const part = x.r.done.parts.filter(p => p.t === 'music'); ok(part.length === 1 && part[0].ran === 1, '卡片標了 ran：前端只畫、不再播一次', part);
+  x = await turn({ action: 'volume', value: '30' }, { ok: true, note: '音量 30', now: { title: 'ロキ', volume: 30 } }); ok(x.out.ok && x.out.now.volume === 30 && !x.r.done.parts.some(p => p.t === 'music'), '控制動作：帶回真實狀態，不附卡片', x.out);
+  /* 舊版頁面：原本五個動作照舊，新的請他重新整理 */
+  seq({ blocks: [{ tool: 'play_music', input: { action: 'play', song: 'ロキ' } }, { tool: 'play_music', input: { action: 'volume', value: '30' } }], stop: 'tool_use' }, bye); const old = await send(id, '放歌'), m = api.calls[api.calls.length - 1].body.messages, res = m[m.length - 1].content.filter(z => z.type === 'tool_result');
+  ok(old.done.parts.find(p => p.t === 'music') && !old.done.parts.find(p => p.t === 'music').ran && /重新整理/.test(JSON.stringify(res[1])), '舊版頁面：照原本的方式播，新動作請他重新整理', res);
+  /* 現在播的歌：只收編號，歌名由這裡查 */
+  const sys = async play => { seq(bye); await open(id, '這首是誰唱的', Object.assign({}, AT, { play })); return JSON.stringify(api.calls[api.calls.length - 1].body); };
+  ok((await sys({ id: 2, on: 1, title: '塞進來的字' })).includes('播放器裡正在播《ロキ》') && !(await sys({ id: '2 塞進來的字', on: 1 })).includes('塞進來的字'), '現在播什麼：歌名由站內查，不收前端的字');
+}
+
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);

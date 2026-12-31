@@ -278,7 +278,8 @@ function claim(el) {
     let tw = twins.find(t => !t.rig) || twins.find(t => !current(t.rig.el)) || twins[0]; if (tw.rig) drop(tw.rig); tw.a = pick(tw, el);
     r = { el, tw, url, v: VOL.get.call(el), k: 1, wet: false, tries: 0, lead: tw.a.buf ? 0 : .05, dz: 0, fix: 0, at: now(), sAt: 0, badAt: 0, zero: 0, list: sources(url), ramp: 0 }; tw.rig = r; rigs.set(el, r); why = '';
     if (canVol()) Object.defineProperty(el, 'volume', { configurable: true, get: () => r.v, set: v => { VOL.set.call(el, v * r.k); r.v = +v; level(r); } });
-    next(r);
+    /* 量過網速、確定很慢時：分身是同一首再載一份，等原本那份緩衝夠了才載，不要害正在播的一直斷（這段時間播原音） */
+    if (lag(el)) r.wait = 1; else next(r);
   }
   step(r); kick();
 }
@@ -289,6 +290,7 @@ function sources(u) {
   if (/^https?:/.test(u)) l.push(u + (u.indexOf('?') < 0 ? '?' : '&') + 'sfx=1');
   return l;
 }
+const lag = el => { const b = binds.find(x => x.E._audio === el), E = b && b.E; return !!(E && E._ahead && E._rate > 0 && E._rate < 3 && !E._ahead()); };
 const NOFX = '這首的音源不支援音效處理，播放的是原音', LATER = '音效暫時載不到，播放的是原音';
 function next(r) {
   const u = r.list.shift(), a = r.tw.a; if (!u) return fail(r);
@@ -328,6 +330,7 @@ function drop(r) {
 /* 對齊、出聲、退回：所有事件與每 0.25 秒都走這裡 */
 function step(r) {
   const el = r.el, a = r.tw.a, t = now(); if (rigs.get(el) !== r) return;
+  if (r.wait) { if (lag(el)) return; r.wait = 0; next(r); }
   if (r.stall && (el.currentTime > r.stAt + .05 || (el.readyState >= 3 && t - r.stall > 300))) r.stall = 0;   // 有的瀏覽器緩衝完沒補 playing：原本的元素有在走就繼續，不然會一直無聲
   if (el.paused || el.ended || (r.stall && !(a.buf && t - r.stall < 1200))) { hold(r.tw); return; }   // 整首都在手上的，原本的元素短暫緩衝時照播
   if (ctx.state !== 'running') { wake(); if (r.wet) { if (!r.badAt) r.badAt = t; else if (t - r.badAt > 500) dryNow(r); } return; }   // 剛按播放、正在叫醒：等半秒，叫不醒就用原音

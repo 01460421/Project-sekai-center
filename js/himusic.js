@@ -9,6 +9,8 @@
    M.play(tracks,opt)  從第一首播，多首就一首接一首；opt：full 完整版、shuffle 打散、at 從第幾秒。可給單首
    M.queue(tracks)     接在後面；現在沒東西在播就直接播
    M.next() pause() resume() stop()    沒有下一首時 next() 換目前角色的另一首
+   M.prev() insert(tracks,opt)         上一首（播超過 5 秒是回到開頭）、插到下一首
+   M.set({ vol 0～100, rep 'off'|'one'|'all', shuf 布林, sleep 分鐘|'song'|0 })   只改有給的；iOS 不能調音量，回 false。狀態在 M.state
    M.renderCard(part)  {t:'music', tracks:[…]} → 歌曲卡片 DOM（播放狀態自己會跟著變）
    M.run(part)         執行 play_music 的結果（action＋tracks＋full）。只給「剛收到的」，重看舊對話只用 renderCard
    M.unlock()          在使用者按下去的當下同步呼叫（送出鈕、範例、音符鈕），iOS 之後才放得出聲音；重複呼叫沒關係
@@ -29,8 +31,8 @@
 
 /* 資料檔的戳記查 data/stamps.js（js/hi.js 先載好；沒有就每小時換一次），每天重建資料不必改這支 */
 const DATA = () => import('/data/hi-vocals.js?v=' + ((window.SC_DATA_V || {})['hi-vocals.js'] || 't' + Math.floor(Date.now() / 36e5)));
-const GUARD = () => import('/js/playguard.js?v=a33dc58450');
-const SFX = () => import('/js/soundfx.js?v=2c07b75e40');   // 環繞音效、EQ：跟本站播放器同一份設定，打開面板或已經開著才載
+const GUARD = () => import('/js/playguard.js?v=4849ca10f0');
+const SFX = () => import('/js/soundfx.js?v=33f0b1bb43');   // 環繞音效、EQ：跟本站播放器同一份設定，打開面板或已經開著才載
 const SEARCH = () => import('/js/songsearch.js?v=860456b68e');
 const HOUR = 3600000, CLIP = 30, VOL = .88, XF = .5, FADE = .8, SHOW = 60;
 const NAMES = ['', '星乃一歌', '天馬咲希', '望月穗波', '日野森志步', '花里實乃理', '桐谷遙', '桃井愛莉', '日野森雫', '小豆澤心羽', '白石杏', '東雲彰人', '青柳冬彌', '天馬司', '鳳笑夢', '草薙寧寧', '神代類',
@@ -175,10 +177,13 @@ export function createMusic(o) {
   /* ================= 引擎 =================
      佇列的一格：{ t 曲目, mode: 'short' 精華｜'full' 完整｜'mid' 完整版中段 } */
   const ios = isIos(), els = [], fades = new Map();
+  let rep = 'off', orig = null, slp = 0, stopNext = false;   // slp：睡眠定時到點的時間；stopNext：播完這首就停
   let tokN = 0, idx = 0, errRun = 0, msg = '', quiet = false, guarded = false, started = false, dead = false;
   const mk = () => { const a = new Audio(); a.__sbOwn = true; a.preload = 'auto'; els.push(a); return a; };
   mk(); if (!ios) mk();
   const other = a => els.find(x => x !== a) || null;
+  /* 接下來是第幾格（-1＝沒有）。單曲循環不走這裡：同一首沒有預載可接，播完在 ended 從頭 */
+  const nx = () => { const n = E._queue ? E._queue.length : 0; return rep === 'one' || stopNext ? -1 : idx + 1 < n ? idx + 1 : rep === 'all' && n > 1 ? 0 : -1; };
   const vol = (a, v) => { if (!ios) { try { a.volume = Math.max(0, Math.min(1, v)); } catch (e) {} } };
   /* 淡入淡出：照時間算。背景分頁的計時器會被放慢，最多晚一秒到位 */
   function fade(a, to, sec, done) {
@@ -213,7 +218,7 @@ export function createMusic(o) {
       a.onplaying = () => {
         if (a !== E._audio) return;
         a._switching = false; a._live = true; errRun = 0; msg = ''; quiet = false; started = true;
-        if (!a._fi) { a._fi = true; fade(a, VOL, a._in == null ? (a._it.mode === 'short' ? 0 : FADE) : a._in); a._in = null; }
+        if (!a._fi) { a._fi = true; fade(a, E._AC.vol, a._in == null ? (a._it.mode === 'short' ? 0 : FADE) : a._in); a._in = null; }
         if (!E.state.playAbn) E.state.playAbn = a._abn;
         paint(); E._msSoon(); ahead();
       };
@@ -223,11 +228,12 @@ export function createMusic(o) {
       a.ontimeupdate = () => {
         if (a !== E._audio || !a._live) return;
         const t = a.currentTime || 0, d = a.duration || 0; if (t >= a._lastT && t - a._lastT < 3) a._lastT = t;
+        if (slp && Date.now() >= slp) { slp = 0; E.setState({}); a._fo = true; fade(a, 0, 3, () => { a._fo = false; M.pause(); vol(a, E._AC.vol); }); return; }   // 用播放進度判斷：背景分頁的計時器不準
         pos(a); if (!d) return;
         const mid = a._it.mode === 'mid', end = mid ? Math.min(d, a._st + CLIP) : d, left = end - t;
         if (ios) { if (mid && left <= 0 && !a._fo) { a._fo = true; ended(a); } return; }
         if (a._fo) return;
-        if (E._queue[idx + 1] && left <= XF + .1) { a._fo = true; E._crossfade(a); }
+        if (nx() >= 0 && left <= XF + .1) { a._fo = true; E._crossfade(a); }
         else if (mid && left <= FADE) { a._fo = true; fade(a, 0, FADE, () => ended(a)); }
       };
       /* 還沒播到尾就丟 ended 是 Safari 誤報（js/app.js 的 _wire 有來由）：接回實際秒數 */
@@ -255,13 +261,13 @@ export function createMusic(o) {
       if (n && n._it === it && !n.error) a = n;   // 已經預載好
       els.forEach(x => { if (x !== a) { unfade(x); try { x.pause(); } catch (e) {} } });
       E._audio = a; if (a !== n) E._newAudio(it, a);
-      a._fi = false; a._fo = false; a._in = null; vol(a, a._it.mode === 'short' ? VOL : 0);
+      a._fi = false; a._fo = false; a._in = null; vol(a, a._it.mode === 'short' ? E._AC.vol : 0);
       E.state.playerOn = true; E.state.playAbn = it.t.abn; paint(); go(a); E._msSoon();
     },
     _crossfade(c) {
-      const it = E._queue[idx + 1], n = other(c); if (!it || !n) return;
+      const i = nx(), it = E._queue[i], n = other(c); if (!it || !n) return;
       if (n._it !== it) E._newAudio(it, n);
-      idx++; E._cur = it; E._audio = n; n._fi = false; n._fo = false; n._in = XF; vol(n, 0); E.state.playAbn = it.t.abn; paint(); go(n); E._msSoon();
+      idx = i; E._cur = it; E._audio = n; n._fi = false; n._fo = false; n._in = XF; vol(n, 0); E.state.playAbn = it.t.abn; paint(); go(n); E._msSoon();
       fade(c, 0, XF, () => { try { c.pause(); } catch (e) {} ahead(); });
     },
     _onEnded: () => forth(),
@@ -270,15 +276,15 @@ export function createMusic(o) {
       if (act === 'prev') { if (a.currentTime - a._st > 5 || !idx) { try { a.currentTime = a._st; } catch (e) {} } else E._playAbnDirect(idx - 1); return; }
       if (E.state.playAbn) { a.pause(); E.setState({ playAbn: '' }); return; }
       if (a._done || a.ended) { a._done = false; a._fi = false; a._fo = false; a._lastT = a._st; try { a.currentTime = a._st; } catch (e) {} }
-      vol(a, a._live ? VOL : a.volume); E.state.playAbn = a._abn; paint(); go(a);
+      vol(a, a._live ? E._AC.vol : a.volume); E.state.playAbn = a._abn; paint(); go(a);
     },
     _playerStop() {
       els.forEach(x => { unfade(x); x._live = false; x._it = null; x.onerror = null; try { x.pause(); if (x.getAttribute('src')) { x.removeAttribute('src'); x.load(); } } catch (e) {} });
-      E._audio = null; E._queue = null; E._cur = null; idx = 0; msg = ''; E.setState({ playerOn: false, playAbn: '' }); E._msSoon();
+      E._audio = null; E._queue = null; E._cur = orig = null; idx = slp = 0; stopNext = false; msg = ''; E.setState({ playerOn: false, playAbn: '' }); E._msSoon();
     }
   };
   const reset = a => { a._fi = a._fo = a._rec = a._live = a._done = a._retry = false; };
-  const forth = () => { if (E._queue && E._queue[idx + 1]) jump(idx + 1); else another(); };
+  const forth = () => { const i = E._queue ? idx + 1 < E._queue.length ? idx + 1 : rep === 'all' ? 0 : -1 : -1; if (i >= 0) jump(i); else another(); };
   const jump = i => E._playAbnDirect(i);
   function go(a) {
     const tok = a._tok; let p; try { p = a.play(); } catch (e) {}
@@ -290,14 +296,15 @@ export function createMusic(o) {
   function halt(a, why) { a._switching = false; a._rec = false; try { a.pause(); } catch (e) {} msg = why; quiet = false; E.setState({ playAbn: '' }); say(why); }
   function ended(a) {
     if (a !== E._audio) return;
-    if (E._queue[idx + 1]) { E._onEnded(); return; }
-    a._done = true; try { a.pause(); } catch (e) {} E.setState({ playAbn: '' }); E._msSoon();
+    if (rep === 'one' && !stopNext) { a._fi = a._fo = false; a._lastT = a._st; vol(a, 0); try { a.currentTime = a._st; } catch (e) {} go(a); return; }
+    if (nx() >= 0) { E._onEnded(); return; }
+    stopNext = false; a._done = true; try { a.pause(); } catch (e) {} E.setState({ playAbn: '' }); E._msSoon();
   }
   function ahead() {   // 先載下一首（iOS 只有一個元素，不預載）
     if (ios || !E._queue) return;
-    const it = E._queue[idx + 1], n = E._audio && other(E._audio); if (!it || !n || n._it === it || fades.has(n)) return;
+    const it = E._queue[nx()], n = E._audio && other(E._audio); if (!it || !n || n === E._audio || n._it === it || fades.has(n)) return;
     const c = E._audio, wait = c.readyState < 4 ? 1500 : 200;
-    setTimeout(() => { if (E._audio === c && E._queue && E._queue[idx + 1] === it && n._it !== it && !fades.has(n)) E._newAudio(it, n); }, wait);
+    setTimeout(() => { if (E._audio === c && E._queue && E._queue[nx()] === it && n._it !== it && !fades.has(n)) E._newAudio(it, n); }, wait);
   }
   function another() {   // 沒有下一首：目前角色的另一首
     const c = getChar(), cur = E._cur && E._cur.t.abn;
@@ -447,7 +454,7 @@ export function createMusic(o) {
   function give() {
     if (!started) return;
     const it = E._cur, a = E._audio, full = !!it && it.mode === 'full', pl = full ? { q: E._queue.map(x => x.src || { id: x.t.id, title: x.t.title, composer: '', abn: x.t.abn, abnV: x.t.type === 's' ? '' : x.t.abn, abnS: x.t.type === 's' ? x.t.abn : '', jkt: x.t.jkt || 'jacket_s_' + String(x.t.id).padStart(3, '0') }),
-      i: idx, pos: Math.floor(a.currentTime || a._resume || 0), on: E.state.playAbn ? 1 : 0, abn: it.t.abn, full: 1 } : null;
+      i: idx, pos: Math.floor(a.currentTime || a._resume || 0), on: E.state.playAbn ? 1 : 0, abn: it.t.abn, full: 1, rep: rep === 'off' ? undefined : rep, end: slp || (stopNext ? 'song' : undefined) } : null;   // rep、end 只在這頁設過才帶，沒帶就照本站原本的
     ss('hi-music', { t: Date.now(), pl });
     const s = ss('sekai-snap'); if (s) { if (pl) s.pl = pl; else if (s.pl) s.pl.on = 0; s.t = Date.now(); ss('sekai-snap', s); }
     if (a && E.state.playAbn) M.pause();
@@ -459,9 +466,21 @@ export function createMusic(o) {
     button,
     play(x, p) {
       p = p || {}; let l = items(x, p.full); if (!l.length) return false; if (p.shuffle) l = mix(l); if (p.at) l[0].at = p.at;
-      quiet = !!p.quiet && !E.state.playAbn; E._queue = l; errRun = 0; jump(0); guard(); return true;
+      quiet = !!p.quiet && !E.state.playAbn; E._queue = l; orig = null; errRun = 0; jump(0); guard(); return true;
     },
-    queue(x, p) { const l = items(x, p && p.full), a = E._audio; if (!l.length) return false; if (!E._queue || !a || a._done) return M.play(x, p); E._queue = E._queue.concat(l); paint(); if (E.state.playAbn) ahead(); return true; },
+    queue(x, p) { const l = items(x, p && p.full), a = E._audio; if (!l.length) return false; if (!E._queue || !a || a._done) return M.play(x, p); E._queue = E._queue.concat(l); if (orig) orig = orig.concat(l); paint(); if (E.state.playAbn) ahead(); return true; },
+    insert(x, p) { const l = items(x, p && p.full), a = E._audio; if (!l.length) return false; if (!E._queue || !a || a._done) return M.play(x, p); E._queue.splice.apply(E._queue, [idx + 1, 0].concat(l)); if (orig) orig = orig.concat(l); paint(); ahead(); return true; },
+    prev() { E._plCtl('prev'); },
+    set(p) {
+      let ok = true;
+      if (p.vol != null) { if (ios) ok = false; else { E._AC.vol = VOL * Math.max(0, Math.min(100, p.vol)) / 100; if (E._audio && E.state.playAbn && !E._audio._fo) fade(E._audio, E._AC.vol, .25); } }
+      if (p.rep) rep = p.rep;
+      if (p.sleep != null) { stopNext = p.sleep === 'song'; slp = +p.sleep > 0 ? Date.now() + p.sleep * 6e4 : 0; }
+      if (p.shuf != null && E._queue && p.shuf !== !!orig) {   // 只打散還沒播的；關掉時照原本的順序，從現在這首往下
+        if (p.shuf) { orig = E._queue.slice(); E._queue = E._queue.slice(0, idx + 1).concat(mix(E._queue.slice(idx + 1))); } else { E._queue = orig; orig = null; idx = Math.max(0, E._queue.indexOf(E._cur)); }
+      }
+      paint(); if (E.state.playAbn) ahead(); return ok;
+    },
     next() { forth(); },   // 不經過守門員包過的 _onEnded：它會把 2.5 秒內的第二次當成重複事件丟掉
     pause() { if (E.state.playAbn) E._plCtl('toggle'); },
     resume() { const a = E._audio, it = E._cur; if (E.state.playAbn || !a) return; msg = '';
@@ -487,7 +506,7 @@ export function createMusic(o) {
       if (a === 'next') M.next(); else if (a === 'pause') M.pause(); else if (a === 'stop') M.stop(); else if (a === 'queue') M.queue(p.tracks, { full: p.full, quiet: true });
       else if (p && p.tracks && p.tracks.length) M.play(p.tracks, { full: p.full, quiet: true });   // quiet：被擋就只留卡片上的播放鈕，不出播放列
     },
-    get state() { const a = E._audio, it = E._cur; return { playing: !!E.state.playAbn, abn: it ? it.t.abn : '', mode: it ? it.mode : '', index: idx, total: E._queue ? E._queue.length : 0, time: a ? a.currentTime : 0, msg }; },
+    get state() { const a = E._audio, it = E._cur; return { playing: !!E.state.playAbn, abn: it ? it.t.abn : '', mode: it ? it.mode : '', index: idx, total: E._queue ? E._queue.length : 0, time: a ? a.currentTime : 0, msg, cur: it && it.t, next: E._queue ? E._queue.slice(idx + 1, idx + 6).map(x => x.t) : [], vol: Math.round(E._AC.vol / VOL * 100), rep, shuf: !!orig, sleep: stopNext ? 'song' : slp ? Math.max(1, Math.round((slp - Date.now()) / 6e4)) : 0 }; },
     openPanel() { if (!pan) openPanel(); }, closePanel,
     destroy() { E._playerStop(); closePanel(); bar.remove(); dead = true; removeEventListener('pagehide', give); removeEventListener('resize', place); document.removeEventListener('visibilitychange', nod); },
     _e: E, _els: els

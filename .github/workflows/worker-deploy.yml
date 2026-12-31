@@ -17,6 +17,7 @@ on:
       - 'js/hitools.js'
       - 'js/hicmd.js'
       - 'js/songsearch.js'
+      - 'js/musicpick.js'
       - 'js/saytext.js'
       - 'data/ai-providers.js'
 concurrency:
