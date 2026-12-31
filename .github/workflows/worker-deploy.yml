@@ -17,6 +17,7 @@ on:
       - 'js/hitools.js'
       - 'js/hicmd.js'
       - 'js/songsearch.js'
+      - 'js/saytext.js'
       - 'data/ai-providers.js'
 concurrency:
   group: worker-deploy
@@ -85,6 +86,7 @@ jobs:
           node worker/test/hi-byok-chat.mjs
           node worker/test/hi-persona.mjs
           node worker/test/hi-story.mjs
+          node worker/test/voice.mjs
       - name: 部署
         working-directory: worker
         env:

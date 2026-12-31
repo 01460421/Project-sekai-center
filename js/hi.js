@@ -290,6 +290,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   function keepId() { if (DK) store('sessionStorage', 'hi-dock-c', cur); }   // 母頁換頁重開小窗時接著看這個對話
   function draftKey() { return 'hi-draft:' + (cur || 'new'); }
   function stopView() {   // 只是不看了，後端照樣跑完
+    if (VO) VO.off(live);
     if (live) { var id = live.chat; live.off = true; if (live.ctrl) live.ctrl.abort(); live = null; chats.forEach(function (c) { if (c.id === id) c.busy = true; }); poll(); }
     button();
   }
@@ -387,11 +388,18 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   var M = null, music = null;
   function loadMusic() {
     return music || (music = Promise.all([import('/js/himusic.js?v=170cc4c918'), stamps()]).then(function (got) {
-      M = got[0].createMusic({ mount: $('mu'), getChar: function () { return H.getChar(who.char).id; }, api: { tr: T, say: say, incoming: !DK, onPlay: function (on) { if (DK) toDock('music', { on: on }); } }, onBeat: function (b) { beat = b; var s = awake.el.getAttribute('data-s'); if (s === 'idle' || s === 'nod') rest(awake); } });
+      M = got[0].createMusic({ mount: $('mu'), getChar: function () { return H.getChar(who.char).id; }, api: { tr: T, say: say, incoming: !DK, onPlay: function (on) { if (VO) VO.music(on); if (DK) toDock('music', { on: on }); } }, onBeat: function (b) { beat = b; var s = awake.el.getAttribute('data-s'); if (s === 'idle' || s === 'nod') rest(awake); } });
       $('add').parentNode.insertBefore(M.button, $('file').nextSibling);
       if (window.MutationObserver) new MutationObserver(keep).observe($('mu'), { childList: true });   // 播放列出現會把訊息往上推
       return M;
     }, function () { music = null; return null; }));
+  }
+  /* ---------- 語音（js/hivoice.js）：唸回答、用說的輸入 ---------- */
+  var VO = null, voP = null;
+  function loadVoice() {
+    return voP || (voP = import('/js/hivoice.js?v=1fc0e0906f').then(function (m) {
+      return (VO = m.mount({ T: T, h: h, ic: ic, raw: raw, DK: DK, dock: toDock, warn: warn, edited: edited, drawer: drawer, text: $('text'), sw: $('sw'), side: $('own'), cur: function () { return cur; }, music: function () { return M; }, lang: function () { return I18 ? I18.currentLang() : 'zh-TW'; } }));
+    }, function () { voP = null; return null; }));
   }
   function musicEl(p) { var e = h('div', { 'class': 'mus' }); loadMusic().then(function (m) { if (!m) return; e.appendChild(m.renderCard(p)); keep(); }); return e; }
 
@@ -610,6 +618,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     var end = h('div', { 'class': 'end' }), tool = function (label, icon, fn) { end.appendChild(h('button', { type: 'button', 'class': 'ib', 'aria-label': label, title: label, on: { click: fn } }, ic(icon))); };
     if (t) tool('複製', 'copy', function (e) { copy(t, e.currentTarget); });
     if (m.state !== 'error' && (t || !(m.parts || []).some(function (p) { return p.t === 'chart'; }))) tool('重做', 'redo', function () { redo(v); });
+    if (t) loadVoice().then(function (x) { if (x) x.tool(v, end, end.firstChild); });   // 語音在 js/hivoice.js
     if (end.firstChild) E.appendChild(end);
   }
   async function copy(t, b) {
@@ -630,16 +639,18 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   }
   function newLive(q) {
     var v = ansEl({ id: '', role: 'assistant', parts: [], files: [], sources: [] }, true);
-    v.chat = cur; v.last = Date.now(); live = v; $('msgs').appendChild(v.el); wake(v.ava); v.ava.setState(v.act = 'think'); button(); stick = false; pinTo(v);
+    v.chat = cur; v.last = Date.now(); live = v; if (VO) VO.take(v); $('msgs').appendChild(v.el); wake(v.ava); v.ava.setState(v.act = 'think'); button(); stick = false; pinTo(v);
     if (SLASH.test(q || '')) view().then(function (x) { if (x && !v.off) x.wait(v, q); });   // 等圖的骨架
     return v;
   }
   async function send(text, ids, keep) {   // keep：從輸入框送的，失敗要把字和檔案放回去
     if (live || sending) return;
+    if (VO) { VO.stop(); VO.unlock(); }
     if (M) M.unlock();   // iOS 只有在按下去的當下能解鎖聲音，等 AI 決定要播歌時就來不及了
     sending = true; warn(''); button();
     var put = files, uEl = null, v = null, from = cur, seq = openSeq;
     var back = function (e) {   // 還沒開始回答就失敗：收回那則訊息，已打的字與檔案放回輸入框
+      if (VO) VO.fail(v, e);
       if (live === v) live = null;
       if (uEl && uEl.parentNode) uEl.parentNode.removeChild(uEl);
       if (v && v.el.parentNode) v.el.parentNode.removeChild(v.el);
@@ -656,7 +667,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
         cur = c.id; keepId(); chats.unshift({ id: cur, title: '', updated_at: Date.now(), busy: false, char: who.char, grade: who.grade }); store('sessionStorage', 'hi-now', cur + '|' + who.char);
         history.replaceState({ n: depth }, '', '#c=' + cur);
       }
-    } catch (e) { sending = false; if (me) back(e); return; }
+    } catch (e) { sending = false; if (me) back(e); else if (VO) VO.fail(null, e); return; }
     if (keep) { files = []; drawFiles(); $('text').value = ''; store('sessionStorage', 'hi-draft:' + (from || 'new'), from ? '' : kept); if (!from) kept = ''; grow(); }
     at(true); H.burst($('sw')); store('localStorage', 'hi-seen', '1'); $('seen').hidden = true;
     uEl = userEl({ role: 'user', parts: [{ t: 'text', text: text }], files: ids }); $('msgs').appendChild(uEl);
@@ -759,7 +770,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     for (;;) {
       try {
         var d = await api('/hi/chats/' + v.chat); if (v.off) return;
-        if (!d.busy) { reload(d); loadChats().catch(function () {}); return; }
+        if (!d.busy) { if (VO) VO.settled(v, d); reload(d); loadChats().catch(function () {}); return; }
       } catch (e) { if (v.off || !me) return; if (e.status === 404) { go(''); return; } }
       await wait(2000); if (v.off) return;   // 後端正在收尾（或暫時連不上）：等一下再看
     }
@@ -804,13 +815,13 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     v.over = true; v.live = false; if (live === v) live = null;
     if (v.ctrl) v.ctrl.abort();
     v.m = v.el._m = m; v.el.removeAttribute('aria-busy'); v.ava.setState(m.state === 'error' ? 'error' : m.state === 'done' ? 'done' : 'idle'); if (beat && m.state !== 'error') setTimeout(function () { if (awake === v.ava) rest(v.ava); }, 700); paint(v); keep(); button(); toDock('done');
-    if (V) V.remember(v);
+    if (V) V.remember(v); if (VO) VO.tick(v, 1);
     say(m.state === 'error' ? '非常抱歉，回答中途中斷了。' : '回答完成');
     loadMe().catch(function () {}); loadChats().catch(function () {});
   }
   function tick(v) {   // 一秒最多畫十幾次：每個字都重畫，長回答在手機上會卡
     if (v.t) return;
-    v.t = setTimeout(function () { v.t = 0; if (v.off || v.over) return; paint(v); keep(); }, 70);
+    v.t = setTimeout(function () { v.t = 0; if (v.off || v.over) return; paint(v); keep(); if (VO) VO.tick(v); }, 70);
   }
   async function stop() {
     var v = live; if (!v) return; v.stopping = true; button();
@@ -827,6 +838,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
       if (!/\S/.test($('text').value)) { $('text').value = plain(q._m); edited(); }
       warn('這則的附檔已經讀不到，請重新附加後再送出。'); $('text').focus(); return;
     }
+    if (VO) { VO.stop(); VO.unlock(); }
     if (M) M.unlock();
     if (last && (st === 'error' || st === 'stopped' || st === 'max' || st === 'refused')) {
       warn(''); v.el.parentNode.removeChild(v.el);
@@ -1027,14 +1039,15 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
   function put(t) { if (fbUp) fbUp.close(true); if (!/\S/.test($('text').value)) { $('text').value = t; edited(); } $('text').focus(); }
   /* 首頁卡片按了送出：等開頁與舊對話載完才送；現在不能送就改成草稿。ok(1) 已送出、ok(0) 變草稿 */
   var upR, upP = new Promise(function (ok) { upR = ok; });
-  function fromHome(t, ok) {
+  async function fromHome(t, ok, vo) {   // vo：語音助手送的，回答要一路報回母頁
+    if (vo) await loadVoice();
     upP.then(function () { return showP; }).then(function () {
-      if (me && !live && !sending && !(me.block && !own()) && !files.length && !/\S/.test($('text').value)) { send(t, [], true); ok(1); return; }
+      if (me && !live && !sending && !(me.block && !own()) && !files.length && !/\S/.test($('text').value)) { if (VO) VO.want = vo; send(t, [], true); ok(1); return; }
       var d = me ? $('text').value : store('sessionStorage', draftKey()); if (/\S/.test(d)) t = d + '\n' + t;   // 母頁收到回報會清掉它那一份
       if (me) $('text').value = t; store('sessionStorage', draftKey(), t); grow(); ok(0);
     });
   }
-  if (DK) dockP = import('/js/hipage.js?v=239ad6e5d8').then(function (m) {
+  if (DK) dockP = import('/js/hipage.js?v=a6756af6aa').then(function (m) {
     dock = m.connect({
       env: function (e, was) {
         flag('inl', e.inl); flag('wc', e.wc); flag('theme-dark', e.theme === 'dark'); flag('theme-light', e.theme === 'light'); news(e.unread); if (!was || was.page !== e.page) here();
@@ -1042,7 +1055,8 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
         if (was && was.me !== e.me) { if (fbUp) fbUp.refresh(); if (e.me !== (me && me.kind !== 'guest' ? 1 : 0)) boot(); }   // 在母頁登入或登出
       },
       open: function (view, focus) { shown = true; away(); if (view === 'fb') openFb(focus); else if (focus) { if (fbUp && fbUp.isOpen) fbUp.open(true); else $('text').focus(); } keep(); },
-      hide: function () { shown = false; away(); },
+      hide: function () { shown = false; away(); if (VO) VO.stop(); },
+      stop: stop, hold: function (on) { if (VO) VO.hold(on); else if (on && M) M.pause(); },
       send: fromHome,
       ask: function (t) { if (me) put(t); else later = t; },
       kb: function (on) { $('app').classList.toggle('kb', on); keep(); },
@@ -1077,7 +1091,7 @@ import * as H from '/js/hichar.js?v=e6ca4041f8';
     loadChats().catch(function (e) { if (me) warn(e.message); });
     showP = show(idOf()); upR(); if (later) { put(later); later = ''; }
     if (asked && !cur) { asked = ''; setTimeout(function () { if (!cur) submit(); }, STILL.matches ? 0 : Math.max(0, 500 - (Date.now() - t0))); booting = queued = false; button(); } else flush(true);   // 等進場的放大（0.36 秒）播完再送：送出會把輸入框移到底部，兩個動作疊在一起會先往上再往下跳
-    loadMusic();   // 本站正在播的歌要接著播，所以不等第一次按音符鈕
+    loadVoice(); loadMusic();   // 本站正在播的歌要接著播，所以不等第一次按音符鈕
   }
   if (store('sessionStorage', 'hi-fb-open')) { store('sessionStorage', 'hi-fb-open', ''); openFb(false); }   // 為了送出去登入，回來接著寫
   setTimeout(fbPoll, 3000); setInterval(fbPoll, 90000);

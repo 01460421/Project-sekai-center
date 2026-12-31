@@ -166,6 +166,25 @@ HI_QQ_USD = "1"
 HI_MONTH_SITE = "100"
 HI_OFF = ""
 
+# 語音（/hi/chats/<id>/say、/hi/stt；src/tts.js、src/stt.js）。改這裡的數字就能調，不必動程式：
+# - 唸出來用 Google Cloud Text-to-Speech，金鑰 GOOGLE_TTS_KEY 在網站後台「金鑰」區設；沒設時前端改用裝置語音。
+#   TTS_MONTH_SITE 全站每月字數（WaveNet 每月免費 400 萬字，留一點餘裕）、TTS_DAY_USER 登入者每天、TTS_DAY_GUEST 訪客每天。
+# - 聽寫用 Workers AI 的 Whisper：STT_DAY_*_MIN 是每天幾分鐘（全站 200 分鐘約等於每天的免費量）、STT_MAX_SEC 單句秒數、STT_MAX_KB 檔案大小。
+# - TTS_OFF、STT_OFF："1" 立刻關閉那一項。
+TTS_MONTH_SITE = "3500000"
+TTS_DAY_USER = "6000"
+TTS_DAY_GUEST = "1500"
+TTS_OFF = ""
+STT_DAY_SITE_MIN = "200"
+STT_DAY_USER_MIN = "20"
+STT_DAY_GUEST_MIN = "5"
+STT_MAX_SEC = "30"
+STT_MAX_KB = "1024"
+STT_OFF = ""
+
+[ai]
+binding = "AI"
+
 # SEKAI 機器人 Worker 跟這個 Worker 在同一個 Cloudflare 帳號時，可以用 service binding 直接呼叫（不經公網，優先於 BOT_API_BASE）。
 # 確認機器人 Worker 的名稱是 pjsk-bot 之後再拿掉註解。
 # [[services]]

@@ -2,7 +2,7 @@
    信封 { hi: 2, type, … }；只收同源、來源是母頁的；認不得的 type 或型別不對的欄位直接略過。另一端是 js/hidock.js 的 onMsg。
    page_read、page_act 在這裡只是轉手：母頁執行、畫確認卡，這裡等結果。 */
 const RUN_MS = 140000, s = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
-export function connect(on) {   // on：{ env(e), open(view, focus), hide(), ask(text)：只當草稿, send(text, ok)：使用者在首頁按了送出，同一個 id 只給一次，處理完叫 ok(1 或 0), kb(布林), music() }
+export function connect(on) {   // on：{ env(e), open(view, focus), hide(), ask(text)：只當草稿, send(text, ok, vo)：使用者在首頁按了送出（vo：語音助手送的），同一個 id 只給一次，處理完叫 ok(1 或 0), kb(布林), music() }
   const wait = {}, took = {}, O = location.origin; let env = null;
   const post = (type, d) => { parent.postMessage(Object.assign({ hi: 2, type }, d), O); };
   addEventListener('message', e => {
@@ -14,7 +14,9 @@ export function connect(on) {   // on：{ env(e), open(view, focus), hide(), ask
     } else if (d.type === 'open') on.open(d.view === 'fb' ? 'fb' : 'chat', !!d.focus);
     else if (d.type === 'hide') on.hide();
     else if (d.type === 'ask') { const t = s(d.text, 2000); if (/\S/.test(t)) on.ask(t); }
-    else if (d.type === 'send') { const t = s(d.text, 2000), id = typeof d.id === 'number' ? String(d.id) : s(d.id, 60); if (id && /\S/.test(t) && !took[id]) { took[id] = 1; on.send(t, ok => post('sent', { id: d.id, ok })); } }
+    else if (d.type === 'send') { const t = s(d.text, 2000), id = typeof d.id === 'number' ? String(d.id) : s(d.id, 60); if (id && /\S/.test(t) && !took[id]) { took[id] = 1; on.send(t, ok => post('sent', { id: d.id, ok }), d.vo ? String(d.id) : ''); } }
+    else if (d.type === 'stop') on.stop();   // 語音助手：停止回答、音樂先停一下
+    else if (d.type === 'hold') on.hold(d.on === true);
     else if (d.type === 'kb') on.kb(!!d.on);
     else if (d.type === 'music') { if (d.on === true) on.music(); }
     else if (d.type === 'result' && typeof d.id === 'string' && typeof d.output === 'string' && Object.prototype.hasOwnProperty.call(wait, d.id)) wait[d.id]({ output: d.output, is_error: d.is_error === true });

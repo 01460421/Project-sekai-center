@@ -62,7 +62,7 @@ const LEAVE = set('onSrvPick onJnSrvGo onStarEgg');   // 會整頁重載或離�
 const LOCAL_F = '#rc-calc [data-k="t"],#rc-calc [data-k="f"]';   // 計算中心「目標精準 P」的兩格：js/race.js 自己畫的，只存本機
 const LOCAL = '.mf-btn,.mf-x,.mf-clr';   // 沒有 React 處理函式、但只動畫面的按鈕：手機的篩選面板（js/mobdb.js）
 const DENY_PAGES = set('admin botadm');
-const SHELL = '.hp-panel,.hp-fab,.hp-tip,.hp-scrim,.hd-panel,.hd-cf,.chz';   // .chz＝圖表的全螢幕檢視（js/hichart.js）
+const SHELL = '.hp-panel,.hp-fab,.hp-tip,.hp-scrim,.hd-panel,.hd-cf,.chz,.vo,.vo-card,.vo-stop,.vq';   // .chz＝圖表的全螢幕檢視（js/hichart.js）
 const PRIVATE = SHELL + ',[data-hi-private],input[type=password],input[autocomplete$="password"],input[autocomplete^="cc-"],input[autocomplete="one-time-code"]';
 const SECRET = /密碼|密码|金鑰|密鑰|password|passwd|secret|token|api[\s_-]?key/i;   // 輸入框自己的名稱，不是按鈕文字
 const VIEW = /(Tab|View)$/;   // 切換檢視的分頁：跟要做的事無關，不列在確認卡上
@@ -530,7 +530,7 @@ export function mount(app) {
       const el = h('div', { class: 'hd-cf' }, box), prev = document.activeElement;
       const end = r => {
         if (!card || card.end !== end) return;
-        card = null; clearTimeout(t1); clearInterval(t2); clearTimeout(t3); window.removeEventListener('keydown', key, true); el.remove();
+        card = null; if (voCb) voCb({ type: 'card', on: 0 }); clearTimeout(t1); clearInterval(t2); clearTimeout(t3); window.removeEventListener('keydown', key, true); el.remove();
         try { if (prev && prev.isConnected && prev !== document.body) prev.focus({ preventScroll: true }); } catch (e) {}
         if (r !== 'ok') app._ovSync();   // 按了執行的，等動作做完再收那一筆歷史（pageAct），免得跟換頁搶
         done(r);
@@ -550,7 +550,7 @@ export function mount(app) {
       const t2 = setInterval(() => { if (check && !check()) end('stale'); }, 400);
       const t3 = setTimeout(() => { yes.disabled = false; }, 500);   // 卡片剛跳出來時手指可能正要點別的地方
       window.addEventListener('keydown', key, true);
-      card = { end };
+      card = { end }; if (voCb) voCb({ type: 'card', on: 1 });
       document.body.appendChild(el);
       app._ovSync();   // 卡片也佔一筆返回紀錄：按返回＝取消（app 的 _pop 會先問 back()）
       try { no.focus({ preventScroll: true }); } catch (e) {}
@@ -772,6 +772,10 @@ export function mount(app) {
   const root = document.documentElement;
   const mob = () => !!app.state.mobile;
   function post(m) { try { if (fr && fr.contentWindow) fr.contentWindow.postMessage(Object.assign({ hi: 2 }, m), location.origin); } catch (e) {} }
+  /* 語音助手（js/voice.js）：沿用首頁卡片那條「送一句話」，身分、額度、工具、確認卡都一樣；只多收回答的進度。
+     這裡沒有「同意」：會改資料的動作一定要使用者在確認卡上親手按 */
+  let voQ = null, voCb = null, voN = 0;
+  const voFlush = () => { if (ready && voQ) { const m = voQ; voQ = null; post(m); } };
   const chatId = () => { try { const c = sessionStorage.getItem('hi-dock-c') || ''; return /^[\w-]{1,64}$/.test(c) ? c : ''; } catch (e) { return ''; } };
   function cover(late) {   // iframe 還沒好：載入中與關閉鈕；太久沒好再給重試與快速回答
     let c = panel.querySelector('.hd-ld'); if (c) c.remove();
@@ -946,7 +950,7 @@ export function mount(app) {
     if (!fr || e.origin !== location.origin || e.source !== fr.contentWindow || !d || d.hi !== 2 || typeof d.type !== 'string') return;
     if (/^(close|esc|expand|quick|auth|zoom)$/.test(d.type)) disarm();   // 使用者在小窗裡按的（那邊的點擊這裡收不到），不是動作引發的
     switch (d.type) {
-      case 'ready': { ready = true; clearTimeout(slow); const c = panel.querySelector('.hd-ld'); if (c) c.remove(); sendEnv(true); if (kb) post({ type: 'kb', on: true }); sendOpen(); break; }
+      case 'ready': { ready = true; clearTimeout(slow); const c = panel.querySelector('.hd-ld'); if (c) c.remove(); sendEnv(true); if (kb) post({ type: 'kb', on: true }); sendOpen(); voFlush(); break; }
       case 'run': onRun(d); break;
       case 'cancel': onCancel(d); break;
       case 'close': case 'esc': shut(); break;
@@ -955,7 +959,9 @@ export function mount(app) {
       case 'auth': if (d.p === 'discord' || d.p === 'google') { try { sessionStorage.setItem('hi-dock-open', '1'); } catch (er) {} location.href = G + '/auth/' + d.p + '?r=' + encodeURIComponent(back()); } break;
       case 'me': app.loadMe(true); break;
       case 'fb': app.hpSeenSync(); break;
-      case 'sent': onSent(d); break;
+      case 'ans': if (voCb) voCb(d); break;
+      case 'hush': if (voCb) voCb(d); import('./voicehold.js?v=0000000000').then(m => (d.on ? m.hold : m.release)(app, 'dock')).catch(() => {}); break;   // 小窗在唸或在聽：母頁的音樂先停
+      case 'sent': if (voCb) voCb(d); onSent(d); break;
       case 'done': if (!vis && !app.state.hiDot) app.setState({ hiDot: true }); break;   // 沒在看的時候回答好了：右下角按鈕亮一點
       case 'zoom': onZoom(d); break;
       case 'music': if (d.on && app._audio && app.state.playAbn) { app._audio.pause(); app.setState({ playAbn: '' }); } break;
@@ -974,6 +980,12 @@ export function mount(app) {
     toggle(on) { app.hpToggle(on); },
     inline, get inlined() { return inl; },
     view(v) { wantView = v === 'fb' ? 'fb' : 'chat'; sendOpen(); },
+    voice: {
+      on(f) { voCb = f; },
+      send(t) { const id = 'v' + Date.now().toString(36) + (++voN); voQ = { type: 'send', text: String(t).slice(0, 2000), id, vo: 1 }; if (!fr) build(); voFlush(); return id; },
+      stop() { voQ = null; post({ type: 'stop' }); },
+      hold(on) { post({ type: 'hold', on: !!on }); },
+    },
     get card() { return !!card; },
     back() { if (!card) return false; card.end('no'); return true; },   // 返回鍵：有確認卡就只收卡
     ask(t) { wantAsk = String(t || '').slice(0, 2000); sendOpen(); },
