@@ -123,7 +123,7 @@ await T('預設關與設定', async () => {
 });
 await T('聽、直接指令', async () => {
   const p = await open('/app.html', { ls: [ON(), DEV] }); await p.waitForSelector('.vo-pin [data-s]'); await shot(p, 'pin-1440');
-  ok(await p.evaluate(() => { const r = document.querySelector('.vo-pin [data-s]').getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && !document.querySelector('.vo-pin [data-s]').getAnimations({ subtree: true }).some(a => a.playState === 'running'); }), '待命的球夠大、沒有動畫在跑');
+  ok(await until(p, () => { const r = document.querySelector('.vo-pin [data-s]').getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && !document.querySelector('.vo-pin [data-s]').getAnimations({ subtree: true }).some(a => a.playState === 'running'); }), '待命的球夠大、沒有動畫在跑');
   await orb(p); ok(await sr(p) && await st(p, 'listen'), '點球開始聽'); let s = await state(p); ok(s.edge === 'listen' && s.stop && s.h === '聆聽中' && !s.pin, '聽的時候有球、邊框、停止鈕', s); await shot(p, 'listen-1440');
   await say(p, '打開', false); ok((await state(p)).p === '打開', '即時文字'); const pg = await p.evaluate(() => ['songs', window.__app.PAGES.songs[0]]);
   await say(p, '打開' + pg[1]);
@@ -193,7 +193,7 @@ await T('設定頁截圖', async () => {
 });
 await T('雲端辨識', async () => {
   let p = await open('/app.html', { stt: 1, ls: [ON({ ok: 1 }), DEV] }); await p.waitForSelector('.vo-pin [data-s]'); await orb(p); await p.waitForSelector('.vq'); ok(/Cloudflare/.test(await p.textContent('.vq')) && await p.evaluate(() => window.__v.gum === 0), '後來才啟用雲端辨識：先重新說明，同意前不錄音'); await p.click('.vq .pri'); ok(await until(p, () => window.__v.gum === 1), '同意後才錄音'); await end(p);
-  p = await open('/app.html', { stt: 1, ls: [ON(), DEV] }); await p.waitForSelector('.vo-pin [data-s]'); await orb(p); ok(await until(p, () => window.__v.gum === 1) && await st(p, 'listen'), '開始錄音'); await say(p, '這七活動', false); ok((await state(p)).p === '這七活動', '電腦同時有即時文字'); await wait(1500);
+  p = await open('/app.html', { stt: 1, ls: [ON(), DEV] }); await p.waitForSelector('.vo-pin [data-s]'); await orb(p); ok(await until(p, () => window.__v.gum === 1) && await st(p, 'listen'), '開始錄音'); await sr(p); await say(p, '這七活動', false); ok(await until(p, () => { const e = document.querySelector('.vo-card p'); return !!e && e.textContent === '這七活動'; }), '電腦同時有即時文字'); await wait(1500);
   ok(await p.evaluate(() => { const c = [...document.querySelectorAll('.vo-at *,.vo-at')].some(e => /scale|--/.test(e.getAttribute('style') || '')); return c; }), '球跟著音量動'); if ((await state(p)).s === 'listen') await p.click('.vo-at [data-s]'); ok(await until(p, () => (window.__sent || []).join() === '這期活動什麼時候結束', null, 15000), '以雲端的結果為準', await p.evaluate(() => window.__sent));
   const u = p.net.filter(x => x.k === 'POST /hi/stt'); ok(u.length === 1 && /^audio\//.test(u[0].type) && u[0].n > 1000 && /lang=zh-TW/.test(u[0].q), '只送一次錄音', u); ok(await p.evaluate(() => window.__v.stream.getTracks().every(t => t.readyState === 'ended')), '麥克風關掉了'); await end(p);
   p = await open('/app.html', { stt: 1, deny: 1, ls: [ON(), DEV] }); await p.waitForSelector('.vo-pin [data-s]'); await orb(p); ok(await st(p, 'error') && (await state(p)).h === '沒有麥克風權限', '拒絕麥克風', await state(p)); await end(p);

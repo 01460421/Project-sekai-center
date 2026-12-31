@@ -1,5 +1,5 @@
-/* 語音彩球與螢幕邊框的畫法。照遊戲抽卡時四星那顆球的樣子自己畫：透明玻璃泡、左上一塊柔白高光、
-   白色亮圈，裡面由青、藍、紫流到粉，帶一點黃綠；待命時裡面是一顆彩色音符。沒有用任何遊戲圖檔。
+/* 語音彩球與螢幕邊框的畫法。球是遊戲抽卡時四星那顆：透明泡泡、左上柔白高光、細白亮圈，
+   裡面一顆彩虹音符（泡泡與音符用圖檔，其餘在這裡畫）。
 
    貼圖只在建立（或換主題）時畫一次，之後不再重畫：動的部分全由 CSS 的 transform／opacity 做。
    用逐點上色而不是 conic-gradient＋blur：舊 Safari 會每一格重算 blur，這樣只付一次。
@@ -35,28 +35,15 @@ function paint(w, h, f) {
   }
   g.putImageData(im, 0, 0); return c;
 }
+const mixC = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const mixW = (c, k) => [c[0] + (255 - c[0]) * k, c[1] + (255 - c[1]) * k, c[2] + (255 - c[2]) * k];
 function copy(src) { const c = cv(src.width, src.height); c.getContext('2d').drawImage(src, 0, 0); return c; }
 
-/* 球裡的底色：角度決定顏色，再用正弦把界線揉彎，看起來是流動的不是扇形 */
+/* 泡泡裡的底色：左青、中藍、右紫粉，左上到右下。圖還沒載到時也看得出是一顆球 */
 const texBody = () => paint(96, 96, (x, y) => {
-  const r = Math.sqrt(x * x + y * y), a = Math.atan2(y, x) / TAU;
-  const c = hue(PAL, a + .12 * Math.sin(r * 4.2 + a * TAU) + .05 * Math.sin(x * 5 + y * 3) + .56);
-  const w = .5 * (1 - step(0, .5, r)) + .04;
-  return mixW(c, w).concat(1 - step(.965, 1, r));
-});
-/* 上面那層：一條一條不同色的薄紗，跟底層反方向轉，兩層疊起來才像在流 */
-const texVeil = () => paint(96, 96, (x, y) => {
-  const r = Math.sqrt(x * x + y * y), a = Math.atan2(y, x);
-  const n = .5 + .5 * Math.sin(a * 2 + r * 5.5 + Math.sin(x * 4 - y * 2.5) * .9);
-  const c = hue(PAL, a / TAU - r * .5 + .1);
-  return mixW(c, .22 + .45 * n * n).concat(step(.35, .95, n) * .78 * step(.06, .4, r) * (1 - step(.955, .99, r)));
-});
-/* 思考：三道收進中心的亮弧 */
-const texSwirl = () => paint(104, 104, (x, y) => {
-  const r = Math.sqrt(x * x + y * y), a = Math.atan2(y, x);
-  const n = Math.pow(.5 + .5 * Math.sin(a * 3 + 7 * Math.pow(r, .7)), 3.2);
-  return mixW(hue(PAL, a / TAU + r * .3), .72).concat(n * .95 * step(.12, .4, r) * (1 - step(.78, .95, r)));
+  const r = Math.sqrt(x * x + y * y), t = Math.max(0, Math.min(1, .5 + (x * .62 + y * .42) * .72));
+  const c = t < .5 ? mixC([24, 214, 246], [76, 128, 255], t * 2) : mixC([76, 128, 255], [214, 84, 250], t * 2 - 1);
+  return c.concat((.3 + .36 * step(.1, .95, r)) * (1 - step(.955, .995, r)));
 });
 /* 光暈：外圍彩色，靠球那一側最亮。半徑 1/1.84 是球的邊 */
 const texHalo = dark => paint(96, 96, (x, y) => {
@@ -74,45 +61,8 @@ function rad(g, x, y, r, stops) {
   const q = g.createRadialGradient(x, y, 0, x, y, r);
   stops.forEach(s => q.addColorStop(s[0], s[1])); g.fillStyle = q;
 }
-/* 玻璃：不轉。光源固定在左上，球才像球 */
-function texGlass(px, dark) {
-  const c = cv(px), g = c.getContext('2d'), R = px / 2, o = px / 2, W = a => 'rgba(255,255,255,' + a + ')';
-  const small = px < 170;   // 小顆的亮圈與高光要粗一點，縮小後才留得住
-  g.translate(o, o);
-  const full = () => { g.beginPath(); g.arc(0, 0, R - .5, 0, TAU); g.fill(); };
-  /* 右下的暗部＋底部反光，做出厚度 */
-  rad(g, -R * .28, -R * .34, R * 1.45, [[0, 'rgba(60,52,190,0)'], [.52, 'rgba(60,52,190,0)'], [.84, 'rgba(64,44,190,.34)'], [1, 'rgba(48,30,150,.42)']]); full();
-  g.save(); g.beginPath(); g.arc(0, 0, R - .5, 0, TAU); g.clip();
-  rad(g, R * .3, R * .98, R * .78, [[0, 'rgba(255,226,246,.85)'], [.5, 'rgba(255,206,240,.3)'], [1, 'rgba(255,206,240,0)']]); g.fillRect(-R, -R, px, px);
-  /* 亮圈：往內慢慢淡掉，貼邊最亮 */
-  const q = g.createRadialGradient(0, 0, R * .7, 0, 0, R);
-  q.addColorStop(0, W(0)); q.addColorStop(.5, W(.12)); q.addColorStop(small ? .7 : .78, W(.5)); q.addColorStop(small ? .84 : .9, W(.98)); q.addColorStop(1, W(dark ? .85 : .7));
-  g.fillStyle = q; g.fillRect(-R, -R, px, px);
-  g.restore();
-  /* 淺色底：最外面一條淡藍紫，白圈才不會融進白底 */
-  if (!dark) { g.lineWidth = Math.max(1.5, px / 130); g.strokeStyle = 'rgba(104,96,214,.5)'; g.beginPath(); g.arc(0, 0, R - g.lineWidth / 2 - .3, 0, TAU); g.stroke(); }
-  /* 左上高光：一塊邊緣柔的橢圓，加一顆小的 */
-  g.save(); g.rotate(-.72); g.scale(1, .68);
-  rad(g, 0, -R * .86, R * .34, [[0, W(1)], [.5, W(.92)], [.8, W(.34)], [1, W(0)]]); g.beginPath(); g.arc(0, -R * .86, R * .34, 0, TAU); g.fill();
-  g.restore();
-  rad(g, -R * .66, -R * .1, R * .1, [[0, W(.95)], [.4, W(.8)], [1, W(0)]]); g.beginPath(); g.arc(-R * .66, -R * .1, R * .1, 0, TAU); g.fill();
-  if (!small) [[.5, .02, .035], [.62, .14, .024], [.42, .2, .02], [.16, -.62, .022]].forEach(p => { g.fillStyle = W(.85); g.beginPath(); g.arc(R * p[0], R * p[1], R * p[2], 0, TAU); g.fill(); });
-  return c;
-}
-/* 音符：符頭是一顆小彩球，符桿與符尾是青綠色的薄片 */
-function texNote(px) {
-  const c = cv(px), g = c.getContext('2d'), u = px / 100;
-  g.scale(u, u);
-  g.shadowColor = 'rgba(40,40,160,.35)'; g.shadowBlur = 5 * u; g.shadowOffsetY = 1.5 * u;
-  let q = g.createLinearGradient(54, 24, 68, 60); q.addColorStop(0, '#e9fffb'); q.addColorStop(.45, '#7df3e6'); q.addColorStop(1, '#38cfe8');
-  g.fillStyle = q; g.beginPath(); g.moveTo(51, 25); g.quadraticCurveTo(53.5, 22, 56, 25); g.bezierCurveTo(58, 35, 72, 36, 70.5, 54); g.bezierCurveTo(70, 57.5, 67, 58, 66.6, 54.5); g.bezierCurveTo(66, 47, 60, 45.5, 57, 44.5); g.lineTo(57, 65); g.lineTo(51, 65); g.closePath(); g.fill();
-  q = g.createLinearGradient(38, 53, 49, 77); q.addColorStop(0, '#5a7dff'); q.addColorStop(.34, '#b45cff'); q.addColorStop(.62, '#ff6cc0'); q.addColorStop(1, '#ffd76a');
-  g.fillStyle = q; g.beginPath(); g.arc(44, 65, 13, 0, TAU); g.fill();
-  g.shadowColor = 'transparent';
-  g.lineWidth = 1.3; g.strokeStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(44, 65, 12.4, 0, TAU); g.stroke();
-  rad(g, 39.5, 59.5, 5.4, [[0, 'rgba(255,255,255,.98)'], [.45, 'rgba(255,255,255,.8)'], [1, 'rgba(255,255,255,0)']]); g.beginPath(); g.arc(39.5, 59.5, 5.4, 0, TAU); g.fill();
-  return c;
-}
+/* 泡泡與音符是圖檔（img/orb/），跟遊戲抽卡時四星那顆一樣；高光在左上，所以泡泡不轉 */
+function pic(n) { const e = new Image(); e.alt = ''; e.decoding = 'async'; e.draggable = false; e.src = '/img/orb/' + n + '.webp'; return e; }
 /* 錯誤：彩色退成霧灰藍，帶一點珊瑚紅，中間一個驚嘆號。不只靠顏色分辨 */
 function texFog(px, dark) {
   const c = cv(px), g = c.getContext('2d'), R = px / 2;
@@ -171,10 +121,10 @@ export function Orb(host, opt) {
     core = mk('i', 'vo-core', [once('core', texCore)]);
     const fog = mk('i', 'vo-veil', [once('fog' + P, () => texFog(px, dark))]);
     const ball = mk('i', 'vo-ball', [
-      mk('i', 'vo-body', [mk('i', 'vo-lay vo-l1', [once('body', texBody)]), mk('i', 'vo-lay vo-l2', [once('veil', texVeil)]), mk('i', 'vo-swirl', [once('swirl', texSwirl)])]),
+      mk('i', 'vo-body', [mk('i', 'vo-lay vo-l1', [once('body', texBody)])]),
       mk('i', 'vo-corew', [core]), fog,
-      mk('i', 'vo-mark', [mk('i', 'vo-bob', [once('note' + px, () => texNote(px))])]),
-      mk('i', 'vo-glass', [once('glass' + P, () => texGlass(px, dark))]),
+      mk('i', 'vo-glass vo-bub', [pic('glass')]),
+      mk('i', 'vo-mark', [mk('i', 'vo-bob', [pic('note')])]),
       mk('i', 'vo-glass vo-bang', [once('bang' + px, () => texBang(px))]),
     ]);
     const orbit = mk('i', 'vo-orb', [mk('i', 'vo-beads', [once('beads' + P, () => texBeads(px, dark))])]);

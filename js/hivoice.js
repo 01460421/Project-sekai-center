@@ -12,7 +12,7 @@ const I = { say: 'M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 
 /* X：hi.js 給的東西（見 hi.js 的 loadVoice） */
 export function mount(X) {
   const T = X.T, h = X.h; let now = null, at = 0, vo = '', mic = null, playing = false, paused = false, quietOn = false, tell = 0;
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/css/voice.css?v=e4ad12fdb1'; document.head.appendChild(css);
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/css/voice.css?v=2a372da677'; document.head.appendChild(css);
 
   /* ---------- 音樂讓開 ---------- */
   function quiet() {
