@@ -454,6 +454,12 @@ export function boot(app) {
     import(new URL('/js/drama.js?v=b1920aa42c', location.origin).href).then(m => m.open(APP)).catch(e => em.then(m => m.show(e, { what: '廣播劇', module: true }))
       .catch(() => { try { APP._toast(swTr('廣播劇載入失敗，請檢查網路後再試一次。')); } catch (er) {} }));
   });
+  // 劇情閱讀器的「整理台詞」（模板上的 data-stlog）：第一次按才載 js/storylog.js
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest && e.target.closest('[data-stlog]'); if (!b) return;
+    e.preventDefault();
+    import(new URL('/js/storylog.js?v=e83b6fe671', location.origin).href).then(m => m.open(APP, b)).catch(e => em.then(m => m.show(e, { what: '整理台詞', module: true })).catch(() => {}));
+  });
   petSync();
   later(() => import(new URL('/js/report.js?v=50390fedac', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 站內「回報問題」：表單、診斷資訊收集、後台「使用者回報」分頁
   later(() => import(new URL('/js/siteann.js?v=265f330c21', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 站內公告橫幅（依伺服器、語言）＋後台「站內公告」分頁
