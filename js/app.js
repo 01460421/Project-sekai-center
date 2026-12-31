@@ -1011,7 +1011,7 @@ class Component extends DCLogic {
     this._mobileGestures();
     this._msInit();
     /* 給站內 AI（js/hitools.js）與其他頁面用的播放器介面：第一次呼叫才載 js/playerapi.js，播放器還沒掛上它會自己先掛 */
-    let PM = null; window.__player = { cmd: (n, x) => PM ? PM.cmd(this, n, x) : import(new URL('/js/playerapi.js?v=6fab43986f', location.origin).href).then(m => (PM = m).cmd(this, n, x)) };   // 載過就同步做：iPhone 要在點擊當下 play() 才會出聲
+    let PM = null; window.__player = { cmd: (n, x) => PM ? PM.cmd(this, n, x) : import(new URL('/js/playerapi.js?v=6fab43986f', location.origin).href).then(m => (PM = m).cmd(this, n, x), () => ({ ok: false, code: 'load', text: this._introTr ? this._introTr('播放器載不到，請重新整理') : '播放器載不到，請重新整理' })) };   // 載過就同步做：iPhone 要在點擊當下 play() 才會出聲。檔案載不到也照約定回 { ok:false }（只接載入失敗，指令自己的錯誤不吃掉）；下次呼叫會再載一次
     /* 「用說的點歌」（data-aplay，全螢幕播放器與歌曲頁）：第一次按才載 js/aplay.js。掛在這裡是因為歌曲頁可能比 js/amp.js 早出現，那時按也要有反應 */
     document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('[data-aplay]'); if (b) import(new URL('/js/aplay.js?v=e669eaff5a', location.origin).href).then(m => m.open(b, this)).catch(() => this._toast('載入失敗，請稍後再試')); }, true);
     this._snapInit(); this._snapRestore(); this._sbIdleInit();
@@ -1945,7 +1945,7 @@ class Component extends DCLogic {
      iPhone／iPad 要在點擊當下 play() 才會出聲，照舊每下直接換 */
   _skip(d) {
     const q = this._queue, a = this._audio; if (!q || !q.length) return;
-    if (d < 0 && !this._skT && a && (a.currentTime || 0) - (a._st || 0) > 5) { try { a.currentTime = a._st || 0; } catch (e) {} if (a._fo) { a._fo = false; this._fadeTo(a, this._AC.vol, .25); } return; }   // 播超過 5 秒先回到開頭
+    if (d < 0 && !this._skT && a && ((a.currentTime || 0) - (a._st || 0) > 5 || (this._qIdx === 0 && this.state.plRepeat === 'off' && !this.state.plShuffle))) { try { a.currentTime = a._st || 0; } catch (e) {} if (a._fo) { a._fo = false; this._fadeTo(a, this._AC.vol, .25); } return; }   // 播超過 5 秒先回到開頭；「播完就停」時第一首沒有上一首（跟最後一首沒有下一首一致），也是回到開頭，不繞到最後一首
     const t = Date.now(), fast = t - (this._skAt || 0) < 500 && !this._one(); this._skAt = t;
     this._man = 1;   // 手動：不管單曲循環，一律往前
     try {
@@ -7547,7 +7547,7 @@ class Component extends DCLogic {
   CH_TW = '-|星乃一歌|天馬咲希|望月穗波|日野森志步|花里實乃理|桐谷遙|桃井愛莉|日野森雫|小豆澤心羽|白石杏|東雲彰人|青柳冬彌|天馬司|鳳笑夢|草薙寧寧|神代類|宵崎奏|朝比奈真冬|東雲繪名|曉山瑞希|初音未來|鏡音鈴|鏡音連|巡音流歌|MEIKO|KAITO'.split('|');
   charName(cid) {
     if (this.SRV === 'jp' && cid > 0 && this.CH_TW[cid]) return (this.JPNM === 'tw' ? this.CH_TW : this.CH_JA)[cid];
-    const c = (this.state.rateChars || []).find(x => x[0] === cid); return c ? c[1] : ('#' + cid);
+    const c = (this.state.rateChars || []).find(x => x[0] === cid); return c ? c[1] : (cid > 0 && this.CH_TW[cid] ? this.CH_TW[cid] : '#' + cid);   // 卡片資料還沒載到（或載不到）時用內建的名字，不要顯示成 #22
   }
   /* 活動卡的加成說法（首頁日服現況、活動總覽、活動資料頁共用）：bonusRate 是「卡面額外」的 %，角色＋屬性加成另計；
      0 的卡（活動商店卡）只是沒有卡面額外，角色／屬性符合照樣加——以前寫「無加成」，看起來像帶了沒用 */
