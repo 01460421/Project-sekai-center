@@ -27,7 +27,10 @@ import {
 } from './db.js';
 import { QQ_GID, cleanGroupName, groupNames, applyGroupNames, saveGroupName } from './carnames.js';
 import { isBotOwner, validGid, auditStart, auditFinish } from './botadm-core.js';
-import { verifyLink, linkIdent, rateOk as linkRateOk, LINK_PROXY_RATE, ERR as LINK_ERR, checkProxyBody, dcScopeOk, isNekoRest, DC_NO_ACCESS } from './carlink.js';
+import {
+  verifyLink, linkIdent, rateOk as linkRateOk, LINK_PROXY_RATE, ERR as LINK_ERR, checkProxyBody, dcScopeOk, isNekoRest, DC_NO_ACCESS,
+  rateKeyOk, bodyCharsetOk, pigBody, pigQueryOk, pigPostQueryOk, checkPig, PIG_RATES, PIG_TOO_MANY, PIG_BAD_ACT,
+} from './carlink.js';
 
 const MAX_PROXY_BODY = 256 * 1024;
 const PROXY_TIMEOUT = 20000;
@@ -324,9 +327,10 @@ async function proxy(req, env, url) {
      不看 Cookie、永遠不是擁有者（as 一律拿掉），其餘 Origin／跨站／body 檢查照舊；token 壞掉或過期 → 401，不退回登入身分。
      沒有這個標頭：跟以前逐位元組相同。 */
   const linkTok = req.headers.get('X-Car-Link');
-  let user = null, plain, setBy, dcLink = null;
+  let user = null, plain, setBy, dcLink = null, pigLink = null;
   if (linkTok != null) {
     const l = await verifyLink(secret, linkTok);
+    pigLink = l;
     if (!l.ok) return out({ error: l.error, message: LINK_ERR[l.error] }, 401);
     if (!(await linkRateOk(env, l, LINK_PROXY_RATE))) return out({ error: 'too_many', message: '操作太頻繁，請等一分鐘再試' }, 429);
     plain = linkIdent(l);
@@ -340,7 +344,17 @@ async function proxy(req, env, url) {
   }
   /* as=<gid>：擁有者代管某個伺服器（車隊頁 carAs）。不是已啟用的擁有者就把 as 拿掉、照一般請求處理；
      是的話 ident 加 own:1，而且不要求綁 Discord／QQ（擁有者不一定是那個伺服器的成員）。個人連結：user 是 null → 一定不是擁有者。 */
-  const aq = asQuery(url.search, !!user && carOwnerOn(env, user));
+  /* 名片／小豬／小遊戲那組（pig.html；carlink.js 的 pigKind）：對象永遠是本人，擁有者也不能代管，as 一律當成沒帶。
+     GET 看 query 就知道；POST 要看 body —— 只有「已啟用的擁有者＋POST /neko＋帶了 as」才需要在這裡先讀，
+     其他請求讀 body 的時機與順序照舊。太大的 body 留到下面原本的位置才回 413。 */
+  const nekoRest = isNekoRest(rest), ownerOn = !!user && carOwnerOn(env, user);
+  let pig = null, held = null;
+  if (nekoRest && (req.method === 'GET' || req.method === 'HEAD')) pig = pigBody(req.method, url.search, null);
+  else if (nekoRest && req.method === 'POST' && ownerOn && qSplit(url.search).some(p => qKey(p) === 'as')) {
+    held = await readBody(req);
+    if (!held.big) pig = pigBody('POST', url.search, held.buf);
+  }
+  const aq = asQuery(url.search, ownerOn && !(pig && pig.kind));
   if (aq.err) return out(aq.err, 400);
   const asGid = aq.asGid;
   if (user) { plain = await identityOf(env, user); setBy = user.id; }
@@ -353,13 +367,34 @@ async function proxy(req, env, url) {
 
   let body = null;
   if (req.method !== 'GET' && req.method !== 'HEAD') {
-    const declared = Number(req.headers.get('Content-Length') || 0);
-    if (declared > MAX_PROXY_BODY) return out({ error: 'too_large' }, 413);
-    body = await req.arrayBuffer();
-    if (body.byteLength > MAX_PROXY_BODY) return out({ error: 'too_large' }, 413);
+    const got = held || await readBody(req);
+    if (got.big) return out({ error: 'too_large' }, 413);
+    body = got.buf;
+    /* charset 不是 utf-8 的 body 不送：機器人會照宣告的 charset 解碼，跟這裡檢查時讀到的內容不一樣（carlink.js 的 bodyCharsetOk） */
+    if (body.byteLength && !bodyCharsetOk(req.headers.get('Content-Type'))) return out({ error: 'bad_content_type', message: '資料格式不正確' }, 400);
   }
   if (asGid && !asBodyOk(body, asGid)) return out(BAD_AS, 400);
   if (dcLink && !dcScopeOk(dcLink, rest, req.method, url.search, body)) return out(DC_NO_ACCESS, 403);
+  /* 名片／小豬／小遊戲那組：白名單、形狀檢查、限流（三種身分都過；別群的 gid 上面已經 403）。
+     沒登記的動作、形狀不對、超過上限都在這裡回掉，不打到機器人；通過的寫入只留該動作的鍵、重新序列化再送。
+     不是這組的 /neko 請求（pk 是 null）完全不經過這一段。 */
+  if (nekoRest && !pig && req.method === 'POST') pig = pigBody('POST', url.search, body);
+  const pk = pig ? pig.kind : null;
+  if (pk) {
+    if (rest !== '/neko') return out({ error: 'bad_path' }, 400);
+    const who = user ? 'u:' + user.id : null;   // 個人連結已經過上面的 clkp；登入身分原本沒有任何上限
+    if (who && !(await rateKeyOk(env, who, PIG_RATES.user))) return out(PIG_TOO_MANY, 429);
+    if (pk === 'bad') return out({ error: 'bad_pig', message: PIG_BAD_ACT }, 400);
+    if (req.method !== 'POST') {
+      if (!pigQueryOk(url.search)) return out({ error: 'bad_query', message: '查詢參數不正確' }, 400);
+    } else {
+      const why = checkPig(pig.b) || (pigPostQueryOk(url.search, pig.b.gid) ? null : '查詢參數不正確');
+      if (why) return out({ error: 'bad_pig', message: why }, 400);
+      body = new TextEncoder().encode(JSON.stringify(pig.b)).buffer;
+    }
+    const lim = pk === 'write' ? PIG_RATES.write : pk === 'pic' ? PIG_RATES.pic : null;
+    if (lim && !(await (who ? rateKeyOk(env, who, lim) : linkRateOk(env, pigLink, lim)))) return out(PIG_TOO_MANY, 429);
+  }
   /* 個人連結經這條代理寫 /cmd、/signup：跟 /car/link/cmd、/car/link/signup 同一套檢查（換行、控制字元、白名單、時段格式），
      不然拿同一個 token 走 /car/api/* 就能繞過。檢查過的 body 重新序列化再送（signup 的 remove 會改成 cancel）。 */
   if (linkTok != null && body && (rest === '/cmd' || rest === '/signup')) {
@@ -467,6 +502,13 @@ async function groupNameRoute(req, env, { ident, setBy, secret, base, out }) {
 
 /* /car/api/<rest> → '/<rest>'（或 ''）。URL 解析時已經把 ../ 正規化掉了；
    這裡再擋百分比編碼（%2e%2e 之類）與其他奇怪字元,只放行固定字元集。 */
+/* 讀 body：{ buf } 或 { big:true }（宣告或實際超過上限；宣告超過就不讀） */
+async function readBody(req) {
+  if (Number(req.headers.get('Content-Length') || 0) > MAX_PROXY_BODY) return { big: true };
+  const buf = await req.arrayBuffer();
+  return buf.byteLength > MAX_PROXY_BODY ? { big: true } : { buf };
+}
+
 function p2rest(pathname) {
   const rest = pathname.slice('/car/api'.length);
   if (!REST_OK.test(rest)) return null;

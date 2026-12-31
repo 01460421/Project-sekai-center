@@ -24771,5 +24771,13 @@
 "分析中心的走勢圖補上原本畫不出來的段位": "Trend charts in the Analysis Center now show the tiers that used to be blank",
 "分享專區的縮圖畫好前會顯示「繪製中」": "Thumbnails in the Share Zone show \"Drawing\" until they are ready",
 "頁面被安全驗證擋下時會請你重新整理，不再說成網路斷了": "When a page is blocked by the security check, it asks you to refresh instead of saying the network is down",
-"排名改用備援資料時，說明會放在名單上面": "When rankings fall back to backup data, the note now appears above the list"
+"排名改用備援資料時，說明會放在名單上面": "When rankings fall back to backup data, the note now appears above the list",
+"QQ 群豬圈版成員可以從成員頁打開「我的小豬」": "Members of QQ groups on the Pig Pen edition can open \"My Pig\" from the member page",
+"QQ 群豬圈版的成員，可以從成員頁「我的」裡的入口打開「我的小豬」": "Members of a QQ group on the Pig Pen edition can open \"My Pig\" from the entry under \"Me\" on the member page",
+"這一頁有四個分頁：名片、小豬、小遊戲、排行": "The page has four tabs: Card, Pig, Mini-games and Rankings",
+"名片會列出你的倍率、本期時數和名次，可以換底色，也可以存成跟群裡同一張的圖": "The card lists your multipliers, this event's hours and your rank; you can change its background and save the same image the group gets",
+"小豬分頁可以餵食、開造型券、幫小豬取名字": "On the Pig tab you can feed your pig, open look tickets and give it a name",
+"小遊戲有接飼料和每日運勢，拿到的飼料會直接進你的小豬": "Mini-games include Catch the Feed and a daily fortune, and any feed you win goes straight to your pig",
+"排行可以看同群的小豬和本期時數，還能把自己的班下載成行事曆": "Rankings show the pigs in your group and this event's hours, and you can download your own shifts as a calendar file",
+"這些功能要群管理員先在群裡打開才有，沒打開時頁面會告訴你原因": "A group admin has to turn these features on in the group first; if they are off, the page tells you why"
 }
