@@ -1,6 +1,6 @@
 /* 語音的說明視窗與聲音設定。主站的設定頁（js/voice.js）與聊天頁（js/hivoice.js）共用同一份畫面與同一份設定。
    文字一律用 textContent；會改變「聲音送去哪裡」的選擇只認使用者親手按的（e.isTrusted），AI 代按不算。 */
-import { prefs, setPrefs, voices, voicesFor, TRY } from './speak.js?v=0000000000';
+import { prefs, setPrefs, voices, voicesFor, TRY } from './speak.js?v=a1df10abcc';
 
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 

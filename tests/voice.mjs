@@ -98,7 +98,8 @@ async function open(path, o) {
 const ON = x => 'sekai-voice:' + JSON.stringify(Object.assign({ ok: 2, stay: 1 }, x)), DEV = 'sekai-say:{"src":"device"}';
 const shot = async (p, n) => { if (process.env.SHOTS) { await p.waitForTimeout(250); await p.screenshot({ path: process.env.SHOTS + '/' + n + '.png' }); } };
 const state = p => p.evaluate(() => { const a = document.querySelector('.vo-at'), e = document.querySelector('.vo-at [data-s]'), c = document.querySelector('.vo-card'), g = [...document.querySelectorAll('body>[data-s]')].pop(); return { on: !!a && !a.hidden, s: e && e.getAttribute('data-s'), edge: g && g.getAttribute('data-s'), h: c && !c.hidden ? c.querySelector('h3').textContent : '', p: c && c.querySelector('p').textContent, stop: !!document.querySelector('.vo-stop') && !document.querySelector('.vo-stop').hidden, pin: !!document.querySelector('.vo-pin') && !document.querySelector('.vo-pin').hidden }; });
-const until = (p, f, a, ms) => p.waitForFunction(f, a, { timeout: ms || 9000 }).then(() => true, () => false);
+/* 自己輪詢，不用 waitForFunction：舊版 Playwright 會在頁面裡 eval，聊天頁的 CSP 會擋掉 */
+const until = async (p, f, a, ms) => { const end = Date.now() + (ms || 9000); for (;;) { let r = false; try { r = await p.evaluate(f, a); } catch (e) { if (p.isClosed()) return false; } if (r) return true; if (Date.now() > end) return false; await new Promise(z => setTimeout(z, 60)); } };
 const orb = p => p.click('.vo-pin [data-s]'), sr = p => until(p, () => window.__v.sr.some(x => x.on && !x.continuous && !x.dead)), say = (p, t, fin) => p.evaluate(a => window.__v.sr.filter(x => x.on && !x.dead).pop().say(a[0], a[1]), [t, fin !== false]);
 const st = (p, s, ms) => until(p, x => { const a = document.querySelector('.vo-at'), e = document.querySelector('.vo-at [data-s]'); return x === 'off' ? !a || a.hidden : a && !a.hidden && e.getAttribute('data-s') === x; }, s, ms);
 const only = process.env.ONLY;

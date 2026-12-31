@@ -56,7 +56,7 @@ export function makeData(app, srv) {
         return { id: x.id, t: x.title, jkt: x.jkt, lv, nt: x.nt || {}, u: x.units, bpm: b ? b[0] : 0, lo: b ? b[1] : 0, hi: b ? b[2] : 0, len: b ? b[3] : 0 };
       });
     }),
-    tp: () => once('tp', async () => { const [F, T, C] = await Promise.all([import(new URL('./teampow.js?v=8c68c8a20a', import.meta.url).href), mod('team-power' + sfx), mod('card-params' + sfx)]); return { F, P: T.TP, PAR: C.CARD_PARAMS }; }),
+    tp: () => once('tp', async () => { const [F, T, C] = await Promise.all([import(new URL('./teampow.js?v=ecf4c962fb', import.meta.url).href), mod('team-power' + sfx), mod('card-params' + sfx)]); return { F, P: T.TP, PAR: C.CARD_PARAMS }; }),
     metas: () => once('metas', async () => { const r = await fetch(app.GAMES_API + '/haruki/metas/' + srv + '/music_metas.json'); if (!r.ok) throw new Error('分數資料 ' + r.status); return r.json(); }),
     ev: () => mod('event-info' + sfx).then(m => m.EVENT_INFO),
     bd: () => glob('borders-db' + sfx, 'BORDERS_DB'), b30: () => glob('b30-consts', 'B30_CONSTS'),

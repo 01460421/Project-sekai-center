@@ -2,10 +2,10 @@
    以及語音助手（母頁 js/voice.js）送來的那一句要把回答一路報回去。hi.js 只留最少的掛點，主體在這裡。
    沒開語音助手也能用；沒給麥克風權限也能唸。
    v＝hi.js 的一則回答：v.m 內容、v.chat 對話、v.vo 語音助手那一句的編號（有值時由母頁負責唸，這裡不唸，免得兩邊一起出聲）。 */
-import { sayParts } from './saytext.js?v=0000000000';
-import { createSpeaker, prefs } from './speak.js?v=0000000000';
-import { ask, pickVoice, panel, NOTE } from './sayset.js?v=0000000000';
-import { listen, prime, why, SAY, hint } from './mic.js?v=0000000000';
+import { sayParts } from './saytext.js?v=214a99afa2';
+import { createSpeaker, prefs } from './speak.js?v=a1df10abcc';
+import { ask, pickVoice, panel, NOTE } from './sayset.js?v=f7bb45e2a5';
+import { listen, prime, why, SAY, hint } from './mic.js?v=a04511de7c';
 
 const I = { say: 'M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11', stop: 'M7 7h10v10H7z', mic: 'M12 4a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V7a3 3 0 0 0-3-3zM6 11.500a6 6 0 0 0 12 0M12 17.500V21' };
 
