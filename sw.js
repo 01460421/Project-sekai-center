@@ -21,7 +21,7 @@ const BUILD = 'ad45c01745';
 self.SEKAI_BUILD = BUILD;
 const STATIC_MAX = 160;   // 保險絲：同時最多留這麼多個資產
 const PAGES = 'pages-' + VER, STATIC = 'static-' + VER;
-const STATIC_RE = /^\/(js|css|data|vendor|icons|tut-img|templates)\/|^\/support\.js$/;   // templates/：每一頁的模板（app.html 進頁才抓），帶 ?v= 戳記
+const STATIC_RE = /^\/(js|css|data|vendor|icons|tut-img|templates)\/|^\/support(\.min)?\.js$/;   // templates/：每一頁的模板（app.html 進頁才抓），帶 ?v= 戳記
 /* 殼層：/、/app、/app.html 與 vercel.json 會回 app.html 的路徑（/db/cards、舊的 /songs）。以前任意一段英數都算，
    伺服器回 404 的網址裝了 SW 卻拿到首頁殼；改成白名單（tests/routes.mjs 對照），沒列到的照原網址抓。
    NAV：空間>家族[=入口頁 id],子頁,… */

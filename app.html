@@ -33,7 +33,7 @@ if(_s||(_v==='ensemble')){var _l=document.createElement('link');_l.id='sc-skins'
 try{var _h=JSON.parse(localStorage.getItem('sekai-hero'));if(_h&&_h.e>Date.now()&&/^\/(app(\.html)?)?$/.test(location.pathname)&&!/page=(?!home)|srv=jp/.test(location.search)&&localStorage.getItem('sekai-srv')!=='jp'){_l=document.createElement('link');_l.rel='preload';_l.as='image';_l.href=_h.u;_l.fetchPriority='high';document.head.appendChild(_l);}}catch(e){}</script>
 <script>/* 自帶 React（首頁不依賴 unpkg）：把 dc-runtime 的 CDN 網址映射到本站 vendor 檔 */
 window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js":"/vendor/react.production.min.js?v=d949f1c368","https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js":"/vendor/react-dom.production.min.js?v=35f4f974f4"};</script>
-<script src="./support.js?v=b4b9f24fc9"></script>
+<script src="./support.min.js?v=b4b9f24fc9"></script>
 <link rel="preload" href="./js/app.min.js?v=381f04707f" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
@@ -73,7 +73,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=0000000000">
 <script src="./js/sb-fallback.js?v=4f13342548" defer></script>
-<link rel="stylesheet" href="./css/polish.css?v=16ed5d3505">
+<link rel="stylesheet" href="./css/polish.min.css?v=16ed5d3505">
 </head>
 <body>
 <!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
@@ -2185,7 +2185,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
       <button type="button" class="pk-x" onClick="{{ onParkHide }}" aria-label="關閉這則宣傳" title="關閉這則宣傳"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
       <div class="pk-row">
         <figure class="pk-art">
-          <img src="/img/promo/pjsk-park.webp" width="720" height="720" loading="lazy" decoding="async" alt="普羅公園半週年賀圖">
+          <img src="/img/promo/pjsk-park-360.webp?v=694a3eaf1a" width="360" height="360" loading="lazy" decoding="async" alt="普羅公園半週年賀圖">
           <figcaption>繪製：景　靈感：貓伊</figcaption>
         </figure>
         <div class="pk-head">

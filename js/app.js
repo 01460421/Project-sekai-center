@@ -1060,7 +1060,13 @@ class Component extends DCLogic {
        不必在首頁啟動就抓。教學資料（26 KB）只供頁面底部的提示條與教學頁，
        留到瀏覽器閒下來再載：功能照舊，只是不擋首屏。 */
     this.loadEventArt();
-    const idle = window.requestIdleCallback || (fn => setTimeout(fn, 2500));
+    const idle0 = window.requestIdleCallback || (fn => setTimeout(fn, 2500));
+    /* 省流量模式或 2G（navigator.connection；iOS Safari 沒有，行為不變）：下面四個純預載（小幫手、更新紀錄、成員、教學資料，合計約 0.1 MB）
+       不在閒置時抓，等第一次碰畫面、按鍵或滾輪才排；各功能點開時本來就會自己載。直接開教學頁的照載，不然那頁會是空的。 */
+    const nc = navigator.connection, lite = !!(nc && (nc.saveData || /2g/.test(nc.effectiveType || ''))), liteQ = [], liteEv = ['pointerdown', 'keydown', 'touchstart', 'wheel'];   // wheel：桌機只用滾輪往下看的人，首頁成員區塊也要長出來
+    const liteGo = () => { liteEv.forEach(e => removeEventListener(e, liteGo, true)); liteQ.splice(0).forEach(f => idle0(f)); };
+    if (lite) liteEv.forEach(e => addEventListener(e, liteGo, { capture: true, passive: true }));
+    const idle = fn => { if (lite) liteQ.push(fn); else idle0(fn); };
     idle(() => setTimeout(() => this.loadHelp().then(() => {
       let seen = true; try { seen = !!localStorage.getItem('sekai-hp-tip'); } catch (e) {}
       // 圖鑑類頁面（格狀列表、詳情面板）不自動冒泡：泡泡會蓋住右下角的卡與技能敘述；這次不算看過，之後在別頁再冒。
@@ -1074,9 +1080,10 @@ class Component extends DCLogic {
     }).catch(() => {}), 2500));
     idle(() => this.loadSyslog());
     idle(() => this.loadDisc());
-    idle(() => import(scData('tutorial-data.js'))
+    const tutLoad = this._tutLoad = () => this._tutP || (this._tutP = import(scData('tutorial-data.js'))
       .then(m => { this.setState({ tutQA: m.TUT_QA || [], tutCats: m.TUT_CATS || [], tutDoc: m.TUT_DOC || '' }); this.tutMove(m.TUT_MOVED); })
       .catch(() => {}));
+    if (lite && this._readUrl().page === 'tut') tutLoad(); else idle(tutLoad);
     this.mountFrames();
     /* runtime 會把 sc-if 分支裡的節點在「主元件更新之後」才插進 DOM（串流 placeholder
        的子渲染有自己的生命週期），那時 componentDidUpdate 已經跑完了 —— 所以再用
@@ -7502,7 +7509,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=946255f21e').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=acbc1800c8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.min.js?v=946255f21e').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=acbc1800c8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -9148,6 +9155,7 @@ class Component extends DCLogic {
     if (p === 'songs') { this.loadSongs(true); this.loadSongBpm(); this.loadConsts(); }
     if (p === 'home') this.loadEventArt();   // 開站那次沒載到的話，回首頁時再試一次（載入中或已有資料會直接 return）
     if (p === 'calc' || p === 'deckpro') this.loadEpSongs();
+    if (p === 'tut' && this._tutLoad) this._tutLoad();   // 省流量模式沒有閒置預載：進教學頁時補載
     if (p === 'calc') { this.loadBorderModel(); this.loadBorderDB(); }   // 「本期預測分數線」要跟活動總覽、分析中心用同一個預測模型；少了這兩份會退成照目前速度直推（T100 差一成以上）
     if (p === 'rank') setTimeout(() => { this.loadContrib(); if (this.state.rankTab === 'past' && !this._pastKey) this.pastOpen(); }, 0);   // 群眾榜線（分段榜線分頁用）；直接開 ?rankTab=past 也要載歷代資料
     if (p !== 'deckpro' && this.state.rs) pre.rs = '';   // 分享連結帶來的設定只在這一次進頁有效
