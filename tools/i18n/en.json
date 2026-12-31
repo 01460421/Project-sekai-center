@@ -24516,5 +24516,7 @@
 "麥克風中斷了": "The microphone was interrupted",
 "開始播放音樂，已結束即時對話": "Music started, so live talk ended",
 "語音助手的彩球會讓開按鈕，收音停得更快": "The voice assistant orb moves out of the way, and the mic stops faster",
-"彩球蓋到首頁的按鈕時會自己往上移，離開再回來。剛按下就停止或切走，麥克風會立刻關。沒有麥克風權限時，可以直接在同一張卡打字問。": "When the orb covers a button on the home page, it moves up and then returns. If you stop or switch away right after tapping, the microphone turns off at once. Without microphone permission, you can type your question in the same card."
+"彩球蓋到首頁的按鈕時會自己往上移，離開再回來": "When the orb covers a button on the home page, it moves up and then returns",
+"剛按下就停止或切走，麥克風會立刻關": "If you stop or switch away right after tapping, the microphone turns off at once",
+"沒有麥克風權限時，可以直接在同一張卡打字問": "Without microphone permission, you can type your question in the same card"
 }
