@@ -81,7 +81,9 @@ t('連按下一首只載最後那首', { bps: 3e6, lat: 200 }, async ({ p, net }
 });
 t('慢速網路：不跟下一首搶頻寬', { bps: 2e5, lat: 300 }, async ({ p, net }) => {
   await p.play([0, 1, 2]); await sleep(5000); ok(!net.log.some(l => l.k === 'v1'), '目前這首緩衝不夠時不抓下一首', net.log.map(l => l.k)); await sleep(9000); ok(await p.gap() < 300, '播放中沒有斷', await p.gap());
-  ok(await p.until('APP._nextA', 20000) > 0, '緩衝夠了（或快播完）會開始抓下一首', await p.evaluate(() => [APP._ahead(), APP._hd, APP._bw, APP._audio.currentTime, APP._audio.duration, APP._audio.networkState, APP._pnT]));
+  // 等到「真的該抓了」為止再驗：慢的機器上這首可能晚十幾秒才開始播，用固定 20 秒會在條件剛成立時就逾時（CI 實測：逾時當下 _ahead() 已是 true）
+  await p.until('APP._nextA || (APP._audio && APP._audio.duration - APP._audio.currentTime < 24)', 60000);
+  ok(await p.until('APP._nextA', 30000) > 0, '緩衝夠了（或快播完）會開始抓下一首', await p.evaluate(() => [APP._ahead(), APP._hd, APP._bw, APP._audio.currentTime, APP._audio.duration, APP._audio.networkState, APP._pnT]));
 });
 t('來源壞掉', { rule: l => (l.h === 'sb' && l.k !== 'v0' ? 'hang' : 0) }, async ({ p, net }) => {
   await p.play([0, 1, 2]); await p.until("APP._nextA && APP._nextA.readyState > 2 && /\\/mr\\//.test(APP._nextA.src)", 15000); await p.evaluate(() => { S.length = 0; }); await p.seek(36); await p.until('APP._qIdx === 1', 8000); await sleep(3500);
