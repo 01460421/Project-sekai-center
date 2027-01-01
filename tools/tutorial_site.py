@@ -518,7 +518,7 @@ FIXES.update({
     '什麼是水滴': [
         ('區域道具等級到特定等級需用指定數量祈願水滴提升上限，目前上限 Lv.15，五週年後開到 Lv.20。', '區域道具升到特定等級時要用。上限都是 Lv.20。Lv.16 起要夢想水晶球，數量有限，所以台服目前多半是角色道具 Lv.17、團體與屬性道具 Lv.15（2026/12）。'),
         ('<strong>開放上限所需水滴：</strong>', '<strong>升 Lv.11 所需：</strong>'),
-        ('初音未來區域道具 1（各世界合計 5）。</p><p><strong>獲取', '初音未來區域道具 1（各世界合計 5）。</p><p><strong>Lv.16 起每級所需：</strong>角色區域道具 10；團體 30；屬性 20；虛擬歌手團體 12；初音未來 2（各世界合計 10）。Lv.18 以上與團體、屬性的 Lv.16 以上只在主資料庫，台服尚未開放。</p><p><strong>獲取')],
+        ('初音未來區域道具 1（各世界合計 5）。</p><p><strong>獲取', '初音未來區域道具 1（各世界合計 5）。</p><p><strong>Lv.16 起每級所需：</strong>角色區域道具 10；團體 30；屬性 20；虛擬歌手團體 12；初音未來 2（各世界合計 10）。每級另外要夢想水晶球：各團的角色道具 2、團體道具 5（該團顏色）；屬性道具 15、虛擬歌手的角色道具 10、虛擬歌手團體道具 10、初音未來 2（白色）。</p><p><strong>獲取')],
     # levels.json 的 card_skill_*、masterLessons.json 三項合計
     '什麼是技能等級': [('每等所需心願碎片經驗：</p>', '★4 每等所需心願碎片經驗：</p>'),
                 ('<li>Lv.3→4：6000</li></ul>', '<li>Lv.3→4：6000</li></ul><p>生日卡 500／1500／3000，★3 25／75／150，★2 5／10／10，★1 1／2／2。</p>')],
@@ -537,7 +537,7 @@ FIX_TR = [   # 上面改出來的新段落的英日譯文
     ('繁中服官方名稱為祈願水滴。區域道具升到特定等級時要用。上限都是 Lv.20。Lv.16 起要夢想水晶球，數量有限，所以台服目前多半是角色道具 Lv.17、團體與屬性道具 Lv.15（2026/12）。', 'Officially called “wish drops” on TW. Used to raise area items to certain levels. The cap is Lv.20 for every item. From Lv.16 each level needs dream orbs, which are limited, so on TW most players are at character items Lv.17 and unit and attribute items Lv.15 (Dec 2026).', '繁体字版の公式名称は「祈願水滴」。エリアアイテムを特定のレベルに上げるときに使います。上限はすべて Lv.20。Lv.16 からは数に限りのある「夢の宝玉」が必要なため、台湾版では現在、キャラアイテム Lv.17、ユニット・属性アイテム Lv.15 が一般的です（2026/12）。'),
     ('升 Lv.11 所需：', 'To reach Lv.11:', 'Lv.11 に必要な数：'),
     ('Lv.16 起每級所需：', 'Per level from Lv.16:', 'Lv.16 以降の1レベルごと：'),
-    ('角色區域道具 10；團體 30；屬性 20；虛擬歌手團體 12；初音未來 2（各世界合計 10）。Lv.18 以上與團體、屬性的 Lv.16 以上只在主資料庫，台服尚未開放。', 'Character items 10; unit 30; attribute 20; Virtual Singer unit 12; Hatsune Miku 2 (10 across all SEKAI). Lv.18 and up, and unit and attribute items from Lv.16, are only in the master data and not yet open on TW.', 'キャラ 10、ユニット 30、属性 20、バーチャル・シンガーのユニット 12、初音ミク 2（各セカイ合計 10）。Lv.18 以上と、ユニット・属性の Lv.16 以上はマスターデータのみで、台湾版では未開放です。'),
+    ('角色區域道具 10；團體 30；屬性 20；虛擬歌手團體 12；初音未來 2（各世界合計 10）。每級另外要夢想水晶球：各團的角色道具 2、團體道具 5（該團顏色）；屬性道具 15、虛擬歌手的角色道具 10、虛擬歌手團體道具 10、初音未來 2（白色）。', 'Character items 10; unit 30; attribute 20; Virtual Singer unit 12; Hatsune Miku 2 (10 across all SEKAI). Each level also needs dream orbs: 2 for a unit member’s character item and 5 for a unit item (that unit’s colour); 15 for an attribute item, 10 for a Virtual Singer’s character item, 10 for a Virtual Singer unit item and 2 for Hatsune Miku (white).', 'キャラアイテム 10、ユニット 30、属性 20、バーチャル・シンガーのユニット 12、初音ミク 2（全セカイ合計 10）。さらに1レベルごとに夢の宝玉が必要です：各ユニットのキャラアイテム 2、ユニットアイテム 5（そのユニットの色）、属性アイテム 15、バーチャル・シンガーのキャラアイテム 10、バーチャル・シンガーのユニットアイテム 10、初音ミク 2（白）。'),
     ('每個成員附帶的技能功能與倍率不同，上限皆為 Lv.4。★4 每等所需心願碎片經驗：', 'Each member has a different skill effect and multiplier; all cap at Lv.4. Wish piece EXP needed per level for ★4:', 'メンバーごとにスキルの効果と倍率が異なり、上限はどれも Lv.4 です。★4の各レベルに必要な経験値：'),
     ('生日卡 500／1500／3000，★3 25／75／150，★2 5／10／10，★1 1／2／2。', 'Birthday cards 500/1500/3000, ★3 25/75/150, ★2 5/10/10, ★1 1/2/2.', '誕生日カード 500／1500／3000、★3 25／75／150、★2 5／10／10、★1 1／2／2。'),
     ('可透過成員的專精特訓提升專精等級，提升該成員基礎表現力（每等表現力：★4 +600、生日卡 +540、★3 +450、★2 +300、★1 +150）。若成員附帶演出服裝或髮型（期間限定成員），可在對應專精等級解鎖其他顏色或髮型：', "Master rank is raised through a member's master rank training, boosting that member's base stats (per rank: ★4 +600, birthday +540, ★3 +450, ★2 +300, ★1 +150). If the member comes with a costume or hairstyle (limited members), other colors or hairstyles unlock at certain master ranks:", 'メンバーのマスターランク特訓でマスターランクを上げると、そのメンバーの基礎パフォーマンスが上がります（1ランクごとに ★4 +600、誕生日カード +540、★3 +450、★2 +300、★1 +150）。衣装や髪型付きのメンバー（期間限定メンバー）は、対応するマスターランクで別カラーや髪型が解放されます：'),
@@ -627,7 +627,8 @@ _AREA_NEW = '上限都是 Lv.20。Lv.16 起要夢想水晶球，數量有限，�
 for _k, _p in {
     '什麼是區域道具': [('台服目前上限（2026/12）：角色道具 Lv.17，團體與屬性道具（各兩個）Lv.15。', _AREA_NEW + '（各兩個）Lv.15（2026/12）。'),
                 ('主資料庫已有到 Lv.20 的資料，台服尚未開放：Lv.0→20', '全部升到 Lv.20：Lv.0→20')],
-    '什麼是水滴': [('台服目前上限（2026/12）：角色道具 Lv.17，團體與屬性道具 Lv.15。', _AREA_NEW + ' Lv.15（2026/12）。')],
+    '什麼是水滴': [('台服目前上限（2026/12）：角色道具 Lv.17，團體與屬性道具 Lv.15。', _AREA_NEW + ' Lv.15（2026/12）。'),
+                ('角色區域道具 10；團體 30；屬性 20；虛擬歌手團體 12；初音未來 2（各世界合計 10）。Lv.18 以上與團體、屬性的 Lv.16 以上只在主資料庫，台服尚未開放。', '角色區域道具 10；團體 30；屬性 20；虛擬歌手團體 12；初音未來 2（各世界合計 10）。每級另外要夢想水晶球：各團的角色道具 2、團體道具 5（該團顏色）；屬性道具 15、虛擬歌手的角色道具 10、虛擬歌手團體道具 10、初音未來 2（白色）。')],
 }.items():
     FIXES[_k] = list(FIXES.get(_k, [])) + _p
 
