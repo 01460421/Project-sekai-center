@@ -1,7 +1,7 @@
 /* 小幫手設定頁：每一塊設定的說明（純資料＋純函式，tests/helper.mjs 直接測，不碰畫面）。
    欄位的 k＝機器人設定鍵。沒有前綴的是引擎已有的鍵；「rules.」開頭是新機器人新增的，預設值不改變現有行為。
    機器人回傳的 values 沒有某個鍵＝那個版本還不支援，頁面就不顯示那一欄（全都沒有就不顯示那一塊）。
-   欄位型別 t：bool num pick sel time text ch chs role roles people order week map */
+   欄位型別 t：bool num pick sel time text ch chs role roles people order week map slots（時段加權：[{from,to,w}]） */
 (function (root) {
   'use strict';
   function b(k, l, h) { return { k: k, l: l, t: 'bool', h: h || '' }; }
@@ -22,6 +22,29 @@
   /* 自動鎖班有兩種方式，可能兩種都開（機器人允許，先到的先鎖） */
   function lockBy(v) { return (+v['rules.lock_before'] ? ['before'] : []).concat(on(v.signup_lock_enabled) ? ['daily'] : []); }
   function lockSet(v, by, was) { if (by === 'before' && v['rules.lock_before'] === undefined) by = 'daily'; v.signup_lock_enabled = by === 'daily'; if (v['rules.lock_before'] !== undefined) v['rules.lock_before'] = by === 'before' ? +v['rules.lock_before'] || was && was.h || 6 : 0; }
+
+  /* 時段加權（跟機器人同一套規則，機器人會再查一次）：整點、起迄不能一樣、跨過午夜可以（22–02）、整天是 0–24、兩段不能重疊、最多 8 段 */
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  function slotSpan(x) { return p2(+x.from) + '–' + p2(+x.to); }
+  function slotHours(x) { var a = +x.from, b = +x.to, n = b > a ? b - a : b + 24 - a, o = [], i; for (i = 0; i < n; i++) o.push((a + i) % 24); return o; }
+  function slotsBad(L) {
+    var used = {}, i, j, x, H;
+    if (!Array.isArray(L)) return ''; if (L.length > 8) return '時段加權最多 8 段，現在 ' + L.length + ' 段';
+    for (i = 0; i < L.length; i++) {
+      x = L[i] || {}; if (!(+x.from >= 0 && +x.from <= 23 && +x.to >= 0 && +x.to <= 24 && +x.from % 1 === 0 && +x.to % 1 === 0)) return '第 ' + (i + 1) + ' 段的時段要選整點';
+      if (+x.from === +x.to) return '第 ' + (i + 1) + ' 段的開始和結束一樣，是空的；整天請選 0 點到 24 點';
+      if (!(+x.w >= 0.5 && +x.w <= 3)) return '第 ' + (i + 1) + ' 段的倍率要在 0.5 到 3 之間';
+      H = slotHours(x); for (j = 0; j < H.length; j++) { if (used[H[j]]) return slotSpan(used[H[j]]) + ' 和 ' + slotSpan(x) + ' 重疊了（' + p2(H[j]) + ' 點兩邊都有），請分開'; used[H[j]] = x; }
+    }
+    return '';
+  }
+  /* 機器人存下來的樣子：×1 的段不留、整天一律 0–24、照時間排。示範模式用；正式的以機器人回的為準 */
+  function slotsClean(L) {
+    return (L || []).map(function (x) { var n = slotHours(x).length; return n === 24 ? { from: 0, to: 24, w: +(+x.w).toFixed(2) } : { from: +x.from, to: +x.to, w: +(+x.w).toFixed(2) }; })
+      .filter(function (x) { return x.w !== 1; }).sort(function (a, c) { return a.from - c.from || a.to - c.to; });
+  }
+  function slotsSum(L) { return (L || []).map(function (x) { return slotSpan(x) + ' ×' + +x.w; }); }
+  function weightSum(v) { return ['S6 ×' + (+v['rules.hours_s6_weight'] || 2)].concat(slotsSum(v['rules.hours_slot_weights'])).join('｜'); }
 
   /* 每塊：id、sec（分區）、name、say（一句白話，會跟著設定變的寫成函式）、sw（開關的鍵，可無）、f（細項）、sum（目前值摘要） */
   var MODS = [
@@ -61,6 +84,12 @@
       n('rules.term_max', '一期活動最多', '小時', 0, 500, 1, '', '不限'),
       n('rules.rest_hours', '兩班之間至少休息', '小時', 0, 24, 1, '', '不限')],
       sum: function (v) { return +v.max_hours_per_day ? '一天 ' + v.max_hours_per_day + ' 小時' : +v['rules.term_max'] ? '一期 ' + v['rules.term_max'] + ' 小時' : '不限'; } },
+    /* 整個車隊共用一份，不分車。tail＝卡片最下面的一句說明 */
+    { id: 'weight', sec: 'sign', name: '時數加權', say: 'S6 和特定時段的時數多算幾倍', f: [
+      n('rules.hours_s6_weight', 'S6 倍率', '倍', 1, 3, 0.1, '坐 S6 位的時數再乘這個數字'),
+      { k: 'rules.hours_slot_weights', l: '時段加權', t: 'slots', min: 0.5, max: 3, step: 0.1, maxN: 8, h: '幾點到幾點乘多少，最多 8 段。沒寫到的時段都是 ×1' }],
+      tail: '算法：一小時 × 時段倍率，坐 S6 再 × S6 倍率。開車只乘時段倍率，不算進加權合計。整個車隊共用一份，不分車；改了以後整期的時數都照新的重算',
+      sum: weightSum },
     { id: 'gate', sec: 'sign', name: '倍率與綜合力門檻', say: '沒到的人只進候補', f: [
       { k: 'min_bonus_pusher', l: '推手倍率至少', t: 'sel', o: BONUS },
       { k: 'min_bonus_s6', l: 'S6 倍率至少', t: 'sel', o: BONUS, h: '不到就改用推手倍率比' },
@@ -151,7 +180,8 @@
     { id: 'lsheet', sec: 'lock', name: '試算表改到時', say: '有人在試算表改鎖住的格子', f: [
       p('rules.lock_sheet', '遇到時', [['follow', '照試算表的'], ['keep', '不改，提醒管理員']]),
       b('gsheet_lock_col', '試算表放「鎖班」勾選欄'),
-      b('gsheet_dp_write', '報班寫回 D1、D2… 班表', '每天一頁的班表。關掉就只讀，不寫上去')],
+      /* na＝這個情況下不適用（d＝整份資料）：不給開關，寫明原因 */
+      { k: 'gsheet_dp_write', l: '報班寫回 D1、D2… 班表', t: 'bool', h: '每天一頁的班表。關掉就只讀，不寫上去', na: function (d) { return !!(d && d.sheet && d.sheet.two); }, nah: '接了對方的班表時不適用：對方的表只讀，小幫手一格都不寫' }],
       sum: function (v) { return v['rules.lock_sheet'] === 'keep' ? '不改' : '照試算表的'; } },
     { id: 'tell', sec: 'lock', name: '通知和原因', say: '鎖了、解開了要不要說一聲', f: [
       b('rules.lock_notify', '鎖班時通知'), b('rules.unlock_notice', '解鎖時通知'), b('rules.unlock_reason', '解鎖要填原因'), b('rules.lock_undo', '可以復原')],
@@ -200,12 +230,12 @@
   var NAV = [
     ['每天會用', [['sign', '報班', 'a'], ['call', '喊班', 'b'], ['room', '房號', 'c'], ['rate', '倍率', 'e'], ['attend', '出勤', 'a'], ['sheet', '試算表', 'c']]],
     ['排班規則', [['runner', '跑者', 'c'], ['seat', '排班', 'd'], ['lock', '鎖班', 'b']]],
-    ['外觀與管理', [['look', '圖片', 'd'], ['text', '文字', 'a'], ['perm', '權限', 'e'], ['base', '基本', 'b'], ['log', '紀錄', 'c'], ['me', '我的', 'd']]]
+    ['外觀與管理', [['look', '圖片', 'd'], ['text', '文字', 'a'], ['perm', '權限', 'e'], ['base', '基本', 'b'], ['mods', '功能開關', 'e'], ['log', '紀錄', 'c'], ['me', '我的', 'd']]]
   ];
   var SECS = []; NAV.forEach(function (g) { g[1].forEach(function (x) { SECS.push(x); }); });
   /* 每一頁的小標與順序；沒列到的模組會自動排在最後 */
   var GROUPS = {
-    sign: [['誰能報', ['open', 'who', 'gate', 'stale']], ['時間', ['close', 'cross', 'hours']]],
+    sign: [['誰能報', ['open', 'who', 'gate', 'stale']], ['時間', ['close', 'cross']], ['時數', ['hours', 'weight']]],
     call: [['叫人上班', ['remind', 'late', 'hand']], ['其他通知', ['short', 'thanks']]],
     room: [['換房', ['roomch', 'roomwho', 'roomani']]], rate: [['登記', ['reg', 'rtip']], ['報班門檻', ['gate']]],
     runner: [['跑者', ['runners', 'rhour', 'rself']], ['兩位以上的時候', ['rsame', 'p2open']]],
@@ -229,7 +259,7 @@
     'rules.wait_auto': true, 'rules.wait_notify': true, 'rules.wait_reply_min': 0, shortage_open_all: false, 'rules.relax_hours': 0, 'rules.car_min': {}, 'rules.resort': 'now', 'rules.resort_at': '20:00', 'rules.keep_manual': true, 'rules.resort_days': [],
     signup_lock_enabled: false, signup_lock_trigger_time: '23:00', signup_lock_target_day: 'tomorrow', signup_lock_target_range: '8-32', 'rules.lock_before': 0, auto_lock_full: true, schedule_never_lock: false, 'rules.lock_scope': 'slot', 'rules.lock_sched': true, 'rules.lock_self': 'relief',
     signup_lock_allow_shortage: true, 'rules.lock_fill': 'open', 'rules.lock_sheet': 'follow', 'rules.lock_notify': false, 'rules.unlock_notice': false, 'rules.unlock_reason': false, 'rules.lock_undo': true,
-    reminder_enabled: true, reminder_lead_min: '10', reminder_mention: true, late_after: 0, handover: false, short_enabled: true, short_lead: 60, thanks_enabled: false, room_who: 'crew', room_expire: 300, room_anim: true, 'rules.rate_tip': false, 'rules.rate_tip_days': 14
+    reminder_enabled: true, reminder_lead_min: '10', reminder_mention: true, late_after: 0, handover: false, short_enabled: true, short_lead: 60, thanks_enabled: false, room_who: 'crew', room_expire: 300, room_anim: true, 'rules.rate_tip': false, 'rules.rate_tip_days': 14, 'rules.hours_s6_weight': 2, 'rules.hours_slot_weights': []
   };
 
   /* 互相衝突、會讓人意外的設定，當場說明。回 [{m: 模組 id, t: 一句話, bad: 是否擋下儲存}] */
@@ -250,6 +280,7 @@
     if (on(v.signup_lock_enabled) && v.signup_lock_target_range != null && !rangeOk(v.signup_lock_target_range)) add('auto', '時段要像 8-32 這樣寫', true);
     var rh = v['rules.runner_hours']; if (rh && !hoursOk(rh)) add('rhour', '時段要像 20-24 或 22-02 這樣寫', true);
     var rn = v['rules.runners'] || []; if (rn.length > runs(v)) add('crew', '現在每台車只有' + NUM[runs(v)] + '位跑者，多選的不會排上');
+    var sb = slotsBad(v['rules.hours_slot_weights']); if (sb) add('weight', sb, true);
     if (on(v.signup_admin_only) && v.schedule_auto_confirm === false) add('open', '只有管理員能報時，不需要再確認一次');
     return out;
   }
@@ -344,6 +375,7 @@
     if (x.t === 'people' || x.t === 'crew') return who('who', idsOf(v));
     if (x.t === 'order') return (v || []).map(function (q) { return PRIO[q] || q; }).join('、') || '照原本的';
     if (x.t === 'week') return (v || []).map(function (d) { return '一二三四五六日'.charAt(d); }).join('、') || '每天';
+    if (x.t === 'slots') return slotsSum(v).join('、') || '沒設（全部 ×1）';
     if (x.t === 'map') return Object.keys(v || {}).filter(function (q) { return +v[q]; }).map(function (q) { return q + ' ' + v[q]; }).join('、') || '都一樣';
     return v == null || v === '' ? '沒寫' : String(v);
   }
@@ -352,5 +384,5 @@
   function typeOf(x) { return x == null ? 'null' : Array.isArray(x) ? 'array' : typeof x; }
 
   root.HelperMods = { NAV: NAV, GROUPS: GROUPS, ALSO: ALSO, changes: changes, lockBy: lockBy, RIMS: RIMS, two: two, runs: runs, NUM: NUM, pushers: pushers, s6at: s6at, hoursOk: hoursOk, MODS: MODS, SECS: SECS, PRE: PRE, DEF: DEF, PRIO: PRIO, LOOKS: LOOKS, KINDS: KINDS, DECOS: DECOS, SLOTS: SLOTS, MAX_FILE: MAX_FILE, CHUNK: CHUNK,
-    conflicts: conflicts, shown: shown, checkText: checkText, contrast: contrast, inkOn: inkOn, sniff: sniff, same: same, fields: fields, keys: keys, find: find, importOf: importOf, rangeOk: rangeOk };
+    conflicts: conflicts, shown: shown, checkText: checkText, contrast: contrast, inkOn: inkOn, sniff: sniff, same: same, fields: fields, keys: keys, find: find, importOf: importOf, rangeOk: rangeOk, slotsBad: slotsBad, slotsClean: slotsClean, slotSpan: slotSpan, weightSum: weightSum };
 })(typeof window !== 'undefined' ? window : globalThis);

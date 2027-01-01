@@ -24790,5 +24790,13 @@
 "PRO SEK“AI”、即時對話與機器人設定頁的小幫手，一次回答可以連續查資料與操作頁面，不再做到一半就停": "PRO SEK“AI”, live conversation and the helper on the bot settings page can keep looking things up and operating the page within one answer instead of stopping halfway",
 "每個人的用量額度照舊": "Per-user usage quotas are unchanged",
 "全部升到 Lv.20：Lv.0→20 約 4.17 億金幣、37,400 種子，加成共 120%。": "Everything to Lv.20: Lv.0→20 costs about 417 million coins and 37,400 seeds, for a 120% bonus in total.",
-"角色區域道具 10；團體 30；屬性 20；虛擬歌手團體 12；初音未來 2（各世界合計 10）。每級另外要夢想水晶球：各團的角色道具 2、團體道具 5（該團顏色）；屬性道具 15、虛擬歌手的角色道具 10、虛擬歌手團體道具 10、初音未來 2（白色）。": "Character items 10; unit 30; attribute 20; Virtual Singer unit 12; Hatsune Miku 2 (10 across all SEKAI). Each level also needs dream orbs: 2 for a unit member’s character item and 5 for a unit item (that unit’s colour); 15 for an attribute item, 10 for a Virtual Singer’s character item, 10 for a Virtual Singer unit item and 2 for Hatsune Miku (white)."
+"角色區域道具 10；團體 30；屬性 20；虛擬歌手團體 12；初音未來 2（各世界合計 10）。每級另外要夢想水晶球：各團的角色道具 2、團體道具 5（該團顏色）；屬性道具 15、虛擬歌手的角色道具 10、虛擬歌手團體道具 10、初音未來 2（白色）。": "Character items 10; unit 30; attribute 20; Virtual Singer unit 12; Hatsune Miku 2 (10 across all SEKAI). Each level also needs dream orbs: 2 for a unit member’s character item and 5 for a unit item (that unit’s colour); 15 for an attribute item, 10 for a Virtual Singer’s character item, 10 for a Virtual Singer unit item and 2 for Hatsune Miku (white).",
+"機器人設定頁：可以接對方的班表、設定時段與 S6 的時數加權、開關功能": "Bot settings page: read another team’s schedule sheet, weight hours by time slot and S6, and switch features on or off",
+"試算表那一頁現在有兩格：自己的表，和對方的班表": "The spreadsheet page now has two fields: your own sheet, and the other team’s schedule sheet",
+"只填自己的就跟以前一樣": "Fill in only your own sheet and everything works as before",
+"兩格都填時，報班只記在自己的表，查班和喊班照對方的班表；對方的表只讀，不會被寫，只需要檢視者權限": "With both filled in, sign-ups are recorded only in your own sheet, while schedule lookups and shift call-outs follow the other team’s sheet; their sheet is read-only, is never written to, and only needs Viewer access",
+"報班那一頁多了「時數加權」，可以設 S6 的倍率，還有幾點到幾點的時數多算幾倍，最多 8 段": "The sign-up page has a new “Hour weighting” card: set the S6 multiplier and make hours in chosen time ranges count for more, up to 8 ranges",
+"豬圈負責的伺服器多了「功能開關」一頁，關掉的功能，指令就不會出現": "Servers run by the Pigpen bot get a new “Feature switches” page; commands for a switched-off feature no longer appear",
+"這三樣都要機器人更新到新版才會出現，沒更新的照舊": "All three only appear once the bot has been updated; bots that have not been updated work as before",
+"沒有連結的人可以在示範模式先看": "If you do not have a link, you can try them in demo mode first"
 }

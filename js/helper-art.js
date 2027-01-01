@@ -35,6 +35,7 @@
     look: ico2('<path d="M5 7h22v18H5zM5 21l7-6 5 4 4-3 6 5M20 12v.500"/>'),
     sheet: ico2('<path d="M7 5h18v22H7zM7 12h18M7 19h18M14 12v15"/>'),
     log: ico2('<path d="M9 5h14v22H9zM13 11h6M13 16h6M13 21h4"/>'),
+    mods: ico2('<rect x="4" y="6" width="24" height="8" rx="4"/><circle cx="22" cy="10" r="1.500"/><rect x="4" y="18" width="24" height="8" rx="4"/><circle cx="10" cy="22" r="1.500"/>'),
     me: ico2('<circle cx="16" cy="11" r="5"/><path d="M6 27c0-6 4-9 10-9s10 3 10 9"/>'),
     next: ico('<path d="M9 6l6 6-6 6"/>'), back: ico('<path d="M15 6l-6 6 6 6"/>'),
     up: ico('<path d="M6 15l6-6 6 6"/>'), down: ico('<path d="M6 9l6 6 6-6"/>'), ok: ico('<path d="M5 13l4 4 10-10"/>'), x: ico('<path d="M6 6l12 12M18 6L6 18"/>'),

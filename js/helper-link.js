@@ -50,9 +50,16 @@
   function meIn(m) { m = m || {}; return { color: m.color || '', avatar: m.avatar && m.avatar.id || '', remind: cp(m.remind || { lead: 10, how: 'ping' }) }; }
   function cards(L) { return (L || []).map(function (c) { return { id: c.id, chara: c.cid, kind: LIMS[c.kind] || c.kind_name || '', both: !!c.trained, res: c.res }; }); }
 
-  function sheet(s) {
-    if (!s) return s; var o = cp(s), m = /(\d\d:\d\d)/.exec(String(s.last || '')); o.last = m ? m[1] : ''; return o;
+  /* 試算表：時間只留時分。接了對方的班表（two）時多帶 src_*；adopted＝已經以對方的班表為準。
+     two_ok＝這隻機器人認得「對方的班表」。只有一張表時機器人不會多回任何鍵，所以用同一批更新才有的「時數加權」規則來認（只有頁面形狀的資料自己帶） */
+  function hm(x) { var m = /(\d\d:\d\d)/.exec(String(x || '')); return m ? m[1] : ''; }
+  function sheet(s, cap) {
+    if (!s) return s; var o = cp(s), t = s.status && s.status.two; o.last = hm(s.last);
+    if (s.two || 'src_id' in s) { o.two = !!(s.two && s.src_id); o.src_last = hm(s.src_last); if (t && typeof t === 'object') o.adopted = !!t.adopted; }
+    if (cap || s.two || 'src_id' in s) o.two_ok = true;
+    return o;
   }
+  function cap(r) { return (r && r.modules || []).some(function (m) { return (m.items || []).some(function (i) { return i.k === 'hours_slot_weights'; }); }); }
   function perm(p) { return (p || []).map(function (x) { return typeof x === 'string' ? x : '#' + x.channel + ' ' + (x.missing || []).join('、'); }); }
 
   /* ---- 整份設定 ---- */
@@ -73,7 +80,8 @@
     if (d.style) { o.style = style(d.style, d.me); o.cards = cards(d.style.cards); }
     else if (d.me && d.me.registered) o.style = { assets: assets([], d.me) };
     if (o.style) o.style.me = meIn(d.me);
-    if (d.sheet) o.sheet = sheet(d.sheet);
+    if (d.sheet) o.sheet = sheet(d.sheet, cap(d.rules));
+    if (Array.isArray(d.mods)) o.mods = cp(d.mods); if (isObj(d.features)) o.features = cp(d.features);   // 功能開關（豬圈負責的伺服器才有）
     return o;
   }
 
@@ -112,7 +120,7 @@
   root.HelperLink = function (raw) {
     var B = null, drafts = {};                    // B＝最近一次整份設定（頁面形狀）；null＝對方本來就是頁面形狀
     function get(part, q) {
-      if (part !== 'all') return raw.get(part, q);
+      if (part !== 'all') return raw.get(part, q).then(function (d) { if (B && part === 'sheet' && d && d.sheet) d.sheet = sheet(d.sheet, B.sheet && B.sheet.two_ok); return d; });   // 試算表頁動作失敗後會單獨重讀這一塊
       return raw.get('all').then(function (d) { if (!d || !(d.rules || (d.me && !d.style))) { B = null; return d; } B = page(d); return cp(B); });
     }
     function st(r) { if (r && r.style && r.style.base) { var me = B.style && B.style.me; r.style = style(r.style, null); if (me) r.style.me = me; } return r; }
@@ -122,11 +130,12 @@
       function bad(k) { return function (e) { if (/^link_|^need_/.test(e.code || '') || !e.status || e.status >= 500) throw e; rej[k] = e.msg || e.code || '沒有存好'; }; }
       function back(k) { for (var p in map) if (map[p] === k) return p; return k; }
       function each(ks, f) { return ks.reduce(function (p, k) { return p.then(function () { return f(k)['catch'](bad(R && own(R, k) ? back(k) : k)); }); }, Promise.resolve()); }
-      function rule(vs) { return send({ action: 'rule', values: vs }); }
+      var got = {};   // 機器人存下來的樣子（時段加權會丟掉 ×1 的段、重新排序），畫面以這個為準
+      function rule(vs) { return send({ action: 'rule', values: vs }).then(function (r) { var now = r && r.rules ? rules(r.rules).values : {}; for (var k in vs) { var pk = back(k); if (own(now, pk) && !same(now[pk], values[pk])) got[pk] = now[pk]; } return r; }); }
       var ks = Object.keys(R), p = !ks.length ? Promise.resolve() : rule(R)['catch'](function (e) {   // 有一項不合格整批都不寫：改成一項一項，才知道是哪項
         if (e.status !== 400 || ks.length < 2) { if (ks.length === 1) return bad(back(ks[0]))(e); throw e; } return each(ks, function (k) { var o = {}; o[k] = R[k]; return rule(o); }); });
       return p.then(function () { return each(X, function (k) { return send({ action: 'set', key: k, value: values[k] == null ? '' : values[k] }); }); }).then(function () {
-        for (var k in values) if (!own(rej, k)) B.main.values[k] = cp(values[k]); return { ok: true, rejected: rej };
+        for (var k in values) if (!own(rej, k)) B.main.values[k] = cp(own(got, k) ? got[k] : values[k]); for (var g in got) if (own(rej, g)) delete got[g]; return { ok: true, rejected: rej, fixed: got };
       });
     }
     function draftOf(values) { var o = {}, map = B.main.map; for (var k in values) if (own(map, k) && !same(values[k], B.main.values[k])) o[map[k]] = values[k]; return o; }
@@ -142,7 +151,7 @@
       asset_del: function (b, send) { return send(b).then(st); },
       chunk: function (b, send) { b = mix({}, b); if (b.slot === 'ask' || b.slot === 'done') b.slot = 'anim'; return send(b).then(st); },
       preview: function (b, send) { var s = mix(cp(b.draft.base), b.draft.per && b.draft.per[b.kind]); return send({ action: 'preview', kind: b.kind === 'room' && s.anim && s.anim.on && B.skin !== 'pig' ? 'anim_ask' : b.kind, draft: styleOut(s) }); },
-      sheet: function (b, send) { return send(b).then(function (r) { if (r.sheet) r.sheet = sheet(r.sheet); if (!r.msg && b['do'] !== 'config') r.msg = r.result && r.result.msg || '好了'; return r; }); }
+      sheet: function (b, send) { return send(b).then(function (r) { if (r.sheet) r.sheet = sheet(r.sheet, B.sheet && B.sheet.two_ok); if (!r.msg && b['do'] !== 'config') r.msg = r.result && r.result.msg || '好了'; return r; }); }
     };
     /* 同一次儲存會拆成好幾個動作：帶同一個編號，機器人的紀錄才併得成一筆、一起復原 */
     return { get: get, post: function (b) {
@@ -151,5 +160,5 @@
       return own(A, b.action) ? A[b.action](b, send) : send(b);
     } };
   };
-  root.HelperLink.page = page; root.HelperLink.styleIn = styleIn; root.HelperLink.styleOut = styleOut; root.HelperLink.dry = dry; root.HelperLink.log = log;
+  root.HelperLink.page = page; root.HelperLink.styleIn = styleIn; root.HelperLink.styleOut = styleOut; root.HelperLink.dry = dry; root.HelperLink.log = log; root.HelperLink.sheet = sheet;
 })(typeof window !== 'undefined' ? window : globalThis);
