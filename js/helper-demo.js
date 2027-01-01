@@ -5,7 +5,7 @@
   function cp(x) { return JSON.parse(JSON.stringify(x)); }
   if (root.HelperMods && root.HelperDemoTexts) root.HelperMods.PRE = cp(root.HelperDemoTexts.presets);
   /* QQ 群真的有的設定（機器人 neko_qq_web.py 的 rule_keys 加上版本、群名、幾台車），示範只列這些 */
-  var QK = 'auto_lock_full bonus_tie_step cancel_lock_hours cars_enabled gsheet_lock_col max_consecutive_hours max_hours_per_day min_bonus_pusher min_bonus_s6 multi_open_policy one_car_per_hour qq_bot_style qq_bot_title rules.runners_n runner_same_slot runner_self_signup s6_over_bonus schedule_auto_confirm schedule_never_lock schedule_open seat_align seat_order seat_run_first shortage_open_all signup_admin_only signup_close_hours signup_close_s6_hours signup_days_ahead signup_lock_allow_shortage signup_lock_enabled signup_lock_target_day signup_lock_target_range signup_lock_trigger_time slot_applicant_cap'.split(' ');
+  var QK = 'auto_lock_full bonus_tie_step cancel_lock_hours cars_enabled gsheet_lock_col max_consecutive_hours max_hours_per_day min_bonus_pusher min_bonus_s6 multi_open_policy one_car_per_hour qq_bot_style qq_bot_title rules.runners_n runner_same_slot runner_self_signup s6_over_bonus schedule_auto_confirm schedule_never_lock schedule_open seat_align seat_order seat_run_first shortage_open_all signup_admin_only signup_close_hours signup_close_s6_hours signup_days_ahead signup_lock_allow_shortage signup_lock_enabled signup_lock_target_day signup_lock_target_range signup_lock_trigger_time slot_applicant_cap rules.hours_s6_weight rules.hours_slot_weights'.split(' ');
   /* QQ 群的示範句子（完整的在機器人那邊） */
   var QT = { sample: { '昵称': 'Aoi', '日期': '12/31（四）', '时段': '20-22', '座位': 'P3', '缺额': '2', '顺位': '1', '新房号': '54321', '旧房号': '12345' }, rows: [
     ['ok', '', '报班的人', '报班成功', '报班成功', '{昵称}，{日期} {时段}，座位 {座位}', [['b', '看班表', 'p'], ['m', '我的班', 'n']], ['昵称', '日期', '时段', '座位'], []],
@@ -25,6 +25,7 @@
     var values = cp(M.DEF), k, q0 = M.PRE.normal.v, hist = [], sid = 0, ups = {}, texts, dryV = null;
     var add = { signup_channels: ['101'], reminder_channel: '102', thanks_channel_id: '102', main_car_channel: '103', plate_channel: null, board_channel: '104', admin_notify_channel: '105', scheduler_role_on: true, scheduler_role: '201', registered_role: null, cars_enabled: 1, 'rules.car_min': { '蝦': 0, '龍': 0 }, signup_days_ahead: '3', min_bonus_pusher: '3.8', min_bonus_s6: '3.8', 'rules.runners': ['p1', 'p2'], 'rules.runner_hours': '20-28', 'rules.fixed': ['p3'] };
     for (k in q0) values[k] = cp(q0[k]);
+    values['rules.hours_slot_weights'] = [{ from: 0, to: 8, w: 1.5 }];   // 示範：凌晨的班多算一點
     for (k in add) values[k] = add[k];
     if (QQ) { values.qq_bot_style = 'neko'; values.qq_bot_title = ''; values['rules.runners_n'] = '1'; for (k in values) if (QK.indexOf(k) < 0) delete values[k]; }
     if (PIG) { values['rules.runners_n'] = '1'; values['rules.runners'] = ['p1']; }
@@ -39,12 +40,27 @@
     var styles = {}; function wear(id) { styles[bot.want] = style; bot.owner = bot.want = id; style = styles[id] || (styles[id] = { look: { done: true, from: 'old' }, base: cp(DB), per: {}, assets: {}, me: cp(style.me) }); }
     function pigDB() { var d = cp(DB); d.bg = { type: 'color', colors: ['#fffaf2'], angle: 180, asset: '', blur: 0, dim: 0 }; d.deco = 'none'; d.chara = []; d.empty_text = '徵豬中'; d.frames.on = false; d.frames.left.chara = 21; d.frames.left.card = 1182; d.frames.right.chara = 24; d.frames.right.card = 982; d.pig_amt = 3; d.pigs = []; d.color = ''; return d; }
     var style = PIG ? { look: { done: false, from: '' }, kinds: ['schedule', 'mine', 'callout', 'shortage', 'room', 'signup'], preview_kinds: ['schedule', 'mine', 'signup', 'shortage', 'room', 'callout', 'thanks', 'hours', 'rank', 'myrank', 'detail', 'border', 'trend', 'help'], base: pigDB(), per: {}, assets: {}, me: { color: '#f8cdbd', avatar: '', remind: { lead: 10, how: 'ping' } } } : { look: { done: !QQ, from: QQ ? '' : 'old' }, base: cp(DB), per: {}, assets: {}, me: { color: '#f8cdbd', avatar: '', remind: { lead: 10, how: 'ping' } } };
-    var sheet = { sheet_id: 'demo-sheet-for-preview-only-0000000000000000', name: '示範班表', service_email: 'helper@example.invalid', auto: true, last: '剛剛', err: '' };
+    var sheet = { sheet_id: 'demo-sheet-for-preview-only-0000000000000000', name: '示範班表', service_email: 'helper@example.invalid', auto: true, last: '剛剛', err: '', two: false, two_ok: true };
+    if (PIG) setSrc('demo-other-sheet-for-preview-only-00000000000000', false);   // 豬圈版的示範：接了對方的班表、還沒決定要不要以它為準
     var CK = ['期間限定', '彩FES', '聯動', '團體活動', 'BLOOM FES'];
     function cards() {
       return [[227, 12, 0, 0, '010'], [339, 26, 2, 0, '013'], [403, 12, 1, 0, '015'], [407, 26, 0, 0, '016'], [477, 12, 0, 0, '019'], [600, 12, 0, 0, '023'], [602, 26, 0, 0, '024'], [761, 26, 1, 0, '032'], [804, 12, 2, 0, '030'], [826, 26, 2, 1, '033'], [851, 12, 3, 0, '031'], [900, 26, 0, 0, '039'], [917, 12, 0, 0, '034'], [984, 26, 3, 0, '041'], [1008, 12, 0, 0, '038'], [1061, 26, 0, 0, '044'], [1081, 12, 2, 1, '042'], [1095, 26, 2, 1, '045'], [1116, 12, 2, 0, '043'], [1120, 26, 2, 1, '046'], [1154, 12, 3, 0, '044'], [1181, 12, 0, 0, '046'], [1195, 26, 4, 0, '049'], [1214, 12, 0, 0, '047'], [1240, 26, 3, 0, '051'], [1274, 26, 0, 0, '052'], [1310, 12, 0, 0, '049'], [1401, 26, 0, 0, '057'], [1415, 12, 4, 0, '055'], [1428, 26, 0, 0, '058'], [1430, 12, 0, 0, '056'], [1454, 26, 0, 0, '060'], [1501, 12, 0, 0, '058']]
         .map(function (c) { return { id: c[0], chara: c[1], kind: CK[c[2]], both: !c[3], abn: 'res0' + c[1] + '_no' + c[4], thumb: '' }; }).concat(MORE.split('|').reduce(function (a, g) { var c = +g.split(':')[0]; g.split(':')[1].split(' ').forEach(function (x) { x = x.split('.'); a.push({ id: +x[0], chara: c, kind: CK[x[1]], both: x[3] !== '1', abn: 'res0' + (c < 10 ? '0' : '') + c + '_no' + x[2], thumb: '' }); }); return a; }, []));
     }
+    function setSrc(id, adopted) {
+      if (!id) { ['src_id', 'src_url', 'src_last', 'src_err', 'src_hint', 'perm', 'adopted', 'status'].forEach(function (q) { delete sheet[q]; }); sheet.two = false; return; }
+      sheet.two = true; sheet.src_id = id; sheet.src_url = /^https:\/\/docs\.google\.com\//.test(id) ? id : 'https://docs.google.com/spreadsheets/d/' + id + '/edit'; sheet.src_last = adopted ? '剛剛' : ''; sheet.src_err = ''; sheet.src_hint = '';
+      sheet.perm = '對方的表：小幫手只讀、一格都不寫，給「檢視者」就可以。自己的表：小幫手會寫，要給「編輯者」'; sheet.adopted = !!adopted; sheet.status = { two: { adopted: !!adopted } };
+    }
+    /* 功能開關（豬圈負責的伺服器才有）：缺人通知、下班感謝跟設定裡的是同一個開關；小遊戲要先開小豬養成 */
+    var FM = [['signup', '報班排班', '想推哪一段就報哪一段', ['/報班', '/班表', '/排班']], ['room', '換房號', '貼上房號，大家就知道去哪一間', ['/房號']], ['callout', '喊班提醒', '快上班時叫人', ['/喊班']],
+      ['short', '缺人通知', '快開始還缺人，會在頻道問誰有空', []], ['rank', '排名查詢', '查活動排名和榜線', ['/排名', '/榜線']], ['farm', '小豬養成', '推車的時數會把小豬養大', ['/小豬', '/餵豬']],
+      ['games', '小遊戲', '抽運勢、猜歌', ['/運勢', '/猜歌']], ['card', '名片', '一張圖看倍率、時數和小豬', []], ['sheet', '試算表同步', '班表和試算表自動對齊', []], ['thanks', '下班感謝', '下班時謝謝大家，順便記時數', []]];
+    var fm = { signup: true, room: true, callout: true, rank: true, farm: false, games: false, card: true };
+    function fmOn(id) { return id === 'short' ? values.short_enabled !== false : id === 'thanks' ? values.thanks_enabled === true : id === 'sheet' ? !!(sheet.two || (sheet.sheet_id && sheet.auto)) : !!fm[id]; }
+    function fmCan(id) { return id === 'sheet' && !sheet.sheet_id && !sheet.two ? '還沒接試算表' : ''; }
+    function mods() { return FM.map(function (x) { var why = fmCan(x[0]); return { id: x[0], name: x[1], desc: x[2], on: fmOn(x[0]), 'default': !/^(farm|games|sheet)$/.test(x[0]), can: !why, note: why || (x[0] === 'games' && !fmOn('farm') && !fmOn('games') ? '要先開小豬養成' : ''), commands: x[3] }; }); }
+    function flags() { var o = {}; FM.forEach(function (x) { o[x[0]] = fmOn(x[0]); }); return o; }
     function note(what, before, items) { hist.unshift({ id: 'h' + (++sid), at: Date.now(), who: '我自己', what: what, items: items || null, undo: before ? { v: before } : null }); }
     function nm(L) { return function (id) { var x = L.filter(function (q) { return String(q.id || q.uid) === String(id); })[0]; return x ? x.name : ''; }; }
     var CH = [{ id: '101', name: '報班' }, { id: '102', name: '喊班' }, { id: '103', name: '房號' }, { id: '104', name: '班表' }, { id: '105', name: '管理' }], RO = [{ id: '201', name: '排班' }, { id: '202', name: '推手' }], LK = { ch: nm(CH), role: nm(RO), who: nm(people) };
@@ -59,7 +75,17 @@
     function fresh() { var o = cp(style); o.effective = {}; return o; }
     var A = {
       set: function (b) { if (!(b.key in values)) err(400, '沒有這個設定'); var old = {}; old[b.key] = cp(values[b.key]); values[b.key] = b.value; noteV(old); return { ok: true, key: b.key, value: b.value }; },
-      set_many: function (b) { var old = {}, rej = {}; for (var q in b.values) { if (!(q in values)) { rej[q] = '沒有這個設定'; continue; } old[q] = cp(values[q]); values[q] = b.values[q]; } noteV(old); return { ok: true, values: cp(values), rejected: rej }; },
+      /* 時數加權照機器人的規則檢查；存下來的會整理過（×1 的段不留），整理後的放在 fixed */
+      set_many: function (b) {
+        var old = {}, rej = {}, fixed = {}, v, e;
+        for (var q in b.values) {
+          v = b.values[q]; if (!(q in values)) { rej[q] = '沒有這個設定'; continue; }
+          if (q === 'rules.hours_s6_weight' && !(+v >= 1 && +v <= 3)) { rej[q] = '「S6 時數倍率」要在 1 到 3 之間'; continue; }
+          if (q === 'rules.hours_slot_weights') { e = M.slotsBad(v); if (e) { rej[q] = e; continue; } v = M.slotsClean(v); if (!M.same(v, b.values[q])) fixed[q] = cp(v); }
+          old[q] = cp(values[q]); values[q] = v;
+        }
+        noteV(old); return { ok: true, values: cp(values), rejected: rej, fixed: fixed };
+      },
       text: function (b) { var t = texts.filter(function (x) { return x.key === b.key; })[0]; if (!t) err(404, '找不到這一句'); var e = M.checkText(b.text, t.vars, t.required); if (e.length) err(400, e[0], { errors: e }); t.custom = cp(b.text); note('改了句子「' + t.when + '」'); return { ok: true }; },
       text_reset: function (b) { texts.forEach(function (t) { if (b.all || t.key === b.key) t.custom = null; }); note(b.all ? '所有句子恢復預設' : '句子「' + (texts.filter(function (x) { return x.key === b.key; })[0] || {}).when + '」恢復預設'); return { ok: true }; },
       style: function (b) { var o = b.kind ? style.per[b.kind] || {} : style.base, w = Object.keys(b.data).filter(function (q) { return SF[q] && !M.same(o[q], b.data[q]); }).map(function (q) { return SF[q]; }); if (b.kind) { style.per[b.kind] = merge(b.replace ? {} : style.per[b.kind] || {}, b.data); } else { merge(style.base, b.data); if (b.all) style.per = {}; } if (w.length) note('圖片（' + kn(b.kind) + '）改了' + w.join('、')); return { ok: true, style: fresh() }; },
@@ -74,11 +100,33 @@
       preview: function () { err(400, '示範模式沒有連到機器人，上面的預覽就是大概的樣子'); },
       me: function (b) { ['color', 'avatar', 'remind'].forEach(function (q) { if (b[q] !== undefined) style.me[q] = b[q]; }); return { ok: true, me: cp(style.me) }; },
       member: function (b) { people.forEach(function (x) { if (x.uid === b.uid && b.color !== undefined) x.color = b.color; }); return { ok: true }; },
+      /* 試算表：自己的表（sheet_id）＋對方的班表（src_id）。兩格一起檢查，任何一格不過就兩張都不改 */
       sheet: function (b) {
-        if (b['do'] === 'config') { if (b.sheet_id !== undefined) { if (b.sheet_id && !/docs\.google\.com\/spreadsheets\/d\/|^[\w-]{20,}$/.test(b.sheet_id)) err(400, '這不是試算表的連結'); sheet.sheet_id = b.sheet_id; sheet.name = b.sheet_id ? '示範班表' : ''; sheet.last = b.sheet_id ? '剛剛' : ''; } if (b.auto !== undefined) sheet.auto = b.auto; }
-        if (b['do'] !== 'config' && !sheet.sheet_id) err(400, '先貼上試算表連結');
-        if (b['do'] === 'sync') sheet.last = '剛剛';
-        return { ok: true, msg: b['do'] === 'check' ? '讀得到，也能編輯' : '好了', sheet: cp(sheet) };
+        var RE = /docs\.google\.com\/spreadsheets\/d\/|^[\w-]{20,}$/, idOf = function (x) { return (/\/d\/([\w-]+)/.exec(x) || ['', x])[1]; }, own, src;
+        if (b['do'] === 'config') {
+          own = b.sheet_id !== undefined ? b.sheet_id : sheet.sheet_id; src = b.src_id !== undefined ? b.src_id : sheet.src_id || '';
+          if (b.sheet_id && !RE.test(b.sheet_id)) err(400, '連結開頭應該是 docs.google.com/spreadsheets');
+          if (b.src_id && !RE.test(b.src_id)) err(400, '對方的表：連結開頭應該是 docs.google.com/spreadsheets');
+          if (own && src && idOf(own) === idOf(src)) err(400, '對方的表：兩張不能填同一張');
+          if (b.sheet_id !== undefined) { sheet.sheet_id = b.sheet_id; sheet.name = b.sheet_id ? '示範班表' : ''; sheet.last = b.sheet_id ? '剛剛' : ''; }
+          if (b.src_id !== undefined) setSrc(b.src_id, false);
+          if (b.auto !== undefined) sheet.auto = b.auto;
+        }
+        if (b['do'] !== 'config' && !sheet.sheet_id && !sheet.two) err(400, '還沒貼上試算表連結');
+        if (b['do'] === 'sync') {
+          if (sheet.two && b.mode === 'bot') err(400, '接了對方的班表時，班表以對方的表為準，不能用小幫手的班表蓋過去', { code: 'two_mode' });
+          if (sheet.two && b.mode === 'sheet') { sheet.adopted = true; sheet.status.two.adopted = true; note('改成以對方的班表為準'); }
+          if (sheet.sheet_id) sheet.last = '剛剛'; if (sheet.two) sheet.src_last = '剛剛';
+        }
+        return { ok: true, msg: b['do'] === 'check' ? (sheet.two ? '對方的班表讀得到（只讀）；自己的表讀得到，也能編輯' : '讀得到，也能編輯') : b['do'] === 'sync' && sheet.two && !sheet.adopted ? '讀到對方的班表了，還在等你決定要不要以它為準' : '好了', sheet: cp(sheet) };
+      },
+      mod: function (b) {
+        var x = FM.filter(function (q) { return q[0] === b.key; })[0], bad = '', id = b.key;
+        if (!PIG || bot.want !== 'pig') err(409, '功能開關只有豬圈負責的伺服器能用'); if (!x || typeof b.value !== 'boolean') err(400, '沒有這個功能，或開關不是開／關');
+        if (b.value && fmCan(id)) bad = fmCan(id); else if (id === 'games' && b.value && !fmOn('farm')) bad = '要先開小豬養成';
+        else if (id === 'short') values.short_enabled = b.value; else if (id === 'thanks') values.thanks_enabled = b.value; else if (id === 'sheet') sheet.auto = b.value; else { fm[id] = b.value; if (id === 'farm' && !b.value) fm.games = false; }
+        if (!bad) note('功能開關：' + x[1] + (b.value ? ' 打開' : ' 關掉'));
+        var r = { ok: !bad, mods: mods(), features: flags(), skipped: bad ? [{ id: id, why: bad }] : [] }; if (bad) r.error = x[1] + '：' + bad; return r;
       },
       test: function () { return { ok: true }; },
       owner: function (b) { var o = PIG && bot.options.filter(function (x) { return x.id === b.value; })[0]; if (!o) err(400, '沒有這個選項'); if (!o.in_guild) err(409, o.name + '不在這個伺服器，先把牠邀進來'); wear(o.id); note('改由' + o.name + '負責'); return { ok: true, skin: o.id, bot: cp(bot) }; },
@@ -126,7 +174,7 @@
     A.attend_set = function (b) { aset.concat(gates).forEach(function (x) { if (x.key === b.key) x.value = b.value; }); return { ok: true }; };
     A.attend_export = function () { return { ok: true, name: '出勤紀錄.csv', csv: '日期,時段,座位,成員,結果\n' + att.map(function (r) { return [r.day, r.span, r.pos, r.name, r.label].join(','); }).join('\n') }; };
     if (!QQ) [['A02', '排好囉，辛苦啦'], ['C01', '準備上車囉'], ['Z01', '']].forEach(function (x) { texts.forEach(function (t) { if (t.key === x[0]) t.custom = { title: x[1] || t['default'].title + '喔', body: t['default'].body, labels: {} }; }); });
-    function get() { var d = data(); if (PIG) { d.skin = bot.want; d.bot = cp(bot); } return d; }
+    function get() { var d = data(); if (PIG) { d.skin = bot.want; d.bot = cp(bot); if (bot.want === 'pig') { d.features = flags(); if (!mem) d.mods = mods(); } } return d; }
     function data() {
       if (mem) return { ok: true, role: 'member', uid: 'p1', name: QQ ? 'Aoi' : '小海', online: true, style: { me: cp(style.me) } };
       return { ok: true, role: 'admin', uid: 'p1', name: QQ ? 'Aoi' : '小海', guild: QQ ? '' : '示範伺服器', platform: QQ ? 'qq' : undefined, online: true, old_in: false,
@@ -137,7 +185,7 @@
     function face(r) { var o = pigged(r, bot.want === 'pig'); if (r && r.bot) o.bot = cp(r.bot); if (r && r.items && r.items.length && r.items[0].at) o.items.forEach(function (x, i) { if (/^改由/.test(r.items[i].what)) x.what = r.items[i].what; }); return o; }
     return function (body) {
       return new Promise(function (ok, no) {
-        var yes = ok; if (PIG) ok = function (r) { yes(face(r)); }; setTimeout(function () { try { if (body && mem && body.action && !/^(me|attend_appeal)$/.test(body.action) && !(body.action === 'chunk' && body.slot === 'avatar')) err(403, '只有管理員能改'); if (body && body.get) { if (body.get === 'attend') { ok(attend(body.q)); return; } err(404, ''); } if (body && !A[body.action]) err(400, '不認得的動作', { error: 'bad_action' }); ok(body ? A[body.action](body) : get()); } catch (e) { no(e && e.msg ? e : { status: 0, code: '', msg: String(e && e.message || e) }); } }, 120);
+        var yes = ok; if (PIG) ok = function (r) { yes(face(r)); }; setTimeout(function () { try { if (body && mem && body.action && !/^(me|attend_appeal)$/.test(body.action) && !(body.action === 'chunk' && body.slot === 'avatar')) err(403, '只有管理員能改'); if (body && body.get) { if (body.get === 'attend') { ok(attend(body.q)); return; } if (body.get === 'sheet' && !mem) { ok({ ok: true, sheet: cp(sheet) }); return; } err(404, ''); } if (body && !A[body.action]) err(400, '不認得的動作', { error: 'bad_action' }); ok(body ? A[body.action](body) : get()); } catch (e) { no(e && e.msg ? e : { status: 0, code: '', msg: String(e && e.message || e) }); } }, 120);
       });
     };
   };

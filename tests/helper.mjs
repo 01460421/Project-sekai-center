@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 let fail = 0; const ok = (c, n, x) => { if (!c) fail++; if (!c || process.env.V) console.log((c ? 'ok   ' : 'FAIL ') + n + (c ? '' : '  ' + JSON.stringify(x === undefined ? '' : x).slice(0, 400))); };
 const rd = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const JS = ['js/helper-art.js', 'js/helper-mods.js', 'js/helper-sample.js', 'js/helper-pic.js', 'js/helper-demo-texts.js', 'js/helper-demo.js', 'js/helper-attend.js', 'js/helper-link.js', 'js/helper.js', 'js/helper-boot.js'];
+const JS = ['js/helper-art.js', 'js/helper-mods.js', 'js/helper-sample.js', 'js/helper-pic.js', 'js/helper-demo-texts.js', 'js/helper-demo.js', 'js/helper-attend.js', 'js/helper-more.js', 'js/helper-link.js', 'js/helper.js', 'js/helper-boot.js'];
 for (const f of JS.slice(0, 6)) vm.runInThisContext(rd(f), { filename: f });
 const M = globalThis.HelperMods, S = x => JSON.stringify(x), base = () => JSON.parse(S(M.DEF));
 
@@ -82,6 +82,43 @@ ok(/#b4c5f3/.test(rd('js/helper-pic.js')) && /#b3e0f5/.test(rd('js/helper-pic.js
 
 // ---- 示範的紀錄 ----
 { const d = globalThis.HelperDemo('admin'); await d({ action: 'set_many', values: { auto_lock_full: false, 'rules.lock_before': 3 } }); await d({ action: 'set_many', values: { auto_lock_full: false } }); const l = (await d({ action: 'log' })).items; ok(l.length === 2 && l[0].items.map(x => x.name + x.from + x.to).join() === '坐滿就鎖開關,開始前多久鎖6 小時3 小時', '示範紀錄列出每一項的前後值，沒變的不記', l); const f = (await d()).style.base.frames; ok(f.left.mode === 'rotate' && f.right.mode === 'rotate' && f.left.card === 1428 && f.right.card === 1430 && !f.left.pick.length, '相框預設輪流換，第一張 1428、1430'); }
+
+// ---- 時數加權：S6 倍率＋時段清單（跟機器人同一套規則） ----
+{ const sl = (...a) => a.map(x => ({ from: x[0], to: x[1], w: x[2] })), W = M.find('weight'), K = 'rules.hours_slot_weights';
+  ok(W && W.sec === 'sign' && S(M.fields(W)) === S(['rules.hours_s6_weight', K]) && W.f[1].t === 'slots' && /開車只乘時段/.test(W.tail) && /不分車/.test(W.tail), '時數加權：兩個鍵、算法一句話、整個車隊共用');
+  ok(M.DEF['rules.hours_s6_weight'] === 2 && S(M.DEF[K]) === '[]' && M.keys().includes(K), '預設 S6 ×2、沒有時段加權');
+  ok(W.sum({ 'rules.hours_s6_weight': 2, [K]: sl([0, 8, 1.5]) }) === 'S6 ×2｜00–08 ×1.5' && W.sum({ 'rules.hours_s6_weight': 1.5, [K]: [] }) === 'S6 ×1.5' && W.sum({ [K]: sl([22, 2, 2], [0, 24, 0.5]) }) === 'S6 ×2｜22–02 ×2｜00–24 ×0.5', '摘要：S6 ×2｜00–08 ×1.5', W.sum({ 'rules.hours_s6_weight': 2, [K]: sl([0, 8, 1.5]) }));
+  ok(M.slotsBad(sl([0, 8, 1.5], [22, 24, 2])) === '' && M.slotsBad(sl([22, 2, 1.5])) === '' && M.slotsBad(sl([0, 24, 3])) === '' && M.slotsBad([]) === '' && M.slotsBad(undefined) === '', '一般、跨午夜、整天、空的 → 可以');
+  ok(/開始和結束一樣/.test(M.slotsBad(sl([3, 3, 2]))) && /整天請選 0 點到 24 點/.test(M.slotsBad(sl([3, 3, 2]))), '起迄一樣 → 擋，不當成整天', M.slotsBad(sl([3, 3, 2])));
+  ok(/0\.5 到 3/.test(M.slotsBad(sl([0, 8, 0.4]))) && /0\.5 到 3/.test(M.slotsBad(sl([0, 8, 3.1]))) && /0\.5 到 3/.test(M.slotsBad(sl([0, 8, 0]))) && M.slotsBad(sl([0, 8, 0.5], [8, 9, 3])) === '', '倍率要在 0.5 到 3');
+  ok(/重疊了（00 點兩邊都有）/.test(M.slotsBad(sl([0, 8, 1.5], [22, 2, 2]))) && /00–08 和 22–02/.test(M.slotsBad(sl([0, 8, 1.5], [22, 2, 2]))) && /重疊/.test(M.slotsBad(sl([0, 24, 2], [5, 6, 2]))), '重疊 → 說是哪兩段、哪個整點', M.slotsBad(sl([0, 8, 1.5], [22, 2, 2])));
+  ok(/最多 8 段/.test(M.slotsBad(sl(...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => [i, i + 1, 2])))) && M.slotsBad(sl(...[0, 1, 2, 3, 4, 5, 6, 7].map(i => [i, i + 1, 2]))) === '', '最多 8 段');
+  ok(/整點/.test(M.slotsBad(sl([1.5, 3, 2]))) && /整點/.test(M.slotsBad(sl([0, 25, 2]))) && /整點/.test(M.slotsBad([null])), '不是整點、超出範圍、壞掉的資料 → 擋，不丟例外');
+  ok(S(M.slotsClean(sl([20, 24, 1.2], [0, 8, 1], [8, 9, 1.456]))) === S(sl([8, 9, 1.46], [20, 24, 1.2])) && S(M.slotsClean(sl([0, 24, 1]))) === '[]', '存下來的樣子：×1 的段不留、照時間排、兩位小數', M.slotsClean(sl([20, 24, 1.2], [0, 8, 1], [8, 9, 1.456])));
+  ok(M.conflicts({ ...base(), [K]: sl([3, 3, 2]) }).some(c => c.m === 'weight' && c.bad) && !M.conflicts({ ...base(), [K]: sl([22, 2, 2]) }).some(c => c.m === 'weight'), '衝突檢查擋下不合格的時段');
+  const d = globalThis.HelperDemo('admin'), v0 = (await d()).main.values; ok(v0['rules.hours_s6_weight'] === 2 && S(v0[K]) === S(sl([0, 8, 1.5])), '示範資料有時數加權');
+  let r = await d({ action: 'set_many', values: { [K]: sl([22, 2, 2], [3, 5, 1]), 'rules.hours_s6_weight': 1.5 } }); ok(S(r.rejected) === '{}' && S(r.fixed) === S({ [K]: sl([22, 2, 2]) }) && S((await d()).main.values[K]) === S(sl([22, 2, 2])), '示範：存回來的比送出的少（×1 的段被丟掉）', r.fixed);
+  r = await d({ action: 'set_many', values: { [K]: sl([0, 8, 2], [6, 10, 2]), 'rules.hours_s6_weight': 9 } }); ok(/重疊/.test(r.rejected[K]) && /1 到 3/.test(r.rejected['rules.hours_s6_weight']) && S((await d()).main.values[K]) === S(sl([22, 2, 2])), '示範：不合格 → 退回、原本的不動', r.rejected);
+  const ch = M.changes({ [K]: [] }, { [K]: sl([0, 8, 1.5]) }); ok(ch.length === 1 && ch[0].name === '時段加權' && ch[0].from === '沒設（全部 ×1）' && ch[0].to === '00–08 ×1.5', '紀錄裡寫得出前後值', ch);
+  const q = (await globalThis.HelperDemo('qq')()).main.values; ok(K in q && 'rules.hours_s6_weight' in q, 'QQ 示範也有時數加權'); }
+// ---- 示範：兩張試算表、功能開關 ----
+{ const d = globalThis.HelperDemo('admin'), U = 'https://docs.google.com/spreadsheets/d/' + 'y'.repeat(30) + '/edit', g0 = await d();
+  ok(g0.sheet.two === false && g0.sheet.two_ok === true && !('src_id' in g0.sheet) && !g0.mods && !g0.features, '示範（原本的）：一張表、沒有功能開關');
+  let e = null; try { await d({ action: 'sheet', 'do': 'config', sheet_id: U.replace(/y/g, 'z'), src_id: 'abc' }); } catch (x) { e = x; } ok(e && e.status === 400 && /^對方的表：/.test(e.msg) && (await d()).sheet.sheet_id === g0.sheet.sheet_id, '示範：對方的表格式不對 → 兩張都不改', e);
+  e = null; try { await d({ action: 'sheet', 'do': 'config', sheet_id: U, src_id: U }); } catch (x) { e = x; } ok(e && /同一張/.test(e.msg), '示範：兩張不能填同一張', e);
+  let r = await d({ action: 'sheet', 'do': 'config', src_id: U }); ok(r.sheet.two === true && r.sheet.src_id === U && r.sheet.adopted === false && r.sheet.status.two.adopted === false && r.sheet.sheet_id === g0.sheet.sheet_id, '示範：接上對方的班表，還沒接手', r.sheet);
+  e = null; try { await d({ action: 'sheet', 'do': 'sync', mode: 'bot' }); } catch (x) { e = x; } ok(e && e.status === 400 && e.body.code === 'two_mode', '示範：兩張表時不能用小幫手的班表蓋過去');
+  r = await d({ action: 'sheet', 'do': 'sync', mode: 'sheet' }); ok(r.sheet.adopted === true && r.sheet.src_last, '示範：以對方的班表為準');
+  r = await d({ action: 'sheet', 'do': 'config', src_id: '' }); ok(r.sheet.two === false && !('src_id' in r.sheet) && !('adopted' in r.sheet) && r.sheet.sheet_id, '示範：清空對方的表 → 回到一張表', r.sheet);
+  e = null; try { await d({ action: 'mod', key: 'signup', value: false }); } catch (x) { e = x; } ok(e && e.status === 409, '示範：不是豬圈負責 → 409');
+  const p = globalThis.HelperDemo('pig'), g = await p(); ok(g.mods.length === 10 && g.mods.map(m => m.id).join() === 'signup,room,callout,short,rank,farm,games,card,sheet,thanks' && Object.keys(g.features).length === 10 && g.sheet.two && g.sheet.adopted === false, '示範（豬圈）：10 個功能開關、接了對方的班表還沒接手', g.mods && g.mods.map(m => m.id));
+  r = await p({ action: 'mod', key: 'signup', value: false }); ok(r.ok === true && r.mods[0].on === false && r.features.signup === false && !r.error, '示範：關掉報班排班');
+  r = await p({ action: 'mod', key: 'games', value: true }); ok(r.ok === false && r.skipped[0].id === 'games' && /小豬養成/.test(r.skipped[0].why) && /小豬養成/.test(r.error) && r.features.games === false, '示範：小遊戲要先開小豬養成 → 沒改成、有原因', r);
+  e = null; try { await p({ action: 'mod', key: 'nope', value: true }); } catch (x) { e = x; } ok(e && e.status === 400, '示範：沒有這個功能 → 400'); e = null; try { await p({ action: 'mod', key: 'signup', value: 'yes' }); } catch (x) { e = x; } ok(e && e.status === 400, '示範：開關不是開／關 → 400');
+  r = await p({ action: 'mod', key: 'thanks', value: true }); ok(r.ok && (await p()).main.values.thanks_enabled === true, '示範：下班感謝跟設定裡的是同一個開關');
+  const m = await globalThis.HelperDemo('pig-member')(); ok(!m.mods && m.features && m.features.room === true, '示範：成員拿不到開關清單，只知道哪些開著'); e = null; try { await globalThis.HelperDemo('pig-member')({ action: 'mod', key: 'room', value: false }); } catch (x) { e = x; } ok(e && e.status === 403, '示範：成員改 → 403');
+  ok(M.NAV[2][1].some(x => x[0] === 'mods' && x[1] === '功能開關') && !!globalThis.HelperArt.icon.mods, '首頁有功能開關的入口與圖示');
+  const ls = M.find('lsheet').f.filter(x => x.k === 'gsheet_dp_write')[0]; ok(ls.na({ sheet: { two: true } }) && !ls.na({ sheet: { two: false } }) && !ls.na({}) && /不適用/.test(ls.nah), '接了對方的班表：「報班寫回 D1、D2… 班表」標示不適用'); }
 
 // ---- 示範資料的出勤 ----
 { const d = globalThis.HelperDemo('admin'), a = await d({ get: 'attend', q: { state: 'pending' } }); ok(a.pending === 1 && a.rows[0].name && a.settings.gates.length === 3, '示範出勤有待確認', a.pending); await d({ action: 'attend_decide', id: a.rows[0].id, verdict: 'late', minutes: 10 }); const b = await d({ get: 'attend', q: {} }); ok(b.pending === 0 && b.rows.some(r => r.min === 10), '確認後變成晚到');

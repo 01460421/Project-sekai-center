@@ -83,7 +83,7 @@ jobs:
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1
-          ORIGIN=http://127.0.0.1:8765 node tests/helper-gate.mjs && node tests/helper-page.mjs && node tests/helper-pig-page.mjs && node tests/helper-errors.mjs
+          ORIGIN=http://127.0.0.1:8765 node tests/helper-gate.mjs && node tests/helper-page.mjs && node tests/helper-pig-page.mjs && node tests/helper-errors.mjs && node tests/helper-more-page.mjs
       - name: 名片＋我的小豬（pig.html）的操作流程（連結、惡意暱稱、每種錯誤、換底色、養成、小遊戲、三種寬度、示範不連網；假的機器人，不連正式站）
         run: node tests/pig-page.mjs --web
       - name: 音樂播放器（接歌、慢速與壞來源、暫停意圖、睡眠定時、佇列復原、小手機版面、__player 指令；假音檔，不連正式站）
