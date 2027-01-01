@@ -555,7 +555,7 @@ class Component extends DCLogic {
     calc: ['./js/pg-calc.min.js?v=743b87812b', 'pgCalcMembers', ['calc'], ['calc']],
     gachasim: ['./js/pg-gachasim.min.js?v=783191a6f1', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
     quiz: ['./js/pg-quiz.min.js?v=90fa981040', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket', 'guessmusic']],
-    teampower: ['./js/pg-teampower.min.js?v=e8f57da267', 'pgTeampowerMembers', ['teampower'], ['teampower']],
+    teampower: ['./js/pg-teampower.min.js?v=e66a743109', 'pgTeampowerMembers', ['teampower'], ['teampower']],
     sharezone: ['./js/pg-sharezone.min.js?v=251a134c99', 'pgSharezoneMembers', ['sharezone'], ['sharezone']],   // 分享專區：圖表清單與下載；計算與畫法在 js/sharecharts.js
     wallpaper: ['./js/pg-wallpaper.min.js?v=d7a701357a', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
     songs: ['./js/pg-songs.min.js?v=7b88a39ce2', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
@@ -4044,7 +4044,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=e44652faf5';
+      el.src = './js/core.js?v=e1c84e7a04';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -4314,7 +4314,7 @@ class Component extends DCLogic {
   async loadAi() {
     if (!this._aiReady) {
       this.loadSyslog(); this.loadAliases(); this.loadChangelog();   // 助手的「找功能／更新記錄」會搜尋 SYSLOG、ALIASES 與 CHANGELOG
-      this._aiReady = import('./js/ai.min.js?v=b901eb4269').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
+      this._aiReady = import('./js/ai.min.js?v=0dfd773839').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
         .catch(e => { this._aiReady = null; this._toast('AI 模組載入失敗，請重新整理'); throw e; });
     }
     return this._aiReady;
@@ -4340,7 +4340,7 @@ class Component extends DCLogic {
   }
   /* 小窗裡的 PRO SEK“AI”：外殼、頁面工具與確認卡在 js/hidock.js，第一次打開小窗才載 */
   dockMod() {
-    return this._dockP || (this._dockP = import('./js/hidock.js?v=2db7796131').then(m => (this._dock = m.mount(this))).catch(e => { this._dockP = null; throw e; }));
+    return this._dockP || (this._dockP = import('./js/hidock.js?v=21db6361da').then(m => (this._dock = m.mount(this))).catch(e => { this._dockP = null; throw e; }));
   }
   /* 模組還沒載入時的右下角按鈕：只要位置與點擊 */
   hpBase(s) {

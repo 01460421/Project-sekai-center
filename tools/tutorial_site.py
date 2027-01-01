@@ -498,7 +498,7 @@ FIXES = {
     # skills 13：140% 那段 great、90% 那段 good；skills 7：判定強化 5.5／6／6.5／7 秒
     '卡面技能種類（四星 Lv.4）': [('需保持 Good 判定', '保持 GREAT 以上 140%，出現 GOOD 以下後 90%')],
     '技能效果與卡技能時機': [('（判卡的判定強化是 5.5 秒，但分數加成仍是 5 秒）', '（★4 判卡的判定強化 Lv.1 為 5.5 秒、Lv.4 為 7 秒，分數加成都是 5 秒）')],
-    # cardMysekaiCanvasBonuses 的三圍固定值合計；台服 2026/12 上限角色 Lv.17（34%）、團體與屬性 Lv.15（各 30%）：1500 ×（1＋94%＋5%）＝2985
+    # cardMysekaiCanvasBonuses 的三圍固定值合計；台服 2026/12 常見的等級：角色 Lv.17（34%）、團體與屬性 Lv.15（各 30%）；上限都是 Lv.20，卡在夢想水晶球的數量：1500 ×（1＋94%＋5%）＝2985
     'MySekai 畫布（無框畫）': [("每張約提升 <span class='hl'>2925 綜合力</span>。重複製作", f"綜合力<span class='hl'>{_CANVAS}</span>。{_CANVAS_EX}。重複製作"), (_CANVAS_EX0, _CANVAS_EX)],
     'MySekai 畫布（繁中服官方名稱：無框畫）': [('每張約提升 2925 綜合力。', f'綜合力{_CANVAS}。{_CANVAS_EX}。'), (_CANVAS_EX0, _CANVAS_EX)],
     'World Link 怎麼配隊伍': [
@@ -514,9 +514,9 @@ FIXES = {
 FIXES.update({
     # 台服 areaItemLevels／shopItems（商店 5～11）加總；目前上限是遊戲內實際開放的等級，主資料庫已收到 Lv.20
     '什麼是區域道具': [('分成角色、團體、屬性，目前角色最高為15等，團體單邊（有兩邊）最高也是15等，屬性單色單邊亦為15等，從0升到滿大約需要1.2億金幣及22700種子，10等以上需要使用水滴，台服在五週年之後上限將提升至20，需要龐大的水滴儲量，全升滿的區域道具加成為原始綜合力的90%，五週年後全升滿加成則為120%，另外，有副團體',
-                '分成角色、團體、屬性。</p><ul><li>台服目前上限（2026/12）：角色道具 Lv.17，團體與屬性道具（各兩個）Lv.15。</li><li>加成：三類都 Lv.15 時共 90%，角色道具 Lv.17 時共 94%。</li><li>全部道具 Lv.0→15：約 2.39 億金幣、22,400 種子；角色道具再到 Lv.17：約 2,600 萬金幣。</li><li>升 Lv.11 與 Lv.16 以上要用祈願水滴，見〈什麼是水滴〉。</li><li>主資料庫已有到 Lv.20 的資料，台服尚未開放：Lv.0→20 約 4.17 億金幣、37,400 種子，加成共 120%。</li></ul><p>有副團體')],
+                '分成角色、團體、屬性。</p><ul><li>上限都是 Lv.20。Lv.16 起要夢想水晶球，數量有限，所以台服目前多半是角色道具 Lv.17、團體與屬性道具（各兩個）Lv.15（2026/12）。</li><li>加成：三類都 Lv.15 時共 90%，角色道具 Lv.17 時共 94%。</li><li>全部道具 Lv.0→15：約 2.39 億金幣、22,400 種子；角色道具再到 Lv.17：約 2,600 萬金幣。</li><li>升 Lv.11 與 Lv.16 以上要用祈願水滴，見〈什麼是水滴〉。</li><li>全部升到 Lv.20：Lv.0→20 約 4.17 億金幣、37,400 種子，加成共 120%。</li></ul><p>有副團體')],
     '什麼是水滴': [
-        ('區域道具等級到特定等級需用指定數量祈願水滴提升上限，目前上限 Lv.15，五週年後開到 Lv.20。', '區域道具升到特定等級時要用。台服目前上限（2026/12）：角色道具 Lv.17，團體與屬性道具 Lv.15。'),
+        ('區域道具等級到特定等級需用指定數量祈願水滴提升上限，目前上限 Lv.15，五週年後開到 Lv.20。', '區域道具升到特定等級時要用。上限都是 Lv.20。Lv.16 起要夢想水晶球，數量有限，所以台服目前多半是角色道具 Lv.17、團體與屬性道具 Lv.15（2026/12）。'),
         ('<strong>開放上限所需水滴：</strong>', '<strong>升 Lv.11 所需：</strong>'),
         ('初音未來區域道具 1（各世界合計 5）。</p><p><strong>獲取', '初音未來區域道具 1（各世界合計 5）。</p><p><strong>Lv.16 起每級所需：</strong>角色區域道具 10；團體 30；屬性 20；虛擬歌手團體 12；初音未來 2（各世界合計 10）。Lv.18 以上與團體、屬性的 Lv.16 以上只在主資料庫，台服尚未開放。</p><p><strong>獲取')],
     # levels.json 的 card_skill_*、masterLessons.json 三項合計
@@ -528,13 +528,13 @@ FIXES.update({
 FIXES['什麼是 World Link 活動'].append(('<p>2種屬性</p><p>50%</p><p>1種屬性</p><p>25%</p>', '<p>2種以下</p><p>0%</p>'))
 FIX_TR = [   # 上面改出來的新段落的英日譯文
     ('在各個「世界」及現實世界中可以利用寶石及水滴和種子、金幣等素材升級，分成角色、團體、屬性。', 'Area items in each SEKAI and the real world are upgraded with gems, wish drops, seeds, coins and other materials, and come in character, unit and attribute types.', '各「セカイ」と現実世界のエリアアイテムは、宝石・しずく・種・コインなどの素材で強化でき、キャラ・ユニット・属性に分かれます。'),
-    ('台服目前上限（2026/12）：角色道具 Lv.17，團體與屬性道具（各兩個）Lv.15。', 'Current TW cap (Dec 2026): character items Lv.17, unit and attribute items (two each) Lv.15.', '台湾版の現在の上限（2026/12）：キャラアイテム Lv.17、ユニット・属性アイテム（各2つ）Lv.15。'),
+    ('上限都是 Lv.20。Lv.16 起要夢想水晶球，數量有限，所以台服目前多半是角色道具 Lv.17、團體與屬性道具（各兩個）Lv.15（2026/12）。', 'The cap is Lv.20 for every item. From Lv.16 each level needs dream orbs, which are limited, so on TW most players are at character items Lv.17 and unit and attribute items (two each) Lv.15 (Dec 2026).', '上限はすべて Lv.20。Lv.16 からは数に限りのある「夢の宝玉」が必要なため、台湾版では現在、キャラアイテム Lv.17、ユニット・属性アイテム（各2つ）Lv.15 が一般的です（2026/12）。'),
     ('加成：三類都 Lv.15 時共 90%，角色道具 Lv.17 時共 94%。', 'Bonus: 90% in total with all three types at Lv.15, 94% with character items at Lv.17.', 'ボーナス：3種とも Lv.15 で合計 90%、キャラアイテムが Lv.17 なら合計 94%。'),
     ('全部道具 Lv.0→15：約 2.39 億金幣、22,400 種子；角色道具再到 Lv.17：約 2,600 萬金幣。', 'All items Lv.0→15: about 239 million coins and 22,400 seeds. Character items on to Lv.17: about 26 million coins more.', '全アイテム Lv.0→15：約2.39億コイン、種22,400個。キャラアイテムを Lv.17 まで：さらに約2,600万コイン。'),
     ('升 Lv.11 與 Lv.16 以上要用祈願水滴，見〈什麼是水滴〉。', 'Reaching Lv.11, and every level from Lv.16, uses wish drops; see the wish drops entry.', 'Lv.11 と Lv.16 以上にはしずくが必要です。しずくの項目を参照。'),
     ('主資料庫已有到 Lv.20 的資料，台服尚未開放：Lv.0→20 約 4.17 億金幣、37,400 種子，加成共 120%。', 'The master data already goes up to Lv.20, not yet open on TW: Lv.0→20 takes about 417 million coins and 37,400 seeds, for a 120% total bonus.', 'マスターデータには Lv.20 まであり、台湾版では未開放です：Lv.0→20 は約4.17億コイン、種37,400個、ボーナス合計 120%。'),
     ('有副團體的虛擬歌手成員若編於該團中，則可以獲得綜合力加成', "Virtual Singer members with a sub-unit get the team power bonus when placed in that unit's team", 'サブユニット付きのバーチャル・シンガーはそのユニットの編成に入れると総合力ボーナスを得られます'),
-    ('繁中服官方名稱為祈願水滴。區域道具升到特定等級時要用。台服目前上限（2026/12）：角色道具 Lv.17，團體與屬性道具 Lv.15。', 'Officially called “wish drops” on TW. Used to raise area items to certain levels. Current TW cap (Dec 2026): character items Lv.17, unit and attribute items Lv.15.', '繁体字版の公式名称は「祈願水滴」。エリアアイテムを特定のレベルに上げるときに使います。台湾版の現在の上限（2026/12）：キャラアイテム Lv.17、ユニット・属性アイテム Lv.15。'),
+    ('繁中服官方名稱為祈願水滴。區域道具升到特定等級時要用。上限都是 Lv.20。Lv.16 起要夢想水晶球，數量有限，所以台服目前多半是角色道具 Lv.17、團體與屬性道具 Lv.15（2026/12）。', 'Officially called “wish drops” on TW. Used to raise area items to certain levels. The cap is Lv.20 for every item. From Lv.16 each level needs dream orbs, which are limited, so on TW most players are at character items Lv.17 and unit and attribute items Lv.15 (Dec 2026).', '繁体字版の公式名称は「祈願水滴」。エリアアイテムを特定のレベルに上げるときに使います。上限はすべて Lv.20。Lv.16 からは数に限りのある「夢の宝玉」が必要なため、台湾版では現在、キャラアイテム Lv.17、ユニット・属性アイテム Lv.15 が一般的です（2026/12）。'),
     ('升 Lv.11 所需：', 'To reach Lv.11:', 'Lv.11 に必要な数：'),
     ('Lv.16 起每級所需：', 'Per level from Lv.16:', 'Lv.16 以降の1レベルごと：'),
     ('角色區域道具 10；團體 30；屬性 20；虛擬歌手團體 12；初音未來 2（各世界合計 10）。Lv.18 以上與團體、屬性的 Lv.16 以上只在主資料庫，台服尚未開放。', 'Character items 10; unit 30; attribute 20; Virtual Singer unit 12; Hatsune Miku 2 (10 across all SEKAI). Lv.18 and up, and unit and attribute items from Lv.16, are only in the master data and not yet open on TW.', 'キャラ 10、ユニット 30、属性 20、バーチャル・シンガーのユニット 12、初音ミク 2（各セカイ合計 10）。Lv.18 以上と、ユニット・属性の Lv.16 以上はマスターデータのみで、台湾版では未開放です。'),

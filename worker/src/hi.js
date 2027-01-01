@@ -66,7 +66,7 @@ const MAX_BODY = 28 * 1024 * 1024;     // 送給 Claude 的請求上限（官方
 const CHUNK = 500000;                  // D1 單列上限 2 MB；一個字最多 3 bytes，50 萬字一列一定放得下
 const SLASH = { calls: 6, out: 6000 };  // 「/」指令要用到 AI 時：一律用一年生的模型與思考量，並限制步數與輸出，省額度
 const MAX_CHARTS = 12;                 // 一則訊息最多幾張圖
-const MAX_CALLS = 12;                  // 一輪最多呼叫幾次（續跑與自家工具都算）
+const MAX_CALLS = 200;                 // 不設步驟上限（2027/1 站長要求）；這個數字只擋程式出錯時無止境地繞，花費由每人的額度管
 const IDLE_MS = 180e3, TURN_MS = 20 * 60e3, BEAT_MS = 25e3, STALE_MS = 30 * 60e3;
 const TZ = 8 * 3600e3;                 // 額度以台灣時間計
 const SEARCH_USD = 0.01, SEARCH_TOK = 8000;   // 網路搜尋每次（每千次 10 美元）；預留時一次搜尋的結果當作幾個 token

@@ -2753,10 +2753,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
         const PowerEngine = {
             _ready: false, _loading: null, cards: null, cardById: {}, cardsByChar: {},
             ranks: {}, epi: {}, ml: {}, areaLv: {}, areaMixed: {}, areaMaxLv: 15, gcu: {}, charBands: {},
-            // 預設值（2026/12 照台服現況）：區域道具目前最高 Lv17（master 已經有 Lv18-20，但台服還升不到），有 MySekai 畫布加成。
+            // 預設值（2026/12 照台服現況）：區域道具上限都是 Lv20，但 Lv16 起要夢想水晶球、數量有限，台服目前多半是角色道具 Lv17，有 MySekai 畫布加成。
             // 豆森 8% ＝ 滿級大門 4% ＋ 玩偶 4%（現在每位角色的玩偶大多 4～5%，取下限；一套 S/M/L＝1%）。
             // 照這組預設，同團同色的最強隊伍引擎算約 42.0 萬；玩家實測的理論值約 40.3 萬，差的那幾 % 還沒查出原因。Lv18-20 與豆森 % 照樣可以自己選。
-            // 區域道具預設分三類：台服目前只有角色道具升得到 Lv17，團體道具、屬性道具（花與果實）還停在 Lv15。
+            // 區域道具預設分三類：夢想水晶球有限，台服目前多半先把角色道具升到 Lv17，團體道具、屬性道具（花與果實）留在 Lv15。
             // 計算器各有三個選單可改；傳一個數字進來（舊寫法）就是三類同一級
             AREA_DEF: { char: 17, unit: 15, attr: 15 }, DOLL_DEF: 4, MYSEKAI_DEF: 8,
             areaSpec(x) { if (x != null && typeof x === 'object') return { char: +x.char || this.AREA_DEF.char, unit: +x.unit || this.AREA_DEF.unit, attr: +x.attr || this.AREA_DEF.attr }; const n = +x; return n ? { char: n, unit: n, attr: n } : Object.assign({}, this.AREA_DEF); },
@@ -3504,7 +3504,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const b = document.getElementById('pwBreak');
                 if (b) b.textContent = `基礎表現力 ${sumBase.toLocaleString()}（每張≈${Math.round(sumBase / (per.length || 5)).toLocaleString()}，含前後篇 ${sumEpi.toLocaleString()}、畫布 ${sumCanvas.toLocaleString()}） ＋ 角色等級 ${sumChar.toLocaleString()} ＋ area item ${sumArea.toLocaleString()} ＋ 豆森 ${sumMy.toLocaleString()}`;
                 const note = document.getElementById('pwNote');
-                if (note) note.textContent = `區域道具分三類設等級：台服目前角色道具最高 Lv17，團體與屬性道具 Lv15（master 已有到 Lv20，可以自己改來試算）;豆森=大門(滿 4%)+玩偶(一套 1%);全隊同團或同色時 area 道具 allMatch 翻倍。滿編最高約 39-42 萬。`;
+                if (note) note.textContent = `區域道具分三類設等級：上限都是 Lv20，但 Lv16 起要夢想水晶球、數量有限，預設用台服目前常見的角色道具 Lv17、團體與屬性道具 Lv15（可以自己改）;豆森=大門(滿 4%)+玩偶(一套 1%);全隊同團或同色時 area 道具 allMatch 翻倍。滿編最高約 39-42 萬。`;
             },
             powerToScore() {
                 const e = document.getElementById('scPower'); if (e) e.value = this._lastPower || 0;

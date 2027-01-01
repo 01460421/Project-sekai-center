@@ -25,7 +25,7 @@ export const LIVE_URL = 'https://generativelanguage.googleapis.com/ws/google.ai.
 const SLICE = 15, EARLY = 5, MIN_SEC = 5, OPENS = 40;      // 每次扣幾秒、剩幾秒時補扣、一次最少算幾秒、一天最多開幾次
 const IDLE = 25e3, GONE = 15e3, CARD = 180e3, TURN_SEC = 65, GATE = 15e3, BLIND = 45e3;   // 沒人說話、瀏覽器沒聲音、確認卡合計、一輪最多講幾秒、多久重看一次開關、多久看不到就關
 const WAIT = { start: 5e3, dial: 10e3, setup: 10e3, db: 4e3, site: 10e3, browser: 30e3, act: 100e3, test: 15e3 };
-const MAX_BIN = 8192, MAX_TXT = 16384, SAYS = 10, BADS = 5, CALLS = 4, ACTS = 2;
+const MAX_BIN = 8192, MAX_TXT = 16384, SAYS = 10, BADS = 5, CALLS = 60, ACTS = 60;   // 不設步驟上限（2027/1 站長要求）：只擋一直叫工具停不下來
 
 /* 結束原因：[關閉碼, 給使用者看的話, 可不可以自動重連] */
 const WHY = {

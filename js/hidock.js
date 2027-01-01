@@ -692,7 +692,7 @@ export function mount(app) {
 
   async function pageAct(inp, R) {
     const steps = inp.steps, done = [];
-    if (!Array.isArray(steps) || !steps.length || steps.length > 8) throw Fail('bad_value', '值不對：steps 要有 1～8 步');
+    if (!Array.isArray(steps) || !steps.length || steps.length > 100) throw Fail('bad_value', '值不對：steps 至少要有 1 步');
     if (steps.some(s => !s || typeof s !== 'object' || !/^(click|fill|select|toggle|scroll|goto)$/.test(s.do))) throw Fail('bad_value', '值不對：do 只能是 click、fill、select、toggle、scroll、goto');
     if (DENY_PAGES[curPage()]) throw Fail('forbidden_page');
     R.els = []; R.t0 = Date.now(); R.took = false;

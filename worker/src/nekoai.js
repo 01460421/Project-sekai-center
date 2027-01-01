@@ -31,7 +31,8 @@ import { gradeOf, gradeRequest, BETAS } from './hi-persona.js';
 
 const API = 'https://api.anthropic.com/v1/messages', VERSION = '2026-10-21';
 const TZ = 8 * 3600e3, STALE_MS = 5 * 60e3, TURN_MS = 100e3;
-const MAX_CALLS = 6, MAX_TOOLS = 10, MAX_OUT = 4000, MIN_OUT = 1200, MAX_CARDS = 3;
+const MAX_CALLS = 60, MAX_TOOLS = 200,   // 不設步驟上限（2027/1 站長要求）：這兩個數字只擋無止境地繞，花費由額度管
+   MAX_OUT = 4000, MIN_OUT = 1200, MAX_CARDS = 3;
 const MAX_BODY = 64 * 1024, MAX_TEXT = 800, MAX_HIST = 12, HIST_TEXT = 1500, MAX_RESULT = 14000;
 const GID = /^[A-Za-z0-9_\-]{1,100}$/;
 const enc = new TextEncoder();

@@ -82,7 +82,7 @@ export function pgTeampowerMembers() {
       for (const r of D.rows) { if (r[2] !== 4 || seen.has(r[1])) continue; seen.add(r[1]); ids.push(r[0]); if (ids.length === 5) break; }
       return ids.map(id => Object.assign(SLOT(), { id }));
     },
-    /* 沒自己設過的加成用預設：台服照現況（角色道具 Lv17、團體與屬性 Lv15）、日服照 master 上限；大門 Lv40、玩偶 4%、角色等級 100（跟進階計算的預設一樣） */
+    /* 沒自己設過的加成用預設：台服照目前常見的等級（角色道具 Lv17、團體與屬性 Lv15；上限都是 Lv20，卡在夢想水晶球）、日服照 master 上限；大門 Lv40、玩偶 4%、角色等級 100（跟進階計算的預設一樣） */
     tpDefArea(D, it) { const mx = it[5].length; return D.srv === 'jp' ? mx : Math.min(mx, it[3] === 'char' ? 17 : 15); },
     tpCfg(D, t, chars) {
       const P = D.P, area = {}, gate = {}, doll = {}, rank = {};
