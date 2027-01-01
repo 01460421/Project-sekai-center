@@ -13,6 +13,7 @@ export function recapMembers() {
   return {
     RECAP_TIERS: [100, 500, 1000, 2000, 5000, 10000, 50000],
     async loadAccuracy() {
+      if (this.SRV === 'jp') this.rcTw(); else this.loadEvInfo();   // 準確度頁的「缺哪一期」要跟台服活動時程比
       /* _accP 也可能是 app.js loadAccData 起的那一個：它失敗時只回 null、不寫 accData，這頁就一直停在載入中。
          這裡補上「沒有資料」的狀態（failed＝是連線問題、不是真的沒有這份檔案），轉圈才會結束 */
       if (this._accP) return this._accP.then(d => { if (!d && !this.state.accData) this.setState({ accData: { missing: true, failed: true } }); return d; });
@@ -29,7 +30,7 @@ export function recapMembers() {
       if (this._rcTwP) return this._rcTwP;
       const db = this.fetchT(window.scData('borders-db.js'), {}, 20000).then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)))
         .then(t => JSON.parse(t.slice(t.indexOf('window.BORDERS_DB=') + 18).trim().replace(/;\s*$/, '')));
-      const ei = import(window.scData('event-info.js')).then(m => ((m.EVENT_INFO || {}).ev || []).map(r => ({ id: r[0], name: r[1], type: r[2], unit: r[3], abn: r[4], s: r[5] })));
+      const ei = import(window.scData('event-info.js')).then(m => ((m.EVENT_INFO || {}).ev || []).map(r => ({ id: r[0], name: r[1], type: r[2], unit: r[3], abn: r[4], s: r[5], a: r[6] })));
       this._rcTwP = Promise.all([db.catch(() => null), ei.catch(() => [])]).then(([d, e]) => {
         // 任一份沒載到就不留著這個 promise：以前失敗一次，整個分頁的日服回顧都沒有名稱與官方終線，下次進頁再抓
         if (!d || !e.length) this._rcTwP = null;
@@ -123,27 +124,36 @@ export function recapMembers() {
       const tiers = this.RECAP_TIERS.filter(t => (h.tiers || []).includes(t));
       const pct = (a, b) => (!a || !b) ? '' : ((a / b - 1) >= 0 ? '+' : '') + ((a / b - 1) * 100).toFixed(1) + '%';
       const officialOf = t => { const i = DB ? (DB.tiers || []).indexOf(t) : -1; return dbB && i >= 0 && dbB.t && dbB.t[i] ? dbB.t[i] : null; };
-      out.recapWide = !s.mobile; out.recapTierCols = s.mobile ? 'auto 1fr 1fr' : 'auto 1fr 1fr 1fr';   // 手機收掉「50% 時的預測」欄（下面「預測準不準」有完整版）
+      /* 沒有官方值時先用回測檔的結算值（段位比 BORDERS_DB 多，含 T1萬），跟下面「預測準不準」同一個終線；跟最後快照一樣就還是算快照 */
+      const settledOf = t => { const a = accT('T' + t); return a && a.final && a.final !== last[t] ? a.final : null; };
+      const live = out.recapLive;
+      out.recapWide = !s.mobile && !!acc; out.recapTierCols = out.recapWide ? 'auto 1fr 1fr 1fr' : 'auto 1fr 1fr';   // 手機收掉「50% 時的預測」欄（下面「預測準不準」有完整版）；沒有回測的期數也不留空欄
+      out.recapTierH = live ? '目前榜線' : '最終榜線'; out.recapFinH = live ? '目前' : '終線'; out.recapRefH = live ? '歷屆終線' : '歷屆同型態';
       out.recapTiers = tiers.map(t => {
         const official = officialOf(t);
-        const fin = official || last[t] || null;
+        const settled = official ? null : settledOf(t), fin = official || settled || last[t] || null, sure = official || settled;
         const r = ref && ref.by[t];
         const a = accT('T' + t), p50 = a && a.at && a.at['0.5'];
         // 沒有官方值時用最後快照：加「≈」、灰色斜體，跟官方終線分開
-        return { t: this.tier(t), final: fin ? (official ? '' : '≈') + this.n(fin) : '—', finalFg: official ? 'var(--ink)' : 'var(--text-2)', finalFs: official ? 'normal' : 'italic', src: official ? '官方' : (fin ? '最後快照' : ''),
+        return { t: this.tier(t), final: fin ? (sure || live ? '' : '≈') + this.n(fin) : '—', finalFg: sure || live ? 'var(--ink)' : 'var(--text-2)', finalFs: sure || live ? 'normal' : 'italic', src: official ? '官方' : settled ? '結算值' : (fin && !live ? '最後快照' : ''),
           // 比歷屆高只代表比較競爭，不是壞事：用中性的強調色，不用紅綠
-          ref: r ? this.short(r.med) : '—', refPct: r && fin ? pct(fin, r.med) : '', refColor: r && fin ? (fin >= r.med ? 'var(--accent-deep)' : 'var(--text-2)') : 'var(--text-3)',
+          ref: r ? this.short(r.med) : '—', refPct: r && fin && !live ? pct(fin, r.med) : '',   // 進行中是「目前分數」，跟歷屆終線比沒有意義
+           refColor: r && fin ? (fin >= r.med ? 'var(--accent-deep)' : 'var(--text-2)') : 'var(--text-3)',
           pred: p50 ? this.short(p50.pred) : '—', predErr: p50 && fin ? pct(p50.pred, fin) : '', on: +s.recapTier === t, v: String(t), ...chipSt(+s.recapTier === t) };
       });
-      out.recapRefNote = (ref ? ('歷屆：同型態同日數的前 ' + ref.n + ' 期（半衰期加權），＋代表比歷屆高') : '歷屆：同型態同日數的樣本不足 3 期') + '；沒有官方終線的段位用最後快照（≈）';
-      out.recapAccNote = acc ? '預測：活動進行到 50% 時、沒看過這一期的模型給的終線' : '預測：這一期還沒有留一法回測資料';
+      out.recapTierNote = ref && !live ? '點段位看走勢；百分比是跟歷屆同型態比' : '點段位看走勢';
+      out.recapRefNote = ref ? this.fmt('歷屆：同型態、同天數的前 {0} 期，越近的期數比重越高', ref.n) : '歷屆：同型態、同天數的期數不到 3 期，不比較';
+      out.recapSrcNote = live ? '' : '沒有官方終線的段位用結算值，再沒有就用最後快照（≈）';
+      out.recapAccNote = out.recapWide ? '50% 時的預測：活動進行到一半時算出的終線' : '';
       // 走勢圖與每日增量（選定段位）
       const tier = tiers.includes(+s.recapTier) ? +s.recapTier : (tiers.includes(1000) ? 1000 : tiers[0]);
       out.recapTierName = this.tier(tier);
       const list = rows.map(r => r[1][tier] != null ? [r[0], r[1][tier]] : null).filter(Boolean);
       out.recapChartOk = list.length >= 2;
+      let vw = 0; try { vw = window.innerWidth || 0; } catch (e) {}
+      const cw = vw && s.mobile ? Math.max(300, Math.min(640, vw - 64)) : 640; out.recapTickFs = s.mobile ? 11 : 8;   // 手機：畫布寬≈實際顯示寬，刻度字維持 11px（以前 640 縮成 330，字只剩 5px）；桌機的圖會放大，用 8
       if (out.recapChartOk) {
-        const c = this.mkChart(list, { key: 'recap' });
+        const c = this.mkChart(list, { key: 'recap', w: cw });
         Object.keys(c).forEach(k => { out['recapC' + k[0].toUpperCase() + k.slice(1)] = c[k]; });
         const at = ms => { let v = null; for (const x of list) { if (x[0] <= ms) v = x[1]; else break; } return v; };
         // 時序在結算前就斷掉（終值和官方終線差超過 2%）：明講，不然「終」看起來像官方終線
@@ -152,24 +162,27 @@ export function recapMembers() {
         out.recapCutNote = cut ? ('紀錄在結算前約 ' + Math.max(1, Math.round((en - lastT) / 3600e3)) + ' 小時中斷' + (offT ? '，官方終線是 ' + this.n(offT) + '（比最後一筆多 ' + this.short(offT - lastV) + '）' : '') + '；每日增量只算到中斷為止') : '';
         const nd = Math.ceil(days), bars = [], hrs = [];
         for (let d = 0; d < nd; d++) {
-          const d0 = st + d * 86400e3, d1 = Math.min(en, d0 + 86400e3, cut ? lastT : Infinity);
+          const d0 = st + d * 86400e3, d1 = Math.min(en, d0 + 86400e3, cut || live ? lastT : Infinity);   // 進行中：只算到最後一筆，還沒到的天數顯示「—」
           const a = d === 0 ? (at(st) || 0) : at(d0), b = d1 > d0 ? at(d1) : null;   // 開跑那一刻每個段位都是 0
           bars.push(a != null && b != null ? b - a : null); hrs.push(Math.max(0, (d1 - d0) / 3600e3));
         }
         const mx = Math.max(1, ...bars.filter(x => x != null));
-        const gl = g => this.short(g);   // 全站同一種「萬」寫法（一位小數）
+        /* 單位寫在標題，下面只放數字：格子很窄，帶「萬」會被切掉。數字小的段位（T5萬）才留一位小數 */
+        const isEn = s.lang === 'en', M = isEn && mx >= 1e6, U = M ? 1e6 : isEn ? 1e3 : 1e4, dp = M ? (mx >= 1e7 ? 1 : 2) : mx / U < 10 ? 1 : 0;
+        const gl = g => (g / U).toFixed(dp);
+        out.recapDayH = M ? 'Daily gain (M)' : '每日增量（萬）';   // 英文譯文的單位是 K
         out.recapDays = bars.map((g, d) => ({ d: (hrs[d] < 23.5 ? '第 ' + (d + 1) + ' 天（' + hrs[d].toFixed(1) + ' 小時）' : '第 ' + (d + 1) + ' 天'), g: g == null ? '—' : gl(g), w: g == null ? '2%' : Math.max(2, Math.round(g / mx * 100)) + '%', tip: g == null ? '沒有紀錄' : this.n(g) }));
         // 最後一天常常不滿 24 小時：換算成日速再跟整天的平均比；紀錄中斷時不下結論
         const full = bars.map((g, d) => (g != null && hrs[d] >= 23.5) ? g : null).filter(x => x != null);
         const li = bars.length - 1, lastDay = bars[li], lh = hrs[li] || 0, avg = full.length ? full.reduce((a, b) => a + b, 0) / full.length : 0;
-        out.recapDayNote = (!cut && lastDay != null && avg && lh >= 1) ? ((lh < 23.5 ? '最後 ' + lh.toFixed(1) + ' 小時漲 ' + this.short(lastDay) + '，換算成日速是' : '最後一天漲 ' + this.short(lastDay) + '，是') + '平均每天的 ' + (lastDay / (lh / 24) / avg).toFixed(1) + ' 倍') : '';
+        out.recapDayNote = (!cut && !live && lastDay != null && avg && lh >= 1) ? ((lh < 23.5 ? '最後 ' + lh.toFixed(1) + ' 小時漲 ' + this.short(lastDay) + '，換算成日速是' : '最後一天漲 ' + this.short(lastDay) + '，是') + '平均每天的 ' + (lastDay / (lh / 24) / avg).toFixed(1) + ' 倍') : '';
       }
       // 前百
       const rk = h.ranks || [], rl = rk.length ? rk[rk.length - 1] : null;
       out.recapTop1 = rl && rl[1] ? this.n(rl[1]) : '—';
       // 第 100 名優先用官方 T100（前百快照常在結算前就斷了，會跟上面的最終榜線對不上）
       { const o100 = officialOf(100), snap = rl && rl[100] ? rl[100] : (last[100] || null);
-        out.recapTop100 = o100 ? this.n(o100) : (snap ? '≈' + this.n(snap) : '—'); out.recapTop100Src = o100 ? '官方' : (snap && rk.length ? '最後快照 ' + fd(rk[rk.length - 1][0] * 1000) : ''); }
+        out.recapTop100 = o100 ? this.n(o100) : (snap ? (live ? '' : '≈') + this.n(snap) : '—'); out.recapTop100Src = o100 ? '官方' : (snap && rk.length ? '最後快照 ' + fd(rk[rk.length - 1][0] * 1000) : ''); }
       out.recapTop1Src = rl && rk.length ? '最後快照 ' + fd(rk[rk.length - 1][0] * 1000) : '';
       const ro = h.roster || [];
       if (ro.length >= 2) {
@@ -179,7 +192,7 @@ export function recapMembers() {
         const allU = new Set(); ro.forEach(r => r.slice(1).forEach(u => allU.add(u)));
         out.recapEverTop = allU.size + ' 人';
       }
-      { const c = s.recapContrib; out.recapCt = c && +c.ev === id && c.players ? this.n(c.players) + ' 人' : ''; }
+      { const c = s.recapContrib; out.recapCt = c && +c.ev === id && c.players ? this.fmt('群眾榜線回報 {0} 人', this.n(c.players)) : ''; }
       // 我的這期：先看公用前百名單（有名次與分數），再看這台裝置自己記的快照
       out.recapMe = null; out.recapMeHas = false;
       if (pid) {
@@ -199,15 +212,26 @@ export function recapMembers() {
           out.recapMeScore = useScore.length ? this.n(useScore[useScore.length - 1][1]) : '—';
           out.recapMeSrc = rank.length >= 2 ? '來源：公用前百名單（只涵蓋你在前百的時段）' : '來源：這台裝置開著網站時記下的分數';
           out.recapMeChartOk = useScore.length >= 2;
-          if (out.recapMeChartOk) { const c = this.mkChart(useScore, { key: 'recapme' }); Object.keys(c).forEach(k => { out['recapM' + k[0].toUpperCase() + k.slice(1)] = c[k]; }); }
+          if (out.recapMeChartOk) { const c = this.mkChart(useScore, { key: 'recapme', w: cw }); Object.keys(c).forEach(k => { out['recapM' + k[0].toUpperCase() + k.slice(1)] = c[k]; }); }
           out.recapMeRankOk = rank.length >= 2;
-          if (out.recapMeRankOk) { const c = this.mkChart(rank, { key: 'recaprk', invert: true, fmt: v => '#' + v }); Object.keys(c).forEach(k => { out['recapR' + k[0].toUpperCase() + k.slice(1)] = c[k]; }); }
+          if (out.recapMeRankOk) { const c = this.mkChart(rank, { key: 'recaprk', w: cw, invert: true, fmt: v => '#' + v }); Object.keys(c).forEach(k => { out['recapR' + k[0].toUpperCase() + k.slice(1)] = c[k]; }); }
         }
       }
       out.recapMeNone = !!pid && !out.recapMeHas; out.recapNoPid = !pid;
+      /* 綁定玩家 ID：進設定頁後捲到輸入欄並聚焦（欄位在第二屏，只停在頁首會找不到）。模板可能還在下載，最多等 6 秒 */
+      out.onRecapBind = () => {
+        this.go('settings'); let n = 0;
+        const t = setInterval(() => {
+          const el = document.querySelector('input[data-k="pidInput"]');
+          if (this.state.page !== 'settings' || ++n > 40) { clearInterval(t); return; }
+          if (!el || n < 3) return;
+          clearInterval(t); try { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); } catch (e) {}
+        }, 150);
+      };
       // 預測 vs 實際（留一法）
       const taus = (s.accData && s.accData.taus) || [0.25, 0.5, 0.75, 0.9];
       out.recapAccHas = !!acc; out.recapAccNone = !acc;
+      out.recapAccPred = !s.mobile;   // 手機只列誤差：預測值加誤差會折成三行
       out.recapAccHead = taus.map(t => Math.round(t * 100) + '%');
       const specs = ['T100', 'T500', 'T1000', 'T2000', 'T5000', 'T10000', 'R1', 'R10', 'R50'];
       out.recapAcc = !acc ? [] : specs.map(sp => { const rec = (sp[0] === 'R' ? acc.ranks : acc.tiers || []).find(x => x.spec === sp); if (!rec) return null;
@@ -218,7 +242,8 @@ export function recapMembers() {
     },
     accVals(s) {
       const D = s.accData;
-      const out = { accLoad: !D, accMissing: !!(D && D.missing), accHas: !!(D && D.summary) };
+      const out = { accLoad: !D, accFailed: !!(D && D.failed), accMissing: !!(D && D.missing && !D.failed), accHas: !!(D && D.summary),
+        onAccRetry: () => { this._accP = null; this.setState({ accData: null }); this.loadAccuracy(); } };
       if (!out.accHas) return out;
       const taus = D.taus || [0.25, 0.5, 0.75, 0.9];
       const tau = taus.map(String).includes(String(s.accTau)) ? String(s.accTau) : '0.5';
@@ -229,30 +254,37 @@ export function recapMembers() {
       const all = T.all || {};
       // 好壞除了顏色也加形狀（● 好、▲ 普通、■ 差），色弱也分得出來
       const lvl = v => v == null ? { color: 'var(--ink)', mark: '' } : v < 0.05 ? { color: 'var(--ok)', mark: '● ' } : v < 0.15 ? { color: 'var(--warn)', mark: '▲ ' } : { color: 'var(--bad)', mark: '■ ' };
-      const nEv = (D.events || []).length, cv = all.cover != null ? Math.round(all.cover * 100) : null;
+      const nEv = (D.events || []).filter(e => (e.tiers || []).some(t => t.at && t.at[tau])).length, cv = all.cover != null ? Math.round(all.cover * 100) : null;
+      out.accSay = all.medAPE == null ? '' : this.fmt('活動進行到 {0}% 時，預測通常差 {1}%', Math.round(+tau * 100), (all.medAPE * 100).toFixed(1));
       out.accCards = [
-        Object.assign({ k: '模型（中位誤差）', v: pct(all.medAPE), sub: nEv + ' 期 · ' + (all.n || 0) + ' 個預測（主榜各段位）' }, lvl(all.medAPE)),
-        Object.assign({ k: '線性外推', v: pct(all.linMedAPE), sub: '照當時平均速度推到結束' }, lvl(all.linMedAPE)),
-        Object.assign({ k: '賽前先驗', v: pct(all.priorMedAPE), sub: '同型態歷屆終線的加權平均' }, lvl(all.priorMedAPE)),
-        { k: 'P10～P90 涵蓋率', v: cv != null ? cv + '%' : '—', sub: cv == null ? '理想值 80%' : cv === 80 ? '剛好是理想值 80%' : '理想值 80%，' + (cv < 80 ? '低 ' + (80 - cv) : '高 ' + (cv - 80)) + ' 個百分點', color: cv == null ? 'var(--ink)' : Math.abs(cv - 80) <= 5 ? 'var(--ok)' : Math.abs(cv - 80) <= 15 ? 'var(--warn)' : 'var(--bad)', mark: '' },
+        Object.assign({ k: '本站預測', v: pct(all.medAPE), sub: nEv + ' 期 · ' + (all.n || 0) + ' 個預測' }, lvl(all.medAPE)),
+        Object.assign({ k: '照目前速度', v: pct(all.linMedAPE), sub: '用當時的平均速度推到結束' }, lvl(all.linMedAPE)),
+        Object.assign({ k: '只看歷屆', v: pct(all.priorMedAPE), sub: '同型態歷屆終線的加權平均' }, lvl(all.priorMedAPE)),
+        { k: '落在預測區間', v: cv != null ? cv + '%' : '—', sub: cv == null ? '理想值 80%' : cv === 80 ? '剛好是理想值 80%' : this.fmt(cv < 80 ? '理想值 {0}%，低 {1} 個百分點' : '理想值 {0}%，高 {1} 個百分點', 80, Math.abs(cv - 80)), color: cv == null ? 'var(--ink)' : Math.abs(cv - 80) <= 5 ? 'var(--ok)' : Math.abs(cv - 80) <= 15 ? 'var(--warn)' : 'var(--bad)', mark: '' },
       ];
       const GL = { A: 'T100～T300', B: 'T400～T1000', C: 'T1500～T5000', D: 'T10000～T20000', E: 'T30000 以上', r_top: '第 1～3 名', r_mid: '第 10～20 名', r_low: '第 30～100 名' };
       const row = (g, v) => Object.assign({ g: GL[g] || g, n: v.n, med: pct(v.medAPE), mean: pct(v.mape), lin: pct(v.linMedAPE), prior: pct(v.priorMedAPE), cover: v.cover != null ? Math.round(v.cover * 100) + '%' : '—', tip: g === 'r_top' ? '前三名請看區間上緣' : '' }, lvl(v.medAPE));
       out.accGroups = ['A', 'B', 'C', 'D', 'E'].filter(g => T[g]).map(g => row(g, T[g]));
       out.accRankGroups = ['r_top', 'r_mid', 'r_low'].filter(g => R[g]).map(g => row(g, R[g]));
-      out.accRankAll = R.all ? pct(R.all.medAPE) : '—';
-      out.accEvents = (D.events || []).slice().sort((a, b) => b.id - a.id).map(e => {
+      out.accRankAll = R.all && R.all.medAPE != null ? this.fmt('整體通常差 {0}%', (R.all.medAPE * 100).toFixed(1)) : '';   // 整句在這裡組好：模板裡文字夾值會拆成好幾個文字節點，英日介面查不到整句
+      const UN = { 'L/N': 'ln', MMJ: 'mmj', VBS: 'vbs', WXS: 'wxs', 25: 'n25', VS: 'vs' };   // 回測檔的團名縮寫 → 站上的團名；「/」是混活
+      const unitN = u => u === '/' ? '混活' : UN[u] && this.UNITS[UN[u]] ? this.UNITS[UN[u]].n : u;
+      const evs = (D.events || []).slice().sort((a, b) => b.id - a.id), few = s.mobile && !s.accAll && evs.length > 5;
+      out.accEvMore = few; out.accEvMoreN = this.fmt('看全部 {0} 期', evs.length); out.onAccAll = () => this.setState({ accAll: true });
+      out.accEvents = (few ? evs.slice(0, 5) : evs).map(e => {
         const cell = sp => { const rec = (e.tiers || []).find(x => x.spec === sp); const p = rec && rec.at && rec.at[tau]; if (!rec || !p) return { v: '—', e: '', color: 'var(--text-3)' };
           const err = p.pred / rec.final - 1; return { v: this.short(p.pred) + ' / ' + this.short(rec.final), e: (err >= 0 ? '+' : '') + (err * 100).toFixed(1) + '%', color: Math.abs(err) < 0.05 ? 'var(--ok)' : Math.abs(err) < 0.15 ? 'var(--warn)' : 'var(--bad)' }; };
-        const r = { id: e.id, name: e.name || ('第 ' + e.id + ' 期'), meta: [e.type, e.unit, e.days ? e.days + ' 天' : ''].filter(Boolean).join(' · '), c100: cell('T100'), c1000: cell('T1000'), c5000: cell('T5000'), c10000: cell('T10000') };
-        r.none = [r.c100, r.c1000, r.c5000, r.c10000].every(c => c.v === '—') ? '這期沒有官方終線，或快照不足以回測' : '';
+        const r = { id: e.id, name: e.name || ('第 ' + e.id + ' 期'), meta: [e.type, unitN(e.unit), e.days ? e.days + ' 天' : ''].filter(Boolean).join(' · '), c100: cell('T100'), c1000: cell('T1000'), c5000: cell('T5000'), c10000: cell('T10000') };
+        r.cells = [['T100', r.c100], ['T1000', r.c1000], ['T5000', r.c5000], ['T10000', r.c10000]].map(([k, c]) => Object.assign({ k }, c));
+        r.none = !r.cells.every(c => c.v === '—') ? '' : (e.tiers || []).length ? '這個進度沒有快照' : '沒有終線'; r.has = !r.none;
         return r;
       });
-      out.accBuilt = D.builtFrom || ''; out.accBuiltAt = D.builtAt ? D.builtAt.slice(0, 10) : '';
-      // 說明寫「每天重算」：資料超過 3 天沒更新就直接講，不讓人以為是最新的
-      { const age = D.builtAt ? (Date.now() - Date.parse(D.builtAt)) / 86400e3 : 0; out.accStale = age > 3 ? '資料延遲：回測資料最後更新於 ' + out.accBuiltAt + '（' + Math.floor(age) + ' 天前），最近幾期還沒算進來。' : ''; }
-      out.accWide = !s.mobile; out.accGroupCols = s.mobile ? 'auto repeat(4,1fr)' : 'auto repeat(6,1fr)'; out.accEvSpan = s.mobile ? '1 / -1' : 'auto';
-      out.accN = (D.events || []).length;
+      out.accBuilt = D.builtFrom || ''; out.accBuiltAt = D.builtAt ? this.fmt('最近一次重算 {0}，共 {1} 期，只有台服資料', D.builtAt.slice(0, 10).replace(/-/g, '/'), (D.events || []).length) : '';
+      /* 只有真的漏掉已結算的期數才提醒：最新一期結算超過 2 天、卻不在回測檔裡（以前只看檔案日期，活動還沒結束也會報延遲） */
+      { const ei = this.SRV === 'jp' ? this._rcTwEi || [] : this.eiRows ? this.eiRows() : [];
+        const lt = ei.filter(e => e.a && e.a + 2 * 86400e3 < Date.now()).sort((a, b) => b.id - a.id)[0];
+        out.accStale = lt && !evs.some(e => e.id >= lt.id) ? this.fmt('第 {0} 期還沒算進來', lt.id) : ''; }
+      out.accWide = !s.mobile; out.accNarrow = !!s.mobile; out.accGroupCols = s.mobile ? 'repeat(5,auto)' : 'auto repeat(6,1fr)'; 
       return out;
     },
   };

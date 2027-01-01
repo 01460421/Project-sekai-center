@@ -1,6 +1,6 @@
 name: worker-deploy
 # 把 worker/ 部署到 Cloudflare（games.project-sekai-center.com）。
-# 觸發：main 上 worker/ 有變動時自動跑；也可以在 Actions 頁手動按「Run workflow」。
+# 觸發：main 上 worker/ 或 Worker 會一起打包的 js 檔有變動時自動跑；也可以在 Actions 頁手動按「Run workflow」。
 #
 # 一次性設定（repo → Settings → Secrets and variables → Actions → New repository secret）：
 #   CLOUDFLARE_API_TOKEN   Cloudflare → My Profile → API Tokens → Create Token → 範本「Edit Cloudflare Workers」，
@@ -11,7 +11,15 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['worker/**']
+    # 最後這幾個檔被 worker/src/hi*.js 直接 import，改了也要重新部署。多 import 一個就在這裡加一行（tests/hikeys.mjs 會檢查）
+    paths:
+      - 'worker/**'
+      - 'js/hitools.js'
+      - 'js/hicmd.js'
+      - 'js/songsearch.js'
+      - 'js/musicpick.js'
+      - 'js/saytext.js'
+      - 'data/ai-providers.js'
 concurrency:
   group: worker-deploy
   cancel-in-progress: false
@@ -52,6 +60,7 @@ jobs:
           node worker/test/story.mjs
           node worker/test/watchgacha.mjs
           node worker/test/apidb.mjs
+          node worker/test/autopass.mjs
           node worker/test/push.mjs
           node worker/test/chats.mjs
           node worker/test/tasks.mjs
@@ -60,6 +69,7 @@ jobs:
           node worker/test/carowner.mjs
           node worker/test/carlink.mjs
           node worker/test/carlinkproxy.mjs
+          node worker/test/boterrors.mjs
           node worker/test/asrjob.mjs
           node worker/test/carnames.mjs
           node worker/test/haruki_grant.mjs
@@ -67,12 +77,20 @@ jobs:
           node worker/test/lyricsfix.mjs
           node worker/test/mail.mjs
           node worker/test/secrets.mjs
+          node worker/test/ttstest.mjs
+          node worker/test/live.mjs
           node worker/test/sign_vector.mjs
           node worker/test/stale.mjs
           node worker/test/supportbot.mjs
           node worker/test/survey.mjs
           node worker/test/wallpaper.mjs
           node worker/test/ytinst.mjs
+          node worker/test/hi.mjs
+          node worker/test/hi-byok.mjs
+          node worker/test/hi-byok-chat.mjs
+          node worker/test/hi-persona.mjs
+          node worker/test/hi-story.mjs
+          node worker/test/voice.mjs
       - name: 部署
         working-directory: worker
         env:

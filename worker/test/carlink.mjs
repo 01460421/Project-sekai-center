@@ -5,13 +5,17 @@
    - 壞簽章／過期／超過 7 天／g 格式不對／c 不對／v 不對 → 401（link_bad／link_expired／link_missing）；
    - 只有列出的路由（含 /cmd），其他 404；跨站擋；POST 要本站 Origin；OPTIONS 允許 X-Car-Link；
    - 每人每分鐘 60 次；/car/me 補上 QQ 群名。
+   - /borrow（借用群）：只轉 info／apply／cancel／list／revoke，各動作只留自己的欄位，apply 欄位照合約，壞的 400 bad_borrow 不轉。
    另外照 Python 機器人的做法獨立鑄一個 token（HMAC-SHA256 over "carlink.v1."+p），寫出測試向量給機器人端對照。
    D1 用 node:sqlite 模擬；菜根機器人用假 fetch（不連任何真實網路）。 */
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
 import { dirname } from 'node:path';
-import { handleCarLink, verifyLink, linkSig, LINK_RATE, checkProxyBody } from '../src/carlink.js';
+import {
+  handleCarLink, verifyLink, linkSig, LINK_RATE, checkProxyBody, checkBorrow,
+  PIG_PARTS, PIG_ACTS, pigKind, pigBody, pigQueryOk, pigPostQueryOk, checkPig, rateOk, rateKeyOk,
+} from '../src/carlink.js';
 import { bridgeVerify } from '../src/bridge.js';
 
 let fail = 0;
@@ -297,6 +301,94 @@ const SB = { gid: 'qqg_abcdef', car: 1, date: '2026-12-21', hours: ['20:00'], ac
   ok(nt.status === 401, 'cmd 壞 token＋壞指令 → 401（先驗身分）');
 }
 
+/* ---------- 4c. 借用群 /car/link/borrow ---------- */
+{
+  let nB = 0;
+  const T = () => good({ m: 'M_borrow' + (++nB) });
+  const AP = { gid: 'qqg_HUB', action: 'apply', event_id: 123, team: '星空車隊', type: 'run', platform: 'qq', group_no: '123456789', cars: 2, people: 30, features: ['signup', 'schedule'], note: '晚上場為主', agree: true };
+  const post = body => send('POST', '/car/link/borrow', { token: T(), body });
+  const fwdOf = r => r.seen[0] && JSON.parse(r.seen[0].body);
+
+  const i = await post({ gid: 'qqg_HUB', action: 'info', uid: 'qq_OTHER', car: 1, extra: 'x' });
+  const fi = fwdOf(i);
+  ok(i.status === 200 && i.seen.length === 1 && i.seen[0].path === '/api/borrow' && i.seen[0].method === 'POST', 'POST /car/link/borrow → /api/borrow', [i.status, i.j]);
+  ok(fi && JSON.stringify(fi) === JSON.stringify({ gid: 'qqg_HUB', action: 'info', car: 1 }), 'borrow info：uid 與多餘欄位拿掉，只留 gid／action（／car）', fi);
+  ok(await sigOk(i.seen[0]) && i.seen[0].ident.qq[0].m.indexOf('M_borrow') === 0 && i.seen[0].ident.uid === 0, 'borrow：簽章驗得過、身分只看 token');
+  const i2 = await post({ gid: 'qqg_HUB', action: 'info' });
+  ok(i2.status === 200 && JSON.stringify(fwdOf(i2)) === JSON.stringify({ gid: 'qqg_HUB', action: 'info' }), 'borrow info：不帶 car 也可以', fwdOf(i2));
+
+  const a = await post({ ...AP, team: '  星空車隊  ', status: 'approved', queue: 0, bind_code: 'XXXX' });
+  const fa = fwdOf(a);
+  ok(a.status === 200 && fa && fa.team === '星空車隊' && fa.cars === 2 && fa.people === 30 && fa.agree === true && fa.features.join() === 'signup,schedule' && fa.note === '晚上場為主', 'borrow apply 合法：原樣轉（字串去頭尾空白）', fa);
+  ok(fa && !('status' in fa) && !('queue' in fa) && !('bind_code' in fa), 'borrow apply：客戶端不能自己帶 status／queue／bind_code', fa);
+  const okCases = [
+    ['event_id 字串', { event_id: 'ev_123' }], ['Discord 伺服器 ID', { platform: 'discord', group_no: '987654321098765432' }], ['Discord 文字', { platform: 'discord', group_no: 'sekai-team' }],
+    ['沒有 features', { features: undefined }], ['features 全選', { features: ['signup', 'schedule', 'call', 'room', 'sheet'] }], ['沒有 note', { note: undefined }],
+    ['note 剛好 200 字', { note: '字'.repeat(200) }], ['team 剛好 30 字', { team: '隊'.repeat(30) }], ['cars 9、people 200', { cars: 9, people: 200 }], ['cars 1、people 1', { cars: 1, people: 1 }],
+    ['類型 private', { type: 'private' }], ['類型 support', { type: 'support' }], ['群號 5 位', { group_no: '12345' }], ['群號 12 位', { group_no: '123456789012' }],
+  ];
+  for (const [label, patch] of okCases) {
+    const r = await post({ ...AP, ...patch });
+    ok(r.status === 200 && r.seen.length === 1, 'borrow apply 合法：' + label, [r.status, r.j]);
+  }
+  const nf = await post({ ...AP, features: undefined, note: undefined });
+  ok(nf.status === 200 && Array.isArray(fwdOf(nf).features) && fwdOf(nf).features.length === 0 && fwdOf(nf).note === '', 'borrow apply：沒帶 features／note → 補成 [] 與空字串', fwdOf(nf));
+
+  const badCases = [
+    ['沒有 gid', { gid: undefined }], ['gid 有空白', { gid: 'qqg HUB' }], ['car 0', { car: 0 }], ['car 字串', { car: '1' }],
+    ['action 錯', { action: 'approve' }], ['action 數字', { action: 1 }], ['沒有 action', { action: undefined }],
+    ['沒有 event_id', { event_id: undefined }], ['event_id 有斜線', { event_id: 'a/b' }], ['event_id 負數', { event_id: -1 }], ['event_id 小數', { event_id: 1.5 }], ['event_id 物件', { event_id: { $gt: 0 } }],
+    ['team 空', { team: '' }], ['team 只有空白', { team: '   ' }], ['team 31 字', { team: '隊'.repeat(31) }], ['team 換行', { team: '星空\n車隊' }], ['team 零寬', { team: '星\u200b空' }], ['team 數字', { team: 123 }],
+    ['type 錯', { type: 'rent' }], ['沒有 type', { type: undefined }], ['platform 錯', { platform: 'line' }],
+    ['QQ 群號 4 位', { group_no: '1234' }], ['QQ 群號 13 位', { group_no: '1234567890123' }], ['QQ 群號有字母', { group_no: '12345a' }], ['QQ 群號是數字型別', { group_no: 123456789 }], ['QQ 群號中間空白', { group_no: '123 456' }],
+    ['Discord ID 空', { platform: 'discord', group_no: '' }], ['Discord ID 41 字', { platform: 'discord', group_no: 'x'.repeat(41) }], ['Discord ID tab', { platform: 'discord', group_no: 'a\tb' }],
+    ['cars 0', { cars: 0 }], ['cars 10', { cars: 10 }], ['cars 字串', { cars: '2' }], ['cars 小數', { cars: 1.5 }],
+    ['people 0', { people: 0 }], ['people 201', { people: 201 }], ['people 字串', { people: '30' }],
+    ['features 字串', { features: 'signup' }], ['features 不認得', { features: ['ban'] }], ['features 重複', { features: ['call', 'call'] }], ['features 太多', { features: ['signup', 'schedule', 'call', 'room', 'sheet', 'signup'] }], ['features 有數字', { features: [1] }],
+    ['note 201 字', { note: '字'.repeat(201) }], ['note 換行', { note: '第一行\n第二行' }], ['note 方向控制', { note: 'abc\u202e' }], ['note 數字', { note: 5 }],
+    ['沒有 agree', { agree: undefined }], ['agree 字串 true', { agree: 'true' }], ['agree 1', { agree: 1 }], ['agree false', { agree: false }],
+  ];
+  for (const [label, patch] of badCases) {
+    const r = await post({ ...AP, ...patch });
+    ok(r.status === 400 && r.j && r.j.error === 'bad_borrow' && /[\u4e00-\u9fff]/.test(r.j.message || '') && r.j.message.length <= 40 && r.seen.length === 0, 'borrow apply 擋：' + label + ' → 400 bad_borrow', [r.status, r.j]);
+  }
+
+  const c = await post({ gid: 'qqg_HUB', action: 'cancel', id: 'B7', team: 'x' });
+  ok(c.status === 200 && JSON.stringify(fwdOf(c)) === JSON.stringify({ gid: 'qqg_HUB', action: 'cancel', id: 'B7' }), 'borrow cancel：只留 id', fwdOf(c));
+  const c2 = await post({ gid: 'qqg_HUB', action: 'cancel', id: 17 });
+  ok(c2.status === 200, 'borrow cancel：id 可以是整數');
+  for (const [label, body] of [['沒有 id', { action: 'cancel' }], ['id 空字串', { action: 'cancel', id: '' }], ['id 有空白', { action: 'cancel', id: 'B 7' }], ['id 陣列', { action: 'cancel', id: ['B7'] }]]) {
+    const r = await post({ gid: 'qqg_HUB', ...body });
+    ok(r.status === 400 && r.j.error === 'bad_borrow' && r.seen.length === 0, 'borrow cancel 擋：' + label, [r.status, r.j]);
+  }
+  const l = await post({ gid: 'qqg_HUB', action: 'list', event_id: 123, id: 'zz' });
+  ok(l.status === 200 && JSON.stringify(fwdOf(l)) === JSON.stringify({ gid: 'qqg_HUB', action: 'list', event_id: 123 }), 'borrow list：只留 event_id', fwdOf(l));
+  const l2 = await post({ gid: 'qqg_HUB', action: 'list' });
+  ok(l2.status === 200, 'borrow list：event_id 可省略');
+  const l3 = await post({ gid: 'qqg_HUB', action: 'list', event_id: 'a b' });
+  ok(l3.status === 400 && l3.seen.length === 0, 'borrow list：event_id 格式錯 → 400');
+  const v = await post({ gid: 'qqg_HUB', action: 'revoke', id: 'B7', reason: '  重複申請  ' });
+  ok(v.status === 200 && JSON.stringify(fwdOf(v)) === JSON.stringify({ gid: 'qqg_HUB', action: 'revoke', id: 'B7', reason: '重複申請' }), 'borrow revoke：id＋reason（去頭尾空白）', fwdOf(v));
+  for (const [label, patch] of [['沒有原因', { reason: undefined }], ['原因空白', { reason: '  ' }], ['原因 101 字', { reason: 'x'.repeat(101) }], ['原因換行', { reason: 'a\nb' }], ['沒有 id', { id: undefined }]]) {
+    const r = await post({ gid: 'qqg_HUB', action: 'revoke', id: 'B7', reason: '重複', ...patch });
+    ok(r.status === 400 && r.j.error === 'bad_borrow' && r.seen.length === 0, 'borrow revoke 擋：' + label, [r.status, r.j]);
+  }
+  const g = await send('GET', '/car/link/borrow', { token: T() });
+  ok(g.status === 404 && g.seen.length === 0, 'GET /car/link/borrow → 404（只收 POST）');
+  const xo = await send('POST', '/car/link/borrow', { token: T(), origin: 'https://evil.example', body: { gid: 'qqg_HUB', action: 'info' } });
+  ok(xo.status === 403 && xo.seen.length === 0, 'borrow 別站 Origin → 403');
+  const nt = await send('POST', '/car/link/borrow', { token: 'abc', body: { gid: 'qqg_HUB', action: 'nope' } });
+  ok(nt.status === 401 && nt.seen.length === 0, 'borrow 壞 token＋壞 body → 401（先驗身分）');
+  const arr = await send('POST', '/car/link/borrow', { token: T(), raw: '[1]', headers: { 'Content-Type': 'application/json' } });
+  ok(arr.status === 400 && arr.j.error === 'bad_json' && arr.seen.length === 0, 'borrow body 陣列 → 400 bad_json');
+  const big = await send('POST', '/car/link/borrow', { token: T(), body: { gid: 'qqg_HUB', action: 'info', pad: 'x'.repeat(17 * 1024) } });
+  ok(big.status === 413 && big.seen.length === 0, 'borrow body 超過 16 KB → 413');
+  // checkBorrow 單獨呼叫：就地整理
+  const bb = { gid: 'g', action: 'info', hack: 1 };
+  ok(checkBorrow(bb) === null && !('hack' in bb), 'checkBorrow：info 丟掉多餘鍵');
+  ok(checkProxyBody('/borrow', { action: 'x' }) === null, 'checkProxyBody 不處理 /borrow（借用不走 /car/api 代理）');
+}
+
 /* ---------- 5. 上游錯誤 ---------- */
 {
   const tk = good({ m: 'M_err' });
@@ -340,6 +432,129 @@ const SB = { gid: 'qqg_abcdef', car: 1, date: '2026-12-21', hours: ['20:00'], ac
   ok(checkProxyBody('/signup', { ...G, date: '2026-12-21', hours: ['20:00'], action: 'add', uid: { $ne: 1 } }) !== null, 'checkProxyBody：uid 不是字串／整數 → 擋');
   ok(checkProxyBody('/signup', { ...G, hours: '20-22' }) !== null, 'checkProxyBody：hours 字串、沒日期 → 擋');
   ok(checkProxyBody('/signup', [1]) !== null, 'checkProxyBody：body 是陣列 → 擋');
+}
+
+/* ---------- Discord 設定頁連結（k:'dc'）不能走 /car/link/* ---------- */
+{
+  const now = Math.floor(Date.now() / 1000), t = mint(SECRET, { v: 1, k: 'dc', g: '123456789012345678', m: '223456789012345678', c: 1, e: now + 600, n: 'a' });
+  const v = await verifyLink(SECRET, t); ok(v.ok && v.k === 'dc', 'k:dc 的 token 驗得過，k 有帶出來', v);
+  const q = await verifyLink(SECRET, mint(SECRET, { v: 1, g: 'G1', m: 'M1', c: 1, e: now + 600, n: 'a' })); ok(q.ok && q.k === '', 'QQ token 的 k 是空字串', q);
+  for (const [m, path, body] of [['GET', '/car/link/state?gid=123456789012345678'], ['GET', '/car/link/car/me'], ['POST', '/car/link/signup', { gid: '123456789012345678' }], ['POST', '/car/link/cmd', { gid: '123456789012345678', car: 1, cmd: '/班表' }]]) {
+    seen = []; const r = await send(m, path, { token: t, body }); ok(r.status === 403 && seen.length === 0, '設定頁連結打 ' + path.split('?')[0] + ' → 403，不轉', r.status);
+  }
+}
+
+/* ---------- 名片／小豬／小遊戲（pig.html）：pigKind／pigQueryOk／checkPig／pigBody／rateKeyOk（純函式） ----------
+   經代理的整段流程在 carlinkproxy.mjs 第 11 段；這裡只看函式本身，以及 /car/link/* 沒有多出任何路由。名字都是編的。 */
+{
+  const G = '123456789012345678', Q = '?gid=' + G, RID = 'r1d-Aoi_0001';
+  ok(JSON.stringify(PIG_PARTS) === JSON.stringify(['card', 'farm', 'farm_top', 'game', 'hours', 'ics']) && JSON.stringify(PIG_ACTS) === JSON.stringify(['farm_act', 'farm_name', 'game_start', 'game_end', 'game_draw', 'farm_cfg']), 'PIG_PARTS／PIG_ACTS 照規格');
+  // pigKind：GET
+  ok(PIG_PARTS.every(p => pigKind('GET', Q + '&part=' + p, null) === 'read'), 'pigKind：六個 part 都是 read');
+  ok(pigKind('GET', Q + '&part=card&img=1', null) === 'pic' && pigKind('GET', Q + '&img=1&part=card', null) === 'pic' && pigKind('HEAD', Q + '&part=card&img=1', null) === 'pic', 'pigKind：part=card＋img → pic（順序無關、HEAD 視同 GET）');
+  ok(pigKind('GET', Q + '&part=farm&img=1', null) === 'read', 'pigKind：別的 part 帶 img 還是 read（之後被 pigQueryOk 擋）');
+  ok(pigKind('GET', Q + '&%70art=card', null) === 'read' && pigKind('GET', Q + '&p%61rt=farm_top', null) === 'read' && pigKind('GET', Q + '&part=%63ard', null) === 'read', 'pigKind：鍵名、值編碼過也認得出來');
+  ok(pigKind('GET', Q + '&PART=card', null) === 'read' && pigKind('GET', Q + '&part=CARD', null) === 'read' && pigKind('GET', Q + '&part=card%20', null) === 'read' && pigKind('GET', Q + '&part=all&part=farm', null) === 'read', 'pigKind：大小寫、多空白、重複的 part 也歸這組（由 pigQueryOk 擋掉）');
+  for (const q of ['', Q, Q + '&part=all', Q + '&part=style', Q + '&part=mine', Q + '&part=attend', Q + '&part=cards', Q + '&part=farmer', Q + '&part=', Q + '&apart=card', Q + '&skin=card', Q + '&part=car']) ok(pigKind('GET', q, null) === null, 'pigKind：設定頁原本的 GET 不歸這組 ' + (q || '（空的）'));
+  ok(pigKind('POST', Q + '&part=card', { gid: G, action: 'me', color: '#fff' }) === null && pigKind('PUT', Q, { gid: G, action: 'farm_act' }) === null && pigKind('DELETE', Q + '&part=card', null) === null, 'pigKind：POST 不看 query 的 part；PUT／DELETE 不歸這組');
+  // pigKind：POST
+  ok(PIG_ACTS.every(a => pigKind('POST', Q, { gid: G, action: a }) === 'write'), 'pigKind：六個 action 都是 write');
+  ok(pigKind('POST', Q, { gid: G, action: 'me', card_bg: 'taro' }) === 'write' && pigKind('POST', Q, { gid: G, action: 'me', card_bg: null }) === 'write' && pigKind('POST', Q, { gid: G, action: 'me', color: '#fff' }) === null, 'pigKind：me 只有帶 card_bg 這個鍵才歸這組');
+  for (const a of ['farm_x', 'farm_', 'game_reset', 'card_all', 'card_bg', 'FARM_ACT', 'Farm_Name', ' farm_act', 'farm_act\n', 'farm\u200b_act', 'GAME_x']) ok(pigKind('POST', Q, { gid: G, action: a }) === 'bad', 'pigKind：沒登記或寫法不同的 ' + JSON.stringify(a) + ' → bad');
+  ok(pigKind('POST', Q, { gid: G, action: 'ME', card_bg: 'taro' }) === 'bad', 'pigKind：ME＋card_bg → bad');
+  for (const b of [null, undefined, 'farm_act', [{ action: 'farm_act' }], {}, { action: 5 }, { action: ['farm_act'] }, { action: null }, { action: 'style', data: { farm: 1 } }, { action: 'set', key: 'farm_act' }, { action: 'preview', kind: 'card' }, { action: 'attend_mark' }, { action: 'look' }, { action: 'farmer' }, { action: 'gamecfg' }, { action: 'cards' }, { card_bg: 'taro' }]) ok(pigKind('POST', Q, b) === null, 'pigKind：設定頁原本的 POST 不歸這組 ' + JSON.stringify(b));
+  // pigQueryOk
+  for (const q of ['&part=card', '&part=card&img=1', '&part=farm', '&part=farm_top', '&part=farm_top&page=1', '&part=farm_top&page=9', '&part=farm_top&page=50', '&part=game', '&part=hours', '&part=ics']) ok(pigQueryOk(Q + q) === true, 'pigQueryOk：合格 ' + q);
+  ok(pigQueryOk('?part=ics&gid=qqg_Demo-g_1') === true, 'pigQueryOk：順序無關、QQ 群的 gid');
+  for (const q of ['?part=card', '?gid=&part=card', '?gid=demo&part=card', '?gid=qqg_&part=card', '?gid=' + G, Q + '&part=', Q + '&part=all', Q + '&part=Card', Q + '&part=card%20', Q + '&part=card&part=card', Q + '&gid=' + G + '&part=card', Q + '&part=card&as=' + G, Q + '&part=card&uid=42', Q + '&part=card&member=Aoi', Q + '&part=card&target_gid=' + G, Q + '&part=card&car=1', Q + '&part=card&', Q + '&&part=card', Q + '&part=card&img=0', Q + '&part=card&img=01', Q + '&part=card&img', Q + '&part=farm&img=1', Q + '&part=card&img=1&img=1', Q + '&part=farm_top&page=0', Q + '&part=farm_top&page=51', Q + '&part=farm_top&page=100', Q + '&part=farm_top&page=1.5', Q + '&part=farm_top&page=', Q + '&part=farm_top&page=%31%30%30', Q + '&part=farm&page=1', Q + '&PART=card', Q + '&part=card&IMG=1', Q + '&part=card&__proto__=1', Q + '&part=card&constructor=1']) ok(pigQueryOk(q) === false, 'pigQueryOk：擋 ' + q);
+  ok(pigPostQueryOk(Q, G) && pigPostQueryOk('', G) && pigPostQueryOk(Q + '&as=' + G, G) && !pigPostQueryOk(Q + '&gid=' + G, G) && !pigPostQueryOk('?gid=999999999999', G) && !pigPostQueryOk(Q + '&uid=42', G) && !pigPostQueryOk(Q + '&target_gid=' + G, G) && !pigPostQueryOk(Q + '&car=1', G), 'pigPostQueryOk：POST 的 query 只准一個 gid（要跟 body 的一樣）');
+  // checkPig：就地整理
+  {
+    const b = { gid: G, action: 'farm_act', act: 'feed', rid: RID, uid: '42', member: 'Aoi 2', target_gid: '999999999999', amount: 99 };
+    ok(checkPig(b) === null && JSON.stringify(b) === JSON.stringify({ gid: G, action: 'farm_act', act: 'feed', rid: RID }), 'checkPig：farm_act 只留 gid／action／act／rid，uid／member／target_gid 刪掉', b);
+    const m = { action: 'me', gid: G, color: '#f29fb2', avatar: '', remind: { lead: 10, how: 'ping' }, card_bg: '', uid: '42', member: 'Aoi 2', target_gid: G };
+    ok(checkPig(m) === null && JSON.stringify(m) === JSON.stringify({ action: 'me', gid: G, color: '#f29fb2', avatar: '', remind: { lead: 10, how: 'ping' }, card_bg: '' }), 'checkPig：me＋card_bg 保留原本的鍵，只刪 uid／member／target_gid', m);
+    const n = { gid: G, action: 'farm_name', name: '\u3000 雪球 ', x: 1 };
+    ok(checkPig(n) === null && n.name === '雪球' && !('x' in n), 'checkPig：farm_name 去頭尾空白（含全形空白）', n);
+    ok(checkPig({ gid: G, action: 'farm_name', name: '豬'.repeat(24) }) === null && checkPig({ gid: G, action: 'farm_name', name: '🐷'.repeat(24) }) === null && checkPig({ gid: G, action: 'farm_name', name: '豬'.repeat(25) }) !== null, 'checkPig：farm_name 上限 24 個字（不是 24 個 UTF-16 單位）');
+    const c = { gid: G, action: 'farm_cfg', card: false, board: true, notify: true, by: 'Aoi 2' };
+    ok(checkPig(c) === null && JSON.stringify(c) === JSON.stringify({ gid: G, action: 'farm_cfg', card: false }), 'checkPig：farm_cfg 只留三個開關', c);
+    const e = JSON.parse('{"gid":"' + G + '","action":"game_end","round":"RoundAoi_0123456789ab","score":100000,"__proto__":{"score":1},"constructor":1}');
+    ok(checkPig(e) === null && Object.keys(e).join() === 'gid,action,round,score', 'checkPig：game_end 上限 100000，__proto__／constructor 這種鍵也刪掉', Object.keys(e));
+  }
+  for (const [n, b] of [
+    ['陣列', [1]], ['null', null], ['字串', 'farm_act'], ['沒有 gid', { action: 'farm_act', act: 'feed', rid: RID }], ['gid 是數字', { gid: 123456789012345678, action: 'farm_act', act: 'feed', rid: RID }], ['gid 格式不對', { gid: 'demo', action: 'farm_act', act: 'feed', rid: RID }],
+    ['沒登記的動作', { gid: G, action: 'farm_x' }], ['me 沒有 card_bg', { gid: G, action: 'me', color: '#fff' }], ['原本的動作', { gid: G, action: 'style' }],
+    ['rid 7 字', { gid: G, action: 'farm_act', act: 'feed', rid: 'abcdefg' }], ['rid 25 字', { gid: G, action: 'farm_act', act: 'feed', rid: 'a'.repeat(25) }], ['rid 有句點', { gid: G, action: 'farm_act', act: 'feed', rid: 'abcd.1234' }], ['rid 結尾換行', { gid: G, action: 'farm_act', act: 'feed', rid: 'abcd12345\n' }],
+    ['act 數字開頭', { gid: G, action: 'farm_act', act: '1feed', rid: RID }], ['act 空的', { gid: G, action: 'farm_act', act: '', rid: RID }], ['act 是物件', { gid: G, action: 'farm_act', act: { $ne: 1 }, rid: RID }],
+    ['name 換行', { gid: G, action: 'farm_name', name: 'a\nb' }], ['name 定位字元', { gid: G, action: 'farm_name', name: 'a\tb' }], ['name 零寬', { gid: G, action: 'farm_name', name: 'a\u200db' }], ['name BOM', { gid: G, action: 'farm_name', name: '\ufeff雪球' }],
+    ['name <', { gid: G, action: 'farm_name', name: 'a<b' }], ['name >', { gid: G, action: 'farm_name', name: 'a>b' }], ['name @', { gid: G, action: 'farm_name', name: 'a@b' }], ['name `', { gid: G, action: 'farm_name', name: 'a`b' }],
+    ['name 空白', { gid: G, action: 'farm_name', name: ' \u3000 ' }], ['name 數字', { gid: G, action: 'farm_name', name: 5 }], ['name 超長', { gid: G, action: 'farm_name', name: ' '.repeat(300) + 'a' }],
+    ['game 大寫', { gid: G, action: 'game_draw', game: 'Fortune', rid: RID }], ['game 沒帶', { gid: G, action: 'game_start', rid: RID }], ['game_start rid 沒帶', { gid: G, action: 'game_start', game: 'catch' }],
+    ['round 7 字', { gid: G, action: 'game_end', round: 'abcdefg', score: 1 }], ['round 65 字', { gid: G, action: 'game_end', round: 'a'.repeat(65), score: 1 }], ['round 數字', { gid: G, action: 'game_end', round: 12345678, score: 1 }],
+    ['score 小數', { gid: G, action: 'game_end', round: 'abcdefgh', score: 1.5 }], ['score 負', { gid: G, action: 'game_end', round: 'abcdefgh', score: -1 }], ['score 字串', { gid: G, action: 'game_end', round: 'abcdefgh', score: '5' }], ['score 100001', { gid: G, action: 'game_end', round: 'abcdefgh', score: 100001 }],
+    ['score null', { gid: G, action: 'game_end', round: 'abcdefgh', score: null }], ['score 陣列', { gid: G, action: 'game_end', round: 'abcdefgh', score: [5] }], ['score 1e21', { gid: G, action: 'game_end', round: 'abcdefgh', score: 1e21 }],
+    ['cfg 字串 "true"', { gid: G, action: 'farm_cfg', farm: 'true' }], ['cfg 0', { gid: G, action: 'farm_cfg', card: 0 }], ['cfg null', { gid: G, action: 'farm_cfg', game: null }], ['cfg 空的', { gid: G, action: 'farm_cfg' }], ['cfg 只有 board', { gid: G, action: 'farm_cfg', board: true }],
+    ['card_bg 大寫', { gid: G, action: 'me', card_bg: 'Taro' }], ['card_bg 符號', { gid: G, action: 'me', card_bg: 'ta_ro' }], ['card_bg 數字字元', { gid: G, action: 'me', card_bg: 'taro2' }], ['card_bg 13 字', { gid: G, action: 'me', card_bg: 'a'.repeat(13) }], ['card_bg 結尾換行', { gid: G, action: 'me', card_bg: 'taro\n' }], ['card_bg 陣列', { gid: G, action: 'me', card_bg: ['taro'] }],
+  ]) { const why = checkPig(b); ok(typeof why === 'string' && why.length > 0 && why.length <= 40, 'checkPig：擋 ' + n, why); }
+  // pigBody：讀 body 再分類；JS 讀不懂但 Python 讀得懂的寫法不能溜過去
+  {
+    const buf = s => new TextEncoder().encode(s).buffer;
+    const a = pigBody('POST', Q, buf('{"gid":"' + G + '","action":"farm_act","act":"feed","rid":"' + RID + '"}'));
+    ok(a.kind === 'write' && a.b.act === 'feed', 'pigBody：一般的 body → write＋讀好的物件', a);
+    ok(pigBody('POST', Q, buf('{"gid":"' + G + '","action":"\\u0066arm_act"}')).kind === 'write' && pigBody('POST', Q, buf('{"action":"me","action":"farm_x"}')).kind === 'bad', 'pigBody：\\u 跳脫、重複的鍵（後面的算數，跟 Python 一樣）');
+    ok(pigBody('POST', Q, buf('{"gid":"' + G + '","action":"farm_act","n":NaN}')).kind === 'bad' && pigBody('POST', Q, buf('{"action":"\\u0066arm_act","n":Infinity}')).kind === 'bad' && pigBody('POST', Q, buf('{"action":"me","card_bg":"x","n":NaN}')).kind === 'bad', 'pigBody：NaN／Infinity 的 body 只要像這組就 bad');
+    ok(pigBody('POST', Q, buf('{"gid":"' + G + '","action":"me"')).kind === null && pigBody('POST', Q, buf('')).kind === null && pigBody('POST', Q, null).kind === null && pigBody('POST', Q, buf('[1,2]')).kind === null && pigBody('POST', Q, new Uint8Array([0xff, 0xfe, 0x7b]).buffer).kind === null, 'pigBody：其他讀不懂的 body 不歸這組（照舊原樣送，由機器人回錯）');
+    ok(pigBody('GET', Q + '&part=card&img=1', null).kind === 'pic' && pigBody('GET', Q + '&part=all', null).kind === null && pigBody('DELETE', Q, buf('{"action":"farm_act"}')).kind === null, 'pigBody：GET 看 query；其他方法不歸這組');
+  }
+  // rateKeyOk：直接給鍵；rateOk（連結）還是原本那個鍵
+  {
+    sq.exec('DELETE FROM login_fail');
+    const R = { kind: 'pgt', max: 3, win: 60 };
+    const r = []; for (let i = 0; i < 4; i++) r.push(await rateKeyOk(env, 'u:u-aoi', R));
+    ok(r.join() === 'true,true,true,false' && await rateKeyOk(env, 'u:u-aoi2', R) === true, 'rateKeyOk：同一個鍵到上限就擋，別的鍵不受影響', r);
+    const row = sq.prepare("SELECT k FROM login_fail WHERE kind='pgt' LIMIT 1").get();
+    ok(/^[0-9a-f]{32}$/.test(row.k) && row.k.indexOf('aoi') < 0, 'rateKeyOk：存的是雜湊，不是帳號 id', row);
+    sq.exec('DELETE FROM login_fail');
+    await rateOk(env, { g: 'G_grp-1', m: 'M_mem-1' }, R); await rateKeyOk(env, 'G_grp-1\nM_mem-1', R);
+    const ks = sq.prepare("SELECT DISTINCT k FROM login_fail WHERE kind='pgt'").all();
+    ok(ks.length === 1, 'rateOk（連結）與 rateKeyOk("g\\nm") 是同一個鍵：既有的 clk／clkp 計數不會因為改寫而歸零', ks);
+    ok(await rateKeyOk({}, 'u:x', R) === true, 'rateKeyOk：沒有 D1 不擋');
+    const errs = console.error; console.error = () => {};
+    const down = await rateKeyOk({ DB: { prepare: () => { throw new Error('D1 down'); } } }, 'u:x', R);
+    console.error = errs;
+    ok(down === true, 'rateKeyOk：D1 壞掉不擋');
+    sq.exec('DELETE FROM login_fail');
+  }
+  // /car/link/* 沒有多出任何路由，原本的檢查也沒有被這組的字影響
+  {
+    for (const [m, path, body] of [['GET', '/car/link/neko?gid=qqg_G_grp-1&part=card'], ['POST', '/car/link/neko', { gid: 'qqg_G_grp-1', action: 'farm_act', act: 'feed', rid: RID }], ['GET', '/car/link/farm'], ['GET', '/car/link/card'], ['POST', '/car/link/farm_act', { gid: 'qqg_G_grp-1' }], ['GET', '/car/link/pig']]) {
+      seen = []; const r = await send(m, path, { token: good(), body });
+      ok(r.status === 404 && r.j && r.j.error === 'not_found' && seen.length === 0, '/car/link 沒有這條路：' + m + ' ' + path.split('?')[0], [r.status, r.j]);
+    }
+    seen = []; const st = await send('GET', '/car/link/state?gid=qqg_G_grp-1&part=card', { token: good() });
+    ok(st.status === 400 && st.j.error === 'bad_query' && seen.length === 0, '/car/link/state 帶 part → 照舊 bad_query', st.j);
+    seen = []; const cmd = await send('POST', '/car/link/cmd', { token: good(), body: { gid: 'qqg_G_grp-1', car: 1, cmd: 'farm_act feed' } });
+    ok(cmd.status === 400 && cmd.j.error === 'bad_cmd' && seen.length === 0, '/car/link/cmd 送 farm_act → 照舊 bad_cmd（不在指令白名單）', cmd.j);
+    seen = []; const bo = await send('POST', '/car/link/borrow', { token: good(), body: { gid: 'qqg_G_grp-1', action: 'farm_act' } });
+    ok(bo.status === 400 && bo.j.error === 'bad_borrow' && seen.length === 0, '/car/link/borrow 送 farm_act → 照舊 bad_borrow', bo.j);
+    const dct = mint(SECRET, { v: 1, k: 'dc', g: '123456789012345678', m: '223456789012345678', c: 1, e: NOW + 600, n: 'Aoi' });
+    seen = []; const dc = await send('GET', '/car/link/state?gid=123456789012345678', { token: dct });
+    ok(dc.status === 403 && seen.length === 0, 'Discord 連結走 /car/link/* 仍然 403', dc.status);
+  }
+}
+
+/* ---------- 複查補的：; 分隔的 query、body 的 charset ---------- */
+{
+  const { pigKind: pk, pigQueryOk: pq, bodyCharsetOk: cs } = await import('../src/carlink.js');
+  const Q = '?gid=123456789012345678';
+  ok(pk('GET', Q + '&x=1;part=card', null) === 'read' && pk('GET', Q + ';part=farm', null) === 'read' && pk('GET', Q + '&part=all;part=card;img=1', null) === 'pic', 'pigKind：用 ; 夾帶的 part 也認得出來');
+  ok(!pq(Q + '&x=1;part=card') && !pq(Q + ';part=farm') && !pq(Q + '&part=all;part=card') && !pq(Q + '&part=card;uid=5') && !pq(Q + '&part=card;img=1'), 'pigQueryOk：帶 ; 的一律不放行');
+  ok(pk('GET', Q + '&x=1;part=all', null) === null && pk('GET', Q + '&part=style;skin=a', null) === null && pk('GET', Q + '&x=a%3Bpart=card', null) === null, 'pigKind：; 後面不是這組的 part、或 ; 是編碼過的值 → 照舊（null）');
+  ok([null, undefined, '', 'application/json', 'text/plain', 'application/json; charset=utf-8', 'application/json;charset=UTF-8', 'text/plain;charset=UTF-8', 'application/json; charset="utf-8"', 'application/json; charset=utf8', 'application/x-www-form-urlencoded;charset=UTF-8'].every(cs), 'bodyCharsetOk：沒寫 charset 或 utf-8 → 可以');
+  const badCt = ['application/json; charset=utf-16', 'application/json;charset=utf-7', 'application/json; charset=utf-16le', 'application/json; CHARSET=UTF-32', 'application/json; charset=cp037', 'application/json; charset=utf-8-sig', 'application/json; charset=utf-8; charset=utf-7', 'application/json; charset=utf-7; charset=utf-8',
+    'application/json; charset*=us-ascii\'\'utf-7', 'application/json; charset="utf-7"', 'application/json; charset=', 'application/json; charset', 'application/json; x=1; charset=utf-8', 'application/json, text/plain; charset=utf-8', 'application/json; charset=utf-8, text/plain; charset=utf-7', 'application/json; charset = utf-8x'];
+  ok(badCt.every(c => cs(c) === false), 'bodyCharsetOk：其他 charset、重複或寫法奇怪的一律不行', badCt.filter(c => cs(c) !== false));
 }
 
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');

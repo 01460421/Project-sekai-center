@@ -8,7 +8,7 @@
       以前人手翻的「Cute Piece／Pure shard」大小寫與用詞不一致。
   英文服官方名  活動、卡名、曲名、卡池（台服名與日服原名都對）→ 英文服（Global）master 同一個 id 的名稱，英文介面用（fill）。
       英文服還沒有的維持日服原名（names.json）；英文服的名稱裡有漢字的不收（那是沒翻的日文）。
-  卡池名  台服名（data/sekai-data.js 的 GACHAS 與台服 master gachas.json）→ 日服原名（兩服卡池 id 共用）。
+  卡池名  台服名（data/sekai-data.js 的 GACHAS：畫面顯示的官方名 mn 與表上原名 n；以及台服 master gachas.json）→ 日服原名（兩服卡池 id 共用）。
       英文與日文介面都用日服原名（站上活動名、卡名的慣例，見 tools/build-i18n-names.py）；台服比日服晚一年，
       名稱裡的年份（[2026新春]、HAPPY BIRTHDAY 2026）換成台服的年份，不然台服 2026 的池會寫成 2025。
       人手寫的翻譯優先（不蓋 en.json／ja.json）。
@@ -147,7 +147,7 @@ def gachas(fill):
     tw = {}
     for g in const('sekai-data.js', 'GACHAS'):
         if str(g.get('id', '')).isdigit():
-            tw.setdefault(int(g['id']), set()).add((g.get('n') or '').strip())
+            tw.setdefault(int(g['id']), set()).update(x.strip() for x in (g.get('mn'), g.get('n')) if x)
     for g in tc_json(TC + '/gachas.json'):
         tw.setdefault(g['id'], set()).add(tcfix((g.get('name') or '').strip()))
     seen, n = {}, 0
@@ -180,6 +180,9 @@ def en_titles(fill):
     for f, key in (('events', 'name'), ('cards', 'prefix'), ('musics', 'title'), ('gachas', 'name')):
         en = {x['id']: (x.get(key) or '').strip() for x in get(EDB + '/' + f + '.json')}
         srcs = [tc_json(TC + '/' + f + '.json'), get_jp(f + '.json')]
+        if f == 'gachas':   # 已結束的池不在台服 master 裡：畫面顯示的 mn（與表上原名 n）從站上資料補
+            srcs.append([{'id': int(g['id']), key: g[k]} for g in const('sekai-data.js', 'GACHAS') for k in ('mn', 'n')
+                         if str(g.get('id', '')).isdigit() and g.get(k)])
         c = 0
         for rows in srcs:
             for x in rows:
@@ -187,6 +190,7 @@ def en_titles(fill):
                 if not e or len(t) < 2 or not HAN.search(t) or t == e or HAN.search(e):
                     continue
                 if f == 'gachas':
+                    e = re.sub(r'^(\[?)JP\s+', r'\1', e)   # 英文服把照日服週年的池標成「JP 4.5 Year …」：跟素材一樣不用這個前綴
                     yt, ye = YEAR.findall(t), YEAR.findall(e)
                     if len(yt) == 1 and len(set(ye)) == 1:
                         e = YEAR.sub(yt[0], e)     # 台服晚一年：名稱裡的年份換成台服的

@@ -5,9 +5,9 @@
     <sc-if value="{{ acLoading }}">
       <div class="set-card" role="status" style="font-size:13px;color:var(--text-3)">讀取登入狀態…</div>
     </sc-if>
-    <sc-if value="{{ acPending }}">
+    <sc-if value="{{ acBlocked }}">
       <div class="set-card" style="font-size:13px;color:var(--text-2);line-height:1.7">
-        <b style="color:var(--ink)">帳號待核准</b>　核准後才會收到通知。
+        <b style="color:var(--ink)">這個帳號已停權</b>　不會收到通知。
         <div style="margin-top:10px"><button type="button" class="set-btn" onClick="{{ onGo }}" data-p="account" style="min-height:36px">前往帳號頁</button></div>
       </div>
     </sc-if>

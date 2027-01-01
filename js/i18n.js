@@ -110,10 +110,10 @@ const DICT = [
   ['即時回覆 · 不用登入、不花額度', 'Instant answers · no sign-in, no quota', '即答・ログイン不要・回数制限なし'],
   ['omega 通常一天內回覆 · 回覆會亮紅點', 'Replies usually within a day · you\'ll see a red dot', '通常 1 日以内に返信・返信は赤い点でお知らせ'],
   ['AI 助手待命中 · 會自己查站上的資料', 'AI assistant ready · looks up site data itself', 'AI アシスタント待機中・サイトのデータを自分で調べます'],
-  ['登入並核准後可以使用', 'Available after sign-in and approval', 'ログインと承認後に利用できます'], ['重新開始', 'Start over', '最初から'], ['新對話', 'New chat', '新しい会話'],
+  ['登入後可以使用', 'Available after sign-in', 'ログイン後に利用できます'], ['重新開始', 'Start over', '最初から'], ['新對話', 'New chat', '新しい会話'],
   ['＋ 寫一則新留言', '+ New message', '＋ 新しいメッセージ'], ['功能建議', 'Suggestion', '機能の提案'], ['問題回報', 'Bug report', '不具合の報告'], ['資料有誤', 'Wrong data', 'データの誤り'], ['其他', 'Other', 'その他'],
   ['登入後就能問 AI 助手', 'Sign in to ask the AI assistant', 'ログインすると AI アシスタントに質問できます'], ['登入後留言給 omega', 'Sign in to message omega', 'ログインして omega にメッセージ'],
-  ['帳號審核中', 'Account pending approval', 'アカウント審査中'], ['想問什麼？', 'What would you like to ask?', '何を聞きたいですか？'], ['留言給 omega', 'Message omega', 'omega にメッセージ'],
+  ['這個帳號已停權', 'This account is suspended', 'このアカウントは停止されています'], ['想問什麼？', 'What would you like to ask?', '何を聞きたいですか？'], ['留言給 omega', 'Message omega', 'omega にメッセージ'],
   ['用 Google 登入', 'Sign in with Google', 'Google でログイン'], ['用 Discord 登入', 'Sign in with Discord', 'Discord でログイン'], ['看公開的提問所', 'Open the public Q&A board', '公開の質問掲示板を見る'],
   ['我要給建議／回報問題', 'Send feedback / report a problem', '提案・不具合を報告する'], ['切到日服', 'Switch to JP', '日本版に切り替え'], ['寫留言給 omega', 'Write to omega', 'omega に書く'],
   ['交給 AI 助手回答', 'Ask the AI assistant', 'AI アシスタントに聞く'], ['看完整教學', 'Read the full guide', 'ガイド全文を読む'], ['你', 'You', 'あなた'],
@@ -135,7 +135,17 @@ const PATTERNS = [
   [/^(\d+) 個開放中(?: · |・)(\d+) 個即將開放$/, '$1 open · $2 coming', '開催中 $1・予定 $2'], [/^(\d+) 個開放中$/, '$1 open', '開催中 $1'],
   [/^(.+) (\d+) 人＋虛擬歌手 (\d+) 人$/, '$1 ($2) + Virtual Singers ($3)', '$1 $2人＋バーチャル・シンガー $3人'],
   [/^第(\d+)章 ([^\s，。]{1,12})$/, 'Ch. $1 $2', '第$1章 $2'],          // WL 章節選單：「第3章 天馬司」
-  [/^([^\s\d]{1,5}) (\d{1,2}\/\d{1,2})$/, '$1 $2', '$1 $2'],
+  [/^([^\s\d]{1,5}) ((?:'\d\d )?\d{1,2}\/\d{1,2})$/, '$1 $2', '$1 $2'],          // 「遙 10/05」；日服生日派對同角色有兩場時帶年份「遙 '25 10/05」
+  // 組隊綜合力：隊伍說明、換隊長建議與資料來源
+  [/^(混團|全隊同團（.+）) · (.+)$/, '$1 · $2', '$1・$2'], [/^把第 (\d+) 格（(.+)，([\d.]+%)）換成隊長，倍率是 ×([\d.]+)。$/, 'Make slot $1 ($2, $3) the leader and the multiplier becomes ×$4.', '$1枠目（$2、$3）をリーダーにすると倍率は×$4。'],
+  [/^(台服|日服) master · 整理於 (.+) · 卡片 ([\d,]+) 張$/, '$1 master · compiled $2 · $3 cards', '$1 master・$2 時点・カード $3 枚'],
+  [/^試聽 (.+)$/, 'Preview $1', '$1 を試聴'],          // 歌曲列表的試聽鈕（曲名照原文）
+  // 兌換所：素材名是名稱對照裡的詞條，句型在外面套
+  [/^用 (.+) 等 (\d+) 種換$/, 'Costs $1 and others ($2 types)', '$1など$2種で交換'], [/^用 (.+) 換$/, 'Costs $1', '$1で交換'], [/^每項：(.+)$/, 'Each: $1', '1点につき：$1'],
+  [/^(.+) ← (.+?)（共 (\d+) 項符合）$/, '$1 ← $2 ($3 matches)', '$1 ← $2（$3件一致）'], [/^(.+ ×[\d,]+) ← (.+ ×[\d,]+)$/, '$1 ← $2', '$1 ← $2'],
+  [/^(.+)（日服名）$/, '$1 (JP name)', '$1'],
+  [/^(.+ ×[\d,]+) 或 (.+ ×[\d,]+)$/, '$1 or $2', '$1 または $2'], [/^([^＋：、]+ ×[\d,]+)＋([^：、]+ ×[\d,]+)$/, '$1 + $2', '$1＋$2'], [/^(\S+) 角色等級經驗值$/, '$1 character rank EXP', '$1 キャラランク経験値'],
+  [/^((?:25點，Nightcord見。)?[^、，：＋←]+) (×[\d,]+)$/, '$1 $2', '$1 $2'],   // 團名本身有「，」
   [/^全部 (\d+) 位角色$/, 'All $1 characters', '全 $1 キャラ'],
   [/^更新於 (\d+:\d{2})(?: · |・)每 2 分鐘重抓（追蹤器約 10～20 秒更新一次）$/, 'Updated $1 · refetched every 2 min (tracker updates every 10–20 s)', '$1 更新・2 分ごとに再取得（トラッカーは 10～20 秒ごとに更新）'],
 ];
@@ -143,7 +153,7 @@ const PATTERNS = [
 /* 簡中的補充詞：OpenCC 的 twp 詞典沒有、但大陸慣用的說法（全站每段字都套，只放不會誤傷的詞；
    要看上下文的世界計畫用語放在 tools/build-zh-hans.mjs 的 TERMS，逐句編進 data/i18n-zh-hans.js）。
    tools/build-zh-hans.mjs 會照字面讀這一行：維持單行、單引號字串陣列 */
-const CN_FIX = [['帐号', '账号'], ['帐户', '账户'], ['暱', '昵'], ['推播', '推送'], ['行事历', '日历'], ['后排支持', '后排支援'], ['WL 支持', 'WL 支援'], ['支持队伍', '支援队伍']];
+const CN_FIX = [['帐号', '账号'], ['帐户', '账户'], ['暱', '昵'], ['推播', '推送'], ['行事历', '日历'], ['后排支持', '后排支援'], ['WL 支持', 'WL 支援'], ['支持队伍', '支援队伍'], ['榜在线', '榜线上']];
 
 let MAP = null;
 function dictMap() {
@@ -206,8 +216,8 @@ function look(core) {
   return null;
 }
 /* 對不上整段時，照標點切開逐段翻；每一段有中文的都翻得到才採用，不然維持原文（不做半中半英） */
-const SEP = /(\s*[・，、：；（）／|\n「」『』＋　]\s*|\s+[·/–-]\s+|,\s+|<[^>]+>)/;   // 「遙, 杏, 彰人」這種名單用半形逗號＋空白分隔、「WL2　第180期」用全形空白分隔，也逐段翻
-const PUNCT_EN = { '・': ' · ', '，': ', ', '、': ', ', '：': ': ', '；': '; ', '（': ' (', '）': ')', '／': ' / ', '「': ' “', '」': '” ', '『': ' “', '』': '” ', '＋': ' + ' };
+const SEP = /(\s*[・，、：；（）／|｜\n「」『』＋　]\s*|\s+[·/–-]\s+|,\s+|<[^>]+>)/;   // 「遙, 杏, 彰人」這種名單用半形逗號＋空白分隔、「WL2　第180期」用全形空白分隔，也逐段翻
+const PUNCT_EN = { '・': ' · ', '，': ', ', '、': ', ', '：': ': ', '；': '; ', '（': ' (', '）': ')', '／': ' / ', '｜': ' | ', '「': ' “', '」': '” ', '『': ' “', '』': '” ', '＋': ' + ' };
 function bySegments(core) {
   const parts = core.split(SEP);
   if (parts.length < 3) return null;
@@ -221,12 +231,21 @@ function bySegments(core) {
     const c = p.trim();
     if (!c || !HAN.test(c)) return p;
     if (quoted) { const x = exact(c); return x != null ? p.replace(c, x) : p; }   // 「」裡是卡池名、活動名這類遊戲原文：名稱對照（日服原名）有就換，沒有照原樣留著
-    const t = look(c);
+    const t = look(c) ?? (/^\s*：\s*$/.test(parts[k + 1] || '') ? label(c) : null);
     if (t == null) { any = null; return p; }
     if (any !== null) any = true;
     return p.replace(c, t);
   });
   return any ? out.join('').replace(/\s{2,}/g, ' ').replace(/\(\s+/g, '(').replace(/“\s+/g, '“').replace(/\s+”/g, '”').trim() : null;
+}
+
+/* 「標籤：」：詞典收的是連冒號的那一條（程式裡 '標為已持有：' + 卡名），回傳去掉冒號的譯文 */
+function label(c) { const t = exact(c + '：'); return t != null ? t.replace(/\s*[:：]\s*$/, '') : null; }
+/* 標籤有譯文、冒號後的值（卡名、曲名、卡池名）沒有：值保留原文。長句或值裡還有別的標籤就不套，免得半中半英 */
+function byLabel(core) {
+  const m = core.match(/^([^：。\n]+)：\s*([^。：\n]{1,60})$/), l = m && label(m[1]);
+  if (l == null) return null;
+  return l + (lang === 'en' ? ': ' : '：') + (HAN.test(m[2]) ? look(m[2]) ?? bySegments(m[2]) ?? m[2] : m[2]);
 }
 
 /* 好幾句串成一段（說明、註解）：照「。」切句逐句翻，每一句都翻得到才採用 */
@@ -269,7 +288,7 @@ export function tr(text) {
     if (ok) hit = parts.join('');
   }
   if (hit == null) hit = bySentences(core);
-  if (hit == null) hit = bySegments(core);
+  if (hit == null) hit = bySegments(core) ?? byLabel(core);
   if (hit != null && lang === 'en') hit = one(hit);
   if (memo.size > 4000) memo.clear();
   memo.set(core, hit);

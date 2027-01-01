@@ -9,7 +9,7 @@
   </div>
   <div style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);margin-bottom:14px">
     <sc-for list="{{ cfgTabs }}" as="t" hint-placeholder-count="3">
-      <button type="button" onClick="{{ onCfgTab }}" data-v="{{ t.v }}" style="padding:7px 16px;border:none;border-radius:var(--r-pill);background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer">{{ t.n }}</button>
+      <button type="button" onClick="{{ onCfgTab }}" data-v="{{ t.v }}" aria-pressed="{{ t.on }}" style="padding:7px 16px;border:none;border-radius:var(--r-pill);background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer">{{ t.n }}</button>
     </sc-for>
   </div>
 
@@ -35,13 +35,13 @@
     <div style="font-size:12px;font-weight:800;color:var(--ink);margin-bottom:6px">「我的排名」要顯示的數字</div>
           <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
             <sc-for list="{{ statChips }}" as="c" hint-placeholder-count="8">
-              <button type="button" onClick="{{ onStatToggle }}" data-v="{{ c.v }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+              <button type="button" onClick="{{ onStatToggle }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
             </sc-for>
           </div>
     <div style="font-size:12px;font-weight:800;color:var(--ink);margin:16px 0 6px">「快速前往」的入口 <span style="font-size:11px;color:var(--text-3);font-weight:600">已選 {{ quickOnCount }} 個</span></div>
           <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
             <sc-for list="{{ quickChips }}" as="c" hint-placeholder-count="40">
-              <button type="button" onClick="{{ onQuickToggle }}" data-v="{{ c.v }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+              <button type="button" onClick="{{ onQuickToggle }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
             </sc-for>
           </div>
   </sc-if>

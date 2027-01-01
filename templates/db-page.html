@@ -3,6 +3,23 @@
 <style>
 /* 劇情閱讀器（手機）：名字放到台詞上方，正文不再只剩 200px 寬 */
 @media (max-width:640px){.rd-talk{flex-wrap:wrap;row-gap:2px}.rd-talk .rd-nm{flex-basis:100%!important;width:auto!important;padding-top:0!important}}
+/* 搜尋框有自製的清除鈕：藏掉瀏覽器內建的叉 */
+.db-search input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+/* 長文字：手機收成幾行（--ln），按「展開」看全文；桌機全部顯示 */
+.tx-m{display:none}
+.pk-row:has(.pk-go){align-items:center}
+.pk-go{min-width:44px;min-height:44px;margin:-8px 0;padding:0 8px;border:0;background:none;color:var(--accent-deep);font:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media (max-width:640px){
+  .tx-cl{display:flex;align-items:center;gap:4px}
+  .tx-cl .tx-b{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--ln,1);overflow:hidden}
+  .tx-cl .tx-b.on{display:block}
+  .tx-m{display:block;flex:none;min-height:32px;margin:-6px 0;padding:0 4px;border:0;background:none;color:var(--accent-deep);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+  /* 角色圖鑑：四人團一列四格 */
+  .ch-grid.ch-4{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .ch-4>div>div:last-child{padding:7px 1px 9px!important}
+  /* 角色檔案：立繪縮小，聲優、生日在第一屏 */
+  #dbPickDlg[data-kind="char"] .pk-img{height:220px;width:165px;box-sizing:border-box}
+}
 </style>
   <div class="u-a3">
     <sc-if value="{{ dbShowSearch }}">
@@ -47,10 +64,10 @@
       <div class="db-frow"><span class="cl-lbl">上線</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
         <sc-for list="{{ cdFutChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onDbChip }}" data-k="{{ c.k }}" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
       </div></div>
+      </div>
       <div class="db-frow"><span class="cl-lbl">排序</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
         <sc-for list="{{ cdSortChips }}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{ onDbChip }}" data-k="cdSort" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
       </div></div>
-      </div>
       </div><!-- /mf-sheet -->
     </sc-if>
     <sc-if value="{{ isExchanges }}">
@@ -62,7 +79,8 @@
         <sc-for list="{{ exCatChips }}" as="c" hint-placeholder-count="8"><button type="button" onClick="{{ onDbChip }}" data-k="exCat" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
       </div>
       </div><!-- /mf-sheet -->
-      <div class="mf-note" style="font-size:11px;color:var(--text-3);margin:2px 0 10px">價格與期間取自台服官方資料；獎勵內容台服沒有公開，取日服同編號的兌換項目（兩服共用編號、價格一致），名稱用台服譯名。</div>
+      <sc-if value="{{ exMatOn }}"><button type="button" class="set-btn" onClick="{{ onDbChip }}" data-k="exMat" data-v="" title="取消這個條件" style="margin-bottom:8px;white-space:normal;text-align:left">{{ exMatOn }} ✕</button></sc-if>
+      <div class="mf-note" style="font-size:11px;color:var(--text-3);margin:2px 0 10px">價格與期間：台服；獎勵：日服同編號</div>
     </sc-if>
     <sc-if value="{{ isCostumes }}">
       <!-- 同卡片圖鑑：每組標組名；手機只留部位、角色，其他收進「更多篩選」 -->
@@ -91,11 +109,11 @@
           <div class="db-fgrp"><span class="cl-lbl">縮圖</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
             <sc-for list="{{ cosImgChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onDbChip }}" data-k="cosImgOk" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
           </div></div>
-          <div class="db-fgrp"><span class="cl-lbl">排序</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
-            <sc-for list="{{ cosSortChips }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ onDbChip }}" data-k="cosSort" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
-          </div></div>
         </div>
       </div>
+      <div class="db-frow"><span class="cl-lbl">排序</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{ cosSortChips }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ onDbChip }}" data-k="cosSort" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+      </div></div>
       </div><!-- /mf-sheet -->
       <div class="mf-note" style="font-size:11px;color:var(--text-3);margin:2px 0 10px">服裝資料整理自 Moesekai（pjsk.moe）公開的台服服裝表，每天更新；縮圖取自遊戲素材。</div>
     </sc-if>
@@ -126,11 +144,10 @@
     </sc-if>
     <sc-if value="{{ isMaterials }}">
       <!-- 還沒收藏家具時只佔一行，素材格子不會被推到首屏外 -->
-      <sc-if value="{{ wishEmpty }}">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-bottom:12px;padding:8px 12px;border:1px dashed var(--border);border-radius:var(--r-md);font-size:12px;color:var(--text-2)">
-          <span style="flex:1 1 220px;min-width:0">想算收藏家具要多少材料？到家具詳情按「收藏（算材料）」，這裡會自動加總。</span>
-          <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="fixtures">家具圖鑑</button>
-          <a class="set-btn" href="./mystudio.html" style="text-decoration:none">豆森工作室</a>
+      <sc-if value="{{ wishTip }}">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:4px 4px 4px 12px;border:1px dashed var(--border);border-radius:var(--r-md);font-size:12px;color:var(--text-2)">
+          <span style="flex:1;min-width:0">算家具材料：先收藏家具</span>
+          <button type="button" class="set-btn" style="flex:none" onClick="{{ onGo }}" data-p="fixtures">家具圖鑑</button>
         </div>
       </sc-if>
       <sc-if value="{{ wishNotEmpty }}">
@@ -154,7 +171,7 @@
         </sc-if>
       </section>
       </sc-if>
-      <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+      <div class="chips-scroll mat-cats" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
         <sc-for list="{{ matTypeChips }}" as="c" hint-placeholder-count="8"><button type="button" onClick="{{ onDbChip }}" data-k="matType" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}"><sc-if value="{{ c.nic }}"><img src="{{ c.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ c.n }}</button></sc-for>
       </div>
     </sc-if>
@@ -202,7 +219,7 @@
           <!-- 說明收進「這是什麼？」；清除紀錄放在說明裡、用危險樣式，不再跟分享圖卡擠同一排 -->
           <details style="margin-top:6px;font-size:12px;color:var(--text-3)">
             <summary style="display:inline-flex;align-items:center;min-height:36px;cursor:pointer;font-weight:700;color:var(--text-2)">這是什麼？<span class="chv" aria-hidden="true" style="margin-left:4px"></span></summary>
-            <div style="line-height:1.6;margin:2px 0 8px">MySekai 每則角色對話首次看完會給角色 EXP。點一下對話就勾選；切到「家具檢視」會依家具彙整還沒看的對話，標記已擁有的家具，就知道還缺什麼。紀錄只存這台裝置，可在「我的帳號 → 備份」匯出。</div>
+            <div style="line-height:1.6;margin:2px 0 8px">MySekai 每則角色對話首次看完會給角色 EXP。點一下對話就勾選；角色與條件相同的合成一張卡，用「＋1」計數。切到「家具檢視」會依家具彙整還沒看的對話；列出多件家具的對話，有任一件就能解鎖。紀錄只存這台裝置，可在「我的帳號 → 備份」匯出。</div>
             <button type="button" class="set-btn" onClick="{{ onMstClear }}" style="color:var(--bad);border-color:color-mix(in oklab,var(--bad) 45%,var(--border))">清除紀錄</button>
           </details>
         </div>
@@ -253,7 +270,7 @@
       <button type="button" onClick="{{ onDbReload }}" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;margin-bottom:12px">{{ dbErrMsg }}</button>
     </sc-if>
     <sc-if value="{{ dbBusy }}">
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,128px),1fr));gap:11px" aria-label="載入中">
+      <div class="hold-v" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,128px),1fr));gap:11px;align-content:start" aria-label="載入中">
         <sc-for list="{{ dbSkel }}" as="k" hint-placeholder-count="12">
           <div class="skel" style="aspect-ratio:1;border-radius:var(--r-lg)"></div>
         </sc-for>
@@ -262,10 +279,10 @@
 
     <!-- 卡片圖鑑 -->
     <sc-if value="{{ isCards }}">
-      <div class="lnav" data-lnav="cards"></div>
-      <!-- 卡片比較（js/mine.js）：選 2～4 張並排比三維、綜合力與技能 -->
+      <!-- 跳到＋卡片比較（js/mine.js：選 2～4 張並排比三維、綜合力與技能）同一排 -->
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px">
-        <button type="button" class="set-btn" onClick="{{ onCmpMode }}" aria-pressed="{{ cmpPressed }}">{{ cmpBtn }}</button>
+        <div class="lnav" data-lnav="cards" style="margin:0"></div>
+        <button type="button" class="set-btn" onClick="{{ onCmpMode }}" title="選 2～4 張並排比較" aria-pressed="{{ cmpPressed }}">{{ cmpBtn }}</button>
         <sc-if value="{{ cmpHint }}"><span class="u-fc2">{{ cmpHint }}</span></sc-if>
         <sc-if value="{{ cmpHas }}"><button type="button" class="set-btn" onClick="{{ onCmpClear }}">清除比較</button></sc-if>
       </div>
@@ -276,7 +293,7 @@
               <div class="cmp-col">
                 <img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="">
                 <div class="cmp-nm">{{ c.name }}</div>
-                <div>{{ c.sub }}</div>
+                <div><sc-if value="{{ c.subEl }}">{{ c.subEl }}</sc-if><sc-if value="{{ !c.subEl }}">{{ c.sub }}</sc-if></div>
                 <span class="cmp-k">綜合力（滿等＋特訓）</span><b class="{{ c.pwC }}">{{ c.pwS }}</b>
                 <span class="cmp-k">表演 / 技巧 / 體力</span><span>{{ c.three }}</span>
                 <span class="cmp-k">技能（Lv4）</span><b>{{ c.skN }}</b>
@@ -296,10 +313,10 @@
             <div style="position:relative;aspect-ratio:1;background:var(--card-2)">
               <img src="{{ c.img }}" srcset="{{ c.srcset }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
               <sc-if value="{{ c.attrIc }}"><img referrerpolicy="no-referrer" src="{{ c.attrIc }}" alt="{{ c.attr }}" title="{{ c.attr }}" width="24" height="24" style="width:24px;height:24px;flex:none;position:absolute;left:5px;top:5px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))"></sc-if>
-              <span style="position:absolute;right:6px;top:6px;padding:2px 7px;border-radius:var(--r-pill);background:rgba(10,14,28,.78);color:#ffd94d;font-size:11px;font-weight:800"><sc-if value="{{ c.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ c.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ c.rarRest }}</sc-if><sc-if value="{{ !c.rarBd }}">{{ c.rar }}</sc-if></span>
+              <span style="position:absolute;right:6px;top:6px;padding:2px 7px;border-radius:var(--r-pill);background:rgba(10,14,28,.78);color:#ffd94d;font-size:11px;font-weight:800"><sc-if value="{{ c.rarSt }}">{{ c.rarSt }}</sc-if><sc-if value="{{ !c.rarSt }}">{{ c.rar }}</sc-if></span>
               <sc-if value="{{ c.fut }}"><span class="db-fut">{{ c.fut }}</span></sc-if>
               <sc-if value="{{ c.cmp }}"><button type="button" class="cd-cmp" onClick="{{ onCmpPick }}" data-id="{{ c.id }}" aria-pressed="{{ c.cmpSel }}">{{ c.cmpLbl }}</button></sc-if>
-              <button type="button" class="cd-own" onClick="{{ onCdOwn }}" data-id="{{ c.id }}" aria-pressed="{{ c.own }}" aria-label="{{ c.ownLbl }}" title="已持有（跟收集率同一份紀錄）"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>持有</span></button>
+              <button type="button" class="cd-own" onClick="{{ onCdOwn }}" data-id="{{ c.id }}" aria-pressed="{{ c.own }}" aria-label="{{ c.ownLbl }}" title="已持有（跟收集率同一份紀錄）"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="{{ c.ownD }}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>已持有</span></button>
             </div>
             <div style="padding:7px 9px 8px"><button type="button" class="rb" data-kind="card" data-id="{{ c.id }}" aria-haspopup="dialog" style="font-size:12px;font-weight:700;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.7em">{{ c.name }}</button><div style="font-size:11px;color:var(--text-3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.sub }}</div></div>
           </div>
@@ -312,8 +329,8 @@
       <sc-for list="{{ charUnits }}" as="u" hint-placeholder-count="6">
         <!-- 各團分區用 2.0 的 .set-card：標題一行、介紹一行，每團排版一致 -->
         <section class="set-card ch-unit" style="border-top:3px solid {{ u.color }};margin-bottom:12px">
-          <div class="ch-uh"><b style="color:{{ u.tcolor }}"><sc-if value="{{ u.nic }}"><img src="{{ u.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ u.name }}</b><span>{{ u.sentence }}</span></div>
-          <div class="ch-grid">
+          <div class="ch-uh"><b style="color:{{ u.tcolor }}"><sc-if value="{{ u.nic }}"><img src="{{ u.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ u.name }}</b><div class="tx-cl"><span class="tx-b {{ u.opC }}">{{ u.sentence }}</span><button type="button" class="tx-m" onClick="{{ onChIntro }}" data-k="{{ u.key }}" aria-expanded="{{ u.op }}">{{ u.opB }}</button></div></div>
+          <div class="ch-grid {{ u.grid }}">
             <sc-for list="{{ u.chars }}" as="c" hint-placeholder-count="6">
               <div role="button" tabindex="0" onClick="{{ onDbPick }}" data-kind="char" data-id="{{ c.id }}" data-num="1" title="{{ c.name }}" style="cursor:pointer;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;background:color-mix(in oklab,{{ c.color }} 12%,var(--card-2));transition:transform .18s">
                 <!-- 立繪原圖是細長的名牌圖：用 cover 對準上半身，不再在 3:4 框裡縮成中間一條 -->
@@ -333,18 +350,19 @@
           <div role="button" tabindex="0" onClick="{{ onDbPick }}" data-kind="ex" data-id="{{ x.id }}" data-num="1" style="padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);cursor:pointer;opacity:{{ x.dim }}">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="padding:1px 8px;border-radius:var(--r-pill);background:{{ x.statBg }};color:{{ x.statFg }};font-size:11px;font-weight:800">{{ x.stat }}</span><span style="font-size:11px;font-weight:700;color:var(--text-3)">{{ x.cat }} · {{ x.n }}</span></div>
             <div style="font-size:14px;font-weight:800;color:var(--ink);margin-top:2px;line-height:1.4">{{ x.name }}</div>
-            <div style="font-size:12px;color:var(--text-3);margin-top:4px">{{ x.when }}</div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);margin-top:4px;line-height:1.45"><sc-if value="{{ x.payImg }}"><img src="{{ x.payImg }}" onError="{{ onImgErr }}" data-fb="hidden" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" width="22" height="22" style="width:22px;height:22px;flex:none;object-fit:contain"></sc-if><span style="min-width:0">{{ x.pay }}</span></div>
           </div>
         </sc-for>
       </div>
+      <sc-if value="{{ exEndBtn }}"><button type="button" class="set-btn" onClick="{{ onDbChip }}" data-k="exStat" data-v="" style="margin-top:12px">{{ exEndBtn }}</button></sc-if>
     </sc-if>
     <sc-if value="{{ isCostumes }}">
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,128px),1fr));gap:11px">
         <sc-for list="{{ cosRows }}" as="c" hint-placeholder-count="12">
-          <div role="button" tabindex="0" onClick="{{ onDbPick }}" data-kind="cos" data-id="{{ c.id }}" data-num="1" title="{{ c.name }}" style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);cursor:pointer;overflow:hidden;transition:transform .18s,box-shadow .18s">
+          <div role="button" tabindex="0" onClick="{{ onDbPick }}" data-kind="cos" data-id="{{ c.id }}" data-num="1" title="{{ c.name }}{{ c.tag }}" style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);cursor:pointer;overflow:hidden;transition:transform .18s,box-shadow .18s">
             <!-- 縮圖兩層鏡像都沒有：不畫破圖圖示，改寫「縮圖尚未提供」（.cos-na，父層 .img-fail 時才顯示） -->
-            <div class="cos-th" style="aspect-ratio:1;background:var(--card-2);display:grid;place-items:center;padding:8px"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" data-cos="{{ c.id }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;height:100%;object-fit:contain;display:block;grid-area:1/1"><span class="cos-na" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5L4 6l1.5 4.5L8 9.5v11h8v-11l2.5 1L20 6l-5-2.5a3 3 0 0 1-6 0z"></path></svg>縮圖尚未提供</span><sc-if value="{{ c.try3d }}"><button type="button" class="cos-3d" onClick="{{ onCos3d }}" data-id="{{ c.id }}" data-ch="{{ c.try3d }}" aria-label="3D 試穿：{{ c.name }}">3D 試穿</button></sc-if></div>
-            <div style="padding:7px 9px 9px"><div style="font-size:12px;font-weight:700;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.7em">{{ c.name }}</div><div style="font-size:11px;color:var(--text-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.sub }}</div><div class="db-cnt" style="min-height:1.4em">{{ c.date }}</div></div>
+            <div class="cos-th" style="aspect-ratio:1;background:var(--card-2);display:grid;place-items:center;padding:8px"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" data-cos="{{ c.id }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;height:100%;object-fit:contain;display:block;grid-area:1/1"><span class="cos-na" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5L4 6l1.5 4.5L8 9.5v11h8v-11l2.5 1L20 6l-5-2.5a3 3 0 0 1-6 0z"></path></svg>縮圖尚未提供</span><sc-if value="{{ c.try3d }}"><button type="button" class="cos-3d" onClick="{{ onCos3d }}" data-id="{{ c.id }}" data-ch="{{ c.try3d }}" aria-label="3D 試穿：{{ c.name }}{{ c.tag }}">3D 試穿</button></sc-if></div>
+            <div style="padding:7px 9px 9px"><div style="font-size:12px;font-weight:700;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.7em"><span>{{ c.name }}</span><span style="margin-left:.2em">{{ c.tag }}</span></div><div style="font-size:11px;color:var(--text-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.sub }}</div><div class="db-cnt" style="min-height:1.4em">{{ c.date }}</div></div>
           </div>
         </sc-for>
       </div>
@@ -366,7 +384,7 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(30%,104px),1fr));gap:9px">
         <sc-for list="{{ matRows }}" as="c" hint-placeholder-count="12">
           <div role="button" tabindex="0" onClick="{{ onDbPick }}" data-kind="mat" data-id="{{ c.id }}" title="{{ c.name }}" style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);cursor:pointer;overflow:hidden;transition:transform .18s,box-shadow .18s">
-            <div style="position:relative;aspect-ratio:1;background:var(--card-2);display:grid;place-items:center;padding:12px"><span class="fb-ini" aria-hidden="true" style="position:absolute;inset:0;display:grid;place-items:center;font-size:26px;font-weight:900;color:var(--text-3)">{{ c.initial }}</span><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="hidden" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="position:relative;width:100%;height:100%;object-fit:contain;display:block"></div>
+            <div style="position:relative;aspect-ratio:1;background:var(--card-2);display:grid;place-items:center;padding:12px"><span class="fb-ini" aria-hidden="true" style="position:absolute;inset:0;display:grid;place-items:center;font-size:26px;font-weight:900;color:var(--text-3)">{{ c.initial }}</span><sc-if value="{{ c.img }}"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="hidden" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="position:relative;width:100%;height:100%;object-fit:contain;display:block"></sc-if><sc-if value="{{ !c.img }}"><span aria-hidden="true" style="font-size:26px;font-weight:900;color:var(--text-3)">{{ c.initial }}</span></sc-if></div>
             <div style="padding:7px 9px 9px"><div style="font-size:12px;font-weight:700;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.7em">{{ c.name }}</div><div style="font-size:11px;color:var(--text-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.sub }}</div></div>
           </div>
         </sc-for>
@@ -429,20 +447,29 @@
       <sc-if value="{{ mstIsTalk }}">
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px">
           <sc-for list="{{ mstRows }}" as="r" hint-placeholder-count="12">
-            <!-- 外層只接滑鼠點擊；鍵盤與報讀器用左邊的 role=checkbox 按鈕（click 冒泡到外層） -->
-            <div onClick="{{ onMstToggle }}" data-id="{{ r.id }}" style="display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:{{ r.bg }};box-shadow:var(--sh-xs);cursor:pointer;opacity:{{ r.op }};transition:background .15s,opacity .15s">
-              <button type="button" role="checkbox" aria-checked="{{ r.checked }}" aria-label="{{ r.ckLabel }}" style="flex:none;width:36px;height:36px;margin:-6px;padding:6px;border:0;background:transparent;cursor:pointer"><span style="width:24px;height:24px;border-radius:var(--r-sm);border:2px solid {{ r.boxBd }};background:{{ r.boxBg }};color:{{ r.boxFg }};display:grid;place-items:center;font-size:14px;font-weight:900;line-height:1">{{ r.mark }}</span></button>
+            <!-- 外層只接滑鼠點擊；鍵盤與報讀器用左邊的 role=checkbox 按鈕 -->
+            <div onClick="{{ onMstToggle }}" data-ids="{{ r.ids }}" style="display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:{{ r.bg }};box-shadow:var(--sh-xs);cursor:{{ r.cur }};opacity:{{ r.op }};transition:background .15s,opacity .15s">
+              <button type="button" role="checkbox" onClick="{{ onMstAll }}" data-ids="{{ r.ids }}" aria-checked="{{ r.checked }}" aria-label="{{ r.ckLabel }}" style="flex:none;width:36px;height:36px;margin:-6px;padding:6px;border:0;background:transparent;cursor:pointer"><span style="width:24px;height:24px;border-radius:var(--r-sm);border:2px solid {{ r.boxBd }};background:{{ r.boxBg }};color:{{ r.boxFg }};display:grid;place-items:center;font-size:14px;font-weight:900;line-height:1">{{ r.mark }}</span></button>
               <div style="flex:none;display:flex">
                 <sc-for list="{{ r.chars }}" as="c" hint-placeholder-count="2"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="{{ c.n }}" title="{{ c.n }}" width="128" height="128" style="width:36px;height:36px;border-radius:50%;object-fit:cover;display:block;margin-right:-6px;border:2px solid {{ c.c }};background:var(--card-2)"></sc-for>
               </div>
               <div style="flex:1;min-width:0;margin-left:6px">
                 <div style="font-size:13px;font-weight:800;color:var(--ink);line-height:1.4">{{ r.names }}</div>
-                <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px">
+                  <sc-if value="{{ r.anyFix }}"><span style="font-size:11px;font-weight:800;color:var(--accent-deep)">任一</span></sc-if>
                   <sc-for list="{{ r.conds }}" as="c" hint-placeholder-count="1">
-                    <sc-if value="{{ c.isFix }}"><button type="button" onClick="{{ onMstFix }}" data-id="{{ c.fid }}" title="看家具詳情" style="display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:2px 10px 2px 4px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer;max-width:100%"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" width="64" height="64" style="width:20px;height:20px;border-radius:50%;object-fit:contain;background:var(--card);display:block"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.t }}</span><span style="flex:none;color:{{ c.ownFg }}">{{ c.ownTag }}</span></button></sc-if>
+                    <sc-if value="{{ c.isFix }}"><button type="button" onClick="{{ onMstFix }}" data-id="{{ c.fid }}" title="看家具詳情" style="display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:2px 10px 2px 4px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer;max-width:100%"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" width="64" height="64" style="width:20px;height:20px;border-radius:50%;object-fit:contain;background:var(--card);display:block"><span style="min-width:0;text-align:left;line-height:1.35">{{ c.t }}</span><sc-if value="{{ c.own }}"><span style="flex:none;color:var(--accent-deep)">已擁有</span></sc-if></button></sc-if>
                     <sc-if value="{{ c.notFix }}"><span style="display:inline-block;padding:2px 9px;border-radius:var(--r-pill);background:color-mix(in oklab,var(--accent) 10%,transparent);color:var(--accent-deep);font-size:11px;font-weight:700">{{ c.t }}</span></sc-if>
                   </sc-for>
                 </div>
+                <sc-if value="{{ r.many }}">
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px">
+                    <span style="font-size:13px;font-weight:800;color:var(--ink);font-family:var(--font-num);margin-right:4px">{{ r.prog }}</span>
+                    <sc-if value="{{ r.some }}"><button type="button" class="set-btn" onClick="{{ onMstStep }}" data-ids="{{ r.ids }}" data-d="-1" aria-label="少勾一則">−1</button></sc-if>
+                    <sc-if value="{{ r.left }}"><button type="button" class="set-btn" onClick="{{ onMstStep }}" data-ids="{{ r.ids }}" data-d="1" aria-label="多勾一則">＋1</button></sc-if>
+                    <button type="button" class="set-btn" onClick="{{ onMstAll }}" data-ids="{{ r.ids }}">{{ r.allBtn }}</button>
+                  </div>
+                </sc-if>
               </div>
             </div>
           </sc-for>
@@ -457,6 +484,7 @@
                 <div class="u-fm8">
                   <div style="font-size:14px;font-weight:800;color:var(--ink);line-height:1.4">{{ f.name }}</div>
                   <div style="font-size:12px;font-weight:800;color:{{ f.countFg }};margin-top:3px;font-family:var(--font-num)">{{ f.count }}</div>
+                  <sc-if value="{{ f.alt }}"><div style="font-size:11px;color:var(--text-3);margin-top:2px">{{ f.alt }}</div></sc-if>
                   <div style="display:flex;flex-wrap:wrap;align-items:center;margin-top:6px">
                     <sc-for list="{{ f.chars }}" as="c" hint-placeholder-count="4"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="{{ c.n }}" title="{{ c.n }}" width="128" height="128" style="width:28px;height:28px;border-radius:50%;object-fit:cover;display:block;margin-right:-5px;border:2px solid {{ c.c }};background:var(--card-2)"></sc-for>
                     <span style="font-size:11px;color:var(--text-3);margin-left:10px">{{ f.more }}</span>
@@ -510,6 +538,7 @@
             </div>
             <button type="button" onClick="{{ onSt2Cfg }}" aria-expanded="{{ rdCfgOpen }}" aria-label="閱讀設定：行距、底色、純文字" title="閱讀設定" class="rd-ln" style="align-self:center;width:36px;height:36px"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path><circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="2"></circle><circle cx="10" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"></circle></svg></button>
             <button type="button" onClick="{{ onStxCopy }}" aria-label="複製這一話的連結" title="複製這一話的連結" class="rd-ln" style="align-self:center;width:36px;height:36px"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button>
+            <sc-if value="{{ rdCount }}"><button type="button" data-stlog="1" aria-label="整理這一話的台詞與角色出場" title="整理台詞" class="rd-ln" style="align-self:center;width:36px;height:36px"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 1.5-2M4 12l1 1 1.5-2M4 18l1 1 1.5-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></sc-if>
             <sc-if value="{{ rdCount }}"><button type="button" data-drama="1" aria-label="廣播劇模式：自動播放這一話" title="廣播劇模式：自動播放這一話" style="flex:none;align-self:center;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:7px 15px 7px 12px;border:0;border-radius:var(--r-pill);background:var(--cta);color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="flex:none"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8z" fill="currentColor"></path></svg>廣播劇</button></sc-if>
           </div>
           <sc-if value="{{ rdCfgOpen }}"><div class="rd-cfg" role="group" aria-label="閱讀設定"><sc-for list="{{ rdCfgRows }}" as="g" hint-placeholder-count="3"><div class="rd-cfr"><span>{{ g.n }}</span><div><sc-for list="{{ g.opts }}" as="o" hint-placeholder-count="3"><button type="button" onClick="{{ onSt2Opt }}" data-k="{{ o.k }}" data-v="{{ o.v }}" aria-pressed="{{ o.on }}" class="rd-fs">{{ o.n }}</button></sc-for></div></div></sc-for></div></sc-if>
@@ -548,7 +577,7 @@
 
       <sc-if value="{{ rdClosed }}">
         <!-- 六種劇情用 2.0 的 .subtabs（手機自動橫向捲動，不再折兩行） -->
-        <div class="subtabs" role="tablist" aria-label="劇情分類" style="margin:0 0 12px">
+        <div class="subtabs" data-hs role="tablist" aria-label="劇情分類" style="margin:0 0 12px">
           <sc-for list="{{ stTabs }}" as="c" hint-placeholder-count="6">
             <button type="button" class="subtab" role="tab" aria-selected="{{ c.on }}" onClick="{{ onStTab }}" data-v="{{ c.v }}">{{ c.n }}</button>
           </sc-for>
@@ -557,29 +586,17 @@
         <sc-if value="{{ st2Prog }}"><div class="st2-prog">{{ st2Prog }}</div></sc-if>
         <sc-if value="{{ stFindTip }}"><div class="mf-note" style="font-size:12px;color:var(--text-3);margin:-4px 0 10px">{{ stFindTip }}</div></sc-if>
 
+        <!-- 防劇透：活動、卡片、區域對話、時間線共用，位置相同 -->
+        <sc-if value="{{ stFutShow }}"><button type="button" onClick="{{ onStxFut }}" aria-pressed="{{ stFutOn }}" class="st-futsw"><span class="st-sw" aria-hidden="true"></span>{{ stFutLbl }}</button></sc-if>
         <sc-if value="{{ stIsEvent }}">
           <sc-if value="{{ stHasBack }}">
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
               <button type="button" onClick="{{ onStBack }}" style="padding:7px 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">← 活動列表</button>
-              <span class="u-ffc16">{{ stBackLabel }}</span>
+              <span class="u-ffc16">{{ stBackLabel }}<sc-if value="{{ stBackFut }}"> <span class="st-fut">{{ stBackFut }}</span></sc-if></span>
             </div>
-            <div style="font-size:13px;color:var(--text-2);line-height:1.7;padding:10px 14px;border-radius:var(--r-md);background:var(--card-2);margin-bottom:10px;white-space:pre-line">{{ stOutline }}</div>
+            <div style="font-size:13px;color:var(--text-2);line-height:1.7;padding:10px 14px;border-radius:var(--r-md);background:var(--card-2);margin-bottom:10px;white-space:pre-line"><div class="tx-cl" style="--ln:2"><span class="tx-b {{ stOlCls }}">{{ stOutline }}</span><sc-if value="{{ stOlBtn }}"><button type="button" class="tx-m" onClick="{{ onStOl }}" aria-expanded="{{ stOlOpen }}">{{ stOlBtn }}</button></sc-if></div></div>
           </sc-if>
           <sc-if value="{{ stEvTop }}"><div class="db-frow"><span class="cl-lbl">團體</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ stEvChips }}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{ onDbChip }}" data-k="stEU" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for><button type="button" onClick="{{ onDbChip }}" data-k="stEO" data-v="{{ stEvOrdV }}" class="set-btn" style="min-height:32px">{{ stEvOrd }}</button></div></div></sc-if>
-          <!-- 台服還沒開的期數（劇透）：預設收合 -->
-          <sc-if value="{{ stFutHas }}">
-            <button type="button" class="st-fut" onClick="{{ onStFut }}" aria-expanded="{{ stFutOpen }}">{{ stFutLabel }}</button>
-            <sc-if value="{{ stFutOpen }}">
-              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px;opacity:.92;margin-bottom:14px">
-                <sc-for list="{{ stFutRows }}" as="e" hint-placeholder-count="4">
-                  <button type="button" onClick="{{ onStEvent }}" data-id="{{ e.id }}" style="display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px dashed var(--border-2);border-radius:var(--r-lg);background:var(--card-2);text-align:left;cursor:pointer">
-                    <img src="{{ e.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:96px;aspect-ratio:2/1;object-fit:contain;flex:none;border-radius:var(--r-sm);background:var(--card)">
-                    <span class="u-fm8"><sc-if value="{{ e.ub }}"><span class="st2-ub" style="--uc:{{ e.uc }}">{{ e.ub }}</span></sc-if><span style="display:block;font-size:13px;font-weight:800;color:var(--ink);line-height:1.4">{{ e.name }}</span><span style="display:block;font-size:11px;color:var(--accent-deep);font-weight:700;margin-top:4px">{{ e.n }}</span><span style="display:block;font-size:11px;color:var(--text-3);font-family:var(--font-num);margin-top:2px">{{ e.meta }}</span></span>
-                  </button>
-                </sc-for>
-              </div>
-            </sc-if>
-          </sc-if>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px">
             <sc-for list="{{ stEventRows }}" as="e" hint-placeholder-count="8">
               <button type="button" onClick="{{ onStEvent }}" data-id="{{ e.id }}" style="display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);text-align:left;cursor:pointer">
@@ -590,7 +607,6 @@
           </div>
         </sc-if>
 
-        <sc-if value="{{ stFutShow }}"><button type="button" onClick="{{ onStxFut }}" aria-pressed="{{ stFutOn }}" class="st-futsw"><span class="st-sw" aria-hidden="true"></span>{{ stFutLbl }}</button></sc-if>
         <sc-if value="{{ stIsCard }}">
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
           <sc-for list="{{ stCharChips }}" as="c" hint-placeholder-count="26">
@@ -602,7 +618,7 @@
               <!-- 窄螢幕時按鈕換到卡名下方，卡名不會被擠成一行一個字 -->
               <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:9px 14px;border-bottom:1px solid var(--border)">
                 <img src="{{ r.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:44px;height:44px;flex:none;object-fit:cover;border-radius:var(--r-sm);background:var(--card-2)">
-                <div style="flex:1 1 160px;min-width:0"><div style="font-size:13px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</div><div class="u-fc2">{{ r.sub }}<sc-if value="{{ r.fut }}"> <span class="st-fut">{{ r.fut }}</span></sc-if></div></div>
+                <div style="flex:1 1 160px;min-width:0"><div style="font-size:13px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</div><div class="u-fc2"><sc-if value="{{ r.subEl }}">{{ r.subEl }}</sc-if><sc-if value="{{ !r.subEl }}">{{ r.sub }}</sc-if><sc-if value="{{ r.fut }}"> <span class="st-fut">{{ r.fut }}</span></sc-if></div></div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto">
                   <sc-for list="{{ r.parts }}" as="pt" hint-placeholder-count="2">
                     <button type="button" onClick="{{ onStOpen }}" data-kind="card" data-sid="{{ pt.sid }}" data-abn="{{ pt.abn }}" data-title="{{ pt.title }}" data-sub="{{ pt.sub }}" data-fut="{{ pt.fut }}" aria-label="{{ pt.title }} {{ pt.sub }}" style="min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:700;cursor:pointer">{{ pt.label }}</button>
@@ -627,11 +643,12 @@
         <sc-if value="{{ stTkOn }}"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:12.5px;font-weight:700;color:var(--ink)">{{ stTkLabel }}<button type="button" onClick="{{ onStxTkClear }}" class="dbc" style="border:1px dashed var(--border-2);background:transparent;color:var(--text-2)">清除角色</button></div></sc-if>
           <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden">
             <sc-for list="{{ stTalkRows }}" as="r" hint-placeholder-count="12">
-              <button type="button" onClick="{{ onStOpen }}" data-kind="talk" data-sid="{{ r.sid }}" data-sid2="{{ r.sid2 }}" data-abn="{{ r.abn }}" data-title="{{ r.title }}" data-sub="{{ r.sub }}" style="display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;width:100%;padding:11px 14px;border:none;border-bottom:1px solid var(--border);background:transparent;text-align:left;cursor:pointer">
+              <button type="button" onClick="{{ onStOpen }}" data-kind="talk" data-sid="{{ r.sid }}" data-sid2="{{ r.sid2 }}" data-abn="{{ r.abn }}" data-title="{{ r.title }}" data-sub="{{ r.sub }}" data-fut="{{ r.fut }}" style="display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;width:100%;padding:11px 14px;border:none;border-bottom:1px solid var(--border);background:transparent;text-align:left;cursor:pointer">
                 <span style="display:flex;gap:4px;flex-wrap:wrap;flex:1;min-width:0">
                   <sc-for list="{{ r.chars }}" as="c" hint-placeholder-count="3"><span style="padding:3px 9px;border-radius:var(--r-pill);background:{{ c.c }};color:{{ c.fg }};font-size:11px;font-weight:800"><sc-if value="{{ c.nic }}"><img src="{{ c.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ c.n }}</span></sc-for>
                 </span>
                 <span style="flex:none;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ r.area }} · #{{ r.id }}</span>
+                <sc-if value="{{ r.fut }}"><span class="st-fut">{{ r.fut }}</span></sc-if>
                 <span style="flex:1 1 100%;min-width:0;font-size:12.5px;color:var(--text-2);line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.pv }}</span>
                 <sc-if value="{{ r.hasCond }}"><span style="flex:1 1 100%;font-size:11px;color:var(--text-3)">解鎖：{{ r.cond }}</span></sc-if>
               </button>
@@ -655,9 +672,8 @@
           <div class="db-frow"><span class="cl-lbl">團體</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
             <sc-for list="{{ stLineChips }}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{ onDbChip }}" data-k="stLU" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
           </div></div>
-          <div class="db-frow"><span class="cl-lbl">排列</span><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ stLmChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onDbChip }}" data-k="stLM" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></div>
+          <div class="db-frow"><span class="cl-lbl">排列</span><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ stLmChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onDbChip }}" data-k="stLM" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for><button type="button" onClick="{{ onStxLO }}" class="set-btn" style="min-height:36px">{{ stLineOrder }}</button></div></div>
           <sc-if value="{{ st2TlNote }}"><div class="st2-note">{{ st2TlNote }}</div></sc-if>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:12px;color:var(--text-3)">{{ stLineNote }}<button type="button" onClick="{{ onStxLO }}" class="set-btn" style="min-height:32px">{{ stLineOrder }}</button></div>
           <ol style="list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden">
             <sc-for list="{{ stLineRows }}" as="e" hint-placeholder-count="12">
               <sc-if value="{{ e.hd }}"><li class="st2-hd">{{ e.hd }}</li></sc-if>
@@ -691,12 +707,14 @@
           </div>
         </sc-if>
 
+        <sc-if value="{{ stFindTog }}"><button type="button" class="set-btn" onClick="{{ onStFindTog }}" aria-expanded="{{ stFindOpen }}" style="margin:0 0 10px">{{ stFindTogLbl }}</button></sc-if>
         <sc-if value="{{ stCanFind }}">
           <div style="margin-top:10px;padding:11px 13px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)">
             <sc-if value="{{ stIsFind }}"><div class="db-frow"><span class="cl-lbl">範圍</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ st2ScChips }}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{ onDbChip }}" data-k="st2Sc" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></div><div class="db-frow"><span class="cl-lbl">說話的人</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ st2ChChips }}" as="c" hint-placeholder-count="27"><button type="button" onClick="{{ onDbChip }}" data-k="st2Ch" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></div></sc-if>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <input type="search" value="{{ stFindQ }}" onInput="{{ onStFindInput }}" onKeyDown="{{ onStFindKey }}" placeholder="搜尋台詞" aria-label="搜尋台詞（例如：謝謝、未來）" title="例如：謝謝、未來" style="flex:1;min-width:160px;padding:8px 12px;border:1px solid var(--border-2);border-radius:var(--r-md);background:var(--card);color:var(--text);font:inherit;font-size:13px">
               <button type="button" onClick="{{ onStFindGo }}" style="padding:8px 14px;border:none;border-radius:var(--r-md);background:var(--accent-solid);color:var(--on-accent);font-size:13px;font-weight:800;cursor:pointer">{{ stFindLabel }}</button>
+              <button type="button" data-stlog="1" class="set-btn">整理台詞・角色出場</button>
             </div>
             <sc-if value="{{ st2Act }}"><div class="st2-act"><sc-if value="{{ st2Stop }}"><button type="button" onClick="{{ onSt2Stop }}" class="set-btn">中止搜尋</button></sc-if><sc-if value="{{ st2Cont }}"><button type="button" onClick="{{ onStFindGo }}" class="set-btn set-btn-p">{{ st2Cont }}</button></sc-if></div></sc-if>
             <sc-if value="{{ stFindBusy }}"><div role="status" style="font-size:12px;color:var(--text-3);margin-top:8px">{{ stFindBusy }}<sc-if value="{{ stFindRetry }}"> <button type="button" onClick="{{ onStFindGo }}" class="set-btn" style="margin-left:6px;min-height:32px">重試</button></sc-if></div></sc-if>
@@ -745,7 +763,7 @@
     </sc-if>
 
     <sc-if value="{{ dbEmpty }}">
-      <div class="empty">沒有符合的項目，試著清空搜尋或篩選。</div>
+      <div class="empty">沒有符合的項目<sc-if value="{{ dbEmptyClr }}"><br><button type="button" class="sm-btn" onClick="{{ onDbClearFilters }}" style="min-height:44px">清除搜尋與篩選</button></sc-if><sc-if value="{{ matEmptyAct }}"><br><button type="button" class="sm-btn" onClick="{{ onDbChip }}" data-k="{{ matEmptyK }}" data-v="">{{ matEmptyAct }}</button></sc-if></div>
     </sc-if>
     <sc-if value="{{ dbMore }}">
       <button type="button" id="dbMoreBtn" onClick="{{ onDbMore }}" style="display:block;margin:16px auto 0;padding:10px 26px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">{{ dbMoreLabel }}</button>

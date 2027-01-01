@@ -1,15 +1,21 @@
 <!-- isCalc 這一頁的模板。殼層 app.html 在 isCalc 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <style>
+/* 名次鈕：名次在上、分數在下，全部換行顯示 */
+.sm-tiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+.sm-tiers>button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;padding:5px 6px;border-radius:var(--r-md);font-family:var(--font-num);line-height:1.3;cursor:pointer}
+.sm-tiers b{font-size:13px;font-weight:800}.sm-tiers span{font-size:12px;font-weight:600}
+@media (min-width:901px){.calc-shared>summary{display:flex!important}.calc-shared[open]>summary small{visibility:hidden}}
+  </style>
   <div class="u-a3">
 
     <!-- 簡易模式（預設）：只問綜合力與目標，算出大概要打幾場、幾小時；其他參數用共用設定的預設值，進階模式才攤開 -->
     <sc-if value="{{ calcSimple }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:18px;background:var(--card);box-shadow:var(--sh-sm);margin-bottom:14px">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:6px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:13px">
           <div style="display:flex;align-items:center;gap:9px"><span class="u-whbbb7"></span><span class="u-ffc0">簡易模式</span></div>
           <button type="button" class="set-btn" data-calc-adv="1" data-v="1" onClick="{{ onCalcAdv }}" style="padding:7px 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:800;cursor:pointer">進階模式（全部參數與 11 個分頁）</button>
         </div>
-        <div style="font-size:12px;color:var(--text-3);line-height:1.6;margin-bottom:13px">只要填兩個數字：你的隊伍有多強、想衝到哪裡，就算出大概要打幾場。</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:11px">
           <label style="display:block"><span style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:4px">隊伍綜合力（編隊畫面上的數字）</span>
             <input type="number" value="{{ smPower }}" onInput="{{ onField }}" data-k="power" data-num="1" style="width:100%;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:14px;min-height:42px;outline:none;font-family:var(--font-num);font-weight:700" style-focus="border-color:var(--accent)"></label>
@@ -20,7 +26,7 @@
         </div>
         <sc-if value="{{ smHasTiers }}">
           <span style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin:12px 0 6px">或直接選想要的名次（本期預測分數線）</span>
-          <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ smTiers }}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{ onPlanTier }}" data-v="{{ t.v }}" data-rank="{{ t.rank }}" style="min-height:36px;padding:7px 13px;border:1px solid {{ t.bd }};border-radius:var(--r-pill);background:{{ t.bg }};color:{{ t.fg }};font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font-num)">{{ t.n }}</button></sc-for></div>
+          <div class="sm-tiers"><sc-for list="{{ smTiers }}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{ onPlanTier }}" data-v="{{ t.v }}" data-rank="{{ t.rank }}" aria-pressed="{{ t.on }}" style="border:1px solid {{ t.bd }};background:{{ t.bg }};color:{{ t.fg }}"><b>{{ t.a }}</b><span>{{ t.b }}</span></button></sc-for></div>
         </sc-if>
         <div style="position:relative;overflow:hidden;border-radius:var(--r-lg);padding:20px 22px;margin-top:14px;background:var(--cta);color:#fff">
           <div style="font-size:12px;font-weight:800;letter-spacing:2px">大概要打</div>
@@ -28,17 +34,25 @@
           <div style="font-size:14px;font-weight:700;margin-top:2px">{{ smHours }}</div>
           <sc-if value="{{ smPerDay }}"><div style="font-size:13px;margin-top:4px">{{ smPerDay }}</div></sc-if>
         </div>
-        <div style="font-size:12px;color:var(--text-2);margin-top:10px;line-height:1.7">{{ smLeft }}</div>
+        <sc-if value="{{ smLeftOn }}"><div style="font-size:12px;color:var(--text-2);margin-top:10px;line-height:1.7">{{ smLeft }}</div></sc-if>
         <div style="font-size:11px;color:var(--text-3);margin-top:4px;line-height:1.7">{{ smAssume }}</div>
         <sc-if value="{{ calcSrvNote }}"><div style="font-size:11px;color:var(--text-3);margin-top:4px;line-height:1.7">{{ calcSrvNote }}</div></sc-if>
       </div>
     </sc-if>
 
     <sc-if value="{{ calcAdvOn }}">
-    <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:18px;background:var(--card);box-shadow:var(--sh-sm);margin-bottom:14px">
+    <!-- 計算分頁：2.0 的 .subtabs＋tab 語意（手機一列橫捲、右緣淡出看得出還能捲） -->
+    <div class="subtabs calc-tabs" role="tablist" aria-label="計算項目" style="margin:0 0 14px">
+      <sc-for list="{{ calcTabs }}" as="t" hint-placeholder-count="5">
+        <button type="button" class="subtab" role="tab" aria-selected="{{ t.on }}" onClick="{{ onSet }}" data-k="ctab" data-v="{{ t.v }}">{{ t.n }}</button>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{ calcSharedOn }}">
+    <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:6px 18px 18px;background:var(--card);box-shadow:var(--sh-sm);margin-bottom:14px">
+      <details class="mt-fold calc-shared" open="{{ calcSharedOpen }}"><summary style="gap:9px"><span class="u-whbbb7"></span><span class="u-ffc0">共用設定</span><small>{{ calcSharedSum }}</small></summary>
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:13px">
-        <div style="display:flex;align-items:center;gap:9px"><span class="u-whbbb7"></span><span class="u-ffc0">共用設定</span></div>
-        <div style="display:flex;flex-wrap:wrap;gap:7px">
+                <div style="display:flex;flex-wrap:wrap;gap:7px">
           <sc-for list="{{ presets }}" as="p" hint-placeholder-count="3">
             <button type="button" class="set-btn" onClick="{{ onPreset }}" data-v="{{ p.v }}" aria-pressed="{{ p.on }}" style="padding:7px 15px;border:1px solid {{ p.bd }};border-radius:var(--r-pill);background:{{ p.bg }};color:{{ p.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.95)">{{ p.n }}</button>
           </sc-for>
@@ -94,7 +108,7 @@
           <span style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:6px">消耗體力（Live Bonus）</span>
           <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
             <sc-for list="{{ boostChips }}" as="b" hint-placeholder-count="7">
-              <button type="button" onClick="{{ onSet }}" data-k="energy" data-v="{{ b.v }}" data-num="1" style="display:inline-flex;align-items:center;gap:5px;min-width:52px;padding:8px 13px;border:1px solid {{ b.bd }};border-radius:var(--r-pill);background:{{ b.bg }};color:{{ b.fg }};font-size:13px;font-weight:800;font-family:var(--font-num);cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.94)">{{ b.n }}<span style="font-size:11.5px;opacity:.92">{{ b.mult }}</span></button>
+              <button type="button" onClick="{{ onSet }}" data-k="energy" data-v="{{ b.v }}" data-num="1" aria-pressed="{{ b.on }}" style="display:inline-flex;align-items:center;gap:5px;min-width:52px;padding:8px 13px;border:1px solid {{ b.bd }};border-radius:var(--r-pill);background:{{ b.bg }};color:{{ b.fg }};font-size:13px;font-weight:800;font-family:var(--font-num);cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.94)">{{ b.n }}<span style="font-size:11.5px;opacity:.92">{{ b.mult }}</span></button>
             </sc-for>
           </div>
         </div>
@@ -102,20 +116,15 @@
           <span style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:6px">分數來源</span>
           <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
             <sc-for list="{{ scoreModeChips }}" as="m" hint-placeholder-count="2">
-              <button type="button" onClick="{{ onSet }}" data-k="scoreMode" data-v="{{ m.v }}" style="padding:8px 15px;border:1px solid {{ m.bd }};border-radius:var(--r-pill);background:{{ m.bg }};color:{{ m.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.94)">{{ m.n }}</button>
+              <button type="button" onClick="{{ onSet }}" data-k="scoreMode" data-v="{{ m.v }}" aria-pressed="{{ m.on }}" style="padding:8px 15px;border:1px solid {{ m.bd }};border-radius:var(--r-pill);background:{{ m.bg }};color:{{ m.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.94)">{{ m.n }}</button>
             </sc-for>
           </div>
           <div style="font-size:11px;color:var(--text-3);margin-top:7px;line-height:1.6">{{ scoreHint }}</div>
         </div>
       </div>
+      </details>
     </div>
-
-    <!-- 計算分頁：2.0 的 .subtabs＋tab 語意（手機一列橫捲、右緣淡出看得出還能捲） -->
-    <div class="subtabs" role="tablist" aria-label="計算項目" style="margin:0 0 14px">
-      <sc-for list="{{ calcTabs }}" as="t" hint-placeholder-count="5">
-        <button type="button" class="subtab" role="tab" aria-selected="{{ t.on }}" onClick="{{ onSet }}" data-k="ctab" data-v="{{ t.v }}">{{ t.n }}</button>
-      </sc-for>
-    </div>
+    </sc-if>
 
     <div style="display:grid;grid-template-columns:{{ calcCols }};gap:14px;align-items:start">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:18px;background:var(--card);box-shadow:var(--sh-sm)">
@@ -128,7 +137,7 @@
           <span style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin:4px 0 6px">演出模式</span>
           <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
             <sc-for list="{{ modeChips }}" as="m" hint-placeholder-count="5">
-              <button type="button" onClick="{{ onSet }}" data-k="mode" data-v="{{ m.v }}" style="padding:8px 14px;border:1px solid {{ m.bd }};border-radius:var(--r-pill);background:{{ m.bg }};color:{{ m.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.94)">{{ m.n }}</button>
+              <button type="button" onClick="{{ onSet }}" data-k="mode" data-v="{{ m.v }}" aria-pressed="{{ m.on }}" style="padding:8px 14px;border:1px solid {{ m.bd }};border-radius:var(--r-pill);background:{{ m.bg }};color:{{ m.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.94)">{{ m.n }}</button>
             </sc-for>
           </div>
         </sc-if>
@@ -146,7 +155,7 @@
           <span style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin:14px 0 6px">目標</span>
           <div style="display:flex;flex-direction:column;gap:6px">
             <sc-for list="{{ gcTargets }}" as="t" hint-placeholder-count="4">
-              <button type="button" onClick="{{ onSet }}" data-k="gcT" data-v="{{ t.v }}" style="padding:9px 15px;border:1px solid {{ t.bd }};border-radius:var(--r-md);background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer;text-align:left">{{ t.n }}</button>
+              <button type="button" onClick="{{ onSet }}" data-k="gcT" data-v="{{ t.v }}" aria-pressed="{{ t.on }}" style="padding:9px 15px;border:1px solid {{ t.bd }};border-radius:var(--r-md);background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer;text-align:left">{{ t.n }}</button>
             </sc-for>
           </div>
         </sc-if>
@@ -160,13 +169,13 @@
           <span style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin:4px 0 6px">Live 種類</span>
           <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
             <sc-for list="{{ spTypeChips }}" as="c" hint-placeholder-count="5">
-              <button type="button" onClick="{{ onSet }}" data-k="spType" data-v="{{ c.v }}" style="padding:8px 14px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)"><sc-if value="{{ c.nic }}"><img src="{{ c.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ c.n }}</button>
+              <button type="button" onClick="{{ onSet }}" data-k="spType" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:8px 14px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)"><sc-if value="{{ c.nic }}"><img src="{{ c.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ c.n }}</button>
             </sc-for>
           </div>
           <span style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin:14px 0 6px">消耗火數（係數）</span>
           <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
             <sc-for list="{{ spBoostChips }}" as="b" hint-placeholder-count="11">
-              <button type="button" onClick="{{ onSet }}" data-k="spBoost" data-v="{{ b.v }}" data-num="1" style="display:inline-flex;align-items:center;gap:5px;min-width:52px;padding:8px 12px;border:1px solid {{ b.bd }};border-radius:var(--r-pill);background:{{ b.bg }};color:{{ b.fg }};font-size:13px;font-weight:800;font-family:var(--font-num);cursor:pointer;box-shadow:var(--sh-xs)">{{ b.n }}<span style="font-size:11.5px;opacity:.92">{{ b.mult }}</span></button>
+              <button type="button" onClick="{{ onSet }}" data-k="spBoost" data-v="{{ b.v }}" data-num="1" aria-pressed="{{ b.on }}" style="display:inline-flex;align-items:center;gap:5px;min-width:52px;padding:8px 12px;border:1px solid {{ b.bd }};border-radius:var(--r-pill);background:{{ b.bg }};color:{{ b.fg }};font-size:13px;font-weight:800;font-family:var(--font-num);cursor:pointer;box-shadow:var(--sh-xs)">{{ b.n }}<span style="font-size:11.5px;opacity:.92">{{ b.mult }}</span></button>
             </sc-for>
           </div>
           <span style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin:14px 0 6px">Live 評價</span>
@@ -343,7 +352,7 @@
         <sc-if value="{{ hasPlanCards }}">
           <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:16px 18px;background:var(--card);box-shadow:var(--sh-xs)">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px"><div class="u-ffc14">跑榜計畫：目標名次</div><sc-if value="{{ planCanCur }}"><button type="button" onClick="{{ onPlanCur }}" style="padding:5px 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">帶入我的活動 P（{{ planMyScore }}）</button></sc-if></div>
-            <sc-if value="{{ planHasTiers }}"><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ planTierChips }}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{ onPlanTier }}" data-v="{{ t.v }}" data-rank="{{ t.rank }}" style="padding:7px 13px;border:1px solid {{ t.bd }};border-radius:var(--r-pill);background:{{ t.bg }};color:{{ t.fg }};font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font-num)">{{ t.n }}</button></sc-for></div>
+            <sc-if value="{{ planHasTiers }}"><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ planTierChips }}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{ onPlanTier }}" data-v="{{ t.v }}" data-rank="{{ t.rank }}" aria-pressed="{{ t.on }}" style="padding:7px 13px;border:1px solid {{ t.bd }};border-radius:var(--r-pill);background:{{ t.bg }};color:{{ t.fg }};font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font-num)">{{ t.n }}</button></sc-for></div>
             <div style="font-size:11px;color:var(--text-3);margin-top:8px;line-height:1.6">{{ planTierNote }}</div></sc-if>
             <sc-if value="{{ planNoTiers }}"><div style="font-size:12px;color:var(--text-3);line-height:1.6">目前沒有進行中的活動或榜線資料，先手動填目標活動 P。</div></sc-if>
           </div>

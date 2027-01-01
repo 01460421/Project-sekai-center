@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import { hzCharacterMissions, hzCurrentDeck, hzBestSong, hzCurrentRound, hzClearedTotal, hzLeaders, hzBonds, hzPowerBonus, hzChallenge,
   hzPlanDerive, hzPlanFor, hzPlanRank, HZ_PLAN_ASPECTS, hzPlanMats, hzMrCosts, HZ_EP_COST, hzPlanCaps, hzPlanRoute, hzPlanPrompt, HZ_NEW_CARD_EXP, HZ_PLAN_EFFORT, HZ_MAT_WEIGHT, hzPlanAreaItems, HZ_AREA_UNLOCK,
-  hzMysGet, hzMysTime, hzMysLastReset, hzMysRarity, hzMysResources, hzMysVisitors, hzMysGates, hzMysRecords, hzMysWeather, hzMysMaps, HZ_MAP_CFG, HZ_MAP_CAL, hzMapPos,
+  hzMysGet, hzMysTime, hzMysLastReset, hzMysRarity, hzMysResources, hzMysVisitors, hzMysGates, hzMysRecords, hzMysWeather, hzMysMaps, hzMysIsDew, hzMysMatch, hzMysPickable, HZ_MAP_CFG, HZ_MAP_CAL, hzMapPos,
   hzBagHonor, hzBagProfile, hzBagHonors, hzBagResources, hzBagEvents, hzBagMusic, hzBagStats, hzBagRaw, HZ_BAG_TABS } from '../js/haruki.js';
 
 let fail = 0;
@@ -300,6 +300,22 @@ ok(obj.hkNormalize({ userGamedata: { userId: 1, deck: 5, name: 'x' } }, '2').use
   const full = [{ type: 'area_item_level_up_unit', known: true, nextNeed: 21, cur: 20, remain: 1, cost: 8 }];
   hzPlanMats(full, 21, Object.assign({}, ctx, { U: { userAreas: [{ areaId: 5, areaItems: [{ areaItemId: 4, level: 20 }] }] } }));
   ok(full[0].short === 1 && full[0].cost === Infinity, '全部滿級：做不到門檻 → 排到最後');
+}
+
+/* 今日資源的地圖篩選：生日活動期間每個點都有慶典露水，「只看稀有」不算它；可以挑想看的資源 */
+{
+  const D = (key, rare, left) => ({ key, type: key.replace(/_\d+$/, ''), id: +key.split('_').pop(), rare, qty: left, left });
+  const dew = () => D('material_176', 2, 2), wood = n => D('mysekai_material_1', 0, n), dia = n => D('mysekai_material_12', 2, n);
+  const maps = [{ points: [{ drops: [dew(), wood(3)] }, { drops: [dew(), dia(1)] }, { drops: [dew()] }, { drops: [D('mysekai_material_12', 2, 0), wood(1)] }] }], P = maps[0].points;
+  const hit = (pick, rare, left) => P.map((p, i) => (hzMysMatch(p.drops, pick, rare, left !== false).length ? i : -1)).filter(i => i >= 0).join();
+  ok(hzMysIsDew('material_176') && hzMysIsDew('material_199') && !hzMysIsDew('material_173') && !hzMysIsDew('material_200') && !hzMysIsDew('mysekai_material_176'), '慶典露水只有 material 174～199');
+  ok(hit([], false) === '0,1,2,3', '沒選任何條件：全部的點');
+  ok(hit([], true) === '1', '只看稀有：每個點都有露水時，只留下有鑽石的點');
+  ok(hit(['mysekai_material_1'], false) === '0,3', '選心願木材：只留有木材的點');
+  ok(hit(['mysekai_material_1'], true) === '0,1,3', '選資源再加「只看稀有」：兩個條件相加');
+  ok(hit(['material_176'], false) === '0,1,2', '想看露水也選得到');
+  ok(hit(['mysekai_material_12'], false, false) === '1,3', '顯示已採完的點時，採過的也算');
+  ok(hzMysPickable(maps).map(r => r.key + '×' + r.qty).join() === 'mysekai_material_12×1,material_176×6,mysekai_material_1×4', '可選清單：稀有在前、露水在稀有之後、只算還沒採的');
 }
 
 /* 採集地圖：同座標的掉落併成一個採集點、只數 before_drop 的量、稀有度標記、場所順序 5 7 6 8、沒有點的場所不列 */

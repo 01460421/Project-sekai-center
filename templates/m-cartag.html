@@ -8,7 +8,7 @@
   </div>
   <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:12px">這一車的標籤盤（最多 30 個）。點一個標籤編輯；刪掉的標籤，已經貼出去的也會一起消失。</div>
   <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px">
-    <sc-for list="{{ carTmList }}" as="t"><button type="button" class="car-tag" onClick="{{ onCarTmPick }}" data-id="{{ t.id }}" title="{{ t.vis }}" style="height:26px;padding:0 11px;background:{{ t.bg }};color:{{ t.fg }};box-shadow:0 0 0 2px {{ t.bd }}">{{ t.label }}</button></sc-for>
+    <sc-for list="{{ carTmList }}" as="t"><button type="button" class="car-tag" onClick="{{ onCarTmPick }}" data-id="{{ t.id }}" title="{{ t.vis }}" aria-pressed="{{ t.on }}" style="height:26px;padding:0 11px;background:{{ t.bg }};color:{{ t.fg }};box-shadow:0 0 0 2px {{ t.bd }}">{{ t.label }}</button></sc-for>
     <sc-if value="{{ carTmCanAdd }}"><button type="button" onClick="{{ onCarTmNew }}" class="car-mini" style="height:26px">＋ 新增</button></sc-if>
   </div>
   <sc-if value="{{ carTmForm }}">
@@ -16,7 +16,7 @@
       <div style="display:flex;align-items:center;gap:8px"><span class="u-fc5">預覽</span><span class="car-tag" style="cursor:default;background:{{ carTmPrevBg }};color:{{ carTmPrevFg }}">{{ carTmPrev }}</span></div>
       <input class="car-in" maxlength="6" placeholder="標籤名稱（最多 6 字）" value="{{ carTmLabel }}" onInput="{{ onField }}" data-k="carTmLabel">
       <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
-        <sc-for list="{{ carTmColors }}" as="c"><button type="button" onClick="{{ onCarTmColor }}" data-v="{{ c.v }}" aria-label="{{ c.v }}" style="width:24px;height:24px;border-radius:50%;border:2px solid {{ c.bd }};background:{{ c.v }};cursor:pointer;padding:0"></button></sc-for>
+        <sc-for list="{{ carTmColors }}" as="c"><button type="button" onClick="{{ onCarTmColor }}" data-v="{{ c.v }}" aria-label="{{ c.v }}" aria-pressed="{{ c.on }}" style="width:24px;height:24px;border-radius:50%;border:2px solid {{ c.bd }};background:{{ c.v }};cursor:pointer;padding:0"></button></sc-for>
         <input type="color" value="{{ carTmColor }}" onInput="{{ onField }}" data-k="carTmColor" aria-label="自訂顏色" style="width:34px;height:26px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);padding:0;cursor:pointer">
       </div>
       <select value="{{ carTmVis }}" onChange="{{ onField }}" data-k="carTmVis" aria-label="可見度" style="padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;min-height:40px;outline:none">

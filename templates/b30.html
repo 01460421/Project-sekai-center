@@ -44,12 +44,7 @@
 @media (max-width:560px){.rc-js{grid-template-columns:repeat(3,minmax(0,1fr))}.rc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.rc-card{padding:12px}}
 </style>
   <div class="u-a3">
-    <!-- 「製作」家族的入口頁：素材總覽與二創參考（js/mkguide.js 的對話框，按了才載）。寫清楚非官方、以官方規範為準 -->
-    <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 16px;background:var(--card-2);margin-bottom:12px;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap">
-      <div style="flex:1;min-width:220px"><div style="font-size:14px;font-weight:800;color:var(--text)">素材總覽與二創參考</div>
-        <div class="mt-desc" style="font-size:12px;color:var(--text-3);margin-top:2px;line-height:1.6">卡面、去背立繪、Live2D、3D、貼圖、團徽在哪裡拿；官方二次創作規範重點與出處標示範例（非官方整理，以官方規範為準）。</div></div>
-      <button type="button" onClick="{{ onMkGuide }}" style="flex:none;min-height:40px;padding:0 16px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer">打開素材總覽</button>
-    </div>
+    <sc-if value="{{ isDesktop }}">
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 18px;background:var(--card);box-shadow:var(--sh-sm);margin-bottom:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
       <span style="width:8px;height:22px;border-radius:5px;background:var(--rainbow);background-size:400% 100%;flex:none;align-self:flex-start;margin-top:2px"></span>
       <div style="flex:1;min-width:220px">
@@ -59,8 +54,9 @@
       </div>
       <a href="{{ b30Src }}" target="_blank" rel="noopener" style="flex:none;padding:8px 15px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap">新分頁開啟 ↗︎</a>
     </div>
+    </sc-if>
     <!-- 分頁籤：B30 產生器（iframe）／單曲評分計算（js/pg-ratecalc.js，進頁才載；模組還沒到就只有 B30） -->
-    <sc-if value="{{ rcOn }}"><div class="mt-tabs" role="tablist" aria-label="B30 工具"><sc-for list="{{ rcTabs }}" as="t" hint-placeholder-count="2"><button type="button" role="tab" aria-selected="{{ t.on }}" onClick="{{ onRcTab }}" data-v="{{ t.v }}">{{ t.n }}</button></sc-for></div></sc-if>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 10px"><sc-if value="{{ rcOn }}"><div class="mt-tabs" role="tablist" aria-label="B30 工具" style="flex:1 1 230px;max-width:360px"><sc-for list="{{ rcTabs }}" as="t" hint-placeholder-count="2"><button type="button" role="tab" aria-selected="{{ t.on }}" onClick="{{ onRcTab }}" data-v="{{ t.v }}">{{ t.n }}</button></sc-for></div></sc-if><sc-if value="{{ isMobile }}"><a href="{{ b30Src }}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;font-size:12px;font-weight:700;color:var(--accent-deep);text-decoration:none">新分頁開啟 ↗︎</a></sc-if></div>
     <sc-if value="{{ rcIsRate }}">
     <div class="rc-wrap">
       <sc-if value="{{ rcLoading }}"><div class="empty loading hold">定數資料載入中…</div></sc-if>
@@ -121,5 +117,11 @@
     </sc-if>
     <div style="display:{{ rcB30Disp }}">
     <iframe id="b30Frame" data-src="{{ b30Src }}" title="B30 產生器" scrolling="no" style="width:100%;height:86vh;min-height:560px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);display:block"></iframe>
+    </div>
+    <!-- 「製作」家族的入口頁：素材總覽與二創參考（js/mkguide.js 的對話框，按了才載）。寫清楚非官方、以官方規範為準 -->
+    <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 16px;background:var(--card-2);margin-top:12px;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap">
+      <div style="flex:1;min-width:220px"><div style="font-size:14px;font-weight:800;color:var(--text)">素材總覽與二創參考</div>
+        <div class="mt-desc" style="font-size:12px;color:var(--text-3);margin-top:2px;line-height:1.6">卡面、去背立繪、Live2D、3D、貼圖、團徽在哪裡拿；官方二次創作規範重點與出處標示範例（非官方整理，以官方規範為準）。</div></div>
+      <button type="button" onClick="{{ onMkGuide }}" style="flex:none;min-height:40px;padding:0 16px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer">打開素材總覽</button>
     </div>
   </div>

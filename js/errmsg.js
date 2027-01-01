@@ -283,7 +283,7 @@ const TOAST = {
   '待機畫面載入失敗': MOD('待機畫面'),
   'AI 模組載入失敗，請重新整理': MOD('AI 助手'),
   'Haruki 專區載入失敗，請重新整理': MOD('Haruki 專區'),
-  '客服視窗載入失敗，請重新整理': MOD('小幫手'),
+  '客服視窗載入失敗，請重新整理': MOD('PRO SEK“AI”'),
 };
 const TOAST_RE = [
   [/^發生錯誤：([\s\S]*)$/, () => ({ info: { title: tr('頁面程式出錯了'), hint: tr('重新整理通常就好；一直發生請回報問題。'), reload: true, report: true } })],
@@ -347,11 +347,8 @@ function hookDb(app) {
   };
   w.__em = 1; app.setState = w;
 }
-function dbRetry(app) {   // 恢復連線：資料庫頁還掛著錯誤就自動重試（同 onDbReload）
-  try {
-    const s = app.state, p = s.page, k = app.DB_KEY && app.DB_KEY[p];
-    if (s.dbErr && k && !s[k]) app.setState({ dbErr: '', [k]: null }, () => app.go(p));
-  } catch (e) {}
+function dataRetry(app) {   // 恢復連線：還掛著錯誤的資料（歌曲、卡池、活動、卡片、榜線、收集室、即時排名、資料庫頁）全部重抓，跟重試鈕同一支（js/app.js 的 errAgain）
+  try { if (app.errAgain) app.errAgain(); } catch (e) {}
 }
 
 /* ---------- 頁面模板（templates/*.html）抓不到 ---------- */
@@ -362,6 +359,9 @@ function tplHtml(e) {
   if (k === 'offline') { title = tr('目前離線，這一頁的內容還沒下載過'); hint = tr('連上網路後會自動再載入一次。'); }
   else if (k === 'notfound') { title = tr('網站剛更新過，這一頁要重新整理才載得到'); hint = tr('你開著的是舊版頁面，新版的檔案已經換了名字。'); reload = true; retry = false; }
   else if (k === 'server') { title = fill('伺服器暫時有問題（HTTP {0}），這一頁沒有載到', st); hint = tr('不是你的網路問題；稍後再試。'); }
+  /* 本站自己的檔回 401／403：主機的安全驗證把這條連線擋下（短時間內請求太多、或同一個網路出口有人大量連線）。
+     驗證只在「整頁載入」時做得了，背景抓檔過不去，所以不給「再試一次」、只給重新整理：過了驗證其餘的檔就載得到（30 秒後下一次畫面更新仍會自己再抓一次） */
+  else if (k === 'forbidden') { title = fill('這一頁被網站的安全驗證擋下了（HTTP {0}）', st); hint = tr('短時間內連線太頻繁時會這樣，不是你的裝置壞了。重新整理一次讓瀏覽器通過驗證；還是不行請隔幾分鐘再開。'); reload = true; retry = false; report = true; }
   else { title = tr('這一頁的內容沒有載到'); hint = tr('可能是網路不穩；再試一次，還是不行請回報問題。'); report = true; reload = true; }
   return '<div class="empty em-tpl" role="alert" style="text-align:center"><b style="display:block;font-size:14px;color:var(--text)">' + esc(title) + '</b><p style="margin:6px 0 0">' + esc(hint) + '</p>'
     + '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px">'
@@ -442,7 +442,7 @@ export function mount(app) {
   try { hookDb(app); } catch (e) {}
   try { hookTpl(app); } catch (e) {}
   addEventListener('offline', () => offShow(false));
-  addEventListener('online', () => { offShow(true); tplAgain(app); setTimeout(() => dbRetry(app), 600); });
+  addEventListener('online', () => { offShow(true); tplAgain(app); setTimeout(() => dataRetry(app), 600); });
   addEventListener('scroll', () => { if (offEl && !offRaf) offRaf = requestAnimationFrame(() => { offRaf = 0; offPlace(); }); }, { passive: true });
   addEventListener('resize', () => offPlace());
   if (!isOnline()) offShow(false);

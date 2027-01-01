@@ -19,6 +19,7 @@ import { corsHeaders, originIsSite } from './cors.js';
 import { currentUser } from './auth.js';
 import { bridgeHeaders, bridgeVerify, b64urlJson, cleanSecret } from './bridge.js';
 import { clientIp } from './accounts.js';
+import { keepIds } from './hi-who.js';
 import {
   qqOfUser, qqOwner, passwordByUsername, getUser, failCount, addFail, useBridgeNonce,
   qqCodeByCode, claimQQCode, awaitQQCode, swapQQCode, finishQQCode, deleteQQCode, createQQCode, createQQUser, linkQQ,
@@ -26,7 +27,10 @@ import {
 } from './db.js';
 import { QQ_GID, cleanGroupName, groupNames, applyGroupNames, saveGroupName } from './carnames.js';
 import { isBotOwner, validGid, auditStart, auditFinish } from './botadm-core.js';
-import { verifyLink, linkIdent, rateOk as linkRateOk, LINK_PROXY_RATE, ERR as LINK_ERR, checkProxyBody } from './carlink.js';
+import {
+  verifyLink, linkIdent, rateOk as linkRateOk, LINK_PROXY_RATE, ERR as LINK_ERR, checkProxyBody, dcScopeOk, isNekoRest, DC_NO_ACCESS,
+  rateKeyOk, bodyCharsetOk, pigBody, pigQueryOk, pigPostQueryOk, checkPig, PIG_RATES, PIG_TOO_MANY, PIG_BAD_ACT,
+} from './carlink.js';
 
 const MAX_PROXY_BODY = 256 * 1024;
 const PROXY_TIMEOUT = 20000;
@@ -166,6 +170,31 @@ export async function upstreamProblem(up, method) {
   return null;
 }
 
+/* 機器人自己出狀況時回的 JSON，不能原樣轉給頁面的兩種 → { obj, status }；其餘回 null（照原本的路走，body 沒被讀掉）。
+   - 401：機器人拒絕了 Worker 的簽章（時鐘差太多、密鑰不一致…）。這是網站與機器人之間的問題，
+     轉 401 的話頁面會當成「連結失效／沒登入」，叫人重拿連結也沒用 → 502 bot_auth_failed。
+   - 500 而且 error 是 Python 例外的樣子（"AttributeError: ..."）：換成固定代碼，原文只進 log 不回給頁面。
+     缺屬性／缺模組那幾種多半是「只上傳了一部分檔案」→ bot_files_mismatch。
+   機器人自己寫給人看的中文句子（500／503 都有）不是例外的樣子，照轉。
+   代理（car.js proxy）、個人連結（carlink.js）、設定頁助手（nekoai.js）三處在 upstreamProblem 之前各呼叫一次。 */
+const PY_EXC = /^[A-Z][A-Za-z]*(?:Error|Exception)\b/, PY_FILES = /^(?:AttributeError|ImportError|ModuleNotFoundError|NameError)\b/;
+export async function botFault(up) {
+  if ((up.status !== 401 && up.status !== 500) || !JSON_CT.test(up.headers.get('content-type') || '')) return null;
+  let er = '';
+  // 500 讀的是複本：不是例外的話原本的 body 還要照轉
+  try { const j = JSON.parse(await (up.status === 401 ? up : up.clone()).text()); if (j && typeof j.error === 'string') er = j.error; } catch (e) {}
+  if (up.status === 401) {
+    console.error('bot auth', er.slice(0, 60));
+    return { obj: { error: 'bot_auth_failed', message: '網站與機器人之間的驗證失敗，請通知管理員', upstream: /^[a-z_]{1,40}$/.test(er) ? er : 401 }, status: 502 };
+  }
+  if (!PY_EXC.test(er)) return null;
+  console.error('bot exception', er.slice(0, 200));
+  try { if (up.body) await up.body.cancel(); } catch (e) {}
+  return PY_FILES.test(er)
+    ? { obj: { error: 'bot_files_mismatch', message: '機器人的檔案版本不一致，請把這次更新的檔案全部重新上傳' }, status: 500 }
+    : { obj: { error: 'bot_error', message: '機器人的程式出錯了，請通知管理員' }, status: 500 };
+}
+
 /* ---------- carCall：Worker 內部（botadmin.js）呼叫菜根 ----------
    carCall(env, { method, rest, query, user, ip, body, own, contentType, timeout })
    carCall(env, user, rest, { method, query, ip, body, own, contentType, timeout })   ← 同一支，兩種寫法
@@ -298,20 +327,34 @@ async function proxy(req, env, url) {
      不看 Cookie、永遠不是擁有者（as 一律拿掉），其餘 Origin／跨站／body 檢查照舊；token 壞掉或過期 → 401，不退回登入身分。
      沒有這個標頭：跟以前逐位元組相同。 */
   const linkTok = req.headers.get('X-Car-Link');
-  let user = null, plain, setBy;
+  let user = null, plain, setBy, dcLink = null, pigLink = null;
   if (linkTok != null) {
     const l = await verifyLink(secret, linkTok);
+    pigLink = l;
     if (!l.ok) return out({ error: l.error, message: LINK_ERR[l.error] }, 401);
     if (!(await linkRateOk(env, l, LINK_PROXY_RATE))) return out({ error: 'too_many', message: '操作太頻繁，請等一分鐘再試' }, 429);
     plain = linkIdent(l);
-    setBy = 'qq:' + l.m;
+    setBy = (l.k === 'dc' ? 'dc:' : 'qq:') + l.m;
+    if (l.k === 'dc') dcLink = l;   // 小幫手設定頁：只准 /neko、只准 token 裡那個伺服器（讀完 body 後檢查）
+    if (dcLink && rest !== '/neko') return out(DC_NO_ACCESS, 403);
+    if (!dcLink && isNekoRest(rest)) dcLink = l;   // QQ 連結開設定頁：一樣只准 /neko、只准發出連結的那個群；車隊頁的其他路徑照舊
   } else {
     user = await currentUser(req, env);
     if (!user) return out({ error: 'need_login' }, 401);
   }
   /* as=<gid>：擁有者代管某個伺服器（車隊頁 carAs）。不是已啟用的擁有者就把 as 拿掉、照一般請求處理；
      是的話 ident 加 own:1，而且不要求綁 Discord／QQ（擁有者不一定是那個伺服器的成員）。個人連結：user 是 null → 一定不是擁有者。 */
-  const aq = asQuery(url.search, !!user && carOwnerOn(env, user));
+  /* 名片／小豬／小遊戲那組（pig.html；carlink.js 的 pigKind）：對象永遠是本人，擁有者也不能代管，as 一律當成沒帶。
+     GET 看 query 就知道；POST 要看 body —— 只有「已啟用的擁有者＋POST /neko＋帶了 as」才需要在這裡先讀，
+     其他請求讀 body 的時機與順序照舊。太大的 body 留到下面原本的位置才回 413。 */
+  const nekoRest = isNekoRest(rest), ownerOn = !!user && carOwnerOn(env, user);
+  let pig = null, held = null;
+  if (nekoRest && (req.method === 'GET' || req.method === 'HEAD')) pig = pigBody(req.method, url.search, null);
+  else if (nekoRest && req.method === 'POST' && ownerOn && qSplit(url.search).some(p => qKey(p) === 'as')) {
+    held = await readBody(req);
+    if (!held.big) pig = pigBody('POST', url.search, held.buf);
+  }
+  const aq = asQuery(url.search, ownerOn && !(pig && pig.kind));
   if (aq.err) return out(aq.err, 400);
   const asGid = aq.asGid;
   if (user) { plain = await identityOf(env, user); setBy = user.id; }
@@ -324,12 +367,34 @@ async function proxy(req, env, url) {
 
   let body = null;
   if (req.method !== 'GET' && req.method !== 'HEAD') {
-    const declared = Number(req.headers.get('Content-Length') || 0);
-    if (declared > MAX_PROXY_BODY) return out({ error: 'too_large' }, 413);
-    body = await req.arrayBuffer();
-    if (body.byteLength > MAX_PROXY_BODY) return out({ error: 'too_large' }, 413);
+    const got = held || await readBody(req);
+    if (got.big) return out({ error: 'too_large' }, 413);
+    body = got.buf;
+    /* charset 不是 utf-8 的 body 不送：機器人會照宣告的 charset 解碼，跟這裡檢查時讀到的內容不一樣（carlink.js 的 bodyCharsetOk） */
+    if (body.byteLength && !bodyCharsetOk(req.headers.get('Content-Type'))) return out({ error: 'bad_content_type', message: '資料格式不正確' }, 400);
   }
   if (asGid && !asBodyOk(body, asGid)) return out(BAD_AS, 400);
+  if (dcLink && !dcScopeOk(dcLink, rest, req.method, url.search, body)) return out(DC_NO_ACCESS, 403);
+  /* 名片／小豬／小遊戲那組：白名單、形狀檢查、限流（三種身分都過；別群的 gid 上面已經 403）。
+     沒登記的動作、形狀不對、超過上限都在這裡回掉，不打到機器人；通過的寫入只留該動作的鍵、重新序列化再送。
+     不是這組的 /neko 請求（pk 是 null）完全不經過這一段。 */
+  if (nekoRest && !pig && req.method === 'POST') pig = pigBody('POST', url.search, body);
+  const pk = pig ? pig.kind : null;
+  if (pk) {
+    if (rest !== '/neko') return out({ error: 'bad_path' }, 400);
+    const who = user ? 'u:' + user.id : null;   // 個人連結已經過上面的 clkp；登入身分原本沒有任何上限
+    if (who && !(await rateKeyOk(env, who, PIG_RATES.user))) return out(PIG_TOO_MANY, 429);
+    if (pk === 'bad') return out({ error: 'bad_pig', message: PIG_BAD_ACT }, 400);
+    if (req.method !== 'POST') {
+      if (!pigQueryOk(url.search)) return out({ error: 'bad_query', message: '查詢參數不正確' }, 400);
+    } else {
+      const why = checkPig(pig.b) || (pigPostQueryOk(url.search, pig.b.gid) ? null : '查詢參數不正確');
+      if (why) return out({ error: 'bad_pig', message: why }, 400);
+      body = new TextEncoder().encode(JSON.stringify(pig.b)).buffer;
+    }
+    const lim = pk === 'write' ? PIG_RATES.write : pk === 'pic' ? PIG_RATES.pic : null;
+    if (lim && !(await (who ? rateKeyOk(env, who, lim) : linkRateOk(env, pigLink, lim)))) return out(PIG_TOO_MANY, 429);
+  }
   /* 個人連結經這條代理寫 /cmd、/signup：跟 /car/link/cmd、/car/link/signup 同一套檢查（換行、控制字元、白名單、時段格式），
      不然拿同一個 token 走 /car/api/* 就能繞過。檢查過的 body 重新序列化再送（signup 的 remove 會改成 cancel）。 */
   if (linkTok != null && body && (rest === '/cmd' || rest === '/signup')) {
@@ -369,6 +434,9 @@ async function proxy(req, env, url) {
     return out(fetchFail(e), isTimeout(e) ? 504 : 502);
   }
   // 機器人的回應原樣回給前端（狀態碼＋JSON body）,但不讓它的 Set-Cookie／轉址／非 JSON 內容穿過來
+  // 機器人拒絕簽章／程式例外：確定沒做完，記 fail
+  const bf = await botFault(up);
+  if (bf) { await fin('fail', bf.obj.error); return out(bf.obj, bf.status); }
   const bad = await upstreamProblem(up, req.method);
   if (bad) {
     // 純文字 404＝機器人沒有這條路由，確定沒做；其他（轉址、通道錯誤頁）不知道機器人有沒有收到
@@ -434,6 +502,13 @@ async function groupNameRoute(req, env, { ident, setBy, secret, base, out }) {
 
 /* /car/api/<rest> → '/<rest>'（或 ''）。URL 解析時已經把 ../ 正規化掉了；
    這裡再擋百分比編碼（%2e%2e 之類）與其他奇怪字元,只放行固定字元集。 */
+/* 讀 body：{ buf } 或 { big:true }（宣告或實際超過上限；宣告超過就不讀） */
+async function readBody(req) {
+  if (Number(req.headers.get('Content-Length') || 0) > MAX_PROXY_BODY) return { big: true };
+  const buf = await req.arrayBuffer();
+  return buf.byteLength > MAX_PROXY_BODY ? { big: true } : { buf };
+}
+
 function p2rest(pathname) {
   const rest = pathname.slice('/car/api'.length);
   if (!REST_OK.test(rest)) return null;
@@ -522,6 +597,7 @@ async function qqBind(req, env, url) {
   if (b.action === 'unlink') {
     const owner = await qqOwner(env.DB, g, m);
     if (!owner) return res({ ok: true, text: '这个 QQ 目前没有绑定任何网页账号。' });
+    await keepIds(env, owner.user_id);
     await unlinkQQMember(env.DB, g, m);
     try { await bumpSessionVer(env.DB, owner.user_id); } catch (e) { console.error('unlink bump', e && e.message); }
     return res({ ok: true, text: '已解除这个 QQ 与网页账号的绑定，该网页账号已在所有装置登出。' });
@@ -662,7 +738,8 @@ async function qqConfirm(env, crow, g, m, qqName, res, fail) {
   const qq = { g, n: name };
 
   if (prow.purpose === 'register') {
-    const r = await createQQUser(env.DB, { username: payload.username, hash: payload.hash, name: name || payload.username, g, m, qqName: name });
+    const r = await createQQUser(env.DB, { username: payload.username, hash: payload.hash, name: name || payload.username, g, m, qqName: name, ip: prow.ip });
+    if (r.limited) return burn('signup_limit', '这个网络今天建立的新账号太多，请明天再试或换一个网络。这组验证码已作废。');
     if (r.taken) {
       const again = await qqOwner(env.DB, g, m);
       return burn(again ? 'qq_taken' : 'username_taken', '注册没有完成（账号名或这个 QQ 刚被占用），这组验证码已作废，请回网页重新操作。');

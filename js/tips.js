@@ -33,7 +33,7 @@
      templates/songs.html    input[data-k="sq"]（歌曲搜尋框）、[data-yt-song] > a（js/ytlink.js 放的 YouTube 小圖示）
      app.html      .sc-page（首頁卡片的容器）、.spot／.new／.set-btn／.modal-x 的樣式、.more-sheet（手機「更多」） */
 
-const OV_URL = '/js/overlay.js?v=6fd13034ae', AMP_URL = '/js/amp.js?v=a3d7041b45';
+const OV_URL = '/js/overlay.min.js?v=9d8cd6a167', AMP_URL = '/js/amp.js?v=d6d862e7e4';
 const K_SEEN = 'sekai-tips-seen', K_USED = 'sekai-tips-used', K_OFF = 'sekai-tips-off', K_WKX = 'sekai-tips-wkx';
 const PRIO = 25, DAYS = 14, WK_MAX = 4, SEEN_MS = 2500;
 const root = document.documentElement;
@@ -75,7 +75,7 @@ const IC = {
 
 /* ---- 功能清單（日期照 data/syslog.js 的上線日；首頁卡片照這個順序挑還沒點過的前 4 個） ---- */
 const FEAT = [
-  { id: 'radio', d: '2026/12/06', c: '#14a3b8', t: 'SEKAI 電台', s: '依團體、心情或角色無限接歌，換歌時有角色 DJ 串場。', go: () => openPlayer('lib') },
+  { id: 'radio', d: '2026/12/06', c: '#14a3b8', t: 'SEKAI 電台', s: '依團體、心情或角色無限接歌，換歌時有角色 DJ 串場。', go: () => openPlayer('radio') },
   { id: 'oshi', d: '2026/12/06', c: '#e8457c', t: '推角專屬頁', s: '卡面、歌曲、劇情與語音一頁看完，還有推角語音鬧鐘。', attr: 'data-oshi="1"' },   // js/gx.js 的 [data-oshi] 委派接手
   { id: 'drama', d: '2026/12/06', c: '#7b6cff', t: '劇情廣播劇', s: '劇情一鍵自動播放，有語音、BGM、音效與字幕。', go: () => A.go('story') },
   { id: 'ktv', d: '2026/12/06', c: '#e8902a', t: '唱歌評分', s: '在練歌房跟著唱、依音準給分，對唱歌可以只唱自己的分部。', go: () => A.go('karaoke') },
@@ -91,9 +91,9 @@ const fresh = f => Date.now() - new Date(f.d.replace(/\//g, '-') + 'T00:00:00+08
 /* ---- 小提示：find() 找目標元素；inside＝畫在哪個全螢幕層裡；try＝「試試看」（沒有就不出這顆） ---- */
 const NSW = s => [...document.querySelectorAll('.nav-sw ' + s)];
 const TIPS = [
-  { id: 'radio', inside: '.amp-full', find: () => q('.amp-full:not(.closing) .amp-side > .amp-list > .amp-h:first-child'),
-    s: '選團體、心情或角色就無限接歌，換歌時還有角色 DJ 串場。', try: () => { const b = q('.amp-full .amp-rd.oshi[data-act="rdgo"]') || q('.amp-full .amp-rd[data-act="rdgo"]'); if (b) b.click(); } },
-  { id: 'viz', inside: '.amp-full', find: () => q('.amp-full.playing:not(.closing) .amp-more'),   // 指著「⋯」（封面會跟著節拍縮放，指著它氣泡會跟著抖）
+  { id: 'radio', inside: '.amp-full', find: () => q('.amp-full:not(.closing) .amp-lt [data-v=radio]'),
+    s: '選團體、心情或角色就無限接歌，換歌時還有角色 DJ 串場。', try: el => { el.click(); const b = q('.amp-full .amp-rd.oshi[data-act="rdgo"]') || q('.amp-full .amp-rd[data-act="rdgo"]'); if (b) b.click(); } },
+  { id: 'viz', inside: '.amp-full', shut: () => q('.amp-full .amp-menu,.amp-full .amp-slpm,.amp-full .sfx'), find: () => !q('.amp-full .amp-menu,.amp-full .amp-slpm,.amp-full .sfx') && q('.amp-full.playing:not(.closing) .amp-more'),   // 按開「⋯」就收掉，不蓋住選單。指著「⋯」（封面會跟著節拍縮放，指著它氣泡會跟著抖）
     s: '極光跟著鼓點起伏，封面外圍有頻譜與波紋。不喜歡可以在右上「⋯」選單關掉。' },
   { id: 'drama', find: () => q('[data-drama]'), s: '按這裡，這一話就自動演出：有語音、BGM、音效與字幕。', try: el => el.click() },
   { id: 'ktv', find: () => q('.kr-ktvb'), s: '選好歌按這裡跟著唱，麥克風即時比對音高給分數；對唱歌還能只唱自己的分部。',
@@ -207,6 +207,7 @@ function closeTip(ack) {
 function loop() {
   if (!cur || !cur.shown) return;
   if (used(cur.t.id)) return closeTip(true);   // 使用者自己按下去了（點了電台、打開桌寵…）：提示功成身退
+  if (cur.t.shut && cur.t.shut()) return closeTip(true);
   const el = target(cur.t);
   if (!el || !on()) {   // 目標不見了：給 0.25 秒緩衝（面板重畫、捲動中閃一下），還是不見就收掉；看夠了的算看過
     if (!cur.lost) cur.lost = performance.now();

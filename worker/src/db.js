@@ -14,8 +14,10 @@ const run = (db, sql, ...a) => db.prepare(sql).bind(...a).run();
 /* ---------- 使用者 ---------- */
 
 /* Google 登入後建檔或更新。用 sub 當識別鍵而不是 email —— email 可以改，sub 不會。
-   ADMIN_EMAIL 指定的信箱直接給管理員且免審核，否則第一個人會卡在沒人能核准他。 */
-export async function upsertGoogleUser(db, p, adminEmail) {
+   ADMIN_EMAIL 指定的信箱直接給管理員。
+   新帳號（這裡、createDiscordUser、createQQUser）一建立就是 approved，不需要申請或審核；
+   reviewed_by 記 'system:auto'，AI 額度照「沒有人工核准過」的帳號算（api.js 的 opsCapOf）。 */
+export async function upsertGoogleUser(db, p, adminEmail, ip) {
   const t = now();
   const isAdmin = !!(adminEmail && p.email && p.email.toLowerCase() === String(adminEmail).toLowerCase());
   const found = await one(db, 'SELECT * FROM users WHERE google_sub = ?', p.sub);
@@ -25,16 +27,18 @@ export async function upsertGoogleUser(db, p, adminEmail) {
       p.email || found.email, p.name || found.name, p.picture || found.picture, t, found.id);
     return await one(db, 'SELECT * FROM users WHERE id = ?', found.id);
   }
+  if (!isAdmin && !(await claimSignup(db, ip))) return { limited: true };
   const id = newId();
   try {
     await run(db,
-      `INSERT INTO users (id, google_sub, email, name, picture, is_admin, status, created_at, updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO users (id, google_sub, email, name, picture, is_admin, status, reviewed_at, reviewed_by, created_at, updated_at)
+       VALUES (?,?,?,?,?,?,'approved',?,'system:auto',?,?)`,
       id, p.sub, p.email || '', p.name || '', p.picture || '',
-      isAdmin ? 1 : 0, isAdmin ? 'approved' : 'pending', t, t);
+      isAdmin ? 1 : 0, t, t, t);
   } catch (e) {
     /* 第一次登入時兩個分頁同時走完授權：後到的 INSERT 會撞 google_sub 的 UNIQUE,
        原本直接變成 500。改撈先建好的那一筆（跟 createDiscordUser 同一招）。 */
+    if (!isAdmin) await releaseSignup(db, ip);
     if (!/UNIQUE|constraint/i.test(String((e && e.message) || e))) throw e;
   }
   return await one(db, 'SELECT * FROM users WHERE google_sub = ?', p.sub);
@@ -148,7 +152,7 @@ export async function updateWatch(db, userId, id, patch) {
 export const deleteWatch = (db, userId, id) =>
   run(db, 'DELETE FROM watches WHERE id=? AND user_id=?', id, userId);
 
-/* 掃描用：只撈啟用中、且擁有者已核准的。沒核准的人不該收到通知。 */
+/* 掃描用：只撈啟用中、且擁有者沒被停權的。停權的人不該收到通知。 */
 export const activeWatches = (db) =>
   all(db, `SELECT w.*, u.email, u.name AS user_name, u.discord_id
            FROM watches w JOIN users u ON u.id = w.user_id
@@ -165,7 +169,7 @@ export const markState = (db, id, state) =>
 
 export async function addEvent(db, ev) {
   const id = newId();
-  /* no_mail:純站內通知,不進寄信佇列。管理員的審核通知屬於這一類 ——
+  /* no_mail:純站內通知,不進寄信佇列。站務通知屬於這一類 ——
      量大、只需要在站上看到,不該吃掉 Resend 給偵測訂閱用的每日額度。 */
   await run(db, 'INSERT INTO events (id,watch_id,user_id,title,body,created_at,no_mail) VALUES (?,?,?,?,?,?,?)',
     id, ev.watch_id, ev.user_id, String(ev.title || '').slice(0, 200), String(ev.body || '').slice(0, 4000),
@@ -181,7 +185,7 @@ export const listEvents = (db, userId, limit) =>
   all(db, 'SELECT * FROM events WHERE user_id=? ORDER BY created_at DESC LIMIT ?', userId, Math.min(100, limit || 30));
 
 /* ---------- 管理員稽核 ---------- */
-/* x:{ model, cache_read, cache_write, kind }。kind 分 chat（站內助手）／admin（管理員提問）／review（自動審核）。 */
+/* x:{ model, cache_read, cache_write, kind }。kind 分 chat（站內助手）／admin（管理員提問）／review（舊的申請審核，已停用）。 */
 export const logAdmin = (db, userId, prompt, reply, ti, to, x) =>
   run(db, 'INSERT INTO admin_log (id,user_id,prompt,reply,tokens_in,tokens_out,created_at,model,cache_read,cache_write,kind,op_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
     newId(), userId, String(prompt || '').slice(0, 4000), String(reply || '').slice(0, 8000), ti || 0, to || 0, now(),
@@ -227,7 +231,7 @@ export const dueTasks = (db, limit) =>
   all(db, `SELECT * FROM tasks WHERE status='pending' AND run_at <= ? ORDER BY run_at LIMIT ?`, now(), Math.min(20, limit || 10));
 
 /* 搶佔一筆到期任務。cron 每分鐘觸發,而任務可能跑超過一分鐘（AI 呼叫動輒十幾秒）,
-   下一輪就會撈到同一批仍是 pending 的列 —— 於是同一筆審核打兩次 AI、發兩次通知。
+   下一輪就會撈到同一批仍是 pending 的列 —— 於是同一則通知發兩次。
    這裡用條件式 UPDATE 當鎖:只有把 status 從 pending 改成 running 的那個實例算搶到。
    回傳 true 才可以執行。 */
 export async function claimTask(db, id, leaseS) {
@@ -319,22 +323,20 @@ export async function aiUsedTodaySite(db) {
   return (r && r.c) || 0;
 }
 
-/* ---------- 申請審核 ---------- */
+/* ---------- 玩家 ID 綁定與帳號狀態 ---------- */
 
-/* 管理員清單（收審核通知用）。原本沒有這支 —— is_admin 全站只被拿來統計人數。
-   只找已核准的管理員:被停權的管理員不該繼續收通知。 */
+/* 管理員清單（收站內通知用）。被停權的管理員不該繼續收通知。 */
 export const listAdmins = (db) =>
   all(db, "SELECT id, name, email FROM users WHERE is_admin=1 AND status='approved'");
 
-/* 送出申請。冷卻與次數上限直接寫進 WHERE,用 changes 判斷有沒有真的收下 ——
-   先 SELECT 再 UPDATE 會有競態,而這支端點會觸發外部抓取與 AI 呼叫,
-   是實打實的費用放大器,擋不住就等於把帳單交給任何一個登入中的人。 */
+/* 存玩家 ID（不影響帳號狀態）。冷卻與次數上限直接寫進 WHERE,用 changes 判斷有沒有真的收下 ——
+   先 SELECT 再 UPDATE 會有競態,而這支端點會觸發外部抓取。 */
 export async function saveApplication(db, userId, a, cooldownS, maxCount) {
   const t = now();
   const r = await run(db,
     `UPDATE users SET apply_uid=?, apply_level=?, apply_note=?, apply_note_dropped=?,
             last_apply_at=?, apply_count=apply_count+1, updated_at=?
-      WHERE id=? AND status='pending'
+      WHERE id=? AND status<>'rejected'
         AND (last_apply_at IS NULL OR last_apply_at <= ?)
         AND apply_count < ?`,
     a.uid || null, a.level == null ? null : +a.level, String(a.note || '').slice(0, 200),
@@ -384,26 +386,21 @@ export async function bindGameUid(db, userId, uid) {
   }
 }
 
-/* 同一個宣稱 uid 有沒有別人也在用。這只是給管理員看的訊號,不是拒絕的理由 ——
-   在還沒證明所有權之前,先送出的人不一定就是真正的擁有者（反而可能是搶註的）。 */
-export const uidClaimedBy = (db, uid, exceptUserId) =>
-  all(db, `SELECT id, name, status, created_at, (game_uid = ?) AS proven FROM users
-            WHERE (apply_uid=? OR game_uid=?) AND id<>? ORDER BY created_at LIMIT 5`,
-      uid, uid, uid, exceptUserId || '');
-
-export const saveReview = (db, userId, reviewJson) =>
-  run(db, 'UPDATE users SET review_json=?, updated_at=? WHERE id=?',
-      String(reviewJson || '').slice(0, 8000), now(), userId);
-
-/* 自動核准。一定要帶 status='pending' 前提:背景審核跑完時,管理員可能已經
-   手動拒絕了這個人。沒有前提就會把「已拒絕」復活成「已核准」,而且沒有人會發現。
-   changes=0 代表期間狀態被改過,呼叫端只該寫通知、不該改狀態。 */
+/* 舊帳號（改成免審核之前建立的）從 pending 升為 approved。一定要帶 status='pending' 前提：
+   管理員停權的帳號（rejected）不能被這裡復活。changes=0 代表狀態早就不是 pending。 */
 export async function autoApprove(db, userId) {
   const t = now();
   const r = await run(db,
     `UPDATE users SET status='approved', reviewed_at=?, reviewed_by='system:auto', updated_at=?
       WHERE id=? AND status='pending'`, t, t, userId);
   return !!(r && r.meta && r.meta.changes);
+}
+
+/* 整批版本，cron 每分鐘跑一次：沒再登入過的舊帳號也會升級，後台不會留著待審核的人。走 idx_users_status，平常是 0 列。 */
+export async function promotePending(db) {
+  const t = now();
+  const r = await run(db, "UPDATE users SET status='approved', reviewed_at=?, reviewed_by='system:auto', updated_at=? WHERE status='pending'", t, t);
+  return (r && r.meta && r.meta.changes) || 0;
 }
 
 /* ---------- AI 點數（beta） ---------- */
@@ -509,20 +506,25 @@ export const getThread = (db, id) =>
 export const listPosts = (db, threadId) =>
   all(db, `SELECT p.id,p.user_id,p.body,p.created_at,p.deleted,p.via_ai,p.reply_to, ${AUTHOR}
            FROM posts p JOIN users u ON u.id=p.user_id WHERE p.thread_id=? ORDER BY p.created_at LIMIT 500`, threadId);
-export async function createThread(db, userId, kind, title, body) {
+/* cooldownS 有給時，發文間隔寫進 INSERT 的條件：先查再寫的話，同時送出的一批會全部過關。
+   還在間隔內就不寫入、回 null。 */
+const QUIET = 'NOT EXISTS (SELECT 1 FROM threads WHERE user_id=? AND created_at>?) AND NOT EXISTS (SELECT 1 FROM posts WHERE user_id=? AND created_at>?)';
+const quietArgs = (userId, t, cooldownS) => { const since = cooldownS ? t - cooldownS : t + 1e9; return [userId, since, userId, since]; };
+export async function createThread(db, userId, kind, title, body, cooldownS) {
   const id = newId(), t = now();
-  await run(db, 'INSERT INTO threads (id,kind,title,body,user_id,created_at,updated_at) VALUES (?,?,?,?,?,?,?)',
-    id, kind, title, body, userId, t, t);
-  return id;
+  const r = await run(db, 'INSERT INTO threads (id,kind,title,body,user_id,created_at,updated_at) SELECT ?,?,?,?,?,?,? WHERE ' + QUIET,
+    id, kind, title, body, userId, t, t, ...quietArgs(userId, t, cooldownS));
+  return r && r.meta && r.meta.changes === 0 ? null : id;
 }
-export async function addPost(db, userId, threadId, body, viaAi, replyTo) {
+export async function addPost(db, userId, threadId, body, viaAi, replyTo, cooldownS) {
   const id = newId(), t = now();
   /* 兩句要一起成立:回覆寫進去、主題的計數與時間更新。D1 的 batch 是一個交易。 */
-  await db.batch([
-    db.prepare('INSERT INTO posts (id,thread_id,user_id,body,created_at,via_ai,reply_to) VALUES (?,?,?,?,?,?,?)').bind(id, threadId, userId, body, t, viaAi ? 1 : 0, replyTo || null),
-    db.prepare('UPDATE threads SET reply_count=reply_count+1, last_reply_at=?, updated_at=? WHERE id=?').bind(t, t, threadId),
+  const r = await db.batch([
+    db.prepare('INSERT INTO posts (id,thread_id,user_id,body,created_at,via_ai,reply_to) SELECT ?,?,?,?,?,?,? WHERE ' + QUIET)
+      .bind(id, threadId, userId, body, t, viaAi ? 1 : 0, replyTo || null, ...quietArgs(userId, t, cooldownS)),
+    db.prepare('UPDATE threads SET reply_count=reply_count+1, last_reply_at=?, updated_at=? WHERE id=? AND EXISTS (SELECT 1 FROM posts WHERE id=?)').bind(t, t, threadId, id),
   ]);
-  return id;
+  return r && r[0] && r[0].meta && r[0].meta.changes === 0 ? null : id;
 }
 /* 冷卻:同一個人上一篇（主題或回覆）距今幾秒。防連發，不是防弊。 */
 export async function lastPostedAt(db, userId) {
@@ -583,7 +585,7 @@ export const aiOpsByUser = (db, since) =>
   all(db, 'SELECT user_id, COUNT(*) AS ops FROM ai_ops WHERE created_at>=? GROUP BY user_id', since || 0);
 
 /* ---------- 申請的 IP 頻率 ---------- */
-/* 自動核准開了之後,唯一擋機器人的門是這個:同一個 IP 一天最多幾次。表沒建（還沒跑 014 遷移）時回 0、不擋。 */
+/* 存玩家 ID 會打外部 API：同一個 IP 一天最多幾次。表沒建（還沒跑 014 遷移）時回 0、不擋。 */
 export async function applyIpCount(db, ip, since) {
   try {
     const r = await one(db, 'SELECT COUNT(*) AS n FROM apply_ip WHERE ip=? AND at>=?', ip, since);
@@ -628,15 +630,17 @@ export const userByDiscord = (db, discordId) => one(db, 'SELECT * FROM users WHE
 
 /* 用 Discord 直接建帳號。google_sub 留 NULL、email 留空字串（寄信那邊會自己跳過沒 email 的人）。
    discord_id 是 UNIQUE —— 兩個分頁同時完成授權時,後到的那個 INSERT 會撞約束,
-   這時改撈先建好的那一筆,不要回錯誤。 */
-export async function createDiscordUser(db, d) {
+   這時改撈先建好的那一筆,不要回錯誤。同一個網路今天建太多帳號時回 { limited:true }。 */
+export async function createDiscordUser(db, d, ip) {
+  if (!(await claimSignup(db, ip))) return { limited: true };
   const t = now(), id = newId();
   try {
     await run(db,
-      `INSERT INTO users (id, google_sub, email, name, picture, discord_id, discord_name, is_admin, status, created_at, updated_at)
-       VALUES (?, NULL, '', ?, ?, ?, ?, 0, 'pending', ?, ?)`,
-      id, String(d.username || '').slice(0, 80), d.avatar || '', d.id, String(d.username || '').slice(0, 80), t, t);
+      `INSERT INTO users (id, google_sub, email, name, picture, discord_id, discord_name, is_admin, status, reviewed_at, reviewed_by, created_at, updated_at)
+       VALUES (?, NULL, '', ?, ?, ?, ?, 0, 'approved', ?, 'system:auto', ?, ?)`,
+      id, String(d.username || '').slice(0, 80), d.avatar || '', d.id, String(d.username || '').slice(0, 80), t, t, t);
   } catch (e) {
+    await releaseSignup(db, ip);
     if (!/UNIQUE|constraint/i.test(String((e && e.message) || e))) throw e;
   }
   return userByDiscord(db, d.id);
@@ -697,7 +701,7 @@ export const unlinkQQMember = (db, g, m) =>
 
 /* ---- 失敗計數（限流） ----
    kind:ip（登入 IP 前綴）/ userip（帳號名|IP 前綴）/ user（帳號名總數）/ okip（帳號名|曾成功登入的 IP 前綴,留 30 天）
-        / qqm（QQ 成員送錯碼）/ qqg（同群送錯碼）/ qqall（全站送錯碼）/ qqstart（發碼次數）。
+        / qqm（QQ 成員送錯碼）/ qqg（同群送錯碼）/ qqall（全站送錯碼）/ qqstart（發碼次數）/ signup（新帳號,見 claimSignup）。
    只記「時間點」,查的時候數視窗內的筆數,不必另外維護計數器的過期。 */
 export async function failCount(db, kind, k, windowS) {
   const r = await one(db, 'SELECT COUNT(*) AS n FROM login_fail WHERE kind=? AND k=? AND at>=?', kind, String(k).slice(0, 200), now() - windowS);
@@ -713,6 +717,28 @@ export async function addFail(db, pairs) {
   await db.batch(batch);
 }
 export const clearFails = (db, kind, k) => run(db, 'DELETE FROM login_fail WHERE kind=? AND k=?', kind, String(k).slice(0, 200));
+/* ---- 建立帳號的 IP 上限 ----
+   帳號一建立就能用（每個都帶一份 AI 額度、也能發文），所以門檻放在「建立」這一步：同一個 IP 前綴 24 小時最多 SIGNUP_IP_MAX 個新帳號，
+   跟以前「同一個 IP 一天最多送出幾次申請」同一個數字。只在真的要新增 users 時才呼叫；已有帳號的人重新登入不算、也不受影響。
+   一句條件式 INSERT 就是檢查＋佔位，同時送出很多個也不會超過。沒建成（撞約束）就 releaseSignup 還回去。
+   ip 要是 accounts.js 的 ipKey() 之後的值。拿不到 IP 或這張表暫時寫不進去時不擋。 */
+export const SIGNUP_IP_MAX = 8;
+const noIp = ip => !ip || ip === '0.0.0.0';
+export async function claimSignup(db, ip) {
+  if (noIp(ip)) return true;
+  const t = now();
+  try {
+    const r = await run(db, `INSERT INTO login_fail (kind, k, at) SELECT 'signup', ?, ?
+      WHERE (SELECT COUNT(*) FROM login_fail WHERE kind='signup' AND k=? AND at>?) < ?`, ip, t, ip, t - 86400, SIGNUP_IP_MAX);
+    return !!(r && r.meta && r.meta.changes);
+  } catch (e) { console.error('claimSignup', e && e.message); return true; }
+}
+export async function releaseSignup(db, ip) {
+  if (noIp(ip)) return;
+  try {
+    await run(db, "DELETE FROM login_fail WHERE rowid = (SELECT rowid FROM login_fail WHERE kind='signup' AND k=? ORDER BY at DESC LIMIT 1)", ip);
+  } catch (e) { console.error('releaseSignup', e && e.message); }
+}
 /* 記一筆「這個帳號從這個 IP 前綴成功登入過」（同一組只留最新一筆） */
 export async function markGoodIp(db, k) {
   const t = now(), key = String(k).slice(0, 200);
@@ -803,12 +829,13 @@ export async function useBridgeNonce(db, nonce) {
 
 /* QQ 註冊：建帳號＋帳密＋QQ 身分,三句放同一個 batch（D1 的 batch 是一個交易）,
    帳號名或 QQ 身分任一撞約束就整批不成立,不會留下半套帳號。 */
-export async function createQQUser(db, { username, hash, name, g, m, qqName }) {
+export async function createQQUser(db, { username, hash, name, g, m, qqName, ip }) {
+  if (!(await claimSignup(db, ip))) return { limited: true };
   const t = now(), id = newId();
   try {
     await db.batch([
-      db.prepare(`INSERT INTO users (id, google_sub, email, name, picture, is_admin, status, created_at, updated_at)
-                  VALUES (?, NULL, '', ?, '', 0, 'pending', ?, ?)`).bind(id, String(name || username).slice(0, 80), t, t),
+      db.prepare(`INSERT INTO users (id, google_sub, email, name, picture, is_admin, status, reviewed_at, reviewed_by, created_at, updated_at)
+                  VALUES (?, NULL, '', ?, '', 0, 'approved', ?, 'system:auto', ?, ?)`).bind(id, String(name || username).slice(0, 80), t, t, t),
       db.prepare('INSERT INTO user_passwords (user_id, username, hash, created_at, updated_at) VALUES (?,?,?,?,?)')
         .bind(id, username, hash, t, t),
       db.prepare('INSERT INTO user_qq (group_openid, member_openid, user_id, name, created_at) VALUES (?,?,?,?,?)')
@@ -816,6 +843,7 @@ export async function createQQUser(db, { username, hash, name, g, m, qqName }) {
     ]);
     return { ok: true, id };
   } catch (e) {
+    await releaseSignup(db, ip);
     if (/UNIQUE|constraint/i.test(String((e && e.message) || e))) return { taken: true };
     throw e;
   }

@@ -91,6 +91,13 @@ for (const [id, path] of Object.entries(map)) {
   }
 }
 
+// 2a-2. 正式站的「爬蟲打 /X → share/X.html」通則找不到檔案時直接 404，不會往下一條走（上面的模擬比較寬鬆）：
+//       獨立頁的一段式短網址都要排在通則前面，不然貼到社群沒有標題與預覽圖
+{
+  const k = routes.findIndex(r => r.dest === '/share/$pg.html' && r.src.startsWith('/(?<pg>'));
+  routes.forEach((r, i) => { if (i > k && /^\/[A-Za-z0-9_]+$/.test(r.src || '') && !existsSync('share' + r.src + '.html') && !Object.keys(redir).includes(r.src)) bad(`${r.src} 要排在分享預覽通則前面，否則社群爬蟲拿到 404`); });
+}
+
 // 2b. 部署清單：vercel.json 用 builds 列出要上線的檔案，沒列到的資料夾在正式站全部 404
 //     （2026/12 拆出 templates/ 時漏列，每一頁都顯示「內容沒有載到」）
 {

@@ -56,7 +56,7 @@ export function toggle() {
 export function stats() { return { mode: mode === 'fft' && st.dead ? 'bpm' : mode, bpm, beats: st.beats, pulse: +st.pulse.toFixed(3), energy: +st.energy.toFixed(3), wired: wiredEls.size, ctx: actx ? actx.state : '', open: !!f, raf: !!rafId }; }
 
 export function init(app, h) {
-  if (A) return; A = app; H = h || {};
+  if (A) return; A = app; H = h || {}; A.__vizHold = sfxHold;
   if (!document.getElementById('viz-css')) { const s = document.createElement('style'); s.id = 'viz-css'; s.textContent = CSS; document.head.appendChild(s); }
   corsWrap();
   // 接過 WebAudio 的元素只能經由 AudioContext 出聲：context 被系統暫停就試著叫醒（全螢幕關掉之後也要）
@@ -121,7 +121,7 @@ function attach(el) {
     if (el.readyState < 1 || el.error) return false;   // 等 metadata 載到（CORS 確定過了）才接：還沒載到就失敗的，引擎重試時才能拿掉 crossOrigin
     try { w = { s: actx.createMediaElementSource(el), on: false }; } catch (e) { return false; }
     srcOf.set(el, w);
-    el.addEventListener('play', () => { if (!w.on) { try { w.s.connect(an); w.on = true; wiredEls.add(el); } catch (e) {} } wake(); });   // 保險：接過的元素再出聲一定要接著
+    el.addEventListener('play', () => { if (!w.on && !sfxTap()) { try { w.s.connect(an); w.on = true; wiredEls.add(el); } catch (e) {} } wake(); });   // 保險：接過的元素再出聲一定要接著
     el.addEventListener('emptied', () => { if (el !== A._audio && el !== A._nextA) unplug(el); });   // 引擎丟掉這個元素（清空網址）
   }
   if (!w.on) { try { w.s.connect(an); w.on = true; } catch (e) { return false; } }
@@ -130,6 +130,10 @@ function attach(el) {
 }
 function unplug(el) { const w = srcOf.get(el); if (w && w.on) { try { w.s.disconnect(); } catch (e) {} w.on = false; } wiredEls.delete(el); }
 function prune() { for (const el of [...wiredEls]) if (el !== A._audio && el !== A._nextA && (el.paused || !el.currentSrc)) unplug(el); }
+
+/* 音效（js/soundfx.js）開著：原本的元素音量是 0、由它的分身出聲，頻譜改讀它的節點；接過的先拔掉（有的瀏覽器接出來不受音量影響，會疊兩份聲音） */
+const sfxTap = () => { try { return !ios() && A.__sfx ? A.__sfx.tap() : null; } catch (e) { return null; } };
+function sfxHold(el, on) { const w = srcOf.get(el); if (!w) return; if (on) unplug(el); else if (!w.on) { try { w.s.connect(an); w.on = true; wiredEls.add(el); wake(); } catch (e) {} } }
 
 /* ---- 開關全螢幕（amp.js 呼叫）---- */
 export function open(fEl) {
@@ -163,8 +167,9 @@ function check() {
   if (!f || !A) return;
   const a = A._audio;
   if (a !== curEl) { curEl = a; st.dead = false; st.silent = 0; st.avg = 0; st.fa = 0; st.h = []; st.lastN = null; }
-  if (!ios() && actx && actx.state === 'running') { if (a) attach(a); if (A._nextA) attach(A._nextA); prune(); }
-  mode = a && srcOf.has(a) && srcOf.get(a).on && actx && actx.state === 'running' ? 'fft' : 'bpm';
+  const tp = sfxTap();
+  if (!tp && !ios() && actx && actx.state === 'running') { if (a) attach(a); if (A._nextA) attach(A._nextA); prune(); }
+  mode = tp ? 'fft' : a && srcOf.has(a) && srcOf.get(a).on && actx && actx.state === 'running' ? 'fft' : 'bpm';
   let s = null; try { s = H.curSong && H.curSong(); } catch (e) {}
   const key = s ? String(s.id) : '';
   if (key !== songKey) {
@@ -210,7 +215,7 @@ function paint() {   // 只在變化夠大時才寫 CSS 變數，省得每幀重
 
 /* ---- 分析：真的頻譜（fft）或 BPM 合成（bpm）---- */
 function buildBands(sr) {
-  const hz = sr / an.fftSize, nb = an.frequencyBinCount, f0 = 45, f1 = Math.min(14000, sr / 2 - hz);
+  const hz = sr / 2048, nb = 1024, f0 = 45, f1 = Math.min(14000, sr / 2 - hz);
   bandIx = new Uint16Array(B * 2); bandSr = sr;
   for (let k = 0; k < B; k++) {   // 對數間隔：低頻每帶窄、高頻每帶寬
     const a = f0 * Math.pow(f1 / f0, k / B), b = f0 * Math.pow(f1 / f0, (k + 1) / B);
@@ -237,9 +242,10 @@ function analyse(a, dt, t, rm) {
   st.energy = rm ? ease(st.energy, e * .8, dt, 1.2, 1.6) : ease(st.energy, e, dt, .08, .5);
 }
 function fftRead(a, dt, t) {
-  if (!an || !fbuf) return false;
-  an.getFloatFrequencyData(fbuf);
-  if (!bandIx || bandSr !== actx.sampleRate) buildBands(actx.sampleRate);
+  const n = sfxTap() || (srcOf.has(a) && srcOf.get(a).on ? an : null); if (!n) return false;
+  if (!fbuf) fbuf = new Float32Array(1024);
+  n.getFloatFrequencyData(fbuf);
+  const sr = n.context.sampleRate; if (!bandIx || bandSr !== sr) buildBands(sr);
   let sum = 0, ab = 0;
   for (let k = 0; k < B; k++) {
     let s = 0; const i0 = bandIx[k * 2], i1 = bandIx[k * 2 + 1];

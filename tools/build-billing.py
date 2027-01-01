@@ -39,6 +39,7 @@ WEB_API = 'https://gamepay.ariel.com.tw/web/payment/app/5245/country/TW/all_good
 WEB_SHOP_URL = 'https://gamepay.ariel.com.tw/topup/5245'
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'data' / srv_out('billing.js')
+CHECK = ROOT / 'data' / 'billing-check.json'
 
 # 官網通行證「兌換券」→ 對應遊戲內商品 id(內容照抄再加上券附贈的水晶)
 VOUCHER_MAP = {
@@ -77,7 +78,7 @@ def fetch_web(rows_by_id):
         paid = free = pulls = 0
         contents = []
         for l in lines:
-            m = re.search(r'(付費水晶|水晶\(付費\)|免費水晶|水晶\(免費\)|\[僅限官網\]免費水晶|\[僅限官網\]附贈免費水晶)\s*[x×]?\s*([\d,]+)', l)
+            m = re.search(r'(付費水晶|水晶\(付費\)|免費水晶|水晶\(免費\)|\[僅限官網\]免費水晶|\[僅限官網\]附贈免費水晶)\s*[x×*＊]?\s*([\d,]+)', l)
             if m:
                 q = int(m.group(2).replace(',', ''))
                 if '免費' in m.group(1):
@@ -85,7 +86,7 @@ def fetch_web(rows_by_id):
                 else:
                     paid += q
                 continue
-            m2 = re.search(r'^(.+?)\s*[x×]\s*([\d,]+)', l)
+            m2 = re.search(r'^(.+?)\s*[x×*＊]\s*([\d,]+)', l)
             if m2:
                 name, q = m2.group(1).strip(), int(m2.group(2).replace(',', ''))
                 if '票券' in name and '10連' in name:
@@ -120,6 +121,17 @@ def fetch_web(rows_by_id):
             'src': 'web', 'ref': ref,
         })
     return out
+
+
+def mark_checked():
+    """data/billing-check.json:每次重建成功的時間(內容沒變時 builtAt 不動,前端靠這個判斷排程有沒有在跑)。
+    只由每日的 billing-refresh.yml 提交;border-snapshot.yml 不提交這個檔,免得兩個排程同時改撞 rebase。"""
+    try:
+        d = json.loads(CHECK.read_text())
+    except Exception:
+        d = {}
+    d[SRV] = int(time.time() * 1000)
+    CHECK.write_text(json.dumps(d) + '\n')
 
 
 def main():
@@ -196,9 +208,8 @@ def main():
         'colorful_pass_v2': '七彩通行證資格', 'mysekai_colorful_pass': '世界通行證資格',
         'mysekai_material': '「世界」素材', 'mysekai_fixture': '「世界」家具',
         'mysekai_music_record': '「世界」唱片', 'mysekai_canvas': '畫布',
+        'mysekai_blueprint': '「世界」設計圖', 'mysekai_tool': '「世界」工具',
     }
-    if SRV == 'jp':   # 只補日服:台服輸出要維持原樣(台服那幾筆設計圖目前顯示原始型別名)
-        TYPE_LABEL.update({'mysekai_blueprint': '「世界」設計圖', 'mysekai_tool': '「世界」工具'})
 
     def content_name(d):
         t, rid = d['resourceType'], d.get('resourceId')
@@ -240,7 +251,12 @@ def main():
                 out.append([t, q, content_name(d), d.get('resourceId')])
                 continue
             else:
-                out.append([t, q, content_name(d)])
+                name = content_name(d)
+                same = next((x for x in out if x[0] == t and x[2] == name), None) if t in ('mysekai_blueprint', 'mysekai_tool') else None
+                if same:   # 設計圖／工具只有共同名稱:同名的併成一筆,寫總數
+                    same[1] += q
+                else:
+                    out.append([t, q, name])
                 continue
         if costume_parts:
             out.append(['costume', costume_parts, f'服裝部件×{costume_parts}'])
@@ -286,11 +302,13 @@ def main():
         # 抓失敗就沿用上一版的官網資料,別讓整包資料開天窗
         rows_by_id = {r['id']: r for r in rows}
         web_rows = None
+        web_ok = True
         try:
             web_rows = fetch_web(rows_by_id)
             print(f'官網商店:{len(web_rows)} 項')
         except Exception as ex:
             print(f'官網商店抓取失敗({ex}),沿用舊資料')
+            web_ok = False
             if OUT.exists():
                 m = re.search(r'window\.BILLING_DATA\s*=\s*(\{.*\});?\s*$', OUT.read_text(), re.S)
                 if m:
@@ -299,6 +317,10 @@ def main():
                     except Exception:
                         web_rows = None
         rows.extend(web_rows or [])
+        if web_ok:
+            mark_checked()
+    else:
+        mark_checked()
 
     # 七彩通行證:每日無償水晶在 colorful_pass(_v2) resource box(id=tier/pass id)
     daily = {}

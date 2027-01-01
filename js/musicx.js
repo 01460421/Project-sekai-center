@@ -1,5 +1,6 @@
 /* ---------- 播放器的附加功能（js/amp.js 掛上播放器時載入） ----------
    · 睡眠定時器：15／30／45／60／90 分鐘後，或「這首播完」就停。時間到先花 8 秒把音量淡出再暫停，音量再調回原本的。
+     引擎接歌前會先問 A._stopEnd（有掛就不接下一首、停在這首結尾），所以剛好碰到換歌也一定會停，下一首不會先響一下。
      計時中「正在播放」頂端有一顆小膠囊顯示剩下的時間，點了可以取消；重新整理就不算了（不存）。
    · 播放清單分享連結：清單名稱與曲目 id 直接放在網址（app.html?pln=名稱&pli=1.2.1a…，id 用 36 進位），不經伺服器。
      開連結的人會看到「收到分享的播放清單」：匯入成自己的清單、直接播放，或不用了。
@@ -22,36 +23,39 @@ const CSS = `.amp-slp{display:inline-flex;align-items:center;gap:6px;height:32px
 const IC_MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>';
 
 /* ================= 睡眠定時器 ================= */
-let slp = null, slpT = 0, slpMenu = null;   // slp: { end: ms } 或 { song: key }
+let slp = null, slpT = 0, slpMenu = null;   // slp: { end: ms }、{ song: key }，或時間到正在淡出 { off: 音源 }
 const curKey = () => { try { const q = A._queue, s = (q && q[A._qIdx]) || A._cur; return s ? String(s.id) : String((A._audio && A._audio._abn) || ''); } catch (e) { return ''; } };
 const playingNow = () => !!(A && A.state && A.state.playAbn);
 const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 export const sleepOn = () => !!slp;
 export function sleepLabel() {
   if (!slp) return tr('睡眠定時器');
+  if (slp.off) return tr('正在淡出，馬上停止播放');
   return slp.song ? tr('睡眠定時器：這首播完就停') : tr('睡眠定時器：剩 {0}').replace('{0}', mmss(slp.end - Date.now()));
 }
+/* 收掉計時；引擎停好才呼叫 */
+function done(msg) { slp = null; clearInterval(slpT); slpT = 0; A._stopEnd = null; paint(); if (msg) { try { window.__bgmHold = 1; } catch (e) {} } /* 定時器停的：全站背景音樂（js/bgm.js）不要接著響 */ if (msg && H.toast) H.toast(tr(msg)); }
 function stopNow() {
-  const a = A && A._audio; slp = null; clearInterval(slpT); slpT = 0; paint();
-  if (!a || !playingNow()) return;
-  const v0 = typeof a.volume === 'number' ? a.volume : 1;
-  const fin = () => { if (playingNow()) { try { A._plCtl('toggle'); } catch (e) {} } setTimeout(() => { try { a.volume = v0; } catch (e) {} }, 200); if (H.toast) H.toast(tr('睡眠定時器時間到，已暫停播放')); };
+  const a = A && A._audio;
+  if (!a || !playingNow()) return done();
+  const v0 = typeof a.volume === 'number' ? a.volume : 1, me = slp = { off: a };   // 淡出完、真的暫停了才算結束
+  const fin = () => { if (slp !== me) return; if (playingNow()) { try { A._plCtl('pause'); } catch (e) {} } setTimeout(() => { try { a.volume = v0; } catch (e) {} }, 200); done('睡眠定時器時間到，已暫停播放'); };
+  me.fin = fin; A._stopEnd = fin; paint();
   if (A._fadeTo) A._fadeTo(a, 0, 8, fin); else fin();
 }
 function tick() {
   if (!slp) return;
+  if (slp.off) { if (!playingNow()) done(); else if (A._audio !== slp.off) slp.fin(); return; }   // 淡出中自己按了暫停就不用再管；淡出中換了歌，對新的那首也要停
   if (slp.end) { if (Date.now() >= slp.end) return stopNow(); }
-  else {
-    const a = A._audio, k = curKey();
-    if (k !== slp.song) { slp = null; clearInterval(slpT); slpT = 0; if (playingNow()) { try { A._plCtl('toggle'); } catch (e) {} } paint(); if (H.toast) H.toast(tr('這首播完了，已暫停播放')); return; }
-    if (a && a.duration && isFinite(a.duration) && !a._clip && a.currentTime >= a.duration - 0.4) { slp = null; clearInterval(slpT); slpT = 0; try { a.pause(); } catch (e) {} if (playingNow()) { try { A._plCtl('toggle'); } catch (e) {} } paint(); return; }
-  }
+  else slp.song = curKey();   // 自己換了歌：改成新的這首播完就停
   paint();
 }
 export function setSleep(v) {
-  clearInterval(slpT); slpT = 0;
+  if (slp && slp.off && A._audio === slp.off && A._fadeTo) A._fadeTo(slp.off, (A._AC || {}).vol || .88, .4);   // 正在淡出時改設定：音量先拉回來
+  clearInterval(slpT); slpT = 0; A._stopEnd = null;
   if (!v) { slp = null; paint(); if (H.toast) H.toast(tr('已取消睡眠定時器')); return; }
   slp = v === 'song' ? { song: curKey() } : { end: Date.now() + v * 60000 };
+  if (slp.song) A._stopEnd = () => done('這首播完了，已暫停播放');
   slpT = setInterval(tick, 500);
   paint();
   if (H.toast) H.toast(v === 'song' ? tr('這首播完就停') : tr('{0} 分鐘後停止播放').replace('{0}', v));
@@ -68,10 +72,10 @@ export function paint() {
     const more = top.querySelector('.amp-more'); top.insertBefore(p, more || null);
   }
   p.hidden = false;
-  const txt = slp.song ? tr('這首播完') : mmss(slp.end - Date.now());
+  const txt = slp.off ? '0:00' : slp.song ? tr('這首播完') : mmss(slp.end - Date.now());
   if (p._t !== txt) { p._t = txt; p.innerHTML = IC_MOON + '<span>' + esc(txt) + '</span>'; p.setAttribute('aria-label', sleepLabel() + '，' + tr('按一下調整或取消')); }
 }
-function closeSleepMenu() { if (slpMenu) { slpMenu.remove(); slpMenu = null; document.removeEventListener('pointerdown', outside, true); } }
+export function closeSleepMenu() { if (!slpMenu) return false; { slpMenu.remove(); slpMenu = null; document.removeEventListener('pointerdown', outside, true); } return true; }
 const outside = e => { if (slpMenu && !slpMenu.contains(e.target)) closeSleepMenu(); };
 export function openSleepMenu(anchor) {
   if (slpMenu) return closeSleepMenu();
@@ -100,7 +104,7 @@ export function shareUrl(pl) {
 }
 export async function share(pl) {
   if (!pl || !(pl.ids || []).length) { if (H.toast) H.toast(tr('清單是空的，先加幾首歌再分享')); return; }
-  const url = shareUrl(pl), title = tr('播放清單「{0}」').replace('{0}', pl.name);
+  let url = shareUrl(pl); if (pl.vo && H.io) { try { url = await H.io('urlOf', pl); } catch (e) {} } const title = tr('播放清單「{0}」').replace('{0}', pl.name);
   try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); if (H.toast) H.toast(tr('已複製分享連結，貼給朋友就能匯入')); }
   catch (e) { prompt(tr('複製這個連結分享給朋友：'), url); }
@@ -112,12 +116,13 @@ export function parseShare(q) {
 }
 /* 開了分享連結：曲庫載好後打開播放清單面板，最上面問要不要匯入 */
 async function offerImport() {
-  const got = parseShare(A._plShareQ); A._plShareQ = null; if (!got) return;
+  const q = A._plShareQ, got = parseShare(q); A._plShareQ = null; if (!got) return;
   try { await (A.loadSongs && A.loadSongs()); } catch (e) {}
   for (let i = 0; i < 40 && !((A.state.songs || []).length); i++) await new Promise(r => setTimeout(r, 250));
-  const list = got.ids.map(H.songById).filter(Boolean);
+  let own = null; if (q.v && H.io) own = await H.io('openShared', q).catch(() => null);   // 有附演唱版本（js/ampio.js）；載不到就只帶歌
+  const list = own ? own.songs : got.ids.map(H.songById).filter(Boolean);
   if (!list.length) { if (H.toast) H.toast(tr('分享的播放清單裡的歌這裡都找不到')); return; }
-  H.openFull('lib');
+  H.openFull('pl');
   setTimeout(() => {
     const side = document.querySelector('.amp-full .amp-side'); if (!side) return;
     const box = document.createElement('div'); box.className = 'amp-shr'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', tr('收到分享的播放清單'));
@@ -128,7 +133,8 @@ async function offerImport() {
     box.addEventListener('click', e => {
       const b = e.target.closest('[data-s]'); if (!b) return; e.stopPropagation();
       const a = b.dataset.s; box.remove();
-      if (a === 'imp') { const p = H.newPl(name); if (!p) return; H.addToPl(p.id, list.map(s => s.id)); H.openPl(p.id); }
+      if (a === 'imp' && own) { const r = own.save(name); if (r) H.openPl(r[0]); }
+      else if (a === 'imp') { const p = H.newPl(name); if (!p) return; H.addToPl(p.id, list.map(s => s.id)); H.openPl(p.id); }
       else if (a === 'play') H.playList(list, 0);
     });
     try { box.querySelector('button').focus({ preventScroll: true }); } catch (e) {}

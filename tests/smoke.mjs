@@ -16,7 +16,7 @@ const CASES = [
   ['cards', /共 [\d,]+ 張/], ['chars', /角色圖鑑/], ['fixtures', /共 [\d,]+ 項/], ['mstalk', /已看過 \d/], ['story', /活動劇情/], ['news', /遊戲公告/], ['b30', /B30/], ['account', /登入|我的帳號/], ['event', /活動總覽/], ['favs', /收藏與待辦/], ['car', /私車排班/],
   ['skillmult', /同團同色/], ['wl3pow', /336,000/], ['wlsup', /WL 後排加成/], ['rank', /活動排名|排名與榜線/], ['haruki', /Haruki 專區/],
   ['dolls', /本月角色|台服月份/], ['bonuscards', /加成屬性|活動加成怎麼算/], ['distrib', /期卡池/],
-  ['lookup', /玩家 ID|Player ID/], ['cardlib', /共 [\d,]+ 張/], ['gachasim', /招募點數保底|天井期望/], ['teampower', /隊伍綜合力/], ['wallpaper', /桌布|設計/],
+  ['lookup', /玩家 ID|Player ID/], ['cardlib', /共 [\d,]+ 張/], ['gachasim', /招募點數保底|天井期望/], ['teampower', /隊伍綜合力/], ['wallpaper', /桌布|設計/], ['sharezone', /共 \d+ 張/],
   ['songcard', /片假名轉換器|樂曲追加圖/], ['chart', /譜面預覽|每欄小節數/], ['chartsim', /範例譜面|音符速度/],
   ['evinfo', /活動資料|排名獎勵|時程/],
   ['sched', /排程預測|逐期回測|未來活動/],
@@ -186,7 +186,8 @@ for (const mobile of [false, true]) {
       await page.setInputFiles('#file', { name: 't.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
       await page.waitForSelector('#setCard:not([hidden])', { timeout: 10000 });
       await page.selectOption('#q', '1'); await page.fill('#n', '40'); await page.dispatchEvent('#n', 'input');
-      // 線稿優先＋畫一筆重點區域（桌機用滑鼠拖）
+      // 線稿優先＋畫一筆重點區域（桌機用滑鼠拖）；都在「進階設定」裡，先展開
+      await page.click('.nc-adv > summary');
       await page.check('#lineP');
       if (!mobile) { await page.click('#impOpen'); const ic = await page.$('#impCv'); await ic.scrollIntoViewIfNeeded(); const bb = await ic.boundingBox(); await page.mouse.move(bb.x + bb.width * 0.2, bb.y + bb.height * 0.5); await page.mouse.down(); await page.mouse.move(bb.x + bb.width * 0.6, bb.y + bb.height * 0.5, { steps: 6 }); await page.mouse.up(); }
       const impTag = await page.textContent('#impTag');
@@ -236,6 +237,47 @@ for (const mobile of [false, true]) {
       why = errors[0] || (r.n !== 50 ? '排行 ' + r.n + ' 列' : !r.badges ? '有列沒有難度標籤' : r.top !== '最高' ? '第 1 名差距是 ' + r.top : +r.songs <= 700 ? '曲庫只有 ' + r.songs + ' 首' : !moyu ? '摸魚優先沒結果' : song.n < 5 || song.best !== 1 ? '單曲 ' + song.n + ' 列、最佳 ' + song.best : solo === song.ep ? '切單人數字沒變' : overflow ? '橫向溢出' : '');
     } catch (e) { why = e.message.slice(0, 120); }
     console.log((ok ? 'ok  ' : 'FAIL') + ' ' + (mobile ? 'mobile ' : 'desktop') + ' ep-calc' + (why ? ' — ' + why : ''));
+    if (!ok) fail++;
+    await ctx.close();
+  }
+}
+
+// 獨立頁：AI 聊天（hi.html）。後端用假的回應：只開放給登入者時要出登入鈕；訪客不用登入就能問，看到剩幾成；串流的回答要畫成表格、回答裡的 HTML 只能是字；
+// 平板開著清單轉橫不能鎖死；試用額度用完要出登入鈕、不能再送；不能有 JS 錯誤、手機不能橫向溢出。
+{
+  const ORIGIN = new URL(BASE).origin;
+  const cors = { 'access-control-allow-origin': ORIGIN, 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, POST' };
+  const text = '結論 <img src=x onerror=alert(1)>\n\n| a | b |\n|---|---|\n| 1 | 2 |\n', msg = { id: 'm', role: 'assistant', at: 0, parts: [{ t: 'text', text }], files: [], sources: [], state: 'done', cost: 0.01 };
+  const sse = [['start', { msg_id: 'm' }], ['step', { i: 0, k: 'search', label: 'x', done: true }], ['text', { d: text }], ['done', msg]].map(([n, d]) => `event: ${n}\ndata: ${JSON.stringify(d)}\n\n`).join('');
+  for (const mobile of [false, true]) {
+    const ctx = await browser.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 }, isMobile: mobile, hasTouch: mobile });
+    let open = false, me = { ok: true, kind: 'guest', name: '', admin: false, upload: false, max_text: 8000, default_grade: 1, left_pct: 80, reset_at: null, block: null, fit: [1, 2] };
+    await ctx.route(/games\.project-sekai-center\.com\/hi\//, (r, req) => {
+      const u = new URL(req.url()).pathname, J = (o, status = 200) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(o) });
+      if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+      if (!open) return J({ error: 'not_signed_in', message: '請先登入。' }, 401);
+      if (u === '/hi/me') return J(me);
+      if (u === '/hi/chars') return J({ chars: [{ key: 'miku', hello: '嗨', asks: ['一', '二', '三', '四'] }] });
+      if (u === '/hi/chats') return J(req.method() === 'POST' ? { id: 'c1' } : { chats: [] });
+      return r.fulfill({ status: 200, headers: cors, contentType: 'text/event-stream', body: sse });
+    });
+    const page = await ctx.newPage(); const errors = [];
+    page.on('pageerror', e => errors.push(e.message.slice(0, 160)));
+    let ok = false, why = '';
+    try {
+      await page.goto(ORIGIN + '/hi.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.waitForSelector('.login a[href*="/auth/discord?r=%2Fhi"]', { timeout: 15000 });
+      open = true; await page.reload(); await page.waitForSelector('.eg button', { timeout: 15000 });
+      await page.fill('#text', '測試'); await page.click('#send'); await page.waitForSelector('.a .end', { timeout: 15000 });
+      const r = await page.evaluate(() => ({ table: document.querySelectorAll('.a td').length, img: document.querySelectorAll('.a img').length, use: document.querySelector('#use').textContent, hello: document.querySelector('#hello').textContent, over: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 }));
+      if (mobile) { await page.setViewportSize({ width: 820, height: 1100 }); await page.click('#menu'); await page.setViewportSize({ width: 1180, height: 820 }); await page.waitForTimeout(300); }
+      const stuck = await page.evaluate(() => document.querySelector('#main').hasAttribute('inert'));
+      if (mobile) await page.setViewportSize({ width: 390, height: 844 });
+      me = { ...me, left_pct: 0, block: 'cap_guest', block_message: 'x', block_reset: null }; await page.reload(); await page.waitForSelector('#limB', { timeout: 15000 });
+      await page.fill('#text', '再問'); const off = await page.isDisabled('#send');
+      why = errors[0] || (stuck ? '轉橫後主畫面按不動' : !off ? '額度用完還能送' : r.table !== 2 ? '表格沒畫出來' : r.img ? '回答裡的 HTML 變成標籤' : r.hello !== '嗨' ? '招呼沒換成角色的' : r.use !== '剩約 80%' ? '用量顯示 ' + r.use : r.over ? '橫向溢出' : ''); ok = !why;
+    } catch (e) { why = e.message.slice(0, 120); }
+    console.log((ok ? 'ok  ' : 'FAIL') + ' ' + (mobile ? 'mobile ' : 'desktop') + ' hi' + (why ? ' — ' + why : ''));
     if (!ok) fail++;
     await ctx.close();
   }

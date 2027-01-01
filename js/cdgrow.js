@@ -30,6 +30,8 @@ const CSS = `
 .cg-th img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;display:block;background:var(--card-2)}
 .cg-th span{display:block;font-size:11px;color:var(--text-2);padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cg-th i{position:absolute;top:3px;right:3px;padding:1px 5px;border-radius:var(--r-pill);background:rgba(10,14,28,.78);color:#ffd94d;font-size:10px;font-style:normal;font-weight:800}
+/* 手機概要分頁：圖下已有「‹ 列表第 N 張 ›」，底部那組上一筆／下一筆不重複 */
+@media (max-width:640px){#dbPickDlg[data-kind="card"][data-mt="sum"] .pn-nav{display:none}}
 `;
 
 export function mount(app) {
@@ -58,7 +60,7 @@ function tp(app) {
 }
 
 const sum3 = t => t ? t[0] + t[1] + t[2] : 0;
-const RAR = { 1: '★1', 2: '★2', 3: '★3', 4: '★4', 9: '生日' };
+const rarSt = (r, t) => window.SekaiRar ? window.SekaiRar.el(r, { all: 1, t }) : r === 9 ? '生日' : '★' + r;   // 縮圖角標：幾星就放幾顆（js/nameic.js 開站後就載了 js/rar.js）
 
 function extend(app, o, s) {
   const id = s.dbPick.id, J = app.SRV !== 'jp' && app._cdJp, C = app._cdJpC;
@@ -100,7 +102,7 @@ function growth(app, o, s, r, ex) {
   o.cgOn = true;
   o.cgSteps = steps.map(x => Object.assign(x, { noDec: !x.dec, noInc: !x.inc }));
   o.cg = { perf: app.n(v[0]), tech: app.n(v[1]), stam: app.n(v[2]), total: app.n(tot),
-    note: app.fmt('全部培育完的綜合力 {0}', app.n(maxAll[0] + maxAll[1] + maxAll[2])), noEp: hasEp ? '' : '這張卡沒有卡片劇情加成',
+    note: app.fmt('全部培育完的綜合力（不含畫布）{0}', app.n(maxAll[0] + maxAll[1] + maxAll[2])), noEp: hasEp ? '' : '這張卡沒有卡片劇情加成',
     hint: canT && !g.tr ? app.fmt('未特訓最高 Lv {0}', cap) : '' };
   o.onCgStep = e => {
     const d = e.currentTarget.dataset, c = app._cg; if (!c) return;
@@ -114,7 +116,7 @@ function growth(app, o, s, r, ex) {
 /* ---------- 同一期活動／卡池的卡、這個角色的其他卡 ---------- */
 function related(app, o, r, cards, ext) {
   const id = r[0], rel = x => (ext[x[0]] || [])[1] || 0, r0 = rel(r);
-  const th = x => ({ id: x[0], name: app.zh ? app.zh(x[7]) : x[7], rar: RAR[x[2]] || '', img: app.cardImg(x[8], x[2]) });
+  const th = x => ({ id: x[0], name: app.zh ? app.zh(x[7]) : x[7], rarSt: rarSt(x[2], 1), img: app.cardImg(x[8], x[2]) });
   const secs = [];
   if (r0) {
     const same = cards.filter(x => x[0] !== id && x[8] && rel(x) && Math.abs(rel(x) - r0) * 1000 < DAY).sort((a, b) => (b[2] % 9) - (a[2] % 9) || a[0] - b[0]);

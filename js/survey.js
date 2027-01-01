@@ -56,7 +56,7 @@ const CSS = `
 .sv-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-3,#778)}
 .sv-btn{min-height:38px;padding:0 16px;border:1px solid var(--border,#dfe3ec);border-radius:var(--r-pill);background:var(--card,#fff);color:var(--text-2,#445);font:700 13px inherit;cursor:pointer}
 .sv-btn:disabled{opacity:.4;cursor:default}
-.sv-btn.p{border-color:transparent;background:var(--accent-solid,#0b8fa3);color:#fff}
+.sv-btn.p{border-color:transparent;background:var(--cta,#0b7f8a);color:#fff}
 .sv-h{font-size:18px;font-weight:800;color:var(--ink,#111);margin:0 0 6px}
 .sv-p{font-size:13px;line-height:1.7;color:var(--text-2,#445);margin:0 0 12px}
 .sv-list{display:grid;gap:8px;margin:0 0 14px}

@@ -7,11 +7,8 @@
         <button type="button" class="set-btn set-btn-p" onClick="{{ onGo }}" data-p="account" style="min-height:40px;margin-top:10px">登入</button>
       </div>
     </sc-if>
-    <sc-if value="{{ acPending }}">
-      <div style="padding:26px;text-align:center;color:var(--text-2);font-size:13px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);line-height:1.9">
-        你的帳號還在等待管理員核准，核准後就能使用 AI 助手。<br>
-        <a class="u-cf13" href="?page=account">前往我的帳號送出申請</a>
-      </div>
+    <sc-if value="{{ acBlocked }}">
+      <div class="empty">這個帳號已停權，不能使用 AI 助手。</div>
     </sc-if>
     <sc-if value="{{ acReady }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px">

@@ -9,6 +9,7 @@
    角色頭像、屬性圖示、站標是本站檔案；載不到的圖就略過，不讓整張失敗。
    稱號照 js/honor.js 的 honorView／bondsView（同一套疊圖資料）畫；這支只呼叫它，不改它。
    相容性：不用 ?. ?? ??= ||=、.at()、findLast、structuredClone、正規式 lookbehind／具名群組（iPad 舊版 WebKit）。 */
+import '/js/rar.js?v=237d8eb4f5';   // 稀有度圖示（window.SekaiRar）
 
 const DIFFS = ['easy', 'normal', 'hard', 'expert', 'master', 'append'];
 const DN = { easy: 'EASY', normal: 'NORMAL', hard: 'HARD', expert: 'EXPERT', master: 'MASTER', append: 'APPEND' };
@@ -235,7 +236,8 @@ const CSS = `
 .pc-at{position:absolute;left:5%;top:5%;width:24%;height:24%;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 .pc-mr{position:absolute;right:4%;top:4%;min-width:24%;aspect-ratio:1;border-radius:50%;background:linear-gradient(135deg,#ffe27a,#f39a12);color:#4a2a00;font:800 .72em/1 ${MONO};display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .pc-st{position:absolute;left:5%;bottom:4%;display:flex;gap:1px;width:70%}
-.pc-st svg,.pc-st img{width:20%;max-width:16px;height:auto;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+.pc-st rar-s{display:flex;width:100%}
+.pc-st img.rar-i{width:23%!important;max-width:19px!important;height:auto!important;margin:0 -2% 0 0!important}
 .pc-lv{margin-top:4px;font:var(--pc-w1) .8em/1.2 ${MONO};color:var(--pc-ink2)}.pc-lv b{color:var(--pc-ink)}
 .pc-ctw{overflow-x:auto}
 .pc-ct{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:.86em;table-layout:fixed}
@@ -271,7 +273,6 @@ const DIAM = {
   ap: '<svg viewBox="0 0 20 20" aria-hidden="true"><defs><linearGradient id="pcap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9fd2"/><stop offset=".35" stop-color="#ffe27a"/><stop offset=".7" stop-color="#8fe3ff"/><stop offset="1" stop-color="#c89bff"/></linearGradient></defs><path d="M10 1.5 18.5 10 10 18.5 1.5 10z" fill="url(#pcap)" stroke="#7a52c8" stroke-width="1.4"/><path d="M10 5 15 10 10 15 5 10z" fill="#fff"/></svg>'
 };
 const ROWS = [['clear', 'Clear', 'clear', 'CLR'], ['fc', 'Full Combo', 'fc', 'FC'], ['ap', 'All Perfect', 'ap', 'AP']];
-const STAR = c => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 14.6 8.9 20.8 9.6 16.2 13.8 17.5 20 12 16.9 6.5 20 7.8 13.8 3.2 9.6 9.4 8.9z" fill="' + c + '" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 const RAR_FR = { 1: '#b9c2d0', 2: '#7cc4e8', 3: 'linear-gradient(135deg,#fff0b8,#e3a933 50%,#ffd56a)', 4: 'linear-gradient(135deg,#ff9fd2,#ffd76a 35%,#8fe3ff 68%,#c89bff)', 9: 'linear-gradient(135deg,#ffb3d6,#ff6fae 50%,#ffc6e0)' };
 
 /* 這位玩家能畫的資料（畫面、Canvas 共用） */
@@ -307,7 +308,7 @@ function blockHTML(k, P, M, env, s, hons) {
   if (k === 'D') {
     return '<div class="pc-blk pc-d">' + H('隊伍') + '<div class="pc-deck">' + M.deck.map(x => {
       const c = x.c, u = x.u, r = c[2], fr = dk.indexOf('f') >= 0, at = ATTRS[c[3]];
-      const stars = r === 9 ? '<img src="img/ui/rar-bday.svg" alt="">' : new Array(Math.max(1, Math.min(4, r)) + 1).join(STAR(u.tr ? '#ff7cc6' : '#f5b014'));
+      const stars = window.SekaiRar.html(r, { all: 1, t: u.tr });
       return '<div class="pc-cd' + (fr ? ' fr' : '') + '" title="' + esc(c[7] || '') + '"><div class="pc-th" style="--pc-fr:' + (RAR_FR[r] || RAR_FR[1]) + '">' +
         '<img class="t" src="' + esc(art(env, c, u)) + '" alt="' + esc(c[7] || '') + '" loading="lazy" decoding="async" referrerpolicy="no-referrer">' +
         (dk.indexOf('a') >= 0 && at ? '<img class="pc-at" src="' + attrIc(at) + '" alt="' + at + '">' : '') +
@@ -578,11 +579,6 @@ function drawDiamond(g, kind, cx, cy, r) {
   diamondPath(g, cx, cy, r); g.fillStyle = f; g.fill(); g.lineWidth = Math.max(1.5, r * 0.14); g.strokeStyle = kind === 'ap' ? '#7a52c8' : kind === 'fc' ? '#c23a83' : '#c98d12'; g.stroke();
   diamondPath(g, cx, cy, r * 0.55); g.fillStyle = kind === 'ap' ? '#ffffff' : kind === 'fc' ? '#ffe0f0' : '#fff4c6'; g.fill();
 }
-function starPath(g, cx, cy, r) {
-  g.beginPath();
-  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? r * 0.48 : r; const x = cx + Math.cos(a) * rr2, y = cy + Math.sin(a) * rr2; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
-  g.closePath();
-}
 function fillFrame(g, r, x, y, w, h) {
   const stops = { 3: ['#fff0b8', '#e3a933', '#ffd56a'], 4: ['#ff9fd2', '#ffd76a', '#8fe3ff', '#c89bff'], 9: ['#ffb3d6', '#ff6fae', '#ffc6e0'] }[r];
   if (!stops) return r === 2 ? '#7cc4e8' : '#b9c2d0';
@@ -661,7 +657,7 @@ async function renderPng(P, s, env, hons) {
   ATTRS.forEach(a => want('a_' + a, attrIc(a), false));
   M.chars.forEach(x => want('c' + x.id, charIc(x.id), false));
   if (P.chal && P.chal.best) want('c' + P.chal.best.id, charIc(P.chal.best.id), false);
-  want('bday', 'img/ui/rar-bday.svg', false);
+  jobs.push(window.SekaiRar.load());
   want('logo', 'icons/icon-192.png', false);
   const bsrc = bgSrc(s, M, env); if (bsrc) want('bg', bsrc, !/^data:/.test(bsrc));
   const HL = [];
@@ -720,8 +716,7 @@ async function renderPng(P, s, env, hons) {
         const at = ATTRS[d.c[3]]; if (dk.indexOf('a') >= 0 && I['a_' + at]) g.drawImage(I['a_' + at], cx + cs * 0.05, cy + cs * 0.05, cs * 0.24, cs * 0.24);
         if (dk.indexOf('m') >= 0 && d.u.mr > 0) { const mr = cs * 0.13, mx = cx + cs - cs * 0.05 - mr, my = cy + cs * 0.05 + mr; g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); const gr = g.createLinearGradient(mx - mr, my - mr, mx + mr, my + mr); gr.addColorStop(0, '#ffe27a'); gr.addColorStop(1, '#f39a12'); g.fillStyle = gr; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#4a2a00'; g.font = '800 ' + Math.round(mr * 1.2) + 'px ' + MONO; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(d.u.mr), mx, my + 1); }
         const ss = cs * 0.15, sy = cy + cs - cs * 0.06 - ss / 2;
-        if (r === 9) { if (I.bday) g.drawImage(I.bday, cx + cs * 0.05, sy - ss / 2, ss, ss); }
-        else for (let j = 0; j < Math.max(1, Math.min(4, r)); j++) { const sx = cx + cs * 0.05 + ss / 2 + j * ss * 0.92; starPath(g, sx, sy, ss / 2); g.fillStyle = d.u.tr ? '#ff7cc6' : '#f5b014'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = '#fff'; g.stroke(); }
+        window.SekaiRar.draw(g, r, cx + cs * 0.05, sy, ss, { all: 1, t: d.u.tr });
         if (lvH) { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = F(w1, 18, true); const t1 = 'Lv.', t2 = String(d.u.lv || '—'), a = g.measureText(t1).width; g.font = F(w2, 18, true); const b = g.measureText(t2).width; const sx = cx + cs / 2 - (a + b) / 2; g.textAlign = 'left'; g.fillStyle = p.ink2; g.font = F(w1, 18, true); g.fillText(t1, sx, cy + cs + lvH / 2 + 4); g.fillStyle = p.ink; g.font = F(w2, 18, true); g.fillText(t2, sx + a, cy + cs + lvH / 2 + 4); }
       });
       return cy + cs + lvH + bp - y;

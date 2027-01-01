@@ -95,7 +95,7 @@ export { DIFF_NAMES };
 export const SONGS = EP_SONGS.map(s => ({
   id: s.id, title: s.t, time: s.time, rate: s.rate, d: s.d,
   bpm: SONG_BPM[s.id] ? SONG_BPM[s.id][0] : 0, bpmRange: SONG_BPM[s.id] ? [SONG_BPM[s.id][1], SONG_BPM[s.id][2]] : null,
-  length: SONG_BPM[s.id] ? SONG_BPM[s.id][3] : Math.round(s.time),
+  length: (SONG_BPM[s.id] && SONG_BPM[s.id][3]) || Math.round(s.time),
 }));
 export const songById = id => SONGS.find(s => s.id === id);
 export const songLevel = (s, diff = 'M') => (s.d[diff] ? s.d[diff][0] : null);

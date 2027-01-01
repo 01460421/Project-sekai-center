@@ -141,7 +141,7 @@ def build_fixtures():
     rows, used_tags = [], set()
     for f in fx:
         g = f.get('mysekaiFixtureTagGroup') or {}
-        tids = [g.get(k) for k in ('mysekaiFixtureTagId1', 'mysekaiFixtureTagId2', 'mysekaiFixtureTagId3') if g.get(k)]
+        tids = [g.get(k) for k in ('mysekaiFixtureTagId1', 'mysekaiFixtureTagId2', 'mysekaiFixtureTagId3', 'mysekaiFixtureTagId4') if g.get(k)]
         # 標籤裡「跟家具同名」的那條只是自己指自己，圖鑑上看不出意義，去掉
         tids = [t for t in tids if t in tag_name and tag_name[t].get('name') != f.get('name')]
         used_tags.update(tids)

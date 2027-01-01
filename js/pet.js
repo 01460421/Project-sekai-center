@@ -11,6 +11,8 @@
      英日介面看不懂中文台詞：對話框改用翻譯過的通用句子，語音照播（是日文）
    · 開站依當地時段（早上、中午、下午、晚上、深夜）打招呼；推角生日（虛擬歌手是紀念日）當天特別問候
    · 拖曳到四個角落吸附（存 localStorage），自動避開播放器、客服鈕、手機底部導覽列、寬螢幕側欄；可收成小圓頭像，或直接關掉（等於關快速開關）
+   · 不蓋內文：預設在右下（601px 以上右側有留給浮動鈕的空欄）；收成頭像而那一側的留白放不下時，靜置 2 秒後靠邊只露一截，
+     碰一下滑出來、再點才展開；展開時往下捲會先收起。手機與平板第一次打開先是頭像
    · 分頁在背景、收起時停止繪製（30 fps 上限）；prefers-reduced-motion 時不做閒置動作；寬度 < 400 縮小；
      元件被擋、模型載不到、不支援 WebGL 就消失，第一次時浮出提示卡說原因（js/errmsg.js） */
 
@@ -97,6 +99,16 @@ const CSS = `
 .pet.min{width:56px;height:56px}
 .pet.min>:not(.pet-head){display:none!important}
 .pet.min .pet-head{display:grid}
+/* 靠邊只露 --pk：按鈕比看得到的寬一點，手指才點得到 */
+.pet.min.tuck{width:28px}
+.pet.min.tuck .pet-head{width:28px;border:0;border-radius:0;background:none;box-shadow:none}
+.pet.min.tuck .pet-head::before,.pet.min.tuck .pet-head img{content:"";position:absolute;top:0;margin:0;box-sizing:border-box}
+.pet.min.tuck .pet-head::before{width:56px;height:56px;border:1px solid var(--border-2,var(--border));border-radius:50%;background:var(--card)}
+.pet.min.tuck .pet-head img{top:6px}
+.pet.min.tuck[data-c$="l"] .pet-head::before{left:calc(var(--pk) - 56px)}.pet.min.tuck[data-c$="l"] .pet-head img{left:calc(var(--pk) - 53px)}
+.pet.min.tuck[data-c$="r"] .pet-head::before{right:calc(var(--pk) - 56px)}.pet.min.tuck[data-c$="r"] .pet-head img{right:calc(var(--pk) - 53px)}
+:root.fab-away .pet:not(.min):not(.drag){opacity:0;visibility:hidden}
+:root.fab-away .pet:has(:focus-visible){opacity:1;visibility:visible}
 @media (max-width:399px){.pet{--pet-w:118px;--pet-h:148px}.pet-bub{font-size:12.5px}}
 @media (prefers-reduced-motion:reduce){.pet,.pet-bub,.pet-bub.on,.pet-cv{transition:none}.pet-sd{animation:none}}
 @media print{.pet{display:none!important}}
@@ -268,7 +280,7 @@ let told = false;
 function why(e) {
   if (told) return; told = true;
   const m = String((e && e.message) || '');
-  import(new URL('/js/errmsg.js?v=b1623a0061', location.origin).href).then(em => {
+  import(new URL('/js/errmsg.min.js?v=ea1659a194', location.origin).href).then(em => {
     if (m === 'webgl') return em.notice({ title: tr('這台裝置不支援 Live2D 桌寵'), hint: tr('桌寵要用 WebGL（瀏覽器的 3D 繪圖）；這個瀏覽器沒有開啟，可以換個瀏覽器，或在瀏覽器設定打開硬體加速。') });
     if (/^load |^live2d$/.test(m)) return em.show(/^load /.test(m) ? 'Failed to fetch' : e, { what: 'Live2D 元件', src: 'Live2D 元件的伺服器（cubism.live2d.com、cdnjs、jsdelivr）' });
     em.show(e, { what: '桌寵模型', src: '素材站', hint: '模型來自外部素材站，可能暫時連不上；之後重新打開「快速開關」的 Live2D 桌寵再試。' });
@@ -379,12 +391,23 @@ function run() {
 /* ---- 位置：四個角落，避開固定在畫面上的播放器、客服鈕、底部導覽列、頁首、寬螢幕側欄 ---- */
 const OBS = ['.dock-bar', '.amp-mini', '.hp-fab', '#appToTop', '#appReloadFab', '.app-head', '.sv-side'];
 function fixedEl(el) { for (let e = el; e && e !== document.body; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') return true; } return false; }
+let tuckT = 0, out = false;   // out：剛被碰過，先整顆露出來
+/* 收成頭像時，那一側的留白放不放得下（56＋12px）：回 0＝放得下，不然回靠邊時可以露出幾 px */
+function peek(left, vw) {
+  const pg = document.querySelector('.sc-page'); if (!box.classList.contains('min') || !pg) return 0;
+  const r = pg.getBoundingClientRect(), cs = getComputedStyle(pg), sn = left && document.querySelector('.side-nav'), n = sn && sn.getBoundingClientRect();
+  const free = left ? r.left + parseFloat(cs.paddingLeft) - (n && n.width && n.left < 40 && n.right < vw * 0.5 ? n.right : 0) : vw - r.right + parseFloat(cs.paddingRight);
+  return free >= 70 ? 0 : Math.max(10, Math.min(24, Math.floor(free) - 2));
+}
+function slideOut(ms) { out = true; clearTimeout(tuckT); tuckT = setTimeout(() => { out = false; place(); }, ms || 2000); place(); }
 function place() {
   if (!box || box.classList.contains('drag')) return;
-  const vw = document.documentElement.clientWidth || innerWidth, vh = innerHeight, W = box.offsetWidth, H = box.offsetHeight;
-  const bottom = corner[0] === 'b', left = corner[1] === 'l';
-  let side = 12;
-  if (left) { const sn = document.querySelector('.side-nav'); if (sn) { const r = sn.getBoundingClientRect(); if (r.width && r.height > vh * 0.6 && r.left < 40 && r.right < vw * 0.5) side = Math.max(side, r.right + 12); } }
+  const vw = document.documentElement.clientWidth || innerWidth, vh = innerHeight;
+  const bottom = corner[0] === 'b', left = corner[1] === 'l', pk = out ? 0 : peek(left, vw);
+  box.classList.toggle('tuck', pk > 0); if (pk) box.style.setProperty('--pk', pk + 'px');
+  const W = box.offsetWidth, H = box.offsetHeight, gap = pk ? 0 : 12;
+  let side = gap;
+  if (left) { const sn = document.querySelector('.side-nav'); if (sn) { const r = sn.getBoundingClientRect(); if (r.width && r.height > vh * 0.6 && r.left < 40 && r.right < vw * 0.5) side = Math.max(side, r.right + gap); } }
   const x0 = left ? side : vw - side - W, x1 = x0 + W;
   let off = 12;
   for (const sel of OBS) for (const el of document.querySelectorAll(sel)) {
@@ -407,7 +430,7 @@ function snap(x, y) {
   ls(POSK, corner);
   box.classList.remove('drag');
   const s = box.style; s.left = s.top = s.right = s.bottom = '';
-  place();
+  slideOut();
 }
 /* 拖曳（滑鼠、手指都行）：移動超過 6px 才算拖，否則是點一下 */
 function dragBind(el, onTap) {
@@ -421,7 +444,7 @@ function dragBind(el, onTap) {
   el.addEventListener('pointermove', e => {
     if (!st || e.pointerId !== st.id) return;
     if (!moved && Math.hypot(e.clientX - st.x, e.clientY - st.y) < 6) return;
-    if (!moved) { moved = true; box.classList.add('drag'); if (bub) bub.classList.remove('on'); }
+    if (!moved) { moved = true; box.classList.remove('tuck'); st.dx = Math.min(st.dx, box.offsetWidth); box.classList.add('drag'); if (bub) bub.classList.remove('on'); }
     const s = box.style, W = box.offsetWidth, H = box.offsetHeight;
     s.right = s.bottom = 'auto';
     s.left = Math.max(0, Math.min(innerWidth - W, e.clientX - st.dx)) + 'px';
@@ -451,7 +474,13 @@ function build() {
   cv = box.querySelector('.pet-cv'); bub = box.querySelector('.pet-bub');
   document.body.appendChild(box);
   dragBind(box.querySelector('.pet-hit'), talk);
-  dragBind(box.querySelector('.pet-head'), () => setMin(false));
+  const hd = box.querySelector('.pet-head');
+  let peeked = false;   // 這一下按下去時還靠在邊上：只滑出來，再點一次才展開
+  hd.addEventListener('pointerdown', () => { peeked = box.classList.contains('tuck'); }, true);
+  hd.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && box.classList.contains('tuck')) slideOut(60000); });
+  hd.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && out) slideOut(); });
+  hd.addEventListener('focus', () => { if (hd.matches(':focus-visible')) slideOut(8000); });
+  dragBind(hd, () => { if (peeked) { peeked = false; slideOut(4000); } else setMin(false); });
   bub.addEventListener('click', () => { bub.classList.remove('on'); });
   box.querySelector('.pet-bar').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -480,7 +509,7 @@ function setChara(id, isPicked) {
 }
 function setMin(on) {
   if (!box) return;
-  box.classList.toggle('min', on); ls(MINK, on ? '1' : null);
+  box.classList.toggle('min', on); ls(MINK, on ? '1' : '0'); out = false; clearTimeout(tuckT);
   if (on) { stopVoice(); if (bub) bub.classList.remove('on'); }
   place();
   if (!on && !app && !ready) start(); else run();
@@ -520,8 +549,10 @@ export function mount(app_, opt) {
   build();
   const o = oshi();
   setChara(o || 1 + Math.floor(Math.random() * 26), !!o);
-  corner = /^[tb][lr]$/.test(ls(POSK) || '') ? ls(POSK) : 'bl';
+  corner = /^[tb][lr]$/.test(ls(POSK) || '') ? ls(POSK) : innerWidth >= 601 ? 'br' : 'bl';
   box.dataset.c = corner;
+  const small = ls(MINK) === '1' || (ls(MINK) == null && innerWidth <= 900);
+  if (small) box.classList.add('min');
   place();
   requestAnimationFrame(() => box && box.classList.remove('init'));
   window.addEventListener('sekai-oshi', onOshi);
@@ -530,13 +561,13 @@ export function mount(app_, opt) {
   window.addEventListener('pointermove', onPtr, { passive: true });
   document.addEventListener('visibilitychange', onVis);
   box._iv = setInterval(() => { if (!document.hidden) place(); }, 1500);   // 播放器收合、客服鈕出現、換頁時跟著讓位
-  if (ls(MINK) === '1') { box.classList.add('min'); place(); return; }   // 收起狀態先不載 Live2D，展開才載
+  if (small) return;   // 收起狀態先不載 Live2D，展開才載
   start();
 }
 export function unmount() {
   if (!mounted) return;
   mounted = false; gen++; ready = false;
-  clearTimeout(idleT); clearTimeout(bubT); clearTimeout(placeT); stopVoice();
+  clearTimeout(idleT); clearTimeout(bubT); clearTimeout(placeT); clearTimeout(tuckT); out = false; stopVoice();
   window.removeEventListener('sekai-oshi', onOshi);
   window.removeEventListener('storage', onStorage);
   window.removeEventListener('resize', onResize);

@@ -24,6 +24,24 @@ class_name = "AiRelay"
 tag = "v2"
 new_sqlite_classes = ["AiRelay"]
 
+# hi 聊天頁：每個對話一個，負責呼叫 Claude、寫回 D1、把串流廣播給瀏覽器，見 src/hi.js
+[[durable_objects.bindings]]
+name = "HI_CHAT"
+class_name = "HiChat"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["HiChat"]
+
+# 小幫手設定頁的智能助手：每次問答一個，見 src/nekoai.js（沒有這段也能用，但長回答可能中斷）。要立刻關掉助手：[vars] NEKO_AI_OFF = "1"
+[[durable_objects.bindings]]
+name = "NEKO_AI"
+class_name = "NekoAi"
+
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["NekoAi"]
+
 # 看門狗：alarm 失敗只會重試 6 次，鏈斷了就永遠不再跑。
 # 每分鐘來敲一次，沒排程就把它重新排起來。
 [triggers]
@@ -62,7 +80,7 @@ AI_MODEL = "claude-opus-5"
 # 留空讓 worker 自動挑這把金鑰可用的最新型號（見 gemini.js 的 pickGeminiModel）。真的要固定再填回來。
 # 2026-09 起額度單位改成「操作」:一次提問／一次截圖辨識算一次,裡面跑幾輪都做到完。
 # 每人每日 AI_OPS_USER 次,台灣時間 00:00 重置;管理員不限。AI_OPS_AUTO 有設才生效
-# (自動核准、未人工覆核的帳號)。AI_CAP_USER／AI_CAP_ADMIN 已停用,留著只是紀錄。
+# (新帳號、管理員沒有手動核准過的)。AI_CAP_USER／AI_CAP_ADMIN 已停用,留著只是紀錄。
 # 注意:雙路並行一次操作會同時打兩家,錢大約是單路的兩倍,但仍算「一次操作」。
 # 若之後把 dual 開放給所有人,這個數字要重新評估。
 AI_OPS_USER = "20"
@@ -115,18 +133,9 @@ BOT_API_BASE = "https://pjsk-bot.gsat-english.workers.dev"
 BOT_OWNER_UIDS = ""
 CAIBOT_OWNER = ""
 
-# 申請自動審核。
-# AI_REVIEW_MODEL 跟站內助手分開:這裡只是判斷一句話是不是廣告或亂填,
-# 不需要助手那種要查表、要交叉比對的能力,而它是每個申請者都會觸發一次的。
-# AUTO_APPROVE 預設開啟(2026-09-17,站主要求「輸入的 id 有帳號即通過」):
-# 送出申請時查外部 API,帳號存在就當場核准;查不到才留給管理員,永遠不會自動拒絕。
-# 所有權驗證、等級比對、AI 判定仍照跑並寫進通知,但只是給管理員看的訊號,不擋人。
-# 設成 "0" 可退回純人工審核。
-# AI_CAP_AUTO 是自動核准帳號的試用額度:自動放行的帳號沒有人看過,
-# 而以 AI_CAP_USER=400 計,一個惡意帳號當天最多能燒掉 $55;壓在 20 次就是 $3,
-# 等管理員事後覆核(在後台按核准，reviewed_by 就會變成他)才升到正常額度。
-AI_REVIEW_MODEL = "claude-haiku-4-5-20251001"
-AUTO_APPROVE = "1"
+# 帳號一建立就能用，沒有申請審核（2026-12，站長要求）。停權與恢復在後台「使用者」分頁。
+# 這不影響 AI 額度：每日次數看上面的 AI_OPS_USER／AI_OPS_AUTO，站台總量看 AI_CAP_SITE。
+# AI_CAP_AUTO 已停用，留著只是紀錄。
 AI_CAP_AUTO = "20"
 
 # AI 點數方案（beta）。預設關閉 —— 開之前請先設定 PAY_INSTRUCTIONS，
@@ -138,6 +147,54 @@ AI_CAP_AUTO = "20"
 #   AI_PLANS = '[{"id":"std","name":"標準包","points":200,"price":1000}]'
 CREDITS_BETA = "0"
 PAY_INSTRUCTIONS = ""
+
+# hi 聊天頁（/hi/*，src/hi.js），用 ANTHROPIC_API_KEY：
+# - HI_ACCESS：誰能用。"open"＝所有人（沒登入也行）；"approved"＝已核准的帳號；"admin"＝只有站台管理員。停權的帳號都不行。
+# - 額度（美元，台灣時間）：HI_GUEST_USD 訪客每人共多少（不重置）、HI_MONTH_USER 登入者每人每月、
+#   HI_QQ_USD 只有 QQ 身分（沒綁 Discord）的帳號每人共多少（不重置）、
+#   HI_GUEST_DAY_SITE 全部訪客合計每日、HI_MONTH_SITE 全站每月（訪客加登入者）。每輪開始前先預留，用完就擋。
+#   管理員不限額度，花費另外記，不佔全站的份。
+# - HI_OFF："1" 立刻全部關閉。
+# - HI_CALL_MS（選填，毫秒）：配隊這類要在使用者瀏覽器算的工具，等多久算失敗；沒設是 60 秒。
+# 不在這裡的：三個年級各用哪個模型與強度是 src/hi-persona.js 的 GRADES；可上網的網站清單是 src/hi.js 的 WEB_DOMAINS；工具定義是 ../js/hitools.js；站上資料表是 src/hi-data.js。
+# 部署會把 ../js/hitools.js、../js/songsearch.js 一起打包，所以這兩個檔改了也要重新部署。
+HI_ACCESS = "open"
+HI_GUEST_USD = "0.1"
+HI_GUEST_DAY_SITE = "3"
+HI_MONTH_USER = "3"
+HI_QQ_USD = "1"
+HI_MONTH_SITE = "100"
+HI_OFF = ""
+
+# 語音（/hi/chats/<id>/say、/hi/stt；src/tts.js、src/stt.js）。改這裡的數字就能調，不必動程式：
+# - 唸出來用 Google Cloud Text-to-Speech，金鑰 GOOGLE_TTS_KEY 在網站後台「金鑰」區設；沒設時前端改用裝置語音。
+#   TTS_MONTH_SITE 全站每月字數（WaveNet 每月免費 400 萬字，留一點餘裕）、TTS_DAY_USER 登入者每天、TTS_DAY_GUEST 訪客每天。
+# - 聽寫用 Workers AI 的 Whisper：STT_DAY_*_MIN 是每天幾分鐘（全站 200 分鐘約等於每天的免費量）、STT_MAX_SEC 單句秒數、STT_MAX_KB 檔案大小。
+# - TTS_OFF、STT_OFF："1" 立刻關閉那一項。
+TTS_MONTH_SITE = "3500000"
+TTS_DAY_USER = "6000"
+TTS_DAY_GUEST = "1500"
+TTS_OFF = ""
+STT_DAY_SITE_MIN = "200"
+STT_DAY_USER_MIN = "20"
+STT_DAY_GUEST_MIN = "5"
+STT_MAX_SEC = "30"
+STT_MAX_KB = "1024"
+STT_OFF = ""
+
+# 即時對話（/hi/live，src/live.js）：瀏覽器連這個 Worker，再由它連 Google 的 gemini-live-1，用 GEMINI_API_KEY。
+# 預設關，在網站後台打開；分鐘數與每月上限也在後台改（src/liveset.js），下面三個數字只是還沒改過時的預設。
+# - LIVE_DAY_MIN 每人每天幾分鐘、LIVE_ONE_MIN 單次最長幾分鐘（不可超過 14）、LIVE_MONTH_USD 全站每月幾美元。
+# - 每人每天另外有金額上限，照分鐘數算（5 分鐘 1 美元，最少 0.5 美元；src/livecost.js 的 personCap），免得一個人用掉太多全站額度。
+# - LIVE_OFF："1" 強制關閉，後台開了也沒用。LIVE_PRICES（選填，JSON）：Google 改價時覆蓋 src/livecost.js 的單價。
+LIVE_OFF = ""
+LIVE_MODEL = "gemini-live-1"
+LIVE_DAY_MIN = "5"
+LIVE_ONE_MIN = "14"
+LIVE_MONTH_USD = "20"
+
+[ai]
+binding = "AI"
 
 # SEKAI 機器人 Worker 跟這個 Worker 在同一個 Cloudflare 帳號時，可以用 service binding 直接呼叫（不經公網，優先於 BOT_API_BASE）。
 # 確認機器人 Worker 的名稱是 pjsk-bot 之後再拿掉註解。

@@ -64,7 +64,8 @@ if (vc) {
     const notBrowser = (r.missing || []).some(m => m.type === 'header' && m.key === 'user-agent' && /Mozilla/.test(m.value || ''));
     if (!ua && !notBrowser) bad.push('vercel.json：share 路由的 has 要有 user-agent 條件，或 missing 一般瀏覽器的 UA（不然一般瀏覽器也會拿到 share 頁）');
     else if (ua && /googlebot/i.test(ua.value)) bad.push('vercel.json：share 路由不該放 Googlebot');
-    if (first >= 0 && si > first) bad.push('vercel.json：share 路由要放在 "/"、"/app"、"/app.html" 之前');
+    // 只有 ?page=X 形式會跟首頁網址搶；路徑形式 /X 反而要排在 /app 這類獨立短網址後面（正式站找不到 share 檔會直接 404，見 tests/routes.mjs）
+    if (!isPath && first >= 0 && si > first) bad.push('vercel.json：share 路由要放在 "/"、"/app"、"/app.html" 之前');
     if (!(r.missing || []).some(m => m.type === 'query' && m.key === 's')) bad.push('vercel.json：share 路由要有 missing query s（share 頁的 meta refresh 帶 s=1 回主站，沒有這條會無限迴圈）');
     if (!/no-store/.test((r.headers || {})['cache-control'] || '')) bad.push('vercel.json：share 路由（依 UA 改寫）要 no-store，免得 CDN 把爬蟲那份快取給真人');
   }

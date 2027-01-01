@@ -132,7 +132,7 @@ export function isvMembers() {
       const res = isvTeam(deck.map(d => ({ sid: d.sk, ch: d.ch, sup: d.su, sl, rank: 100 })), this._isvSk, 0);
       if (res.missing === deck.length) return null;
       return {
-        text: isvFmt(res.leader) + '/' + isvFmt(res.total), pct: isvFmt(res.pct) + '%', star: res.star,
+        leader: isvFmt(res.leader), total: isvFmt(res.total), pct: isvFmt(res.pct), m: 1 + res.pct / 100, star: res.star,
         rows: res.per.map((p, i) => ({ idx: i + 1, v: isvFmt(p.v) + '%', star: p.star, lead: i === res.leaderIdx,
           parts: p.parts.map(x => ({ t: isvPartText(x), star: !!x.star })).filter(x => x.t) }))
       };

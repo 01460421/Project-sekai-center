@@ -2,6 +2,9 @@
    而且互相 import 會形成循環相依。所以獨立成一個沒有相依的模組。 */
 
 /* 回傳可以放進 Allow-Origin 的具體來源,不允許就回 null（連標頭都不發,瀏覽器自己會擋）。 */
+/* 另外放行的網址（例：小幫手設定頁的獨立子網域），[vars] SITE_ALT 用逗號隔開；只收 https 的完整來源，沒設就沒有 */
+const altOk = (env, o) => /^https:\/\/[a-z0-9.-]+$/.test(o) && String(env.SITE_ALT || '').split(',').some(x => x.trim().replace(/\/+$/, '') === o);
+
 export function allowOrigin(req, env) {
   const o = req.headers.get('Origin');
   if (!o) return null;                      // 同源或非瀏覽器請求,不需要 CORS 標頭
@@ -13,7 +16,7 @@ export function allowOrigin(req, env) {
     const alt = u.hostname.startsWith('www.') ? u.hostname.slice(4) : 'www.' + u.hostname;
     ok.push(u.protocol + '//' + u.host.replace(u.hostname, alt));
   } catch (e) { /* SITE_BASE 設壞了就只比對字串 */ }
-  if (ok.indexOf(o) >= 0) return o;
+  if (ok.indexOf(o) >= 0 || altOk(env, o)) return o;
   if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)) return o;   // 本機開發
   return null;
 }
@@ -50,7 +53,7 @@ export function originIsSite(req, env) {
     const alt = u.hostname.startsWith('www.') ? u.hostname.slice(4) : 'www.' + u.hostname;
     ok.push(u.protocol + '//' + u.host.replace(u.hostname, alt));
   } catch (e) { /* SITE_BASE 設壞了就只比對字串 */ }
-  if (ok.indexOf(o) >= 0) return true;
+  if (ok.indexOf(o) >= 0 || altOk(env, o)) return true;
   if (String(env.CAR_ALLOW_LOCALHOST || '') === '1' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)) return true;
   return false;
 }

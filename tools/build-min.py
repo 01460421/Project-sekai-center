@@ -24,6 +24,7 @@ TARGETS = [
     (ROOT / 'js' / 'app.js', ROOT / 'js' / 'app.min.js', False),
     (ROOT / 'js' / 'ai.js', ROOT / 'js' / 'ai.min.js', True),
     (ROOT / 'js' / 'car.js', ROOT / 'js' / 'car.min.js', True),
+    (ROOT / 'js' / 'sharecharts.js', ROOT / 'js' / 'sharecharts.min.js', True),   # 分享專區的圖表引擎（js/pg-sharezone.js 進頁才載）
     (ROOT / 'js' / 'wallart.js', ROOT / 'js' / 'wallart.min.js', True),   # 桌布專區的繪圖引擎（js/pg-wallpaper.js 進頁才載）
     (ROOT / 'js' / 'wallart2.js', ROOT / 'js' / 'wallart2.min.js', True),   # 桌布專區的後六種設計（選到才載）
     (ROOT / 'js' / 'stkclean.js', ROOT / 'js' / 'stkclean.min.js', True),   # 貼圖製作器的「去掉原本的字」與筆刷（按了才載）
@@ -33,11 +34,23 @@ TARGETS = [
     (ROOT / 'js' / 'chartsim.js', ROOT / 'js' / 'chartsim.min.js', True),   # 全模擬譜面預覽的引擎（js/pg-chartsim.js 進頁才載）
     (ROOT / 'js' / 'mine.js', ROOT / 'js' / 'mine.min.js', True),   # 收藏延伸（js/gx.js 開站後載）
     (ROOT / 'js' / 'cdgrow.js', ROOT / 'js' / 'cdgrow.min.js', True),   # 卡片詳情的培育試算、同一期與同角色的卡（js/gx.js 開站後載）
-    (ROOT / 'js' / 'social.js', ROOT / 'js' / 'social.min.js', True),   # 設定跨裝置同步、公開個人頁、年度回顧（登入核准或進「我的帳號」才載）
+    (ROOT / 'js' / 'social.js', ROOT / 'js' / 'social.min.js', True),   # 設定跨裝置同步、公開個人頁、年度回顧（登入後或進「我的帳號」才載）
     (ROOT / 'js' / 'race.js', ROOT / 'js' / 'race.min.js', True),   # 衝榜與活動工具：時速監控、目標線、控分精準 P、持卡組隊、車隊試算與班表匯出（js/gx.js 進相關頁才載）
     (ROOT / 'js' / 'racex.js', ROOT / 'js' / 'racex.min.js', True),   # 衝榜補強：名次變化、每小時場數熱力圖、活動 P 疊圖（js/race.js 掛上後才載）
     (ROOT / 'js' / 'honor.js', ROOT / 'js' / 'honor.min.js', True),   # 稱號合成：底圖＋稀有度外框＋等級菱形＋名次圖（收集室、Haruki、活動資料用到才載）
     (ROOT / 'js' / 'pcard.js', ROOT / 'js' / 'pcard.min.js', True),   # 帳號分析的「個人檔案」分頁：檔案卡、自訂樣式、下載成圖片（切到那一頁才載）
+]
+# 首頁冷開一定會下載的那批（2026/12 量到原樣上線，註解也一起送）。一支模組只能有一個網址：
+# 這裡列了誰，所有載入點就都要指 .min.js（tests/dyn-import.mjs 會擋同時出現 x.js 與 x.min.js 兩種寫法）。
+TARGETS += [
+    (ROOT / 'support.js', ROOT / 'support.min.js', False),   # 範本引擎（app.html 的 <script>，阻擋渲染）。傳統 script：頂層名稱是全域，不能加 --module／--toplevel。
+    # 輸出一定要跟 support.js 同一層（站根）：js/app.js 是它用 new Function 跑的，裡面 import('./js/x.js') 的相對路徑從它的網址算，放進 js/ 會變成 /js/js/x.js（404）。vercel.json 的 builds／routes 與 sw.js 的 STATIC_RE 都有列它
+    (ROOT / 'js' / 'gx.js', ROOT / 'js' / 'gx.min.js', True),   # 開站後的延伸載入器（js/app.js 載）
+    (ROOT / 'js' / 'gsearch.js', ROOT / 'js' / 'gsearch.min.js', True),   # 全站搜尋（js/gx.js 開站後載）
+    (ROOT / 'js' / 'overlay.js', ROOT / 'js' / 'overlay.min.js', True),   # 浮動層協調（js/gx.js、js/rate.js、js/tips.js 載）
+    (ROOT / 'js' / 'haptics.js', ROOT / 'js' / 'haptics.min.js', True),   # 震動回饋（js/gx.js 開站後載）
+    (ROOT / 'js' / 'tips.js', ROOT / 'js' / 'tips.min.js', True),   # 新功能小提示（js/gx.js 開站後載）
+    (ROOT / 'js' / 'errmsg.js', ROOT / 'js' / 'errmsg.min.js', True),   # 錯誤訊息（js/gx.js 載；amp／radio／report／drama／pet／playguard／oshi／rate 也 import 它）
 ]
 # 頁面模組（js/pg-*.js，app.js 的 PM／loadPm 進頁才載）：一樣壓成 .min.js，換頁時少下載、少解析
 TARGETS += [(p, p.with_name(p.stem + '.min.js'), True) for p in sorted((ROOT / 'js').glob('pg-*.js')) if not p.name.endswith('.min.js')]

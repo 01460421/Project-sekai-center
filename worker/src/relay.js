@@ -5,12 +5,15 @@
    解法：開一個 Durable Object 當中繼，建立時指定在北美西部（locationHint: 'wnam'），之後永遠住在那裡；
    AI 請求交給它代打，出口就固定在美國，跟使用者從哪裡連線無關。中繼本身出錯（不是逾時）就退回直接打。
    只轉發這兩個主機，其他網址照常直接抓；測試注入的假 fetch 不經過中繼。 */
+import { liveRelay } from './live.js';
+
 const HOSTS = new Set(['api.anthropic.com', 'generativelanguage.googleapis.com']);
 const DROP = ['x-relay-to', 'host', 'cf-connecting-ip', 'x-forwarded-for', 'x-real-ip', 'cf-ray', 'cf-ipcountry', 'cf-visitor', 'cdn-loop', 'cf-worker'];
 
 export class AiRelay {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; }
   async fetch(req) {
+    if (new URL(req.url).hostname === 'live') return liveRelay(this, req);   // 即時對話：每個人一個實例（名字 live1:…），網址只有本站的 Worker 組得出來
     let u; try { u = new URL(req.headers.get('x-relay-to') || ''); } catch (e) { return new Response('bad target', { status: 400 }); }
     if (u.protocol !== 'https:' || !HOSTS.has(u.hostname)) return new Response('host not allowed', { status: 403 });
     const h = new Headers(req.headers); DROP.forEach(k => h.delete(k));

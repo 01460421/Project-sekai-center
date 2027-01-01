@@ -1,25 +1,27 @@
 /* ---------- 歌曲預抓：js/amp.js 掛上播放器時載入 ----------
    目標：換下一首（自然播完、按下一首、電台補歌）時幾乎不用等緩衝，iPhone／iPad 也有效。
-   · 預抓：目前這首開始出聲 1.5 秒後，把佇列接下來的 2 首（省流量模式、2g／3g 只抓 1 首）整首抓進 Cache Storage（sekai-audio-v1），
+   · 預抓：目前這首「緩衝夠了」才開始（引擎的 _ahead：載完了、前方有 30 秒而且網速撐得住、或剩不到 30 秒），
+     以前一出聲 1.5 秒就抓，慢速網路兩首搶頻寬，現在這首會一直斷。把佇列接下來的 2 首（省流量模式、2g／3g 只抓 1 首）整首抓進 Cache Storage（sekai-audio-v1），
+     抓不完的（照剛才的網速算，剩下的時間不夠抓整首）就不抓，改由引擎預載的 audio 邊載邊播。正在播的時候切到背景、鎖定畫面也繼續抓，暫停中才不抓。
      一次抓一首（先抓最可能播到的下一首，不跟目前這首搶頻寬）。鍵跟音檔站無關：https://sekai-audio/music/long/<abn>/<abn>.mp3，
      sekai.best 與鏡像 storage.pjsk.moe、日服與台服目錄共用。最多留 6 首，最久沒用到的先刪（目前這首與預抓目標不刪）。
      佇列一變（換歌、洗牌、加歌、刪歌、電台補歌、切原版／世界版）就重算目標，不再需要的請求直接中止（AbortController）。
    · sw.js 只在「確定快取裡有」時接手這兩個音檔站的 music/long/*.mp3（依 Range 回 206），其他一律不碰、照原本走網路。
      SW 閒置會被系統收掉、記憶體裡的清單跟著消失，所以每次建 audio 前先把快取清單 postMessage 過去（訊息會比音檔請求先到）。
-   · 電腦、Android（不是 iOS）：按下一首／自然播完時，引擎預載好的下一首（_nextA）正好是要播的那首就直接沿用，不丟掉重建。
-     _nextA 那首還沒進快取時先只載 metadata，等預抓完成再改回 auto 重載（改從快取拿），同一首不會抓兩次。
+   · 電腦、Android（不是 iOS）：按下一首／上一首時引擎會沿用已經載好的 audio。預載的下一首（_nextA）還沒進快取時先只載 metadata，
+     等預抓完成再改回 auto 重載（改從快取拿），同一首不會抓兩次；預抓停住、失敗或來不及（剩幾秒就要接歌）才中止它、改回從網路載。
    · iPhone／iPad：播放方式完全不動（每首新建、背景時 bgReuse 沿用元素），只是新建的 audio 會直接從快取拿資料。
-   · 安全閥：localStorage 'sekai-pf' = '0' 時整個停用（刪掉快取、通知 SW 清空清單、不沿用 _nextA），行為跟以前一樣。
+   · 安全閥：localStorage 'sekai-pf' = '0' 時整個停用（刪掉快取、通知 SW 清空清單），行為跟以前一樣。
      從快取播的歌出錯就把那首從快取刪掉（引擎重試時改走網路）；同一台瀏覽器累積 3 次就自動關掉預抓。
      沒有 SW 接管（第一次開站、不支援）就不抓：快取用不到，抓了只是浪費流量。
    · 跟其他包裝共存：amp.js 的 bgReuse（_playAbnDirect、_newAudio，只管 iOS 背景）、viz.js 的 crossOrigin（_newAudio）、radio.js（_preloadNext）
-     都是「包一層、呼叫原本的」；這裡也一樣，誰先誰後都行。只有沿用 _nextA 時不往內呼叫 _newAudio（元素是預載時建的，crossOrigin 當時已經設好）。 */
+     都是「包一層、呼叫原本的」；這裡也一樣，誰先誰後都行。 */
 
 const CN = 'sekai-audio-v1', KEY = 'https://sekai-audio/', MAX = 6, LRU = 'sekai-pf-lru', ERR = 'sekai-pf-err';
 const RE = /^https:\/\/(?:storage\.(?:sekai\.best|pjsk\.moe)\/[^/?#]+|[^/?#]+\/audio)\/(music\/long\/([^/?#]+)\/\2\.mp3)(?:[?#]|$)/;
-let A = null, timer = 0, gen = 0, pre = false, take = null, known = [], hooked = false;
+let A = null, timer = 0, gen = 0, pre = false, known = [], hooked = false;
 const jobs = new Map(), bad = new Map();   // 鍵 → { ctl, p }；抓不到的鍵 → 時間（10 分鐘內不再試）
-const st = { done: 0, fail: 0, reuse: 0, abort: 0 };
+const st = { done: 0, fail: 0, abort: 0 };
 
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
 const off = () => ls('sekai-pf') === '0';
@@ -55,41 +57,38 @@ function hook() {
   if (hooked) return; hooked = true;
   /* 引擎每換一首、佇列有變（加歌、刪歌、洗牌、循環模式）都會呼叫 _preloadNext；電台也包了它（先補歌再交回來） */
   const pn = A._preloadNext.bind(A);
-  A._preloadNext = function (...x) { pre = true; try { return pn(...x); } finally { pre = false; kick(); } };
+  A._preloadNext = function (...x) { try { return pn(...x); } finally { kick(); } };
   const bq = A._bumpQ.bind(A);
   A._bumpQ = function (...x) { const r = bq(...x); kick(); return r; };
-  /* 沿用預載好的下一首（不是 iOS）：引擎的 _playAbnDirect 會先 _killAudio（把 _nextA 清掉）再 _newAudio；
-     這裡先把 _nextA 拿走，等引擎要 new 的時候交給它。沒用上（引擎提早 return）就照原本丟掉 */
-  const pd = A._playAbnDirect.bind(A);
-  A._playAbnDirect = function (abn, ...x) {
-    const n = A._nextA;
-    if (!off() && n && !ios() && n._abn === abn && n._song && n._song === A._cur && !n.error && n.paused && n.src) { A._nextA = null; take = n; }
-    try { return pd(abn, ...x); } finally { if (take) { const t = take; take = null; try { A._disposeAudio(t); } catch (e) {} } }
-  };
+  A._pfHas = abn => !off() && known.includes(keyOf(abn));   // 已經在快取裡：引擎不用等緩衝就能預載
+  const mn = A._mkNext.bind(A);
+  A._mkNext = function (...x) { pre = true; try { return mn(...x); } finally { pre = false; } };
   const mk = A._newAudio.bind(A);
   A._newAudio = function (abn) {
     if (known.length) post(known);   // 叫醒 SW、補上清單（SW 剛被收掉時記憶體裡是空的）
-    if (take && take._abn === abn) { const a = take; take = null; reuse(a); return a; }
     const a = mk(abn), k = keyOf(abn);
     guard(a);
-    /* 預載下一首（_preloadNext 裡）而那首還沒進快取：先只載 metadata，預抓完成再重載（從快取拿），不要同一首抓兩次 */
-    if (pre && k && !ios() && !off() && !known.includes(k)) { try { a.preload = 'metadata'; } catch (e) {} a._pfWait = k; setTimeout(() => wake(k, false, a), 30000); }   // 保險：30 秒還沒抓好就照原本從網路載
+    /* 預載下一首（_mkNext 裡）而那首還沒進快取：先只載 metadata，預抓完成再重載（從快取拿），不要同一首抓兩次 */
+    if (pre && k && !ios() && !off() && !known.includes(k) && fresh(k)) { try { a.preload = 'metadata'; } catch (e) {} a._pfWait = k; wait4(a, k, 0); }
     return a;
   };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
   refresh().then(kick);
 }
-/* 沿用的元素：起播秒照目前的完整／試聽設定校正（預載之後可能切過）；只載了 metadata 的改回 auto */
-function reuse(a) {
-  st.reuse++;
-  try {
-    if (a.preload !== 'auto') a.preload = 'auto';
-    const c = A._AC || {}, d = a.duration;
-    if (a.readyState >= 1 && d) {
-      const s = (!A.state.plFull && !a._full && d > c.start + c.fin + c.fout + 2) ? c.start : 0;
-      if (s !== a._st) { a._st = s; a.currentTime = s; }
-    }
-  } catch (e) {}
+const fresh = k => Date.now() - (bad.get(k) || 0) >= 600000;   // 10 分鐘內抓失敗過的不再試
+/* 目前這首還剩幾秒 */
+const left = () => { const a = A._audio, d = a && a.duration; if (!d) return 999; return A._endOf(a) - a.currentTime; };
+/* 預載的下一首在等預抓：預抓還有進度就等（以前固定 30 秒，時間到就同一首再抓一份）；
+   停住、沒在抓、或照目前速度來不及，就中止預抓、改由 audio 直接從網路載（邊載邊播，只要幾秒就能出聲） */
+function wait4(a, k, idle) {
+  setTimeout(() => {
+    if (a !== A._nextA || a._pfWait !== k) return;
+    const j = jobs.get(k), t = Date.now(), l = left();
+    if (!j) { if (idle > 1) wake(k, false); else wait4(a, k, idle + 1); return; }
+    const eta = j.size && j.got ? (j.size - j.got) / (j.got / Math.max(.5, (t - j.at0) / 1000)) : 0;
+    if (l < 12 && A.state.playAbn && (!j.got || eta > l - 4)) { try { j.ctl.abort(); } catch (e) {} jobs.delete(k); st.abort++; wake(k, false); return; }
+    wait4(a, k, 0);
+  }, 1500);
 }
 /* 從快取播的歌出錯（解碼失敗、檔案壞掉）：先通知 SW 不要再接手這首，再從快取刪掉；引擎重試時就改走網路 */
 function guard(a) {
@@ -125,12 +124,11 @@ function run() {
   if (off()) { disable(); return; }
   const want = targets(), ks = want.map(w => w.k);
   for (const [k, j] of jobs) if (!ks.includes(k)) { try { j.ctl.abort(); } catch (e) {} jobs.delete(k); st.abort++; }
-  if (!want.length || document.hidden || !ks.includes(A._nextA && A._nextA._pfWait)) wake('', false);   // 這次不會替預載的下一首抓：改回照原本從網路載
-  if (!want.length || document.hidden) return;   // 背景分頁不抓新的（已經在抓的讓它抓完）
+  if (!want.length || !ks.includes(A._nextA && A._nextA._pfWait)) wake('', false);   // 這次不會替預載的下一首抓：改回照原本從網路載
+  if (!want.length) return;
   const a = A._audio;
   if (!a || !A.state.playAbn || !a._live) { timer = setTimeout(run, 3000); return; }   // 還沒開始出聲（或暫停中）：等一下再看
-  const wait = (a._liveAt || 0) + 1500 - Date.now();
-  if (wait > 0) { timer = setTimeout(run, wait + 50); return; }   // 讓目前這首先緩衝一下
+  if (!A._ahead()) { timer = setTimeout(run, 1000); return; }   // 目前這首緩衝還不夠：不要跟它搶
   seq(want, a._abn).catch(() => {});
 }
 async function seq(want, curAbn) {
@@ -138,12 +136,15 @@ async function seq(want, curAbn) {
   for (const w of want) {
     if (g !== gen) return;
     if (known.includes(w.k) && await c.match(KEY + w.k)) { touch(w.k); wake(w.k, true); continue; }
-    if (Date.now() - (bad.get(w.k) || 0) < 600000) { wake(w.k, false); continue; }
+    if (!fresh(w.k)) { wake(w.k, false); continue; }
     let j = jobs.get(w.k);
+    const a = A._audio, r = A._bw && A._bw.k === (a && a._tok) && A._bw.r;
+    if (!j && w === want[0] && r && a.duration / r > left() - 3) { wake(w.k, false); return; }   // 照剛才的網速，接歌前抓不完整首：讓 audio 邊載邊播，不要抓一半丟掉
+    if (!j && w !== want[0] && !A._ahead()) { kick(); return; }
     if (!j) {
       const ctl = new AbortController();
-      j = { ctl }; jobs.set(w.k, j);
-      j.p = grab(c, w, ctl.signal).catch(() => false).then(ok => {
+      j = { ctl, at0: Date.now(), got: 0, size: 0 }; jobs.set(w.k, j);
+      j.p = grab(c, w, ctl.signal, j).catch(() => false).then(ok => {
         if (jobs.get(w.k) === j) jobs.delete(w.k);
         if (ok) { st.done++; touch(w.k); } else if (!ctl.signal.aborted) { st.fail++; bad.set(w.k, Date.now()); }
         return ok;
@@ -156,20 +157,24 @@ async function seq(want, curAbn) {
   if (g === gen) await prune(c, want.map(w => w.k).concat(keyOf(curAbn), keyOf(A._audio && A._audio._abn)));
 }
 /* 照引擎的候選順序（iOS／sekai.best 掛了先走鏡像）逐一試，拿到完整的 mp3 才存 */
-async function grab(c, w, signal) {
+async function grab(c, w, signal, job) {
   for (const u of w.cands) {
     if (signal.aborted) return false;
-    /* 以前沒有逾時：某個來源連上了卻不回資料時，這首的預抓永遠不結束，排在後面的也跟著不抓（一次只抓一首）。
-       20 秒沒有回應、或整首 3 分鐘還沒下完，就放棄這個來源換下一個 */
+    /* 6 秒沒有回應、或下載到一半 12 秒沒有新資料，就放棄這個來源換下一個（不然排在後面的也跟著不抓） */
     const tc = new AbortController(), ab = () => { try { tc.abort(); } catch (e) {} };
     signal.addEventListener('abort', ab, { once: true });
-    let r, b, tm = setTimeout(ab, 20000);
+    let r, b, tm = setTimeout(ab, 6000);
     try {
       r = await fetch(u, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', signal: tc.signal });
       clearTimeout(tm);
       if (r.status !== 200 || /text|xml|html|json/.test(r.headers.get('content-type') || '')) { ab(); continue; }
-      tm = setTimeout(ab, 180000);
-      b = await r.blob();
+      job.at0 = Date.now(); job.got = 0; job.size = +r.headers.get('content-length') || 0;
+      const rd = r.body && r.body.getReader && r.body.getReader();
+      if (rd) {
+        const ps = [];
+        for (;;) { clearTimeout(tm); tm = setTimeout(ab, 12000); const x = await rd.read(); if (x.done) break; ps.push(x.value); job.got += x.value.length; }
+        b = new Blob(ps); if (job.size && b.size < job.size) continue;   // 傳到一半斷掉的不存
+      } else { tm = setTimeout(ab, 180000); b = await r.blob(); }
     } catch (e) { if (signal.aborted) return false; continue; }
     finally { clearTimeout(tm); signal.removeEventListener('abort', ab); }
     if (b.size < 65536) continue;

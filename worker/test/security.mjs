@@ -565,13 +565,13 @@ else {
     ('u-adm','g-adm','a@x','站長','',NULL,NULL,1,'approved',${t},${t}), ('u-rej','g-rej','r@x','被拒','',NULL,NULL,0,'rejected',${t},${t})`);
   const ck = async u => 'sekai_session=' + await signToken('h-secret', { u, v: 0, e: t + 3600 });
   const own = await ck('u-own'), oth = await ck('u-oth'), adm = await ck('u-adm'), rej = await ck('u-rej');
-  const c1 = await send('POST', '/api/qa', { cookie: own, body: { kind: 'support', title: '帳號還在審核', body: '想問審核要多久' } });
-  ok('審核中的帳號也能開客服留言', c1.status === 200 && c1.j.ok && !!c1.j.id, c1.status, c1.j);
+  const c1 = await send('POST', '/api/qa', { cookie: own, body: { kind: 'support', title: '想問問題', body: '想問站長一件事' } });
+  ok('登入就能開客服留言', c1.status === 200 && c1.j.ok && !!c1.j.id, c1.status, c1.j);
   const tid = c1.j.id;
   const q1n = await send('POST', '/api/qa', { cookie: own, body: { kind: 'question', title: '一般提問', body: '一般提問內容' } });
-  ok('審核中的帳號照舊不能在公開區發文', q1n.status === 403, q1n.status);
+  ok('舊的 pending 帳號已自動開通：公開區不再擋權限（這裡撞到的是發文冷卻）', q1n.status === 429 && q1('SELECT status AS s FROM users WHERE id=?', 'u-own').s === 'approved', q1n.status);
   const cr = await send('POST', '/api/qa', { cookie: rej, body: { kind: 'support', title: '被拒的人', body: '能不能留言' } });
-  ok('被拒絕的帳號不能開客服留言', cr.status === 403, cr.status);
+  ok('停權的帳號不能開客服留言', cr.status === 403, cr.status);
   const lo = await send('GET', '/api/qa?kind=support', { cookie: oth });
   ok('別人的客服留言列表看不到這串', lo.status === 200 && Array.isArray(lo.j.threads) && lo.j.threads.length === 0, lo.j);
   const la = await send('GET', '/api/qa?kind=support', { origin: null });

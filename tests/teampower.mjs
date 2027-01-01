@@ -2,8 +2,9 @@
    1. 資料形狀：兩服都有角色等級、大門、區域道具、專精、前後篇、畫布、等級上限與技能表。
    2. 綜合力跟 WL3 計算器（js/wl3pow.js 的 wpPower）逐隊對帳：同一張卡、同一組加成，兩邊算出來要一模一樣。
    3. 技能實效值與推隊倍率：幾個固定的例子（團分、混團、吸技、角色等級型）。
+   4. VS 卡的大門與團體道具、未滿 5 張不翻倍：固定答案。
    用法：node tests/teampower.mjs   任何一項失敗就 exit 1。 */
-import { tpPower, tpSkills, tpMult, tpTeamInfo, tpMaxLv } from '../js/teampow.js';
+import { tpPower, tpRelevant, tpSkills, tpMult, tpTeamInfo, tpMaxLv } from '../js/teampow.js';
 import { wpPower } from '../js/wl3pow.js';
 let fail = 0, n = 0;
 const ok = (c, m, x) => { n++; if (!c) { fail++; console.log('FAIL ' + m + (x !== undefined ? '：' + JSON.stringify(x).slice(0, 300) : '')); } };
@@ -80,6 +81,28 @@ for (const sfx of ['', '-jp']) {
   ok(M2.eff === 20 && M2.mult === 1.2, '推隊倍率：隊長空著只算隊員 ÷ 5', M2);
   ok(tpMaxLv(P, 4, false) === 50 && tpMaxLv(P, 4, true) === 60 && tpMaxLv(P, 9, true) === 60 && tpMaxLv(P, 1, true) === 20, '等級上限：★4 50／特訓 60、生日 60、★1 20');
   ok(tpTeamInfo([{ ch: 21, attr: 'cool', sup: 'idol' }, { ch: 5, attr: 'cool' }]).common === 'idol', '團體判定：支援 MMJ 的 VS 卡跟 MMJ 算同團');
+}
+
+/* 4. VS 卡：大門看支援團體（遊戲 wordings 的 MSG_MYSEKAI_GATE_DETAIL_ATTENTION）、團體道具取較高的一邊、未滿 5 張不翻倍（各門、各道具不同級的固定答案） */
+{
+  const { P, card, I } = await load('');
+  const mk = id => ({ c: card(id), lv: 0, trained: true, ep: true, canvas: true, mr: 5, sl: 4 });
+  const area = {}; P.area.forEach(it => { area[it[0]] = it[3] === 'unit' && it[4] === 'light_sound' ? 15 : it[3] === 'vs' ? 1 : 0; });
+  const cfg = { area, gate: { light_sound: 10, idol: 40 }, doll: {}, rank: {} };
+  const rin = tpPower(P, [mk(1203)], Object.assign({}, cfg, { area: {} })).per[0];   // 鏡音鈴，支援 Leo/need
+  ok(rin.card.sup === 'light_sound' && rin.base === 39102 && rin.gatePct === 1 && rin.myB === 391, '有支援團體的 VS 卡只吃該團大門：Leo/need Lv10 → 1%、+391', [rin.base, rin.gatePct, rin.myB]);
+  const none = I.CARDS.find(r => r[1] > 20 && r[2] === 4 && r[5] < 0) || I.CARDS.find(r => r[1] > 20 && !card(r[0]).sup) || I.CARDS.find(r => r[1] > 20 && card(r[0]).sup === 'piapro');
+  ok(none && tpPower(P, [mk(none[0])], cfg).per[0].gatePct === 4, '沒有支援團體的 VS 卡取最高的一扇：4%', none && none[0]);
+  const mix = tpPower(P, [mk(1203), mk(1003), mk(949)], cfg).per[0];
+  ok(mix.eff === 'light_sound' && mix.areaPct === 15, '混團的 VS 卡：Leo/need 道具 15% 高於音箱 1%，取 15%', [mix.eff, mix.areaPct]);
+  const vsA = {}; P.area.forEach(it => { vsA[it[0]] = it[3] === 'vs' ? 15 : 0; });
+  ok(tpPower(P, [mk(1203), mk(1003)], Object.assign({}, cfg, { area: vsA })).per[0].eff === 'piapro', '音箱較高時改算虛擬歌手');
+  const rel = new Set(tpRelevant(P, [mk(1203), mk(1003)]));
+  ok(P.area.filter(it => it[3] === 'vs' || it[4] === 'light_sound').every(it => rel.has(it[0])), '用得到的道具：虛擬歌手與支援團體都列');
+  const T1 = tpTeamInfo([card(1203)]);
+  ok(!T1.sameUnit && !T1.sameAttr && T1.common, '未滿 5 張不套用同團、同色翻倍', T1);
+  const full = tpTeamInfo([1, 2, 3, 4].map(ch => ({ ch, attr: 'cool' })).concat([{ ch: 21, attr: 'cool', sup: 'light_sound' }]));
+  ok(full.sameUnit && full.sameAttr && full.all.join() === 'light_sound', '滿 5 張同團同色：翻倍', full);
 }
 
 console.log((fail ? 'FAIL' : 'ok  ') + ` 組隊綜合力：${n - fail}/${n} 項通過`);

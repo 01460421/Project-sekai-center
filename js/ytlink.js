@@ -192,7 +192,7 @@ function scan() {
   if (!APP) return;
   langKey = root.lang || '';
   const slots = document.querySelectorAll('[data-yt-song],[data-yt-q]');
-  const pats = document.querySelectorAll('button[data-p="songs"][data-patch*="songId"]:not(.hn-it)');   // 首頁「最新歌曲」是封面卡格線，底下不另起一排 YouTube 連結
+  const pats = document.querySelectorAll('button[data-p="songs"][data-patch*="songId"]:not(.hn-it):not(.twp-row)');   // 首頁「最新歌曲」是封面卡格線，底下不另起一排 YouTube 連結；台服尚未實裝（.twp-row）是密集清單，點進詳情才列
   const det = !!(APP.state && APP.state.songId);
   if (!slots.length && !pats.length && !det) { if (rows.size) fillGridRows([]); return; }
   if (!YT) { load(); return; }   // 資料到了 load() 會再叫一次 scan

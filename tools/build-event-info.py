@@ -14,7 +14,8 @@ eventExchangeSummaries（活動商店換到的卡＝活動獲取）、resourceBo
   技能練習券 thumbnail/skill_practice_ticket/ticket{id}，素材 thumbnail/material/material{id}，水晶／金幣 thumbnail/common_material。
   每期：[id, 名稱, 類型(marathon|cheerful_carnival|world_bloom), 團體（master 寫 none 時由加成角色推）, 素材名, 開始, 結算, 排名公布, 發放, 結束, 商店截止,
         加成屬性（兩種以上為 all＝全屬性）, [[角色 id, 團體]…（加成角色）], [[卡 id, 角色, 星級, 屬性索引, 素材名, 卡名, 加成%, 隊長加成%, 來源(0 抽卡／1 活動商店)]…],
-        獎勵表鍵, [[章節, 角色 id, 開始, 結算, 結束]…（WL）], [[隊伍 id, 隊伍名]…]（嘉年華）, 中場發表 1, 中場發表 2, 嘉年華主題, 虛擬 Live id]
+        獎勵表鍵, [[章節, 角色 id, 開始, 結算, 結束]…（WL）], [[隊伍 id, 隊伍名]…]（嘉年華）, 中場發表 1, 中場發表 2, 嘉年華主題, 虛擬 Live id,
+        加成 [屬性%, 角色%, 屬性與角色都中%, 例外 [[角色 id, 角色%, 都中%]…]（沒有是空陣列）, [各活動卡的屬性／角色加成%（順序同活動卡）]]（eventDeckBonuses；沒有那種加成是 0）]
   MASTER_SRV=jp 時改吃日服 master、輸出 data/event-info-jp.js（形狀相同）。日服 master 沒有 resourceBoxDetails.json，
   同樣的明細掛在 resourceBoxes.json（35 MB）每個箱子的 details 底下，這裡攤平成同一種列。
 
@@ -22,6 +23,7 @@ eventExchangeSummaries（活動商店換到的卡＝活動獲取）、resourceBo
     MASTER_SRV=jp python3 tools/build-event-info.py    # 日服版
     python3 tools/stamp-assets.py
 """
+import collections
 import json
 import pathlib
 import re
@@ -47,13 +49,36 @@ def load(name):
         return []
 
 
+def deck_bonus_of(card, bonuses, gcu_by):
+    """一張卡吃到的屬性／角色加成：eventDeckBonuses 裡符合的列取最高的一列（不相加）。
+    虛擬歌手要卡片的 supportUnit 跟該列的團體相同；沒有支援團的卡照角色算。"""
+    best = 0
+    for b in bonuses:
+        if b.get('cardAttr') and b['cardAttr'] != card.get('attr'):
+            continue
+        u = b.get('gameCharacterUnitId')
+        if u:
+            g = gcu_by.get(u) or {}
+            if g.get('gameCharacterId') != card.get('characterId'):
+                continue
+            sup = card.get('supportUnit') or 'none'
+            if (card.get('characterId') or 0) > 20 and sup != 'none' and sup != g.get('unit'):
+                continue
+        best = max(best, b.get('bonusRate') or 0)
+    return best
+
+
+def pct(x):
+    return int(x) if x == int(x) else x
+
+
 def main():
     events = load('events')
     if not events:
         print('events.json 沒有資料，不更新', file=sys.stderr)
         return 1
     ev_cards = load('eventCards')
-    deck_bonus = load('eventDeckBonuses')
+    deck_bonuses = load('eventDeckBonuses')
     blooms = load('worldBlooms')
     cc_teams = load('cheerfulCarnivalTeams')
     cc_sum = load('cheerfulCarnivalSummaries')
@@ -136,7 +161,7 @@ def main():
     for c in ev_cards:
         cards_of.setdefault(c['eventId'], []).append(c)
     bonus_of = {}
-    for b in deck_bonus:
+    for b in deck_bonuses:
         bonus_of.setdefault(b['eventId'], []).append(b)
     wl_of = {}
     for w in blooms:
@@ -145,6 +170,22 @@ def main():
     for t in cc_teams:
         teams_of.setdefault(t['eventId'], []).append(t)
     ccs_of = {s['eventId']: s for s in cc_sum}
+
+    def deck_bonus(bl):
+        """eventDeckBonuses → [屬性%, 角色%, 都中%, 例外]：各取最多角色適用的值，數值不同的角色（第 36 期初音未來）列進例外。"""
+        num = lambda v: int(v) if v == int(v) else v
+        mode = lambda vs: collections.Counter(vs).most_common(1)[0][0] if vs else 0
+        attr_r, char_r, both_r = [], {}, {}
+        for b in bl:
+            v = num(b.get('bonusRate') or 0)
+            u = b.get('gameCharacterUnitId')
+            if not u:
+                attr_r.append(v)
+            else:
+                (both_r if b.get('cardAttr') else char_r)[(gcu_by.get(u) or {}).get('gameCharacterId') or u] = v
+        c, t = mode(list(char_r.values())), mode(list(both_r.values()))
+        odd = [[k, char_r.get(k, 0), both_r.get(k, 0)] for k in sorted(set(char_r) | set(both_r)) if char_r.get(k, c) != c or both_r.get(k, t) != t]
+        return [mode(attr_r), c, t] + ([odd] if odd else [])
 
     rows = []
     for e in sorted(events, key=lambda x: x['id']):
@@ -175,6 +216,9 @@ def main():
             card_rows.append([c['cardId'], cd.get('characterId') or 0, RAR.get(cd.get('cardRarityType'), 0),
                               ATTRS.index(cd['attr']) if cd.get('attr') in ATTRS else -1, cd.get('assetbundleName') or '', cd.get('prefix') or '',
                               c.get('bonusRate') or 0, c.get('leaderBonusRate') or 0, 1 if c['cardId'] in ex_cards.get(eid, set()) else 0])
+        # 屬性／角色加成的 %：各期不同（第 36 期以前屬性與角色各 20、World Link 終章 5），不要在前端寫死
+        db = deck_bonus(bl)
+        deck = [*db[:3], db[3] if len(db) > 3 else [], [pct(deck_bonus_of(c_by.get(r[0]) or {}, bl, gcu_by)) for r in card_rows]]
         wl = [[w.get('chapterNo') or 0, w.get('gameCharacterId') or 0, w.get('chapterStartAt') or 0, w.get('aggregateAt') or 0, w.get('chapterEndAt') or 0]
               for w in sorted(wl_of.get(eid, []), key=lambda w: w.get('chapterNo') or 0) if not w.get('isSupplemental')]
         teams = [[t['id'], t.get('teamName') or ''] for t in sorted(teams_of.get(eid, []), key=lambda t: t.get('seq') or 0)]
@@ -182,7 +226,7 @@ def main():
         rows.append([eid, e.get('name') or '', e.get('eventType') or '', unit, e.get('assetbundleName') or '',
                      e.get('startAt') or 0, e.get('aggregateAt') or 0, e.get('rankingAnnounceAt') or 0, e.get('distributionStartAt') or 0,
                      e.get('closedAt') or 0, e.get('distributionEndAt') or 0, attr, chars, card_rows, reward_table(e), wl, teams,
-                     cs.get('midtermAnnounce1At') or 0, cs.get('midtermAnnounce2At') or 0, cs.get('theme') or '', e.get('virtualLiveId') or 0])
+                     cs.get('midtermAnnounce1At') or 0, cs.get('midtermAnnounce2At') or 0, cs.get('theme') or '', e.get('virtualLiveId') or 0, deck])
 
     hn, hg = {}, {}
     RAR_CODE = {'low': 'l', 'middle': 'm', 'high': 'h', 'highest': 'x'}

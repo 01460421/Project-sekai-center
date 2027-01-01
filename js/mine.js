@@ -1,6 +1,6 @@
 /* ---------- 收藏延伸：持卡、卡池、角色串起來（js/gx.js 開站後載這支，主程式沒有預算） ----------
    做法同 js/colframe.js：包住 app.renderVals，在原本算好的值上加欄位與處理函式，不動主程式的狀態結構。
-   持卡一律讀 localStorage['sekai-cards-own']（app.ownSet()，收集率、卡片圖鑑、存石規劃同一份）。
+   持卡一律讀 localStorage[app.CARD_KEY]（台服 sekai-cards-own、日服 sekai-cards-own-jp；app.ownSet()，收集率、卡片圖鑑、存石規劃同一份）。
    · 卡池詳情：這池的 PU 你有幾張、缺哪幾張；首頁卡池卡片標「你有 1/3 張」
    · 卡池結束前提醒：登入後一鍵建立「卡池結束」訂閱（後端 worker/src/watch.js 的 schedule／gacha_end，參數 gid 或 ch），
      推播與 Email 照「我的帳號」的通知設定送；有推角時可以只訂推角的池
@@ -132,9 +132,9 @@ function homeVals(app, o, s, now) {
   const mineB = osShort ? bdayPool(app, osShort, now) : null;
   const anyB = bdayPool(app, '', now);
   const rows = [];
-  if (mineB) rows.push({ ic: '生日', t: app.fmt('推角{0}的生日池', osShort), s: bdayText(app, mineB, now), p: 'gacha', patchJson: JSON.stringify({ gachaGid: mineB.g.id }) });
-  if (anyB && (!mineB || anyB.g.id !== mineB.g.id) && anyB.r[0] - now <= 14 * DAY) rows.push({ ic: '生日', t: app.fmt('{0}的生日池', anyB.ch.join('、')), s: bdayText(app, anyB, now), p: 'gacha', patchJson: JSON.stringify({ gachaGid: anyB.g.id }) });
-  if (rows.length) { o.digestRows = o.digestRows.concat(rows); o.digestEmpty = false; }
+  if (mineB && mineB.r[0] > now) rows.push({ ic: '生日', t: app.fmt('推角{0}的生日池', osShort), s: bdayText(app, mineB, now), p: 'gacha', patchJson: JSON.stringify({ gachaGid: mineB.g.id }) });
+  if (anyB && (!mineB || anyB.g.id !== mineB.g.id) && anyB.r[0] > now && anyB.r[0] - now <= 14 * DAY) rows.push({ ic: '生日', t: app.fmt('{0}的生日池', anyB.ch.join('、')), s: bdayText(app, anyB, now), p: 'gacha', patchJson: JSON.stringify({ gachaGid: anyB.g.id }) });
+  if (rows.length) Object.assign(o, app.digestCut((o.digestAllRows || o.digestRows).concat(rows.map(r => (app.tagTone ? Object.assign(r, app.tagTone(r.ic)) : r)))));   // 開放中的生日池已在「當前主要卡池」，這裡只列還沒開的
 }
 
 /* 卡池詳情：PU 持有對照＋結束前提醒 */
@@ -142,7 +142,7 @@ function gachaVals(app, o, s, now) {
   const gi = o.gachaInfo, gid = s.gachaGid, u = puOf(app, gid);
   if (u) {
     const O = own(app);
-    (gi.cards || []).forEach(c => { if (u.mine) { const t = O.has(c.id) ? ' · 已持有' : ' · 未持有'; c.rar = c.rar + t; if (c.rarBd) c.rarRest = (c.rarRest || '') + t; } });   // 生日卡的 rar 已換成生日標記（js/nameic.js）：後綴也接在 rarRest
+    (gi.cards || []).forEach(c => { if (u.mine) { const t = O.has(c.id) ? ' · 已持有' : ' · 未持有'; c.rar = c.rar + t; const R = window.SekaiRar; if (R) c.rarEl = R.mix(c.rar, { t: c.rarT || R.shown(c.img) }); } });   // 稀有度的圖（js/nameic.js 補的 rarEl）在這之前就做好了：加了後綴要重做
     gi.own = !u.mine ? '還沒有持卡紀錄：到收集率頁勾選或用玩家 ID 讀取後，這裡會標出你還缺哪幾張 PU。'
       : u.have === u.n ? app.fmt('這池的 PU 你全都有了（{0}/{1} 張）', u.have, u.n)
       : app.fmt('你有 {0}/{1} 張 PU，還缺：{2}', u.have, u.n, u.miss.map(c => (app.charShort(c[1]) || '') + '「' + (c[5] || '#' + c[0]) + '」').join('、'));
@@ -210,7 +210,7 @@ function charDetail(app, o, s, now) {
   const id = s.dbPick.id, v = o.dbPickView, short = app.charShort(id) || '';
   if (id > 26) return;
   const rel = [{ n: '個人劇情', p: 'story', patch: { stTab: 'self', dbq: short } }, { n: '區域對話', p: 'story', patch: { stTab: 'talk', stTk: String(id), stArea: 0, dbq: '' } }];
-  const rows = [];
+  const rows = [], last = [];
   if (typeof BORDERS_DB === 'undefined') { if (!app._mineBdb) { app._mineBdb = 1; app.loadBorderDB(); } }
   else {
     /* 活動主角：榜線資料庫的 chara（虛擬歌手寫「WXS未來」這種），較新的期數那邊可能還空著，用卡池表的 ech（活動主角）補 */
@@ -219,7 +219,7 @@ function charDetail(app, o, s, now) {
     (s.gachas || []).forEach(g => { if (g.ech === short && +g.eid && !byId[g.eid] && (app.pd(g.s) || new Date(9e15)).getTime() <= now) { const e = ((window.BORDERS_DB || {}).events || []).find(x => x.id === +g.eid); byId[g.eid] = { id: +g.eid, name: e ? e.name : '' }; } });
     const evs = Object.values(byId).filter(e => e.id).sort((a, b) => b.id - a.id);
     if (evs.length) {
-      rows.push({ l: '主演活動', v: app.fmt('{0} 期：', evs.length) + evs.slice(0, 4).map(e => e.name ? app.fmt('第 {0} 期「{1}」', e.id, e.name) : app.fmt('第 {0} 期', e.id)).join('、') + (evs.length > 4 ? '…' : '') });
+      last.push({ l: '主演活動', v: app.fmt('{0} 期', evs.length), tab: 1 });   // 只寫期數，名稱在「相關」分頁的登場活動時間軸
       evs.slice(0, 3).forEach(e => rel.push({ n: app.fmt('主演：第 {0} 期', e.id), p: 'evinfo', patch: { eiId: e.id, eiQ: '' } }));
     }
   }
@@ -235,7 +235,7 @@ function charDetail(app, o, s, now) {
   }
   v.related = rel.map(r => Object.assign({ patchJson: JSON.stringify(r.patch) }, r)).concat(v.related || []);
   o.dbPickHasRelated = true;
-  if (rows.length) { v.rows = rows.concat(v.rows || []); o.dbPickHasRows = true; }
+  if (rows.length || last.length) { v.rows = (v.rows || []).concat(rows, last); o.dbPickHasRows = true; }   // 接在聲優、生日後面
 }
 
 /* 服裝詳情：來源與現在能不能拿到 */
@@ -275,7 +275,7 @@ function cosRows(app, o, s) {
 /* 卡片比較：2～4 張並排 */
 function cmpVals(app, o, s) {
   const ids = (s.cmpIds || []).slice(0, 4), on = !!s.cmpOn || ids.length > 0;
-  o.cmpOn = on; o.cmpBtn = on ? '收起比較' : '卡片比較（選 2～4 張）';
+  o.cmpOn = on; o.cmpBtn = on ? '收起比較' : '比較';
   o.cmpPressed = on ? 'true' : 'false';
   o.onCmpMode = () => app.setState({ cmpOn: on ? 0 : 1, cmpIds: on ? [] : (s.cmpIds || []) });
   o.onCmpPick = e => {
@@ -302,6 +302,7 @@ function cmpVals(app, o, s) {
   }).filter(Boolean);
   const bp = Math.max(...cols.map(c => c.pw)), bs = Math.max(...cols.map(c => c.skMax));
   cols.forEach(c => { c.pwC = c.pw && c.pw === bp && cols.length > 1 ? 'cmp-best' : ''; c.skC = c.skMax && c.skMax === bs && cols.length > 1 ? 'cmp-best' : ''; c.skMaxS = c.skMax ? app.fmt('技能最高 {0}%', c.skMax) : ''; });
+  if (window.SekaiRar) cols.forEach(c => { c.subEl = window.SekaiRar.mix(c.sub, { t: window.SekaiRar.shown(c.img) }); });   // 這支在 js/nameic.js 之後才加欄位，要自己換
   o.cmpCols = cols; o.cmpHas = cols.length > 0; o.cmpN = String(cols.length);
 }
 
@@ -338,12 +339,12 @@ function rateVals(app, o, s) {
       let ids = null, lv = null;
       if (j && Array.isArray(j.cards)) { ids = j.cards; lv = j.lv; }
       else if (Array.isArray(j)) ids = j;
-      else if (j && j.data && typeof j.data['sekai-cards-own'] === 'string') { ids = [...app.ownFromCode(j.data['sekai-cards-own'])]; app.ownFromCode(get(app.CARD_KEY) || ''); }   // 全站備份檔也認得
+      else if (j && j.data && typeof j.data[app.CARD_KEY] === 'string') { ids = [...app.ownFromCode(j.data[app.CARD_KEY])]; app.ownFromCode(get(app.CARD_KEY) || ''); }   // 全站備份檔也認得
       ids = (ids || []).map(Number).filter(x => Number.isInteger(x) && x > 0 && x < 1e5);
       if (!ids.length) { app._toast('檔案裡沒有持卡資料'); return; }
       const cur = own(app).size;
       if (cur && !window.confirm(app.fmt('用檔案裡的 {0} 張取代目前的 {1} 張？（取代前的紀錄可以在收集率頁還原）', ids.length, cur))) return;
-      put('sekai-cards-own-prev', get(app.CARD_KEY) || '');
+      put(app.CARD_KEY + '-prev', get(app.CARD_KEY) || '');
       app._own = new Set(ids); app.ownSave();
       // 檔案是外來的：只收「卡片編號 → 陣列」（lvAll 的格式）。以前整包 Object.assign，裡面有 __proto__ 或亂七八糟的鍵也照寫進等級表再存回 localStorage
       if (lv && typeof lv === 'object' && !Array.isArray(lv) && app.lvAll) { const L = app.lvAll(); Object.keys(lv).forEach(k => { if (/^\d{1,5}$/.test(k) && Array.isArray(lv[k])) L[k] = lv[k]; }); app.lvSave(); }
@@ -364,7 +365,7 @@ function gsVals(app, o, s) {
     const Q = app.gsEnsure && app.gsEnsure(), g = app.gsCurrent && app.gsCurrent(); if (!Q || !Q.pulls) return;
     const r4 = Q.rates.filter(rt => hi(rt.r)).reduce((a, rt) => a + rt.rate, 0) / 100;
     const got = Object.keys(Q.tally).filter(k => hi(+k)).reduce((a, k) => a + Q.tally[k], 0);
-    const rec = { t: Date.now(), gid: g ? g.id : 0, n: g ? (app.tl ? app.tl(g.name) : g.name) || '#' + g.id : '', srv: app.SRV || 'tw', pulls: Q.pulls, spent: Q.spent || 0, got4: got, exp4: +(Q.pulls * r4).toFixed(3), pu: Q.pkHits || 0, puN: Q.pick ? Q.pick.size : 0 };
+    const rec = { t: Date.now(), gid: g ? g.id : 0, n: g ? (app.tl ? app.tl(g.name) : g.name) || '#' + g.id : '', srv: app.SRV || 'tw', pulls: Q.pulls, spent: (Q.spent || 0) + (Q.paid || 0), got4: got, exp4: +(Q.pulls * r4).toFixed(3), pu: Q.pkHits || 0, puN: Q.pick ? Q.pick.size : 0 };
     const all = [rec].concat(gsHist()).slice(0, GS_MAX); put(GS_KEY, JSON.stringify(all));
     app._toast(app.fmt('已存成紀錄（{0} 抽、★4 以上 {1} 張）', rec.pulls, rec.got4)); app.setState({ gsHV: Date.now() });
   };

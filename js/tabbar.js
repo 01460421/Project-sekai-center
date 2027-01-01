@@ -76,7 +76,7 @@ const PAGE_IC = {
   chars: 'person', costumes: 'shirt', cos3d: 'cube', collect: 'box', songs: 'music', ost: 'phones', karaoke: 'mic',
   story: 'book', comics: 'image', fixtures: 'cube', mstalk: 'chat', bdayparty: 'gift', dolls: 'heart', materials: 'box', exchanges: 'swap',
   calc: 'calc', deckpro: 'sliders', teampower: 'users', gachasim: 'spark', plan: 'target', shop: 'cart',
-  b30: 'image', mystudio: 'grid', namecard: 'card', stickers: 'image', wallpaper: 'image', songcard: 'image', chart: 'bars', chartsim: 'bars', guesswho: 'quest', guessjacket: 'quest', guessmusic: 'quest',
+  b30: 'image', mystudio: 'grid', namecard: 'card', stickers: 'image', wallpaper: 'image', sharezone: 'bars', songcard: 'image', chart: 'bars', chartsim: 'bars', guesswho: 'quest', guessjacket: 'quest', guessmusic: 'quest',
   profile: 'person', rate: 'check', haruki: 'link', account: 'person', settings: 'gear', botadm: 'sliders', admin: 'shield',
   tut: 'book', assistant: 'chat', qa: 'chat', whatsnew: 'grid', updates: 'hist', res: 'link', credits: 'heart', status: 'pulse', android: 'phone', mac: 'laptop', windows: 'desk',
 };
@@ -113,9 +113,10 @@ ${T}{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;
 ${I}{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:44px;flex:none;white-space:normal;text-align:left;line-height:1.3}
 ${I}[data-tb-ic]::before{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:var(--tb-ic) center/contain no-repeat;mask:var(--tb-ic) center/contain no-repeat}
 :root .subtabs[data-tb] .ix{display:inline-block!important;width:18px;height:18px;flex:none;font-size:0!important;background:currentColor!important;-webkit-mask:var(--tb-ic) center/contain no-repeat!important;mask:var(--tb-ic) center/contain no-repeat!important;opacity:1!important}
-.adm-tabs[data-tb]>[aria-selected="true"]{background:var(--cta);color:#fff;box-shadow:var(--sh-xs)}
-:root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtabs[data-tb]>.subtab[data-tb-on]{background:var(--cta)!important;color:#fff!important;border-color:transparent!important;box-shadow:var(--sh-xs)}
-:root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtabs[data-tb]>.subtab[data-tb-on] .ix{color:#fff}
+.adm-tabs[data-tb]>[aria-selected="true"]{background:var(--sel-tint);color:var(--ink);box-shadow:inset 0 0 0 1px var(--sel-line)}
+:root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtabs[data-tb]>.subtab[data-tb-on]{background:var(--sel-tint)!important;color:var(--ink)!important;border-color:var(--sel-line)!important;box-shadow:none}
+:root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtabs[data-tb]>.subtab[data-tb-on] .ix{color:var(--accent-deep)}
+:root:is(.skin-literary,.skin-stage,.skin-sekai) .subtabs[data-tb]>.subtab[data-tb-on] .ix{color:inherit}
 ${I}[data-tb-g]:not([data-tb-first]){margin-left:13px}
 ${I}[data-tb-g]:not([data-tb-first])::after{content:"";position:absolute;left:-11px;top:10px;bottom:10px;width:1px;background:var(--border)}
 @media ${PHONE}{
@@ -143,12 +144,24 @@ function hsUpd(el) {
   const R = el.getBoundingClientRect().right, n = el.scrollWidth > el.clientWidth + 2 ? [...el.children].filter(c => c.getBoundingClientRect().right > R - 2).length : 0;
   setA(el, 'data-more', n ? '+' + n : null);
 }
+// [data-hs]：選中的捲進可視範圍，右邊扣掉「+N ›」的寬度
+function hsCur(el) {
+  const c = el.querySelector('[aria-selected="true"]'); if (!c || !phone()) return;
+  const R = el.getBoundingClientRect(), r = c.getBoundingClientRect();
+  el.scrollLeft += Math.min(r.left - R.left - 8, Math.max(0, r.right - R.right + 68));
+}
 function hs(el) {
   if (el._hs) return; el._hs = 1;
   let q = 0; const u = () => { if (!q) q = requestAnimationFrame(() => { q = 0; if (el.isConnected) hsUpd(el); }); };
   el.addEventListener('scroll', u, { passive: true });
   try { new ResizeObserver(u).observe(el); } catch (e) {}
   new MutationObserver(u).observe(el, { childList: true });
+  if (el.hasAttribute('data-hs')) {
+    const cur = () => requestAnimationFrame(() => { hsCur(el); u(); });
+    new MutationObserver(cur).observe(el, { childList: true, characterData: true, subtree: true, attributeFilter: ['aria-selected'] });
+    try { document.fonts.ready.then(cur); } catch (e) {}
+    cur();
+  }
   el.addEventListener('click', e => { if (e.target === el && el.hasAttribute('data-more') && e.clientX > el.getBoundingClientRect().right - 48) el.scrollBy({ left: el.clientWidth * .7, behavior: 'smooth' }); });
   for (let p = el.parentElement; p; p = p.parentElement) { const c = getComputedStyle(p).backgroundColor; if (c && !/rgba\(.*,\s*0\)|transparent/.test(c)) { el.style.setProperty('--hs-bg', c); break; } }
   u();

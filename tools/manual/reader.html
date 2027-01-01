@@ -33,7 +33,7 @@
 :root.dark{color-scheme:dark;--bg:#0f1117;--paper:#171b26;--panel:#1d2230;--ink:#e7eaf2;--ink-2:#b4bbd0;--ink-3:#959db5;--line:rgba(170,190,255,.12);--line-2:rgba(170,190,255,.3);
   --acc:#b79cf0;--acc-2:#d2c0f7;--acc-soft:rgba(183,156,240,.14);--wine:#ff9aa7;--mark:#6b5a12;--code:#232838;--shadow:0 22px 60px -26px rgba(0,0,0,.7)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html{scroll-padding-top:calc(var(--bar) + 18px)}
+html{scroll-padding-top:calc(var(--bar) + var(--find,0px) + 18px)}
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
 button,input{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
@@ -58,6 +58,7 @@ a{color:var(--acc-2)}
 .ib{flex:none;width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-2)}
 .ib:hover{background:var(--acc-soft);color:var(--acc-2)}
 .ib svg{width:20px;height:20px}
+.ib:disabled{opacity:.35;cursor:default}
 #tocBtn{display:none}
 .prog{position:fixed;top:var(--bar);left:0;height:2px;background:var(--acc);width:0;z-index:31;transition:width .1s linear}
 
@@ -74,6 +75,10 @@ a{color:var(--acc-2)}
 .hits{margin:4px 10px 12px;font-size:12.5px;color:var(--ink-3)}
 .hits button{color:var(--acc-2);text-decoration:underline;padding:0 2px}
 
+/* 手機與平板的搜尋結果列（目次收在抽屜裡，結果要另外放） */
+.find{display:none}
+.tg,.ts{display:none}
+
 /* 紙張 */
 .paper{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);padding:56px 64px 64px;max-width:860px;
   font-family:var(--serif);font-size:16.5px;line-height:1.95;text-align:justify;color:var(--ink)}
@@ -84,6 +89,14 @@ a{color:var(--acc-2)}
 .title-block .author{font-size:15.5px}
 .title-block .affil{font-size:13px;color:var(--ink-3)}
 .title-block .dl{margin-top:12px;font-family:var(--sans);font-size:14px}
+.title-block.web{text-align:left;margin-bottom:14px}
+.title-block.web .upd{font-family:var(--sans);font-size:13.5px;color:var(--ink-3)}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-family:var(--sans);font-size:14px;line-height:1.4;text-align:center}
+.quick a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 8px;border:1px solid var(--line-2);border-radius:10px;background:var(--panel);text-decoration:none;font-weight:500}
+.quick a:hover{background:var(--acc-soft)}
+.ab{margin:10px 0 0;font-size:15px;line-height:1.85}
+.ab summary{cursor:pointer;font-family:var(--sans);font-size:14px;color:var(--ink-2);padding:8px 0}
+.ab+.body h2:first-child{margin-top:20px}
 .abstract{border-top:1.2px solid var(--ink);border-bottom:1.2px solid var(--ink);padding:12px 4px;margin:0 0 10px;font-size:15px;line-height:1.85}
 .abstract .lbl,.kw b{font-family:var(--sans);letter-spacing:.3em}
 .kw{font-size:14.5px;margin-bottom:26px}
@@ -140,28 +153,52 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
 /* 手機 */
 @media (max-width:980px){
   .wrap{grid-template-columns:minmax(0,1fr);padding:14px 10px 60px}
-  .side{position:fixed;inset:var(--bar) 0 0 auto;width:min(86vw,340px);max-height:none;background:var(--paper);border-left:1px solid var(--line);
+  .side{position:fixed;top:var(--bar);right:0;bottom:0;left:auto;align-self:stretch;width:min(86vw,340px);max-height:none;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--paper);border-left:1px solid var(--line);
     padding:16px 12px 40px;z-index:40;transform:translateX(105%);transition:transform .25s;box-shadow:var(--shadow)}
   .side.open{transform:none}
   #tocBtn{display:inline-flex}
+  .ib{width:40px;height:40px}
+  .tab{min-height:40px}
+  .side .hits{display:none}
+  .toc-list li a{padding:10px 12px;font-size:15px}
+  .toc-list li.l2{display:flex;align-items:center}
+  .toc-list li.l2 a{flex:1;min-width:0}
+  .toc-list li.l3{display:none}
+  .toc-list li.l3.ex{display:block}
+  .toc-list li.l3 a{padding-left:26px;font-size:14.5px}
+  .tg{display:inline-flex;flex:none;align-items:center;justify-content:center;width:44px;height:44px;color:var(--ink-3)}
+  .tg::after{content:"";width:8px;height:8px;margin-top:-4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .tg[aria-expanded="true"]::after{margin-top:4px;transform:rotate(225deg)}
+  .side .pdf{padding:10px 0}
+  :root.finding{--find:49px}
+  :root.finding .find{position:fixed;top:var(--bar);left:0;right:0;z-index:29;height:49px;display:flex;align-items:center;gap:0;padding:0 4px 0 10px;background:var(--paper);border-bottom:1px solid var(--line)}
+  .find .hits{flex:1;min-width:0;margin:0;overflow-x:auto;white-space:nowrap;scrollbar-width:none;font-size:13.5px}
+  .find .hits::-webkit-scrollbar{display:none}
+  .find .hits.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+  .find .hits button{min-height:40px;padding:0 5px}
   .paper{padding:30px 18px 40px;font-size:16px;line-height:1.9;border-radius:4px}
   .title-block h1{font-size:23px}
   .search input{width:150px}
 }
 @media (max-width:640px){
-  .bar{gap:4px;padding:0 8px}
+  :root{--bar:100px}
+  .bar{flex-wrap:wrap;gap:0 4px;padding:0 8px;align-content:flex-start}
+  .bar>*{margin-top:8px}
   .home span.t{display:none}
-  .tabs{margin-left:2px}
-  .tab{padding:6px 9px;font-size:13px}
+  .tabs{order:9;flex:1 0 100%;margin:2px 0 0;overflow:visible}
+  .tab{flex:1 1 0;min-width:0;padding:6px 4px;text-align:center}
+  .tl{display:none}.ts{display:inline}
   .search{display:none}
-  .search.open{display:flex;position:absolute;left:8px;right:124px;top:10px}
-  .search.open input{width:100%}
+  .search.open{display:flex;position:absolute;left:8px;right:136px;top:2px}
+  .search.open input{width:100%;height:40px;font-size:16px}
+  .quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .paper{padding-top:22px}
   #findBtn{display:inline-flex}
   .body thead th{white-space:normal}
 }
 @media (min-width:641px){#findBtn{display:none}}
 @media print{
-  .bar,.side,.prog,.toast,.anc,.dl{display:none!important}
+  .bar,.side,.find,.quick,.prog,.toast,.anc,.dl{display:none!important}
   body{background:#fff}.wrap{display:block;padding:0}
   .paper{box-shadow:none;border:0;padding:0;max-width:none;font-size:11pt}
   a.xpage::after{content:""}
@@ -178,6 +215,10 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
   <button class="ib" id="themeBtn" type="button" aria-label="切換深色／淺色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   <button class="ib" id="tocBtn" type="button" aria-label="目次" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
 </header>
+<div class="find" id="find" role="group" aria-label="搜尋結果"><div class="hits" id="hits2"></div>
+  <button class="ib" id="prevBtn" type="button" aria-label="上一個"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 15 6-6 6 6"/></svg></button>
+  <button class="ib" id="nextBtn" type="button" aria-label="下一個"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button class="ib" id="closeBtn" type="button" aria-label="關閉搜尋"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <div class="prog" id="prog"></div>
 <div class="wrap">
   <aside class="side" id="side" aria-label="目次">
@@ -205,10 +246,12 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
   function show(id, keepScroll) {
     if (!DOCS.some(function (d) { return d.id === id; })) id = DOCS[0].id;
     if (cur === id) return;
+    if (cur && marks.length) { restore(cur); marks = []; mi = -1; }   // 換份前把前一份的搜尋標記還原
     cur = id;
     $$('article.paper').forEach(function (a) { a.hidden = a.dataset.doc !== id; });
     $$('.toc-doc').forEach(function (t) { t.hidden = t.dataset.doc !== id; });
     $$('.tab').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.doc === id ? 'true' : 'false'); b.tabIndex = b.dataset.doc === id ? 0 : -1; });
+    var tb = $('.tabs'), on = $('.tab[data-doc="' + id + '"]'); if (tb.scrollWidth > tb.clientWidth) tb.scrollLeft = on.offsetLeft - tb.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2;
     var d = DOCS.filter(function (x) { return x.id === id; })[0];
     var pl = $('#pdfLink'); pl.href = d.pdf; pl.setAttribute('download', d.tab + '.pdf');
     document.title = d.tab + ' — 說明書 | Project SEKAI 資源中心';
@@ -226,6 +269,17 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
     if (h.indexOf('-') > 0) { var el = document.getElementById(h); if (el) setTimeout(function () { el.scrollIntoView({ block: 'start' }); }, 30); }
   }
 
+  // 手機目次：小節收合（.l3.ex 才顯示）；only＝只展開這一章
+  function fold(li, on) {
+    var tg = $('.tg', li); if (!tg) return;
+    tg.setAttribute('aria-expanded', on ? 'true' : 'false');
+    for (var n = li.nextElementSibling; n && n.classList.contains('l3'); n = n.nextElementSibling) n.classList.toggle('ex', on);
+  }
+  function foldTo(a) {
+    var li = a && a.parentNode; while (li && li.classList.contains('l3')) li = li.previousElementSibling;
+    $$('.toc-doc[data-doc="' + cur + '"] li.l2').forEach(function (x) { fold(x, x === li); });
+  }
+
   // 目次跟著捲動亮
   function watch() {
     if (spy) spy.disconnect();
@@ -234,8 +288,8 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
     var heads = $$('h2[id],h3[id]', art), vis = {};
     spy = new IntersectionObserver(function (es) {
       es.forEach(function (e) { vis[e.target.id] = e.isIntersecting ? e.boundingClientRect.top : undefined; });
-      var best = null;
-      for (var i = 0; i < heads.length; i++) { if (heads[i].getBoundingClientRect().top < 140) best = heads[i].id; }
+      var best = null, lim = Math.max(140, (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 22);
+      for (var i = 0; i < heads.length; i++) { if (heads[i].getBoundingClientRect().top < lim) best = heads[i].id; }
       if (!best && heads[0]) best = heads[0].id;
       $$('.toc-list a.on').forEach(function (a) { a.classList.remove('on'); });
       if (best && links[best]) { links[best].classList.add('on'); var s = $('#side'); if (!s.classList.contains('open')) { var r = links[best].getBoundingClientRect(), sr = s.getBoundingClientRect(); if (r.top < sr.top || r.bottom > sr.bottom) links[best].scrollIntoView({ block: 'nearest' }); } }
@@ -245,14 +299,21 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
 
   // 搜尋：標出本份所有符合的字，Enter 下一個、Shift+Enter 上一個、Esc 清除；另外列出其他說明書各有幾筆
   function restore(id) { var a = $('#doc-' + id); a.innerHTML = orig[id]; }
-  function count(id, q) { var t = document.createElement('div'); t.innerHTML = orig[id]; return (t.textContent.toLowerCase().split(q.toLowerCase()).length - 1); }
+  function nodesOf(root) {
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return n.parentNode.closest('svg,script,style,.quick') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
+    var a = []; while (w.nextNode()) a.push(w.currentNode); return a;
+  }
+  function count(id, q) {   // 逐個文字節點數，跟切過去之後標出的筆數一致
+    var t = document.createElement('div'), ql = q.toLowerCase(); t.innerHTML = orig[id];
+    return nodesOf(t).reduce(function (n, x) { return n + x.nodeValue.toLowerCase().split(ql).length - 1; }, 0);
+  }
   function search(raw) {
     var q = raw.trim(); restore(cur); marks = []; mi = -1;
+    document.documentElement.classList.toggle('finding', !!q);
     var hits = $('#hits');
     if (!q) { $('#cnt').textContent = ''; hits.hidden = true; watch(); return; }
     var art = $('#doc-' + cur), ql = q.toLowerCase();
-    var walker = document.createTreeWalker(art, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return n.parentNode.closest('svg,script,style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
-    var nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+    var nodes = nodesOf(art);
     nodes.forEach(function (n) {
       var t = n.nodeValue, low = t.toLowerCase(), i = low.indexOf(ql); if (i < 0) return;
       var frag = document.createDocumentFragment(), last = 0;
@@ -263,14 +324,23 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
     var others = DOCS.filter(function (d) { return d.id !== cur; }).map(function (d) { return { d: d, n: count(d.id, q) }; }).filter(function (x) { return x.n; });
     hits.hidden = !others.length && !marks.length;
     hits.innerHTML = (marks.length ? '本份 ' + marks.length + ' 筆' : '本份沒有') + (others.length ? '；' + others.map(function (x) { return '<button type="button" data-doc="' + x.d.id + '">' + x.d.tab + ' ' + x.n + ' 筆</button>'; }).join('、') : '');
-    $$('button', hits).forEach(function (b) { b.onclick = function () { location.hash = b.dataset.doc; }; });
+    var h2 = $('#hits2');
+    h2.innerHTML = '本份 ' + marks.length + ' ' + others.map(function (x) { return '<button type="button" data-doc="' + x.d.id + '" aria-label="' + x.d.tab + ' ' + x.n + ' 筆">' + x.d.short + ' ' + x.n + '</button>'; }).join('');
+    h2.scrollLeft = 0; more();
+    $('#prevBtn').disabled = $('#nextBtn').disabled = !marks.length;
+    $$('button', hits).concat($$('button', h2)).forEach(function (b) { b.onclick = function () { location.hash = b.dataset.doc; }; });
     watch();
     if (marks.length) step(1);
   }
+  // 結果列放不下時右緣漸淡，捲到底就拿掉
+  function more() { var h = $('#hits2'); h.classList.toggle('more', h.scrollWidth - h.scrollLeft > h.clientWidth + 1); }
+  $('#hits2').addEventListener('scroll', more);
+  addEventListener('resize', more);
   function step(d) {
     if (!marks.length) return;
     if (mi >= 0) marks[mi].classList.remove('cur');
     mi = (mi + d + marks.length) % marks.length;
+    var dt = marks[mi].closest('details'); if (dt) dt.open = true;   // 摘要收著時先展開才捲得到
     marks[mi].classList.add('cur'); marks[mi].scrollIntoView({ block: 'center' });
     $('#cnt').textContent = (mi + 1) + '/' + marks.length;
   }
@@ -278,8 +348,12 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
   $('#q').addEventListener('input', function (e) { clearTimeout(qt); qt = setTimeout(function () { search(e.target.value); }, 180); });
   $('#q').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); }
-    if (e.key === 'Escape') { e.target.value = ''; search(''); $('#search').classList.remove('open'); e.target.blur(); }
+    if (e.key === 'Escape') closeFind();
   });
+  function closeFind() { var q = $('#q'); clearTimeout(qt); q.value = ''; search(''); $('#search').classList.remove('open'); q.blur(); }
+  $('#prevBtn').onclick = function () { step(-1); };
+  $('#nextBtn').onclick = function () { step(1); };
+  $('#closeBtn').onclick = closeFind;
   document.addEventListener('keydown', function (e) {
     if ((e.key === '/' || (e.key === 'f' && (e.ctrlKey || e.metaKey))) && document.activeElement !== $('#q')) { e.preventDefault(); $('#search').classList.add('open'); $('#q').focus(); $('#q').select(); }
   });
@@ -292,7 +366,12 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
     b.onkeydown = function (e) { var tabs = $$('.tab'), i = tabs.indexOf(b); if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { var n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); n.click(); } };
   });
   var side = $('#side');
-  $('#tocBtn').onclick = function () { var o = side.classList.toggle('open'); this.setAttribute('aria-expanded', o); };
+  $('#tocBtn').onclick = function () { var o = side.classList.toggle('open'); this.setAttribute('aria-expanded', o);
+    if (!o) return;
+    var a = $('.toc-doc[data-doc="' + cur + '"] a.on'); foldTo(a);   // 打開時只展開目前章，並捲到目前位置
+    if (a) side.scrollTop = Math.max(0, side.scrollTop + a.getBoundingClientRect().top - side.getBoundingClientRect().top - side.clientHeight / 3);
+  };
+  $$('.tg').forEach(function (b) { b.onclick = function () { fold(b.parentNode, b.getAttribute('aria-expanded') !== 'true'); }; });
   side.addEventListener('click', function (e) { if (e.target.closest('a[href^="#"]')) { side.classList.remove('open'); $('#tocBtn').setAttribute('aria-expanded', 'false'); } });
   document.addEventListener('click', function (e) { if (side.classList.contains('open') && !e.target.closest('#side,#tocBtn')) { side.classList.remove('open'); $('#tocBtn').setAttribute('aria-expanded', 'false'); } });
   $('#themeBtn').onclick = function () { var d = document.documentElement.classList.toggle('dark'); try { localStorage.setItem('sekai-manual-theme', d ? 'dark' : 'light'); } catch (e) {} };

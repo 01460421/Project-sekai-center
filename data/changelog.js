@@ -75,7 +75,7 @@ export const CHANGELOG = [
   { cat: 'me', title: '推角專屬頁', desc: '卡面、歌曲、劇情、生日倒數與語音一頁看完，全站換成推角代表色，還有推角語音鬧鐘與計時器。', to: 'x_oshi', cta: '打開推角專屬頁', d: '2026/12/06' },
   { cat: 'me', title: 'Live2D 桌寵', desc: '在快速開關打開，推角會待在畫面角落跟你說話。', to: 'x_pet', cta: '打開快速開關', d: '2026/12/06' },
   { cat: 'me', title: 'Haruki 專區', desc: '用你在 Haruki 工具箱的遊戲資料算活動最佳組卡與角色等級 EXP；也整理 master、素材源與開源專案。', to: 'haruki', cta: '前往 Haruki 專區' },
-  { cat: 'help', title: '教學大全', desc: '123 則問答，涵蓋養成、車隊、衝榜與音遊練習。', to: 'tut', cta: '前往教學大全' },
+  { cat: 'help', title: '教學大全', desc: '問答涵蓋養成、車隊、衝榜與音遊練習。', to: 'tut', cta: '前往教學大全' },
   { cat: 'help', title: '站內助手', desc: '用問的就好：榜線、卡池、編組、規劃，它會自己去查站上的資料', to: 'assistant', cta: '問站內助手' },
   { cat: 'help', title: '站內回報問題', desc: '快速開關、更多選單與客服面板都能回報問題，可附截圖與裝置資訊。', to: 'x_report', cta: '回報問題', d: '2026/12/06' },
   { cat: 'help', title: '更新紀錄', desc: '網站每一次的功能新增與修正：依月份分組，可搜尋、依功能區篩選', to: 'updates', cta: '看更新紀錄', d: '2026/12/06' },

@@ -9,6 +9,7 @@
    · 活動總覽：這期加成角色／屬性的持卡缺口
    · 車隊頁：車隊試算（每位成員的綜合力、加成、實效值 → 整車每局 P、時速、要排幾班）、班表匯出 CSV／貼進試算表、唯讀範例班表
    時間一律用伺服器時區（台服 UTC+8、日服 UTC+9），裝置時區不同時括號附本地時間（同 js/app.js 的 srvT／srvTL）。 */
+import '/js/rar.js?v=237d8eb4f5';   // 稀有度圖示（window.SekaiRar）
 
 let APP = null;
 const tr = x => { try { return APP && APP._introTr ? APP._introTr(x) : x; } catch (e) { return x; } };
@@ -29,16 +30,16 @@ const CSS = `
 .rc-wrap{display:flex;flex-direction:column;gap:13px;margin:13px 0 4px}
 .rc-card{border:1px solid var(--border);border-radius:var(--r-lg,16px);background:var(--card);box-shadow:var(--sh-xs,none);padding:14px 16px;min-width:0}
 .rc-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
-.rc-h b{font-size:15px;font-weight:800;color:var(--ink)}
+.rc-h b{font-size:16px;font-weight:800;color:var(--ink)}
 .rc-sub{font-size:12px;color:var(--text-3);line-height:1.65}
 .rc-note{font-size:12px;color:var(--text-2);line-height:1.7;margin-top:8px}
 .rc-warn{color:var(--warn,#9a6400);font-weight:700}
 .rc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0}
 .rc-f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--text-2);min-width:0}
-.rc-f input,.rc-f select,.rc-sel{height:38px;padding:0 10px;border:1px solid var(--border);border-radius:10px;background:var(--card-2);color:var(--ink);font:inherit;font-size:14px;min-width:0;max-width:100%}
+.rc-f input,.rc-f select,.rc-sel{height:44px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--ink);font:inherit;font-size:14px;min-width:0;max-width:100%}
 .rc-f input{width:9.5em;font-family:var(--font-num);text-align:right}
 .rc-f input.rc-w6{width:6.5em}
-.rc-btn{height:36px;padding:0 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.rc-btn{height:36px;padding:0 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 .rc-btn:hover{background:var(--bg-soft,var(--card-2))}
 .rc-btn.on,.rc-btn.pri{background:var(--cta);border-color:transparent;color:#fff}
 .rc-btn:disabled{opacity:.5;cursor:default}
@@ -88,17 +89,17 @@ const pageRoot = () => document.querySelector('.sc-page > .u-a3');
 function card(wrap, key, build, upd) {
   if (!wrap) return;
   let el = wrap.querySelector(':scope > [data-rc="' + key + '"]');
-  if (!el) { el = document.createElement('section'); el.className = 'rc-card'; el.dataset.rc = key; wrap.appendChild(el); try { build(el); } catch (e) { el.textContent = ''; } if (FOLD.test(key) && innerWidth <= 900) fold(el); }
+  if (!el) { el = document.createElement('section'); el.className = 'rc-card'; el.dataset.rc = key; wrap.appendChild(el); try { build(el); } catch (e) { el.textContent = ''; } if (key === 'crew' || (FOLD.test(key) && innerWidth <= 900)) fold(el); }
   try { upd && upd(el); } catch (e) {}
   el._seen = tickN;
 }
-/* 手機：次要工具卡預設只留標題列，點標題展開（主要結果與輸入不收） */
+/* 手機：次要工具卡預設只留標題列，點標題展開（主要結果與輸入不收）；車隊試算不分裝置都先收起 */
 const FOLD = /^(pins|ovl|remind|goal|gap|exp)$/;
 function fold(el) {
   const h = $(el, '.rc-h'); if (!h) return;
   el.classList.add('rc-min'); h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-expanded', 'false');
-  const t = e => { if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); h.setAttribute('aria-expanded', String(!el.classList.toggle('rc-min'))); };
-  h.addEventListener('click', t); h.addEventListener('keydown', t);
+  /* 只聽 click：Enter／空白鍵由 js/app.js 的全域處理（role=button）轉成 click，這裡再聽 keydown 會一次切換兩下 */
+  h.addEventListener('click', () => { h.setAttribute('aria-expanded', String(!el.classList.toggle('rc-min'))); });
 }
 function sweep(wrap) { if (wrap) [...wrap.children].forEach(c => { if (c._seen !== tickN) c.remove(); }); }
 const $ = (el, q) => el.querySelector(q);
@@ -109,15 +110,15 @@ function kick() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; tick();
 
 function tick() {
   if (!APP) return;
-  const s = S(), sig = [s.page, s.rankTab, s.anaTab, s.ctab, s.srv, s.live && s.live.id, s.borders && (s.borders.player_border_rankings || []).length, s.pid, s.rOwnV, s.evInfo ? 1 : 0, (s.rateCards || []).length, (s.epSongs || []).length, s.bonus, s.power, s.skill, s.mode, s.songKey, s.diff, s.energy, s.interval, s.carStates ? Object.keys(s.carStates).length : 0, s.car, s.accData ? 1 : 0, s.bdbReady, s.lang, s._liveAt, s.liveStaleAt, s.epErr].join('|') + '|' + (APP._liveAt || 0) + '|' + (document.querySelector('.cv-brow') ? 1 : 0) + (pageRoot() ? 1 : 0);
+  const s = S(), sig = [s.page, s.rankTab, s.anaTab, s.ctab, s.srv, s.live && s.live.id, s.borders && (s.borders.player_border_rankings || []).length, s.pid, s.rOwnV, s.evInfo ? 1 : 0, (s.rateCards || []).length, (s.epSongs || []).length, s.bonus, s.power, s.skill, s.mode, s.songKey, s.diff, s.energy, s.interval, s.carStates ? Object.keys(s.carStates).length : 0, s.car, s.carTab, s.me ? 1 : 0, s.accData ? 1 : 0, s.bdbReady, s.lang, s._liveAt, s.liveStaleAt, s.epErr, s.bmReady ? 1 : 0, /^(event|analysis)$/.test(s.page) && APP._baLast ? APP._baLast.rows.map(r => Math.round(r.proj)).join() : ''].join('|') + '|' + (APP._liveAt || 0) + '|' + (document.querySelector('.cv-brow') ? 1 : 0) + (pageRoot() ? 1 : 0);
   /* DOM 換了（換頁、模板重畫掉我們的容器）或狀態換了才重算 */
   /* 簽章裡要有 epErr：曲庫載入失敗／按了重試時 epSongs 的長度沒變，少了它 epWait() 那句「載入失敗，點此重試」根本不會被畫出來 */
-  const lost = ['rc-rank', 'rc-ana', 'rc-ev', 'rc-calc', 'rc-car'].some(id => { const e = document.getElementById(id); return e && !e.isConnected; });
+  const lost = ['rc-rank', 'rc-ana', 'rc-ev', 'rc-evg', 'rc-calc', 'rc-car'].some(id => { const e = document.getElementById(id); return e && !e.isConnected; });
   const want = { rank: 'rc-rank', analysis: 'rc-ana', event: 'rc-ev', calc: 'rc-calc', car: 'rc-car' }[s.page];
-  const missing = want && !document.getElementById(want);
+  const missing = want && (!document.getElementById(want) || (want === 'rc-ev' && document.getElementById('ev-goal') && !document.getElementById('rc-evg') && ((APP.eventClock() || {}).leftH > 0)));
   if (sig === lastSig && !lost && !missing && !force) return;
   lastSig = sig; force = false; tickN++;
-  ['rc-rank', 'rc-ana', 'rc-ev', 'rc-calc', 'rc-car'].forEach(id => { if (id !== want) { const e = document.getElementById(id); if (e) e.remove(); } });
+  ['rc-rank', 'rc-ana', 'rc-ev', 'rc-evg', 'rc-calc', 'rc-car'].forEach(id => { if (id !== want && !(id === 'rc-evg' && want === 'rc-ev')) { const e = document.getElementById(id); if (e) e.remove(); } });
   try {
     if (s.page === 'rank') rankPage(s);
     else if (s.page === 'analysis') anaPage(s);
@@ -362,6 +363,7 @@ function ciOf(spec, frac) {
   const q = p => { const i = (r.length - 1) * p, f = Math.floor(i); return r[f] + (r[Math.min(r.length - 1, f + 1)] - r[f]) * (i - f); };
   return { lo: q(0.1), hi: q(0.9), n: r.length, tau: taus[0], all: r };
 }
+const GOAL_T = [100, 500, 1000, 2000, 5000, 10000, 20000, 50000];
 function buildGoal(el) {
   el.innerHTML = `<div class="rc-h"><b>${esc(tr('我的目標線'))}</b><span class="rc-sub" data-k="ci"></span></div>
     <div class="rc-sub">${esc(tr('填目前的活動 P 和結算前還能跑幾小時，算出每條線需要的時速，並用預測的 80% 區間估被擠出的風險。'))}</div>
@@ -372,11 +374,12 @@ function buildGoal(el) {
   const g = lsGet('sekai-race-goal', {}) || {};
   ['cur', 'h', 'spd'].forEach(k => { if (g[k] != null) $(el, '[data-k=' + k + ']').value = g[k]; });
   el.addEventListener('input', () => { const o = {}; ['cur', 'h', 'spd'].forEach(k => { o[k] = $(el, '[data-k=' + k + ']').value; }); lsSet('sekai-race-goal', o); updGoal(el); });
+  el.addEventListener('click', e => { if (e.target.closest('[data-a=all]')) { el._all = !el._all; updGoal(el); const b = $(el, '[data-a=all]'); if (b) b.focus(); } });
 }
 function updGoal(el) {
   // accData.failed＝上次是連線失敗（不是沒有這份檔案）：再試一次；loadAccData 自己有 60 秒冷卻，不會每按一個字就打一次
   const a = S().accData; if ((!a || a.failed) && APP.loadAccData) APP.loadAccData();
-  const ba = APP.borderAnalysis(), tb = $(el, '[data-k=tbl]'), note = $(el, '[data-k=note]');
+  const ba = APP._baLast || APP.borderAnalysis(), tb = $(el, '[data-k=tbl]'), note = $(el, '[data-k=note]');
   const ck = ba && ba.clock;
   if (!ba || !ck) { tb.innerHTML = ''; note.textContent = tr('等待即時排名資料…'); return; }
   if (ck.leftH <= 0) { tb.innerHTML = ''; $(el, '[data-k=ci]').textContent = ''; note.textContent = tr('這一期已結算；下一期開跑後，這裡會依你的分數與可跑時數算出需要的時速。'); return; }
@@ -389,7 +392,9 @@ function updGoal(el) {
   const mySp = num(el, '[data-k=spd]', pd.mySpeed || 0);
   const reach = mySp > 0 ? cur + mySp * H : null;
   let ciN = 0, ciTau = 0;
-  const rows = ba.rows.map(r => {
+  /* 手機與活動總覽的窄欄用三欄：區間、保險、風險疊在第二行；預設只列活動總覽榜線表的段位，其餘按「全部段位」 */
+  const nar = (tb.clientWidth || innerWidth) < 600, cut = ba.rows.filter(r => GOAL_T.includes(r.rank)), short = cut.length > 0 && cut.length < ba.rows.length;
+  const rows = (short && !el._all ? cut : ba.rows).map(r => {
     const ci = ciOf('T' + r.rank, ck.frac);
     let lo = r.lo, hi = r.hi, src = 'model';
     if (ci) { lo = r.proj * ci.lo; hi = r.proj * ci.hi; src = 'bt'; ciN = ci.n; ciTau = ci.tau; }
@@ -400,23 +405,28 @@ function updGoal(el) {
       else if (hi != null) { risk = reach >= hi ? tr('安全') : reach >= r.proj ? tr('有風險') : reach >= lo ? tr('高風險') : tr('很可能被擠出'); cls = reach >= hi ? 'rc-up' : reach >= r.proj ? 'rc-warn' : 'rc-dn'; }
       else { risk = reach >= r.proj ? tr('照預測可達') : tr('照預測不夠'); cls = reach >= r.proj ? 'rc-up' : 'rc-dn'; }
     }
+    if (nar) return `<tr><td class="rc-l">${esc(TIER(r.rank))}${risk ? `<small class="${cls}">${esc(risk)}</small>` : ''}</td><td>${SH(r.proj)}${lo != null ? `<small>${SH(lo)}～${SH(hi)}</small>` : ''}</td>
+      <td>${need > 0 ? SH(need, '/h') : esc(tr('已達'))}${needHi != null ? `<small>${esc(tr('保險'))} ${needHi > 0 ? SH(needHi, '/h') : esc(tr('已達'))}</small>` : ''}</td></tr>`;
     return `<tr><td class="rc-l">${esc(TIER(r.rank))}</td><td>${SH(r.proj)}</td><td>${lo != null ? SH(lo) + '～' + SH(hi) : '—'}${src === 'model' && lo != null ? `<small>${esc(tr('模型區間'))}</small>` : ''}</td>
       <td>${need > 0 ? SH(need, '/h') : esc(tr('已達'))}</td><td>${needHi != null ? (needHi > 0 ? SH(needHi, '/h') : esc(tr('已達'))) : '—'}</td>${reach != null ? `<td class="${cls}">${esc(risk)}</td>` : ''}</tr>`;
   }).join('');
   $(el, '[data-k=ci]').textContent = ciN ? fill('80% 區間：{0} 期回測、進度 {1}% 時的誤差', ciN, Math.round(ciTau * 100)) : jp() ? tr('日服：區間是模型自己的 P10～P90（回測只有台服）') : '';
-  tb.innerHTML = `<table class="rc-t"><thead><tr><th>${esc(tr('段位'))}</th><th>${esc(tr('預測終線'))}</th><th>${esc(tr('80% 落在'))}</th><th>${esc(tr('需要時速'))}</th><th>${esc(tr('保險（區間上緣）'))}</th>${reach != null ? `<th>${esc(tr('被擠出風險'))}</th>` : ''}</tr></thead><tbody>${rows}</tbody></table>`;
+  const more = short ? `<button type="button" class="rc-btn" data-a="all" aria-expanded="${!!el._all}" style="margin-top:8px">${esc(el._all ? tr('收起') : tr('全部段位'))}</button>` : '';
+  if (nar) tb.innerHTML = `<table class="rc-t rc-goal"><thead><tr><th>${esc(tr('段位'))}</th><th>${esc(tr('預測終線'))}</th><th>${esc(tr('需要時速'))}</th></tr></thead><tbody>${rows}</tbody></table>${more}`;
+  else tb.innerHTML = `<table class="rc-t"><thead><tr><th>${esc(tr('段位'))}</th><th>${esc(tr('預測終線'))}</th><th>${esc(tr('80% 落在'))}</th><th>${esc(tr('需要時速'))}</th><th>${esc(tr('保險（區間上緣）'))}</th>${reach != null ? `<th>${esc(tr('被擠出風險'))}</th>` : ''}</tr></thead><tbody>${rows}</tbody></table>${more}`;
   note.textContent = fill('以 {0} 小時計（結算前還有 {1}）。', H.toFixed(1), hrs(ck.leftH)) + (reach != null ? fill('照你的時速，結算時約 {0} P。', N(reach)) + ' ' : tr('填「我的時速」會多一欄被擠出的風險。') + ' ')
-    + tr('需要時速＝（預測終線 − 目前 P）÷ 可跑時數；要穩一點就看「保險」那欄。');
+    + tr('需要時速＝（預測終線 − 目前 P）÷ 可跑時數；要穩一點就看「保險」（區間上緣）。');
 }
 
 /* ======================= 活動總覽：目標線＋持卡缺口 ======================= */
 function evPage(s) {
-  const wrap = slot('rc-ev', pageRoot());
+  const wrap = slot('rc-ev', document.getElementById('ev-gap') || pageRoot());
   if (!wrap) return;
   card(wrap, 'gap', buildGap, updGap);
-  const ck = APP.eventClock();
-  if (ck && ck.leftH > 0) card(wrap, 'goal', buildGoal, updGoal);
   sweep(wrap);
+  /* 目標線放在榜線卡片後面（templates/event.html 的 #ev-goal） */
+  const ck = APP.eventClock(), g = slot('rc-evg', ck && ck.leftH > 0 ? document.getElementById('ev-goal') : null);
+  if (g) { card(g, 'goal', buildGoal, updGoal); sweep(g); }
 }
 
 /* ---- 持卡與加成：這期加成角色／屬性 ---- */
@@ -559,10 +569,10 @@ function updOwn(el) {
   $(el, '[data-k=ev]').textContent = fill('第 {0} 期 · {1}', B.e.id, B.e.name);
   if (B.wl) { out.innerHTML = `<div class="rc-note">${esc(tr('World Link 每章的加成角色不同，請看 WL 專區的配隊建議。'))}</div>`; return; }
   const own = ownedCards();
-  if (!own.length) { out.innerHTML = `<div class="rc-note">${esc(tr('還沒有持卡紀錄（sekai-cards-own）：到「收集率」勾選，或用玩家 ID 匯入。'))}</div><div class="rc-row"><button type="button" class="rc-btn" data-a="go">${esc(tr('去收集率'))}</button></div>`; return; }
+  if (!own.length) { out.innerHTML = `<div class="rc-note">${esc(tr('還沒有持卡紀錄：到「收集率」勾選，或用玩家 ID 匯入。'))}</div><div class="rc-row"><button type="button" class="rc-btn" data-a="go">${esc(tr('去收集率'))}</button></div>`; return; }
   const bt = bestTeam(own, B), AZ = APP.ATTR_ZH || {};
   out.innerHTML = `<div class="rc-tw"><table class="rc-t"><thead><tr><th>${esc(tr('卡片'))}</th><th>${esc(tr('角色'))}</th><th>${esc(tr('屬性'))}</th><th>${esc(tr('加成'))}</th></tr></thead><tbody>
-    ${bt.team.map(x => `<tr><td class="rc-l">${esc(x.c[7])}<small>${x.c[2] === 9 ? esc(tr('生日')) : '★' + x.c[2]}</small></td><td class="rc-l">${esc(APP.chS(x.c[1]) || APP.charName(x.c[1]))}${x.ch ? '' : `<small>${esc(tr('非加成角色'))}</small>`}</td><td class="rc-l">${esc(AZ[ATTRS[x.c[3]]] || '')}${x.at ? '' : `<small>${esc(tr('非加成屬性'))}</small>`}</td><td>+${x.v}%</td></tr>`).join('')}
+    ${bt.team.map(x => `<tr><td class="rc-l">${esc(x.c[7])}<small>${window.SekaiRar.html(x.c[2])}</small></td><td class="rc-l">${esc(APP.chS(x.c[1]) || APP.charName(x.c[1]))}${x.ch ? '' : `<small>${esc(tr('非加成角色'))}</small>`}</td><td class="rc-l">${esc(AZ[ATTRS[x.c[3]]] || '')}${x.at ? '' : `<small>${esc(tr('非加成屬性'))}</small>`}</td><td>+${x.v}%</td></tr>`).join('')}
   </tbody></table></div>
   <div class="rc-row"><button type="button" class="rc-btn pri" data-a="apply" data-v="${bt.sum}">${esc(fill('帶入摸魚表（加成 {0}%）', bt.sum))}</button><span class="rc-sub">${esc(fill('目前共用設定的加成：{0}%', +S().bonus || 0))}</span></div>
   <div class="rc-note">${esc(tr('加成照「角色 +25%、屬性 +25%、卡面額外另計」估，不含專精加成；綜合力請另外在共用設定填。'))}</div>`;
@@ -572,9 +582,11 @@ function updOwn(el) {
 function carPage(s) {
   const wrap = slot('rc-car', pageRoot());
   if (!wrap) return;
-  if (s.carStates && Object.keys(s.carStates).length) card(wrap, 'exp', buildExp, updExp);
-  card(wrap, 'crew', buildCrew, updCrew);
-  card(wrap, 'sample', buildSample, null);
+  /* 有班表：試算只放在班表、統計分頁，範例班表不放；沒有班表（未登入、連不上、沒有車隊）：範例排在試算前面 */
+  const has = !!(s.carStates && Object.keys(s.carStates).length), tab = s.carTab || 'sched';
+  if (has) card(wrap, 'exp', buildExp, updExp);
+  else card(wrap, 'sample', buildSample, null);
+  if (!has || tab === 'sched' || tab === 'stats') card(wrap, 'crew', buildCrew, updCrew);
   sweep(wrap);
 }
 const SEATS = ['P1', 'P2', 'P3', 'P4', 'P5'];
@@ -583,7 +595,7 @@ function buildCrew(el) {
   const def = SEATS.map(() => ({ p: +s.power || 250000, b: +s.bonus || 250, e: Math.round((+s.skill || 2.5) * 100) }));
   const M = Array.isArray(saved && saved.m) && saved.m.length === 5 ? saved.m : def, L = [tr('綜合力'), tr('活動加成 %'), tr('實效值 %'), tr('每局 P')];
   el.innerHTML = `<div class="rc-h"><b>${esc(tr('車隊試算'))}</b><span class="rc-sub" data-k="song"></span></div>
-    <div class="rc-sub">${esc(tr('填每位成員的綜合力、活動加成與實效值，算整車每局活動 P、時速，再依目標反推要排幾班。不用登入。'))}</div>
+    <div class="rc-sub">${esc(tr('填每位成員的綜合力、活動加成與實效值，算整車每局活動 P、時速，再依目標反推要排幾班。'))}<span data-k="nologin"> ${esc(tr('不用登入。'))}</span></div>
     <div class="rc-tw"><table class="rc-t rc-crew"><thead><tr><th>${esc(tr('位置'))}</th><th>${esc(L[0])}</th><th>${esc(L[1])}</th><th>${esc(L[2])}</th><th>${esc(L[3])}</th></tr></thead><tbody>
     ${M.map((m, i) => `<tr><td class="rc-l">${SEATS[i]}<small>${esc(i === 0 ? tr('跑者') : i === 1 ? tr('S6 位') : tr('推手'))}</small></td>
       <td data-l="${esc(L[0])}"><input class="rc-sel rc-in rc-inp" inputmode="numeric" data-m="${i}" data-f="p" value="${esc(m.p)}" aria-label="${esc(SEATS[i] + ' ' + L[0])}"></td>
@@ -593,7 +605,7 @@ function buildCrew(el) {
     </tbody></table></div>
     <div class="rc-row"><label class="rc-f">${esc(tr('吃幾火'))}<select data-k="fire">${[0, 1, 2, 3, 5, 7, 10].map(f => `<option value="${f}"${f === (saved && saved.fire != null ? saved.fire : 3) ? ' selected' : ''}>${f}</option>`).join('')}</select></label>
       <label class="rc-f">${esc(tr('跑者目前 P'))}<input inputmode="numeric" data-k="cur" value="${esc(saved && saved.cur || '')}"></label>
-      <label class="rc-f">${esc(tr('目標 P'))}<input inputmode="numeric" data-k="goal" value="${esc(saved && saved.goal || '')}" placeholder="${esc(tr('例：T1000'))}"></label>
+      <label class="rc-f">${esc(tr('目標 P'))}<input inputmode="numeric" data-k="goal" value="${esc(saved && saved.goal || '')}" placeholder="${esc(tr('例：30000000'))}"></label>
       <label class="rc-f">${esc(tr('每班幾小時'))}<input inputmode="decimal" class="rc-w6" data-k="shift" value="${esc(saved && saved.shift || 1)}"></label></div>
     <div class="rc-kpi" data-k="kpi"></div><div class="rc-note" data-k="note"></div>`;
   const save = () => {
@@ -606,6 +618,7 @@ function buildCrew(el) {
 function updCrew(el) {
   const s = S();
   const note = $(el, '[data-k=note]');
+  $(el, '[data-k=nologin]').hidden = !!(s.me || APP._carLinkOn);
   if (!(s.epSongs || []).length) { epWait(note); return; }
   note.style.cursor = ''; note.onclick = null;
   const song = APP.songById(s.songKey) || (s.epSongs || [])[0], d = song && song.d && (song.d[s.diff] || song.d.M);
@@ -711,5 +724,5 @@ export function mount(app) {
   setInterval(() => { if (!document.hidden) kick(); }, 4000);   // 即時排名每分鐘更新：狀態簽章換了才會重算
   kick();
   /* 名次變化、每小時場數熱力圖、活動 P 疊圖（js/racex.js）：另一支，掛在這支之後才載 */
-  import(new URL('/js/racex.min.js?v=0111a1062b', location.origin).href).then(m => m.mount(app)).catch(() => {});
+  import(new URL('/js/racex.min.js?v=ca209efd61', location.origin).href).then(m => m.mount(app)).catch(() => {});
 }

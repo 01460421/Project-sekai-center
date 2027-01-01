@@ -20,11 +20,15 @@ import { listUsers, reviewUser, setAdmin, getUser, logAdmin, listAdminLog,
   listTasks,
   pendingOrders, confirmOrder, aiUsageRows, aiUsageByUser, aiUsageDaily, aiOpsByUser, twDayStart } from './db.js';
 import { summarize, costUsd, priceOf } from './pricing.js';
+import { hiStats } from './hi.js';
 import { handleAnnAdmin } from './ann.js';
 import { chatGemini, hasGemini, geminiModel, listGeminiModels, runLanes, lanesReport } from './gemini.js';
 import { teleReport } from './telemetry.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
 import { listSecrets, setSecret } from './secrets.js';
+import { ttsTest } from './ttstest.js';
+import { liveAdmin, liveDiag } from './live.js';
+import { setLive } from './liveset.js';
 import { aiLogReport } from './lyrics.js';
 import { asrJobReport, setAsrJobPaused } from './asrjob.js';
 import { surveyReport } from './survey.js';
@@ -129,7 +133,7 @@ async function siteStats(db, env) {
 }
 
 /* 只取標題，body 可能長且沒有分析價值；user_id 一律不帶出去 */
-/* 申請審核的通知要整段排除。這些標題會原封不動進入後台助手的唯讀快照,
+/* 舊的申請審核通知要整段排除。這些標題會原封不動進入後台助手的唯讀快照,
    而申請是外人送進來的 —— 一旦讓申請者的文字流進 title,他就能對「管理員正在
    使用的那個 AI」下指令。title 本身已經改成程式碼樣板產生（不含任何外來字串），
    這裡是第二道:就算樣板哪天被改壞,也不會變成注入通道。 */
@@ -215,7 +219,7 @@ async function liveDigest() {
 const SYSTEM = `你是「Project SEKAI 台服資源站」後台的資料分析助手，對象是站台管理員。
 
 你能看到的只有訊息裡那份唯讀資料快照。你沒有任何工具，查不到別的資料，
-也無法執行任何操作 —— 需要改設定、核准使用者、寄信時，請直接告訴管理員
+也無法執行任何操作 —— 需要改設定、停權使用者、寄信時，請直接告訴管理員
 該去後台哪個功能自己動手，不要假裝你做了。
 
 規則：
@@ -494,12 +498,13 @@ export async function handleAdmin(req, env, url, user) {
       return json({ users: await listUsers(db, status || null) });
     }
 
+    /* 停權（rejected）與恢復（approved）。沒有「待審核」可以設：pending 會被自動升為 approved。 */
     if (p === '/admin/users/review' && req.method === 'POST') {
       const id = String(body.id || '');
       const status = String(body.status || '');
       if (!id) return json({ error: 'bad_request', message: '缺少 id' }, 400);
-      if (!['approved', 'rejected', 'pending'].includes(status)) {
-        return json({ error: 'bad_request', message: 'status 只能是 approved/rejected/pending' }, 400);
+      if (!['approved', 'rejected'].includes(status)) {
+        return json({ error: 'bad_request', message: 'status 只能是 approved/rejected' }, 400);
       }
       if (!(await getUser(db, id))) return json({ error: 'not_found', message: '查無此使用者' }, 404);
       await reviewUser(db, id, status, user.id);
@@ -531,7 +536,7 @@ export async function handleAdmin(req, env, url, user) {
       const id = String(body.id || '');
       const on = !!body.on;
       if (!id) return json({ error: 'bad_request', message: '缺少 id' }, 400);
-      // 不准把自己降級：站上可能只剩你一個管理員，降完就沒人能核准任何人了
+      // 不准把自己降級：站上可能只剩你一個管理員，降完就沒人能管理了
       if (id === user.id && !on) {
         return json({ error: 'bad_request', message: '不能取消自己的管理員權限' }, 400);
       }
@@ -572,6 +577,7 @@ export async function handleAdmin(req, env, url, user) {
         totals: { today: summarize(today, env), d7: summarize(d7, env), d30: summarize(d30, env), all: summarize(allR, env) },
         users: Object.values(users).map(u => Object.assign(u, { cost_usd: r4(u.cost_usd) })).sort((a, b) => b.cost_usd - a.cost_usd).slice(0, 50),
         daily: Object.values(days).map(d => Object.assign(d, { cost_usd: r4(d.cost_usd) })),
+        hi: await hiStats(env).catch(e => { console.error('hi stats', e && e.name); return null; }),   // 聊天頁的花費另外算（訪客、登入者、管理員）；讀不到不影響其他數字
       });
     }
     if (p === '/admin/stats' && req.method === 'GET') {
@@ -830,6 +836,19 @@ export async function handleAdmin(req, env, url, user) {
       return json(await aiLogReport(env, +url.searchParams.get('limit') || 50));
     }
 
+    /* 測試 Google 語音金鑰：唸一句固定的話（見 ttstest.js） */
+    if (p === '/admin/diag/tts' && req.method === 'POST') return json(await ttsTest(env));
+
+    /* 即時對話（見 live.js）：開關與數值、測試連線 */
+    if (p === '/admin/diag/live' && req.method === 'POST') return json(await liveDiag(env));
+    if (p === '/admin/live' && req.method === 'GET') return json(await liveAdmin(env));
+    if (p === '/admin/live' && req.method === 'POST') {
+      const no = await setLive(env, body); if (no) return json({ error: 'bad_value', message: no }, 400);
+      const now = await liveAdmin(env);
+      await logAdmin(db, user.id, `即時對話：${now.on ? '開' : '關'}，每人每天 ${now.day_min} 分、單次 ${now.one_min} 分、每月 ${now.month_usd} 美元`, '', 0, 0, { kind: 'live' }).catch(() => {});
+      return json(now);
+    }
+
     /* 後台設定的 AI 金鑰（見 secrets.js）：只回狀態與末四碼，原文不回傳 */
     if (p === '/admin/secrets' && req.method === 'GET') {
       return json({ secrets: await listSecrets(env) });
@@ -867,7 +886,7 @@ export async function handleAdmin(req, env, url, user) {
     if (p === '/admin/tasks' && req.method === 'POST') {
       // action 必須是 index.js runDueTasks 實作過的白名單,否則會建檔成功、
       // 到期才失敗,管理員得翻資料表才知道打錯字
-      const TASK_ACTIONS = ['notify', 'review_apply'];
+      const TASK_ACTIONS = ['notify'];
       if (TASK_ACTIONS.indexOf(String(body.action || '')) < 0) {
         return json({ error: 'bad_request', message: 'action 只能是：' + TASK_ACTIONS.join('、') }, 400);
       }

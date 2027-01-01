@@ -250,7 +250,7 @@ function attachFrame(f) { try { const d = f.contentDocument; if (d && d.readySta
 
 /* ---------- 主程式的提示（_toast）→ 成功／提醒／錯誤 ---------- */
 const T_ERR = /失敗|無法|錯誤|不支援|載不到|中斷|failed|error|できません/i;
-const T_OK = /^(開始播放|已(複製|加入|儲存|覆蓋|套用|匯出|匯入|開啟|綁定|重新查過|從 Haruki 匯入|從雲端補上|依問卷)|登入成功|註冊完成|密碼已重設|帳號已核准|備份碼已複製)|^(Copied|Added|Saved)|(コピー|追加|保存)しました/;
+const T_OK = /^(開始播放|已(複製|加入|儲存|覆蓋|套用|匯出|匯入|開啟|綁定|重新查過|從 Haruki 匯入|從雲端補上|依問卷)|登入成功|註冊完成|密碼已重設|備份碼已複製)|^(Copied|Added|Saved)|(コピー|追加|保存)しました/;
 const T_WARN = /^(先|請先|還沒|已在清單|沒有可|找不到|符合條件的題庫不夠)|只能是/;
 function onToast(msg) {
   if (typeof msg !== 'string' || !msg) return;

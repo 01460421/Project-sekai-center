@@ -40,7 +40,8 @@ import urllib.request
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ASSET = 'https://storage.sekai.best/sekai-jp-assets/thumbnail/chara/'
+ASSET = 'https://storage.sekai.best/sekai-jp-assets/thumbnail/chara/{}_{}.webp'
+ASSET2 = 'https://assets.unipjsk.com/startapp/thumbnail/chara/{}_{}.png'   # 備援：主站問不到（403、逾時）時用
 # 這個 CDN 對 python-urllib 的預設 UA 回 403，一定要自報身分
 UA = {'User-Agent': 'pjsk-center-build/1.0 (+https://project-sekai-center.com)'}
 N = 16          # dHash 邊長：每列取 N+1 個像素、比 N 組相鄰對 → 每個通道 N×N bits
@@ -80,15 +81,17 @@ def dhash(im):
 
 def fetch(args):
     cid, abn, suf = args
-    try:
-        req = urllib.request.Request(f'{ASSET}{abn}_{suf}.webp', headers=UA)
-        with urllib.request.urlopen(req, timeout=20) as r:
-            return cid, suf, dhash(Image.open(io.BytesIO(r.read())))
-    except Exception:
-        return None
+    for tpl in (ASSET, ASSET2):
+        try:
+            req = urllib.request.Request(tpl.format(abn, suf), headers=UA)
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return cid, suf, dhash(Image.open(io.BytesIO(r.read())))
+        except Exception:
+            pass
+    return None
 
 
-ROW = re.compile(r'\[(\d+),(\d+),(\d+),(\d+),(\d+),(-?\d+),(\d+),"([^"]*)","([^"]*)"(?:,[^\]]*)?\]')
+ROW = re.compile(r'\[(\d+),(\d+),(\d+),(\d+),(\d+),(-?\d+),(\d+),"([^"]*)","([^"]*)"(?:,([^\]]*))?\]')
 OUT = ROOT / 'data' / 'card-sigs.js'
 
 
@@ -112,7 +115,9 @@ def main():
     jobs = []
     for cid, r in sorted(rows.items()):
         rar, abn = int(r[2]), r[8]
-        for suf in (['normal', 'after_training'] if rar in (3, 4) else ['normal']):
+        # 取得即特訓後的卡（索引第 11 欄＝1）沒有特訓前縮圖
+        done = r[9].split(',')[1:2] == ['1']
+        for suf in (['after_training'] if done else ['normal', 'after_training'] if rar in (3, 4) else ['normal']):
             if (cid, 1 if suf == 'after_training' else 0) not in have:
                 jobs.append((cid, abn, suf))
     print(f'{len(rows)} 張卡（到 #{max(rows)}）；沿用 {len(have)} 枚指紋，要抓 {len(jobs)} 張縮圖…')

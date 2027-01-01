@@ -217,6 +217,19 @@ export function hzMysRarity(key, rarityOf) {
   if (m && m[1] === 'mysekai_material') { const r = rarityOf && rarityOf[+m[2]]; if (r === 'rarity_3') return 2; if (r === 'rarity_2') return 1; }
   return 0;
 }
+/* 慶典露水（豆森生日派對，material 174～199）：生日活動期間每個採集點都有，地圖的「稀有」篩選與紅框不算它，不然整張地圖都符合 */
+export const hzMysIsDew = key => { const m = /^material_(\d+)$/.exec(key); return !!m && +m[1] >= 174 && +m[1] <= 199; };
+/* 地圖篩選：pick＝選了哪些資源（key 的陣列）、rare＝也要看稀有的；都沒選就全部符合。回符合的掉落；left＝只算還沒採的 */
+export function hzMysMatch(drops, pick, rare, left) {
+  const on = (pick && pick.length) || rare;
+  return drops.filter(d => (!left || d.left > 0) && (!on || (pick || []).includes(d.key) || (rare && d.rare > 0 && !hzMysIsDew(d.key))));
+}
+/* 今天地圖上還有的資源（四張地圖加總）：稀有在前、露水排在稀有之後、再依數量 */
+export function hzMysPickable(maps) {
+  const o = {}; (maps || []).forEach(m => m.points.forEach(p => p.drops.forEach(d => { if (!(d.left > 0)) return; const r = o[d.key] || (o[d.key] = { key: d.key, type: d.type, id: d.id, rare: d.rare, qty: 0, pts: 0 }); r.qty += d.left; r.pts++; })));
+  const sc = r => (hzMysIsDew(r.key) ? .5 : r.rare);
+  return Object.values(o).sort((a, b) => sc(b) - sc(a) || b.qty - a.qty || (a.key < b.key ? -1 : 1));
+}
 const HZ_MYS_TYPE = { material: 'material', item: 'mysekai_item', mysekai_item: 'mysekai_item', fixture: 'mysekai_fixture', mysekai_fixture: 'mysekai_fixture', music_record: 'mysekai_music_record', mysekai_music_record: 'mysekai_music_record', mysekai_material: 'mysekai_material' };
 /* 今日地圖上還沒採的資源：每個場所（5、7、6、8）加總，唱片最前、再依稀有度與數量排 */
 export function hzMysResources(mys, rarityOf) {
@@ -1267,12 +1280,12 @@ export function hzMembers() {
     return { gachas, events, evNow, dolls, inv, chal: (chal || []).find(r => r.cid === cid) || null,
       cards: { own: new Set(mine.map(c => +c.cardId)).size, total: Object.keys(cardChar).filter(id => cardChar[id].ch === cid).length, cheap } };
   },
-  /* 問站內助手：把站上算好的資料整理成提問（含抽卡、素材、活動），答案存在 hzPlanAi（一次一位角色）。要登入且帳號已核准，用掉一次 AI 額度 */
+  /* 問站內助手：把站上算好的資料整理成提問（含抽卡、素材、活動），答案存在 hzPlanAi（一次一位角色）。要登入，用掉一次 AI 額度 */
   async hzPlanAi(cid) {
     const P = this.state.hzPlan, p = P && P.plans && P.plans[cid]; if (!p) return;
     if (this.state.hzPlanAi && this.state.hzPlanAi.busy) return;
     const me = this.state.me;
-    if (!(me && me.status === 'approved')) { this.setState({ hzPlanAi: { cid, busy: false, text: '', err: 'AI 建議要登入而且帳號已核准（我的帳號）才能用。' } }); return; }
+    if (!(me && me.status === 'approved')) { this.setState({ hzPlanAi: { cid, busy: false, text: '', err: 'AI 建議要登入（我的帳號）才能用。' } }); return; }
     const chName = {}; (this.state.rateChars || []).forEach(c => { chName[c[0]] = c[1]; });
     this.setState({ hzPlanAi: { cid, busy: true, text: '', err: '' } });
     try {
@@ -1319,7 +1332,7 @@ export function hzMembers() {
     if (s.page !== 'haruki') return { hzReady: true };
     const meta = s.hzMeta, cfg = s.hkCfg || {}, tab = this.HZ_TABS[s.hzTab] ? s.hzTab : 'home';
     const tsub = s.hzTrainTab || 'crank', msub = s.hzMysTab || 'res', hsub = s.hzHelpTab || 'guide';
-    const chipOn = on => on ? { bg: 'var(--cta)', fg: '#fff' } : { bg: 'var(--card-2)', fg: 'var(--text-2)' };
+    const chipOn = on => on ? { on: true, bg: 'var(--cta)', fg: '#fff' } : { on: false, bg: 'var(--card-2)', fg: 'var(--text-2)' };
     /* 五大分頁：每個都附一句「這裡做什麼」，選中的那顆實心 */
     const tabs = [['home', '總覽', '一眼看完'], ['deck', '組卡', '活動最佳隊伍'], ['train', '養成', '等級 · 加成 · 挑戰'], ['mys', 'MySekai', '資源 · 大門 · 唱片'], ['bag', '背包', '名片 · 稱號 · 資源 · 跑榜'], ['help', '說明', '教學與資源']]
       .map(([v, n, d]) => Object.assign({ v, n, d, on: tab === v, sub: tab === v ? 'rgba(255,255,255,.8)' : 'var(--text-3)', bd: tab === v ? 'transparent' : 'var(--border)' }, chipOn(tab === v)));
@@ -1489,7 +1502,7 @@ export function hzMembers() {
           pending: p.pending > 0 ? '可領 ' + p.pending + ' EXP' : '', hasPending: p.pending > 0, headline, nextLine, hasNext: !!nextLine && !!(P && P.has) && !R.done, steps, hasSteps: steps.length > 0, aspects,
           route, hasRoute: route.length > 0, routeTitle: '到 Lv' + T + ' 的路線（最省力的先）', matsTotal, hasMats: !!matsTotal, badges, hasBadges: badges.length > 0, why, hasWhy: !!why,
           gachaRows, hasGacha: gachaRows.length > 0, gachaNote,
-          aiBusy: !!(A && A.busy), aiBtn: A && A.busy ? '助手思考中…（約 20～60 秒）' : '問 AI 完整策略（含抽卡）', aiNote: meOk ? '用掉一次 AI 額度；會把上面的資料和卡池、活動一起交給站內助手' : 'AI 建議要登入且帳號已核准才能用',
+          aiBusy: !!(A && A.busy), aiBtn: A && A.busy ? '助手思考中…（約 20～60 秒）' : '問 AI 完整策略（含抽卡）', aiNote: meOk ? '用掉一次 AI 額度；會把上面的資料和卡池、活動一起交給站內助手' : 'AI 建議要登入才能用',
           aiHas: !!(A && A.text), aiHtml: A && A.text ? React.createElement('div', { dangerouslySetInnerHTML: { __html: this.mdLite(A.text) } }) : null, aiErr: (A && A.err) || '',
           chal: c ? ('挑戰 Live：' + (c.hs ? '最高分 ' + c.hs.toLocaleString() : '還沒打過') + (c.stage ? ' · 關卡 ' + c.stage : '') + (c.next ? ' · 下個獎勵 ' + c.next.toLocaleString() + ' 分' : ' · 獎勵已全拿') + (c.unclaimed ? ' · ' + c.unclaimed + ' 個獎勵沒領' : '')) : '',
           hasChal: !!c, unknown: P && P.has && !p.hasMission && p.unknown ? p.unknown + ' 項任務的進度公開 API 沒給（標「未知」），數字請到工具箱看；標「推算」的是從持卡、區域道具、家具算的。' : '', hasUnknown: !!(P && P.has && !p.hasMission && p.unknown) };
@@ -1599,25 +1612,35 @@ export function hzMembers() {
           if (it.type === 'mysekai_music_record') { const r = rec[it.id], m = r && mus[r.externalId]; return [m ? '唱片：' + m.title : '唱片', m ? jk(m.assetbundleName) : '']; }
           return ['#' + it.id, ''];
         };
-        const RC = ['var(--text-2)', '#7c3aed', '#dc2626'];
+        const RC = ['var(--text-2)', 'var(--tag-violet-fg)', 'var(--tag-red-fg)'];   // 一般／稀有／最稀有；選擇清單與地圖下方列表共用，隨深淺色主題變
         out.hzMysWhen = '資料時間 ' + fmtT(Y.snap) + (Y.stale ? '：已經過了 5:00／17:00 的重置，現在遊戲裡的地圖與天氣可能不一樣' : '：到下一次 5:00／17:00 重置前都有效');
         out.hzMysStale = !!Y.stale;
         if (msub === 'res') {
           out.hzMysSites = Y.res.map(x => ({ n: (site[x.site] || {}).name || ('場所 ' + x.site), cnt: x.items.length + ' 種',
             items: x.items.map(it => { const [n, img] = resOf(it); return { n, img, q: '×' + it.qty, c: RC[it.rare], w: it.rare ? 800 : 600 }; }) }));
           out.hzMysResEmpty = !Y.res.length;
-          /* 實際地圖：Lunabot／MiddleRed 的俯視底圖，依遊戲座標放採集點；每點列出還沒採的東西（數字＝剩幾個、紅框＝稀有），叉是出生點 */
+          /* 實際地圖：Lunabot／MiddleRed 的俯視底圖，依遊戲座標放採集點；每點列出還沒採的東西（數字＝剩幾個、紅框＝最稀有、紫框＝稀有），叉是出生點 */
           const TYPE_NAME = { wood: '樹', mineral: '礦石', plant: '花草', birthday_plant: '生日植物', toolbox: '工具箱', treasure_box_transport: '寶箱', treasure_box_fixed: '寶箱', other: '堆積物', driftage: '漂流物', tone: '音符' };
           const showAll = !!s.hzMapAll, rareOnly = !!s.hzMapRare;
           out.hzMapAll = showAll; out.hzMapRare = rareOnly;
+          /* 選擇資源：只列今天地圖上還有的；昨天選的今天沒有就先不算（不會變成整張空白），設定留著 */
+          if (!this._hzPick) { try { const a = JSON.parse(localStorage.getItem('sekai-hk-respick') || '[]'); this._hzPick = Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, 60) : []; } catch (e) { this._hzPick = []; } }
+          const can = hzMysPickable(Y.maps), pick = this._hzPick.filter(k => can.some(r => r.key === k)), onSt = on => ({ on, bg: on ? 'var(--cta)' : 'var(--card)', fg: on ? '#fff' : 'var(--text-2)' });
+          const filt = pick.length > 0 || rareOnly;
+          out.hzPickOpen = !!s.hzPickOpen; out.hzPickLb = pick.length ? '選擇資源（' + pick.length + '）' : '選擇資源'; out.hzPickSt = onSt(pick.length > 0); out.hzRareSt = onSt(rareOnly); out.hzAllSt = onSt(showAll); out.hzPickAny = pick.length > 0;
+          out.hzPickList = s.hzPickOpen ? can.map(r => { const [n, img] = resOf(r); const st = onSt(pick.includes(r.key)); return Object.assign({ k: r.key, n, img, q: '×' + r.qty }, st, st.on ? {} : { fg: RC[r.rare] || RC[0] }); }) : [];
+          const savePick = a => { this._hzPick = a; try { localStorage.setItem('sekai-hk-respick', JSON.stringify(a)); } catch (e) {} this.setState({ hzPickV: (this.state.hzPickV || 0) + 1 }); };
+          out.onHzPickOpen = () => this.setState({ hzPickOpen: !this.state.hzPickOpen });
+          out.onHzPick = e => { const k = e.currentTarget.dataset.k, a = this._hzPick || []; savePick(a.includes(k) ? a.filter(x => x !== k) : a.concat(k)); };
+          out.onHzPickClear = () => savePick([]);
           out.hzMysMaps = (Y.maps || []).map(mp => {
-            const marks = mp.points.filter(p => (showAll || p.left > 0) && (!rareOnly || p.drops.some(d => d.rare && d.left > 0))).map(p => {
+            const marks = mp.points.filter(p => (showAll || p.left > 0) && (!filt || hzMysMatch(p.drops, pick, rareOnly, !showAll).length)).map(p => {
               const pos = hzMapPos(mp.site, p.x, p.z), tn = TYPE_NAME[p.type] || '採集點';
-              const rareLeft = p.drops.some(d => d.rare && d.left > 0), gone = p.left === 0, live = p.drops.filter(d => d.left > 0);
-              const glow = p.rarity > 1 ? '0 0 0 2px #a78bfa, 0 0 12px 3px rgba(167,139,250,.8)' : (rareLeft ? '0 0 10px 2px rgba(239,68,68,.55)' : 'none');
-              const tiles = live.slice(0, 4).map(d => { const [n, img] = resOf(d); return { img, n, q: d.left > 9 ? '9+' : String(d.left), qbg: d.left >= 3 ? '#7c3aed' : d.left === 2 ? '#dc2626' : '#1f2937', bd: d.rare ? '2px solid #ef4444' : '1px solid rgba(255,255,255,.9)', glow }; });
+              const isRare = d => d.rare > 0 && !hzMysIsDew(d.key), rareTop = p.drops.reduce((m, d) => (isRare(d) && d.left > 0 && d.rare > m ? d.rare : m), 0), rareLeft = rareTop > 0, gone = p.left === 0, all = p.drops.filter(d => d.left > 0), live = filt ? hzMysMatch(p.drops, pick, rareOnly, true) : all;
+              const glow = p.rarity > 1 ? '0 0 0 2px #a78bfa, 0 0 12px 3px rgba(167,139,250,.8)' : (rareLeft ? '0 0 10px 2px ' + (rareTop > 1 ? 'rgba(239,68,68,.55)' : 'rgba(139,92,246,.55)') : 'none');
+              const tiles = live.slice(0, 4).map(d => { const [n, img] = resOf(d); return { img, n, q: d.left > 9 ? '9+' : String(d.left), qbg: d.left >= 3 ? '#7c3aed' : d.left === 2 ? '#dc2626' : '#1f2937', bd: isRare(d) ? '2px solid ' + (d.rare > 1 ? '#ef4444' : '#8b5cf6') : '1px solid rgba(255,255,255,.9)', glow }; });
               const tip = tn + (p.rarity > 1 ? '（稀有採集點）' : '') + ' @(' + p.x + ', ' + p.z + ')' + (gone ? '：已採完' : '') + '\n' + p.drops.map(d => { const [n] = resOf(d); return (d.rare === 2 ? '★★ ' : d.rare === 1 ? '★ ' : '') + n + ' ×' + d.left + (d.left < d.qty ? '（共 ' + d.qty + '）' : ''); }).join('\n');
-              return { l: pos.l, t: pos.t, tip, tiles, gone, tn, more: live.length > 4 ? '+' + (live.length - 4) : '', op: gone ? .45 : 1, z: rareLeft ? 3 : (gone ? 1 : 2) };
+              return { l: pos.l, t: pos.t, tip, tiles, gone, tn, more: all.length > Math.min(4, live.length) ? '+' + (all.length - Math.min(4, live.length)) : '', op: gone ? .45 : 1, z: rareLeft ? 3 : (gone ? 1 : 2) };
             });
             const sp = hzMapPos(mp.site, 0, 0);
             return { n: (site[mp.site] || {}).name || ('場所 ' + mp.site), img: 'img/mysekai/site-' + mp.site + '.webp', spL: sp.l, spT: sp.t,

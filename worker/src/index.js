@@ -22,7 +22,7 @@ import { handlePubPublic } from './pub.js';
 import { handleTr } from './tr.js';
 import { goodBody, staleSave, staleLoad } from './stale.js';
 import { handleAuth, currentUser } from './auth.js';
-import { corsHeaders } from './cors.js';
+import { corsHeaders, allowOrigin } from './cors.js';
 import { handleAccounts } from './accounts.js';
 import { handleCar } from './car.js';
 import { handleCarLink } from './carlink.js';
@@ -36,7 +36,7 @@ import { flushPush, pushEnabled } from './push.js';
 import { handleCal } from './cal.js';
 import { handleWallpaper } from './wallpaper.js';
 import { handleHaruki, handleHarukiBot, harukiLive } from './haruki.js';
-import { dueTasks, finishTask, addEvent, claimTask, reclaimStaleTasks } from './db.js';
+import { dueTasks, finishTask, addEvent, claimTask, reclaimStaleTasks, promotePending } from './db.js';
 import { runApplyReview } from './review.js';
 import { handleTelemetry, teleMaintain, stateGet, stateSet } from './telemetry.js';
 import { cfSync } from './traffic.js';
@@ -53,6 +53,10 @@ import { handleRate } from './rate.js';
 import { handleSupportBot } from './supportbot.js';
 import { handleYtInst, runYtInst } from './ytinst.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
+import { handleHi, hiMaintain } from './hi.js';
+import { handleNekoAi } from './nekoai.js';
+export { HiChat } from './hi.js';   // hi 聊天頁：每個對話一個 Durable Object，見 hi.js
+export { NekoAi } from './nekoai.js';   // 小幫手設定頁的智能助手：每次問答一個 Durable Object，見 nekoai.js
 export { AiRelay } from './relay.js';   // AI 中繼（Durable Object，固定在美國西岸），見 relay.js
 
 const API = 'https://api.hisekai.org/tw/event/live/top100';
@@ -482,6 +486,10 @@ async function dispatch(req, env, ctx) {
   if (p === '/report' || p.startsWith('/report/')) return handleReport(req, env, url, () => currentUser(req, env));
   /* 全站滿意度評分：POST 收一筆（匿名、cid／IP 只存雜湊、限流、30 天內以新的為準）；/rate/stats 是管理員看的統計（rate.js） */
   if (p === '/rate' || p.startsWith('/rate/')) return handleRate(req, env, url, () => currentUser(req, env));
+  /* hi：獨立的 AI 聊天頁（對話、檔案、串流回答），見 hi.js */
+  if (p.startsWith('/hi/')) return handleHi(req, env, url, () => currentUser(req, env));
+  /* 小幫手設定頁的智能助手，見 nekoai.js */
+  if (p === '/nekoai') return handleNekoAi(req, env, url, () => currentUser(req, env));
   /* 練歌房：已經辨識好的清單（只有音檔名／影片 id，給「已辨識」篩選用） */
   if (p === '/lyrics/asr-list') return handleAsrList(req, env);
   /* 練歌房：完整版伴奏影片（YouTube Data API 搜到的，見 ytinst.js） */
@@ -499,8 +507,8 @@ async function dispatch(req, env, ctx) {
     try {
       const stub = env.TRACKER.get(env.TRACKER.idFromName('main'));
       tracker = await (await stub.fetch(new Request('https://do/status'))).json();
-    } catch (e) { tracker = { error: String((e && e.message) || e).slice(0, 120) }; }
-    const pipe = env.DB ? await pipelineStatus(env).catch(e => ({ error: String((e && e.message) || e).slice(0, 120), items: [] })) : { items: [] };
+    } catch (e) { console.error('ops tracker', e && e.message); tracker = { error: '暫時讀不到' }; }   // 這頁是公開的：原文只進 log
+    const pipe = env.DB ? await pipelineStatus(env).catch(e => { console.error('ops pipeline', e && e.message); return { error: '暫時讀不到', items: [] }; }) : { items: [] };
     return new Response(JSON.stringify({ now: Date.now(), pipeline: pipe, tracker }), {
       headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=120', ...CORS },
     });
@@ -551,14 +559,15 @@ async function dispatch(req, env, ctx) {
 
 /* 分派時漏接的例外的最後一道。沒有這層的話任何一支 handler 拋錯都會變成 Cloudflare 的錯誤頁，
    上面沒有 CORS 標頭，瀏覽器只會報「連不上」，前端分不出是斷線還是伺服器壞了。
-   帶 cookie 的路由（/api、/admin、/auth、/car）照 cors.js 的規則回具體來源，其餘用公開路由那組萬用字元。
+   帶 cookie 的路由（/api、/admin、/auth、/car、/hi）與本站來源的請求照 cors.js 的規則回具體來源
+   （帶 cookie 的請求讀不到萬用字元的回應；具體來源則帶不帶 cookie 都讀得到），其餘用公開路由那組萬用字元。
    例外訊息只進 log，不回給前端。 */
 function crashResponse(req, env, e) {
   console.error('fetch', e && (e.stack || e.message) || e);
   let h = CORS;
   try {
     const p = new URL(req.url).pathname;
-    if (/^\/(?:api|admin|auth|car)(?:\/|$)/.test(p)) h = corsHeaders(req, env || {});
+    if (/^\/(?:api|admin|auth|car|hi)(?:\/|$)/.test(p) || allowOrigin(req, env || {})) h = corsHeaders(req, env || {});
   } catch (e2) { /* 網址壞了就用公開那組 */ }
   return new Response(JSON.stringify({ error: 'server_error' }), {
     status: 500, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h },
@@ -626,6 +635,7 @@ export default {
         } catch (e) { console.error('vc gate', e && e.message); }
       }
       try { await runWatches(env); } catch (e) { console.error('runWatches', e && e.message); }
+      try { await promotePending(env.DB); } catch (e) { console.error('promotePending', e && e.message); }
       try { await runDueTasks(env); } catch (e) { console.error('runDueTasks', e && e.message); }
       /* 通知改成站內為主:沒設定寄信服務（Gmail 或 Resend）就不必每分鐘撈一次待寄清單。
          事件寫進 events 的當下使用者在網站上就看得到了,寄信是額外的（見 mail.js）。 */
@@ -659,6 +669,7 @@ export default {
             try { await stateSet(env.DB, 'pipeline:error', '檢查中斷（內部錯誤，詳見 Worker log）'); } catch (e2) { console.error('pipeline:error', e2 && e2.message); }
           }
           try { await teleMaintain(env.DB); } catch (e) { console.error('teleMaintain', e && e.message); }
+          try { await hiMaintain(env); } catch (e) { console.error('hiMaintain', e && e.name); }
         }
       } catch (e) { console.error('hourly', e && e.message); }
     })());
@@ -666,9 +677,8 @@ export default {
 };
 
 /* 到期的排程任務。action 是白名單，不執行任何字串化的程式碼。
-   每筆都要先搶到租約才執行：cron 每分鐘觸發一次，而申請審核會打 AI，
-   一輪跑超過六十秒是常態 —— 沒有租約，下一輪就會撈到同一批仍是 pending 的列，
-   同一筆審核打兩次 AI、發兩次通知。 */
+   每筆都要先搶到租約才執行：cron 每分鐘觸發一次，沒有租約，一輪跑超過六十秒時
+   下一輪就會撈到同一批仍是 pending 的列，同一則通知發兩次。 */
 async function runDueTasks(env) {
   // 租約過期的（isolate 被回收、部署中斷、未捕捉的例外）先放回 pending
   try { await reclaimStaleTasks(env.DB); } catch (e) { console.error('reclaimStale', e && e.message); }

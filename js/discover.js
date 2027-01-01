@@ -6,7 +6,6 @@
 // 頁面 → [[目標 id, 理由], …]（x_ 開頭是特別專案，cmd 是打開 ⌘K，newbie 是教學大全的「第一週新手」）
 const NEXT = {
   home: [['newbie', '剛入坑？怎麼變強、該抽哪種池、每天該做什麼'], ['plan', '下一池夠不夠吃天井'], ['cards', '依團體、屬性與技能篩選每一張卡'], ['tut', '教學、AI 助手與社群'], ['gachasim', '抽之前先模擬機率'], ['collect', '勾選持有的卡，看收集進度'], ['res', '官方、社群與工具']],   // 首頁：已經在「快速前往」的入口不再重複列（見 discView）
-  favs: [['home', '回到今天的總覽'], ['event', '看當期活動的進度']],
   notices: [['account', '登入狀態與同步'], ['settings', '要收哪些通知']],
   event: [['calc', '算還要打幾場才到目標'], ['rank', '看前百與各段榜線'], ['settings', '開推播，結算前不錯過']],
   evinfo: [['bonuscards', '這期的加成卡有哪些'], ['plan', '替下一池存水晶'], ['recap', '結算後回顧這一期']],
@@ -24,7 +23,7 @@ const NEXT = {
   distrib: [['gacha', '回到卡池列表'], ['sched', '接下來的排程預測']],
   news: [['notices', '站內通知'], ['event', '當期活動總覽']],
   lives: [['ost', '原聲帶試聽'], ['songs', '歌曲清單']],
-  wl3: [['wl3pow', '綜合力怎麼碰到 33.6 萬上限'], ['wlsup', '後排支援隊的最佳組合']],
+  wl3: [],   // 頁內「WL 工具」已經列了同一組連結
   wl3pow: [['wlsup', '後排加成的最佳組合'], ['deckpro', '組出單局活動 P 最高的隊伍']],
   wlsup: [['wl3pow', '主隊綜合力上限'], ['deckpro', '進階組卡與最佳化']],
   car: [['bot', '菜根機器人的指令一覽'], ['rank', '看即時排名']],
@@ -32,7 +31,7 @@ const NEXT = {
   cards: [['cardlib', '每張卡的技能逐級數值'], ['art', '下載卡面原圖'], ['rate', '勾選你有的卡']],
   cardlib: [['skillmult', '理論技能倍率一覽'], ['deckpro', '用技能組出最強隊伍']],
   art: [['cards', '回到卡片圖鑑'], ['wallpaper', '把卡面做成電腦與手機桌布'], ['namecard', '把卡面拼成自訂名片']],
-  bonuscards: [['event', '當期活動總覽'], ['deckpro', '用加成卡組隊算活動 P']],
+  bonuscards: [['evinfo', '每期的時程與排名獎勵'], ['event', '當期活動總覽'], ['deckpro', '用加成卡組隊算活動 P']],
   skillmult: [['deckpro', '照倍率組出最佳隊伍'], ['cardlib', '看每張卡的技能敘述']],
   chars: [['cards', '角色的所有卡片'], ['story', '角色劇情'], ['costumes', '可穿的服裝']],   // 這裡還沒選角色，也不預設性別
   costumes: [['cards', '服裝對應的卡片'], ['chars', '角色圖鑑'], ['x_live2d', '看服裝的 Live2D 模型']],
@@ -57,6 +56,7 @@ const NEXT = {
   namecard: [['art', '下載卡面原圖'], ['stickers', '貼圖製作器']],
   b30: [['profile', '帳號分析'], ['songs', '歌曲清單']],
   stickers: [['collect', '收集室的貼圖'], ['namecard', '名片拼圖']],
+  sharezone: [['tut', '教學大全'], ['shop', '商店與儲值'], ['wallpaper', '桌布專區']],
   wallpaper: [['art', '卡面原圖直接下載'], ['x_standby', '全螢幕待機畫面'], ['stickers', '貼圖製作器']],
   songcard: [['songs', '歌曲清單'], ['chart', '譜面預覽產生器']],
   chart: [['chartsim', '全模擬譜面預覽（即時播放）'], ['songs', '歌曲清單'], ['songcard', '樂曲追加圖產生器']],
@@ -80,10 +80,11 @@ const NEXT = {
   status: [['rank', '活動排名']]
 };
 // 上線 30 天內的功能（日期照更新紀錄）；點過一次 NEW 就消失
-const NEW = { exchanges: '2026/12/02', costumes: '2026/12/02', x_live2d: '2026/12/02', x_assets: '2026/12/02', story: '2026/12/02', x_standby: '2026/12/04', mac: '2026/12/04', karaoke: '2026/12/04', wallpaper: '2026/12/07', twpend: '2026/12/09', chartsim: '2026/12/09' };
+const NEW = { sharezone: '2026/12/25', exchanges: '2026/12/02', costumes: '2026/12/02', x_live2d: '2026/12/02', x_assets: '2026/12/02', story: '2026/12/02', x_standby: '2026/12/04', mac: '2026/12/04', karaoke: '2026/12/04', wallpaper: '2026/12/07', twpend: '2026/12/09', chartsim: '2026/12/09' };
 const NEW_SAY = {
   twpend: '日服已經有、台服還沒有的歌曲、卡片與活動，一頁看完，依預測的台服上線時間排序。',
   chartsim: '官方譜面即時落下播放、跟歌曲同步：自動演奏與打擊特效、A-B 循環與 0.25–2 倍速練譜，音符、軌道、背景與音效都能自訂。',
+  sharezone: '42 張資料圖表，切換台服或日服後下載 PNG。內容依站上資料即時計算。',
   wallpaper: '把喜歡的卡面做成電腦或手機桌布：縱書、水彩、霓虹、漫畫、月曆等十二種設計，文字、配色與濾鏡都能自己調，最高 4K。',
   x_standby: '全螢幕時鐘配上隨機的限定卡面，手機橫放在充電座上就是桌面時鐘。',
   karaoke: '選一首歌跟著唱：所有演唱版本、MV、逐句歌詞，還有中文翻譯與羅馬拼音。',
@@ -103,6 +104,13 @@ const ROLES = [
 ];
 const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return null; };
 
+/* 這一頁的主要資料還沒到（有錯誤就不等，照常顯示） */
+function nextWait(app, s) {
+  if (s.page === 'songs') return !(s.songs || []).length;
+  if (s.page === 'event') return !!s.liveLoad && !s.live;
+  const k = (app.DB_KEY || {})[s.page];
+  return !!k && !s[k] && !s.dbErr;
+}
 export function discMembers() {
   return {
     NEXT_STEPS: NEXT,
@@ -145,8 +153,8 @@ export function discMembers() {
       const spotId = s.page === 'home' ? Object.keys(NEW).find(id => this.isNew(id) && !off[id]) : null;
       const rolesOn = s.page === 'home' && !ls('sekai-roles-done');   // 按「好了」之前一直留著，可以多選
       return {
-        // 歌曲清單還在載入時先不放「接下來你可能需要」：列表晚到會把它往下推（CLS 0.3）
-        nextSteps, hasNext: nextSteps.length > 0 && !this.HUBS[s.page] && !(s.page === 'songs' && !(s.songs || []).length),
+        // 主要資料還在載入時先不放「接下來你可能需要」：內容晚到會把它往下推（CLS 0.3），也可能誤點。模板還沒到時由 .hold-v 撐住一個畫面
+        nextSteps, hasNext: nextSteps.length > 0 && !this.HUBS[s.page] && !nextWait(this, s),
         navPins: pins.map(id => ({ id, href: this._navHref ? this._navHref(id) : '#', name: this.famLabel(id) && this.famOf(id) === id ? this.famLabel(id) : this.PAGES[id][0] })), hasPins: pins.length > 0,
         spotOn: !!spotId && !rolesOn, spot: spotId ? { id: spotId, name: this.discName(spotId), say: NEW_SAY[spotId] || '' } : { id: '', name: '', say: '' },
         rolesOn, roleBtns: ROLES.map(([v, n, d]) => ({ v, n, d, on: roles.includes(v) ? 'true' : 'false' })),

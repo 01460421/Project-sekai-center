@@ -9,7 +9,7 @@
 技能值(理論:SL4、角色等級 100、特訓後技能)照 index.html 的 SkillEngine.effSkillTeam 同一套規則:
   basic(score_up 類最大值) ＋ 角色等級型(score_up_character_rank,取 ≤100 的最大) ＋
   團分(skillEnhance:除自己外每位同團成員 +e,全員同團再 +e) ＋ 絢爛吸技(other_member…:
-  取隊友技能值 ×rate,不超過 value2) ＋ 混團(score_up_unit_count:異團種類數達標才加)。
+  取隊友技能值 ×rate,無條件捨去,不超過 value2) ＋ 混團(score_up_unit_count:異團種類數達標才加)。
 推隊倍率照計算中心的公式:(隊長 + 100 + 其餘四人合計 ÷ 5) ÷ 100。
 
 三種編法都算:同團同色(主表)、同團不限色、同色不限團(全角色最佳卡做組合搜尋)。
@@ -17,6 +17,7 @@
 給沒有那張卡的人看自己手上哪張可以頂上。
 台服那份另外附每張卡的技能拆解(pool),讓網頁能用同一套規則算「使用者手上的卡」能組到多少。
 輸出 data/skill-table.js(ES module,export const SKILL_TABLE)。內容沒變就不寫檔(builtAt 除外)。
+next 是接下來四天要開放的卡：每個開放時間跟前一刻的差異，網頁載入時自己把時間到的蓋上去。
 
     python3 tools/build-skill-table.py
     python3 tools/stamp-assets.py
@@ -39,7 +40,17 @@ RAR = {'rarity_1': 1, 'rarity_2': 2, 'rarity_3': 3, 'rarity_4': 4, 'rarity_birth
 SL, CHAR_RANK = 4, 100
 
 
+AHEAD = 4 * 86400 * 1000   # 排程一天只跑一次、還可能晚好幾個小時：先把接下來四天要開放的卡也算好，時間到網頁自己換上
+_LOADED = {}
+
+
 def load(server):
+    if server not in _LOADED:
+        _LOADED[server] = _load(server)
+    return _LOADED[server]
+
+
+def _load(server):
     if server == 'tw':
         cards, skills, gcu = tc_json(f'{TC}/cards.json'), tc_json(f'{TC}/skills.json'), tc_json(f'{TC}/gameCharacterUnits.json')
     else:
@@ -114,7 +125,7 @@ def team_values(team, unit_of):
         if p['absorb']:
             rate, cap = p['absorb']
             best_other = max([base[j] for j in range(len(team)) if j != i] or [0])
-            v += min(cap, round(best_other * rate / 100))
+            v += min(cap, best_other * rate // 100)
         out.append(v)
     return out
 
@@ -183,13 +194,25 @@ def pack(team, values, unit_of, tw_ids, cands):
 
 
 def solve_same_unit(cands, unit, unit_of, tw_ids):
-    """同團(可限色):每人最佳卡 → 取最高五位,再用實際隊伍重算一次(吸技看隊友)。"""
+    """同團(可限色):每人最佳卡 → 取最高五位,再用實際隊伍重算一次(吸技看隊友)。
+    VS(piapro)另外對五個支援團各算一次:五張都是同一個支援團時,團分卡吃得到團分,倍率可能更高,取最高者。
+    js/app.js 的 smMine 是同一套,改一邊要改另一邊。"""
     per = best_per_char(cands, unit_of, unit)
     per.sort(key=lambda x: -x[2])
     team = [(c, p) for c, p, _ in per[:5]]
     if not team:
         return None
     values = team_values(team, unit_of)
+    if unit == 'piapro':
+        for su in UNITS[:5]:
+            sub = best_per_char([(c, p) for c, p in cands if c.get('supportUnit') == su], unit_of, su)
+            if len(sub) < 5:
+                continue
+            sub.sort(key=lambda x: -x[2])
+            t = [(c, p) for c, p, _ in sub[:5]]
+            tv = team_values(t, unit_of)
+            if mult_of(tv) > mult_of(values):
+                team, values = t, tv
     return dict(m=mult_of(values), chars=len(per), **pack(team, values, unit_of, tw_ids, cands))
 
 
@@ -224,7 +247,7 @@ def solve_same_attr(cands, unit_of, tw_ids):
 def pool_rows(live, unit_of):
     """給網頁算「我的卡」用的逐卡技能拆解,一張一列(順序固定,網頁照索引讀):
     [id, 角色, 角色本團索引, 屬性索引, 稀有度, VS 支援團索引(-1 無), basic(含角色等級型),
-     團分每人加值, 團分條件團索引(-1 無), 吸技比例, 吸技上限, 混團[[異團數, 加值]…](0 無)]"""
+     團分每人加值, 團分條件團索引(-1 無), 吸技比例, 吸技上限, 混團[[異團數, 加值]…](0 無), 技能id(特訓後;js/isv.js 換技能等級重算用)]"""
     rows = []
     for c, p in live:
         ch = c['characterId']
@@ -236,13 +259,12 @@ def pool_rows(live, unit_of):
         ab_rate, ab_cap = p['absorb'] if p['absorb'] else (0, 0)
         uc = sorted([[int(n), v] for n, v in p['unit_cnt'].items()]) if p['unit_cnt'] else 0
         rows.append([c['id'], ch, u, ATTRS.index(c['attr']) if c['attr'] in ATTRS else -1, RAR.get(c['cardRarityType'], 0), su,
-                     p['basic'], enh_per, enh_u, ab_rate, ab_cap, uc])
+                     p['basic'], enh_per, enh_u, ab_rate, ab_cap, uc, p['sid']])
     return rows
 
 
-def build(server, tw_ids):
+def build(server, tw_ids, now):
     cards, skills, unit_of = load(server)
-    now = time.time() * 1000
     live = []
     for c in cards:
         if (c.get('releaseAt') or 0) > now:
@@ -266,12 +288,55 @@ def build(server, tw_ids):
     return out, {c['id'] for c, _ in live}
 
 
+def at_time(now):
+    tw, tw_ids = build('tw', None, now)
+    jp, _ = build('jp', tw_ids, now)
+    return {'tw': tw, 'jp': jp}
+
+
+def diff(a, b):
+    """b 比 a 多出來或不一樣的部分；pool 只列新卡。網頁那邊（輸出檔最後一行）照這個形狀蓋上去"""
+    out = {}
+    for srv in ('tw', 'jp'):
+        d = {k: x for k in ('cells', 'unit', 'attr') if (x := {q: v for q, v in b[srv][k].items() if a[srv][k].get(q) != v})}
+        if b[srv]['cards'] != a[srv]['cards']:
+            d['cards'] = b[srv]['cards']
+        if srv == 'tw':
+            had = {r[0] for r in a[srv]['pool']}
+            new = [r for r in b[srv]['pool'] if r[0] not in had]
+            if new:
+                d['pool'] = new
+        if d:
+            out[srv] = d
+    return out
+
+
+def upcoming(now, cur):
+    """接下來要開放的卡：[{at, tw?, jp?}…]，照時間排"""
+    ats = sorted({c['releaseAt'] for srv in ('tw', 'jp') for c in load(srv)[0] if now < (c.get('releaseAt') or 0) <= now + AHEAD})
+    out = []
+    for at in ats:
+        nxt = at_time(at)
+        d = diff(cur, nxt)
+        if d:
+            out.append(dict(at=at, **d))
+        cur = nxt
+    return out
+
+
+# 開網頁的當下，把時間已經到的新卡蓋上去；用到這份資料的頁面都不必另外處理
+APPLY = ('for (const n of SKILL_TABLE.next) if (n.at <= Date.now()) for (const s of ["tw", "jp"]) if (n[s]) { const t = SKILL_TABLE[s], d = n[s]; '
+         'if (d.cards) t.cards = d.cards; if (d.pool) t.pool = t.pool.concat(d.pool); '
+         'for (const k of ["cells", "unit", "attr"]) if (d[k]) Object.assign(t[k], d[k]); }')
+
+
 def main():
-    tw, tw_ids = build('tw', None)
-    jp, _ = build('jp', tw_ids)
-    data = {'units': UNITS, 'attrs': ATTRS, 'sl': SL, 'charRank': CHAR_RANK, 'tw': tw, 'jp': jp}
+    now = time.time() * 1000
+    cur = at_time(now)
+    tw, jp = cur['tw'], cur['jp']
+    data = {'units': UNITS, 'attrs': ATTRS, 'sl': SL, 'charRank': CHAR_RANK, 'tw': tw, 'jp': jp, 'next': upcoming(now, cur)}
     if OUT.exists():
-        m = re.search(r'SKILL_TABLE\s*=\s*(\{.*\});?\s*$', OUT.read_text(encoding='utf-8'), re.S)
+        m = re.search(r'SKILL_TABLE\s*=\s*(\{.*\});?\s*$', OUT.read_text(encoding='utf-8'), re.M)
         if m:
             try:
                 old = json.loads(m.group(1))
@@ -283,8 +348,8 @@ def main():
                 pass
     data['builtAt'] = int(time.time() * 1000)
     body = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
-    OUT.write_text(f'/* 由 tools/build-skill-table.py 產生,勿手改。理論技能倍率表:SL{SL}、角色等級 {CHAR_RANK}、特訓後技能 */\nexport const SKILL_TABLE={body};\n', encoding='utf-8')
-    print(f'寫入 {OUT.name}:{OUT.stat().st_size // 1024} KB(台服 {tw["cards"]} 張、日服 {jp["cards"]} 張)')
+    OUT.write_text(f'/* 由 tools/build-skill-table.py 產生,勿手改。理論技能倍率表:SL{SL}、角色等級 {CHAR_RANK}、特訓後技能 */\nexport const SKILL_TABLE={body};\n{APPLY}\n', encoding='utf-8')
+    print(f'寫入 {OUT.name}:{OUT.stat().st_size // 1024} KB(台服 {tw["cards"]} 張、日服 {jp["cards"]} 張，接下來 {len(data["next"])} 個開放時間)')
     for u in UNITS:
         print(u, ' '.join(f"{a[:4]}:{tw['cells'][u + ':' + a]['m'] if tw['cells'][u + ':' + a] else '-'}/{jp['cells'][u + ':' + a]['m'] if jp['cells'][u + ':' + a] else '-'}" for a in ATTRS))
 

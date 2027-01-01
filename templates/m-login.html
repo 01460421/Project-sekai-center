@@ -1,6 +1,6 @@
 <!-- 登入卡（私車排班／我的帳號 未登入時共用）：從殼層 app.html 搬出來（首屏用不到），打開時才畫；js/gx.js 開站閒下來後先抓好。
      值與處理函式照舊在 js/app.js 的 renderVals。 -->
-<div style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);max-width:520px;margin:10px auto 0">
+<div data-hi-private style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);max-width:520px;margin:10px auto 0">
   <div class="car-card" style="padding:26px 26px 20px">
     <div style="font-size:20px;font-weight:800;color:var(--ink);margin-bottom:6px">{{ lgTitle }}</div>
     <div style="font-size:13px;color:var(--text-2);line-height:1.8;margin-bottom:18px">{{ lgDesc }}</div>
@@ -38,7 +38,7 @@
         <div style="margin-top:8px"><button type="button" class="set-btn" onClick="{{ onLgRetry }}">重試</button></div>
       </div>
     </sc-if>
-    <sc-if value="{{ isCar }}"><div style="margin-top:14px;text-align:center"><a class="set-btn" href="botdemo.html" style="text-decoration:none">先看看班表長怎樣 →</a></div></sc-if>
+    <sc-if value="{{ isCar }}"><div style="margin-top:14px;text-align:center"><button type="button" class="set-btn" onClick="{{ onCarSample }}">先看看班表長怎樣</button><div><a href="botdemo.html" style="display:inline-flex;align-items:center;min-height:40px;font-size:12px;color:var(--accent-deep)">看功能影片</a></div></div></sc-if>
   </div>
   <div style="font-size:12px;color:var(--text-3);line-height:1.8;text-align:center;margin-top:12px;padding:0 8px">
     Discord／Google 登入只取得名稱與頭像（Google 另含信箱，用來寄通知），不會讀取訊息或其他資料。<br>

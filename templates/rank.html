@@ -4,7 +4,7 @@
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
       <div class="seg-tabs" style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);max-width:100%;overflow-x:auto;flex:0 1 auto">
         <sc-for list="{{ rankTabs }}" as="t" hint-placeholder-count="2">
-          <button type="button" onClick="{{ onRankTab }}" data-v="{{ t.v }}" style="flex:none;white-space:nowrap;padding:8px 15px;border:none;border-radius:var(--r-pill);background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:{{ t.sh }};transition:background .3s,color .2s">{{ t.n }}</button>
+          <button type="button" onClick="{{ onRankTab }}" data-v="{{ t.v }}" aria-pressed="{{ t.on }}" style="flex:none;white-space:nowrap;padding:8px 15px;border:none;border-radius:var(--r-pill);background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:{{ t.sh }};transition:background .3s,color .2s">{{ t.n }}</button>
         </sc-for>
       </div>
       <sc-if value="{{ rankAutoOn }}"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3)"><i style="width:8px;height:8px;border-radius:50%;background:{{ autoDotBg }};animation:pulseDot 2s infinite;transition:background .3s"></i>{{ autoLabel }}</span></sc-if>
@@ -15,7 +15,7 @@
     <sc-if value="{{ isWlTab }}">
       <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px">
         <sc-for list="{{ wlChips }}" as="c" hint-placeholder-count="4">
-          <button type="button" onClick="{{ onWlCh }}" data-v="{{ c.v }}" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 16px;border:1.5px solid {{ c.bd }};border-radius:var(--r-lg);background:{{ c.bg }};color:{{ c.fg }};font-size:13px;font-weight:800;cursor:pointer;box-shadow:{{ c.sh }}">
+          <button type="button" onClick="{{ onWlCh }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 16px;border:1.5px solid {{ c.bd }};border-radius:var(--r-lg);background:{{ c.bg }};color:{{ c.fg }};font-size:13px;font-weight:800;cursor:pointer;box-shadow:{{ c.sh }}">
             {{ c.n }}<span style="font-size:11px;font-weight:700;opacity:.75">{{ c.tag }}</span>
             <span role="img" aria-label="{{ c.pl }}" style="display:block;align-self:stretch;min-width:64px;height:4px;border-radius:2px;background:rgba(127,127,127,.28);overflow:hidden"><span style="display:block;height:100%;width:{{ c.pw }};background:{{ c.pc }};opacity:.9"></span></span>
           </button>
@@ -24,6 +24,7 @@
       <div class="u-ffc16">{{ wlTitle }}</div>
       <div style="font-size:12px;color:var(--text-3);margin:3px 0 12px">{{ wlSub }}</div>
 
+      <sc-if value="{{ !wlEmpty }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px 16px;margin-bottom:13px">
         <div role="button" tabindex="0" onClick="{{ onWlRule }}" style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer">
           <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:3px">本章配隊規則</div>
@@ -65,6 +66,7 @@
         </sc-if>
         </sc-if>
       </div>
+      </sc-if>
 
       <sc-if value="{{ wlHasBorders }}">
         <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px 16px;margin-bottom:13px">
@@ -98,27 +100,33 @@
           </div>
           <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:11px">
             <sc-for list="{{ wlTierChips }}" as="c" hint-placeholder-count="13">
-              <button type="button" onClick="{{ onWlTier }}" data-v="{{ c.v }}" style="padding:5px 11px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+              <button type="button" onClick="{{ onWlTier }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:5px 11px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
             </sc-for>
           </div>
           <sc-if value="{{ wlChartOk }}">
+            <sc-if value="{{ wlFc.nowOn }}"><div aria-hidden="true" style="position:relative;height:16px;font-size:11px;font-weight:700;color:var(--text-2)"><span style="position:absolute;left:{{ wlFc.nowP }};transform:translateX(-{{ wlFc.nowP }})">現在</span></div></sc-if>
             <svg data-chart="wl" viewBox="0 0 {{ wlChartW }} {{ wlChartH }}" style="width:100%;height:auto;display:block;overflow:visible;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">
               <defs><linearGradient id="wlFill" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="var(--accent)" stop-opacity=".26"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
               </linearGradient></defs>
               <line x1="{{ wlChartGX1 }}" y1="{{ wlChartGHi }}" x2="{{ wlChartGX2 }}" y2="{{ wlChartGHi }}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"></line>
               <line x1="{{ wlChartGX1 }}" y1="{{ wlChartGLo }}" x2="{{ wlChartGX2 }}" y2="{{ wlChartGLo }}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"></line>
+              <path d="{{ wlFc.fan }}" fill="var(--accent)" fill-opacity=".14"></path>
+              <path d="{{ wlFc.nowX }}" stroke="var(--text-3)" stroke-width="1"></path>
+              <path d="{{ wlFc.fcLine }}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 5" stroke-linecap="round"></path>
               <path d="{{ wlChartArea }}" fill="url(#wlFill)"></path>
               <path d="{{ wlChartLine }}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"></path>
               <line class="cx-line" style="opacity:0;transition:opacity .12s" x1="0" y1="0" x2="0" y2="0" stroke="var(--accent-deep)" stroke-width="1" stroke-dasharray="2 3"></line>
               <circle class="cx-dot" style="opacity:0;transition:opacity .12s" cx="0" cy="0" r="4" fill="var(--card)" stroke="var(--accent)" stroke-width="2.4"></circle>
             </svg>
             <div class="cx-ticks" aria-hidden="true"><sc-for list="{{ wlChartTicks }}" as="t" hint-placeholder-count="3"><span>{{ t.l }}</span></sc-for></div>
+            <sc-if value="{{ wlFc.fcOn }}"><div style="display:flex;gap:4px 14px;flex-wrap:wrap;font-size:11px;color:var(--text-2);margin-top:6px"><span><i aria-hidden="true" style="display:inline-block;width:16px;border-top:2px solid var(--accent);vertical-align:3px;margin-right:5px"></i>實際</span><span><i aria-hidden="true" style="display:inline-block;width:16px;border-top:2px dashed var(--accent);vertical-align:3px;margin-right:5px"></i>預測（示意）</span><sc-if value="{{ wlFc.fanOn }}"><span><i aria-hidden="true" style="display:inline-block;width:16px;height:9px;background:var(--accent);opacity:.25;vertical-align:-1px;margin-right:5px"></i>P10～P90 區間</span></sc-if></div></sc-if>
             <div data-readout="wl" style="min-height:17px;user-select:none;-webkit-user-select:none;font-size:12px;font-weight:700;color:var(--accent-deep);font-family:var(--font-num);opacity:0;transition:opacity .12s;margin-top:6px">—</div>
             <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-2);margin-top:8px">
               <span>起 <b class="u-cf6">{{ wlChartFirst }}</b></span>
               <span>迄 <b class="u-cf6">{{ wlChartLast }}</b></span>
               <span>期間增加 <b style="color:var(--accent-deep);font-family:var(--font-num)">{{ wlChartGain }}</b></span>
+              <sc-if value="{{ wlFc.fcOn }}"><span>預測終線 <b class="u-cf6">{{ wlFc.fcV }}</b> <span class="u-c10">{{ wlFc.fcRng }}</span></span></sc-if>
               <span class="u-c10">{{ wlChartAxis }}</span>
               <span style="color:var(--accent-deep);font-weight:800">{{ wlChartPct }}</span>
             </div>
@@ -135,9 +143,10 @@
 
     <sc-if value="{{ isBoardTab }}">
     <sc-if value="{{ rankSettleNote }}"><div class="rk-settle" role="status">{{ rankSettleNote }}</div></sc-if>
+    <sc-if value="{{ liveSrcNote }}"><div class="rk-srcnote" role="status" style="font-size:12px;color:var(--warn,#b45309);margin:0 0 8px;line-height:1.6">{{ liveSrcNote }}</div></sc-if>
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow:hidden">
       <div class="rk-grid" style="display:grid;grid-template-columns:{{ rankCols }};gap:{{ rankGap }};padding:11px {{ rankPad }};background:var(--card-2);font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.7px">
-        <span>#</span><span>玩家<sc-if value="{{ rankActLeg }}"> <span title="15 分鐘內有成績" aria-hidden="true" style="font-weight:600;letter-spacing:0;color:#34c77b">●</span><span style="font-weight:600;letter-spacing:0"> 15 分鐘內有成績</span></sc-if></span><span class="u-t4">{{ rankScoreLabel }}</span><sc-if value="{{ rankNotBorder }}"><span class="u-t4">{{ rankExtraLabel }}</span></sc-if>
+        <span>#</span><span>玩家<sc-if value="{{ rankActLeg }}"> <span title="15 分鐘內有成績" aria-hidden="true" style="font-weight:600;letter-spacing:0;color:#34c77b">●</span><span style="font-weight:600;letter-spacing:0"> 15 分鐘內有成績</span></sc-if></span><span class="u-t4">{{ rankScoreLabel }}<sc-if value="{{ rankSpdLab }}"><small style="display:block;font-size:11px;font-weight:600;letter-spacing:0">近 3h 平均時速</small></sc-if></span><sc-if value="{{ rankNotBorder }}"><span class="u-t4">{{ rankExtraLabel }}</span></sc-if>
         <sc-if value="{{ rankWideCols }}"><span class="u-t4">近 1 小時場數</span><span class="u-t4">最後更新</span></sc-if>
       </div>
       <sc-for list="{{ boardRows }}" as="r" hint-placeholder-count="10">
@@ -149,11 +158,11 @@
               <sc-if value="{{ r.active }}"><i role="img" aria-label="15 分鐘內有成績" title="15 分鐘內有成績" style="position:absolute;right:0;bottom:1px;width:9px;height:9px;border-radius:50%;background:#34c77b;box-shadow:0 0 0 2px var(--card)"></i></sc-if>
             </span>
             <span style="min-width:0;flex:1">
-              <span style="display:block;font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
+              <span translate="no" style="display:block;font-size:13px;font-weight:700;color:{{ r.nmFg }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
               <sc-if value="{{ r.hasSub }}"><span class="cv-sub">{{ r.subLine }}</span></sc-if>
             </span>
           </span>
-          <span style="text-align:right;font-family:var(--font-num);font-size:14px;font-weight:800;color:var(--ink)">{{ r.score }}</span>
+          <span style="text-align:right;font-family:var(--font-num);font-size:14px;font-weight:800;color:var(--ink)">{{ r.score }}<sc-if value="{{ r.spd }}"><small style="display:block;font-size:11px;font-weight:600;color:var(--text-3);white-space:nowrap">{{ r.spd }}</small></sc-if></span>
           <sc-if value="{{ rankNotBorder }}"><span style="text-align:right;font-family:var(--font-num);font-size:12px;color:var(--text-3)">{{ r.extra }}</span></sc-if>
           <sc-if value="{{ rankWideCols }}">
             <span style="text-align:right;font-family:var(--font-num);font-size:12px;color:var(--text-3)">{{ r.rounds }}<sc-if value="{{ r.avg }}"><small style="display:block;font-size:11px;white-space:nowrap">{{ r.avg }}</small></sc-if></span>
@@ -163,7 +172,7 @@
       </sc-for>
       <sc-if value="{{ rankBusy }}">
         <div class="empty loading hold">
-          <span style="display:inline-block;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--border-2);border-top-color:var(--accent);animation:spin .8s linear infinite;vertical-align:-4px;margin-right:8px"></span>{{ rankStatus }}
+          {{ rankStatus }}
         </div>
       </sc-if>
     </div>
@@ -226,43 +235,19 @@
       </div>
       <div style="font-size:13px;color:var(--text-2);margin-bottom:12px"><b class="u-c11">{{ pastTitle }}</b><span style="color:var(--text-3);font-family:var(--font-num)">　{{ pastRange }}</span></div>
       <sc-if value="{{ pastLiveNote }}"><div class="rk-settle" role="status">{{ pastLiveNote }}</div></sc-if>
-    <sc-if value="{{ pastWl }}">
-      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px 16px;margin:12px 0">
-        <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:9px">World Link 各章榜線</div>
-        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px">
-          <sc-for list="{{ pastWlChips }}" as="c" hint-placeholder-count="4">
-            <button type="button" onClick="{{ onPastWlCh }}" data-v="{{ c.v }}" style="padding:7px 15px;border:1px solid var(--border);border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button>
+      <sc-if value="{{ pastWl }}">
+        <div class="chips-scroll" role="group" aria-label="World Link 各章榜線" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px">
+          <sc-for list="{{ pastWlChips }}" as="c" hint-placeholder-count="5">
+            <button type="button" onClick="{{ onPastWlCh }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:7px 15px;border:1px solid var(--border);border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button>
           </sc-for>
         </div>
-        <div style="font-size:12px;color:var(--text-3);margin-bottom:9px">{{ pastWlTitle }}</div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,146px),1fr));gap:6px">
-          <sc-for list="{{ pastWlRows }}" as="b" hint-placeholder-count="13">
-            <div style="display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);font-size:12px">
-              <b style="color:var(--accent-deep);font-family:var(--font-num)">{{ b.rank }}</b>
-              <span style="font-family:var(--font-num);color:var(--ink)">{{ b.score }}</span>
-            </div>
-          </sc-for>
-        </div>
-        <sc-if value="{{ pastWlHasTop }}">
-          <div style="font-size:13px;font-weight:800;color:var(--ink);margin:13px 0 8px">本章最終前百</div>
-          <div style="max-height:340px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--r-md)">
-            <sc-for list="{{ pastWlTop }}" as="r" hint-placeholder-count="10">
-              <div style="display:grid;grid-template-columns:52px minmax(0,1fr) 110px;gap:8px;padding:8px 13px;border-bottom:1px solid var(--border);font-size:12px;align-items:center">
-                <span style="font-weight:800;color:var(--accent-deep);font-family:var(--font-num)">{{ r.rank }}</span>
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)">{{ r.name }}</span>
-                <span style="text-align:right;font-family:var(--font-num);font-weight:700">{{ r.score }}</span>
-              </div>
-            </sc-for>
-          </div>
-        </sc-if>
-      </div>
-    </sc-if>
+      </sc-if>
       <sc-if value="{{ pastHasErr }}">
         <button type="button" onClick="{{ onPastRetry }}" style="width:100%;padding:14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;margin-bottom:12px">{{ pastErrMsg }}</button>
       </sc-if>
       <sc-if value="{{ pastBusy }}">
         <div class="empty loading">
-          <span style="display:inline-block;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--border-2);border-top-color:var(--accent);animation:spin .8s linear infinite;vertical-align:-4px;margin-right:8px"></span>載入 {{ pastTitle }} …
+          載入 {{ pastTitle }} …
         </div>
       </sc-if>
       <div style="display:grid;grid-template-columns:{{ twoCol }};gap:14px;align-items:start">
@@ -271,17 +256,18 @@
           <sc-for list="{{ pastTopRows }}" as="r" hint-placeholder-count="10">
             <div style="display:grid;grid-template-columns:58px minmax(0,1fr) 120px;gap:10px;padding:9px 16px;border-top:1px solid var(--border);align-items:center">
               <span style="font-family:var(--font-num);font-size:13px;font-weight:800;color:{{ r.rankColor }}">{{ r.rank }}</span>
-              <span style="font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
+              <span translate="no" style="font-size:13px;font-weight:700;color:{{ r.nmFg }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
               <span style="text-align:right;font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--ink)">{{ r.score }}</span>
             </div>
           </sc-for>
+          <sc-if value="{{ pastTopMore }}"><button type="button" onClick="{{ onPastMore }}" style="width:100%;padding:10px;border:0;border-top:1px solid var(--border);background:var(--card);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">顯示完整前百 ▾</button></sc-if>
         </div>
-        <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow:hidden">
+        <div style="order:{{ pastBrdOrd }};border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow:hidden">
           <div style="padding:11px 16px;background:var(--card-2);font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.7px">{{ pastBrdHead }}</div>
           <sc-for list="{{ pastBrdRows }}" as="r" hint-placeholder-count="10">
             <div style="display:grid;grid-template-columns:84px minmax(0,1fr) 120px;gap:10px;padding:9px 16px;border-top:1px solid var(--border);align-items:center">
               <span style="font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--accent-deep)">{{ r.rank }}</span>
-              <span style="font-size:12px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
+              <span translate="no" style="font-size:12px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
               <span style="text-align:right;font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--ink)">{{ r.score }}</span>
             </div>
           </sc-for>
@@ -300,26 +286,26 @@
       <!-- 期數:選越多要打越多次 API(一期一次),所以「全部」會分批載入並顯示進度 -->
       <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:11px">
         <sc-for list="{{ trendNChips }}" as="c" hint-placeholder-count="4">
-          <button type="button" onClick="{{ onTrendN }}" data-v="{{ c.v }}" style="padding:6px 13px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+          <button type="button" onClick="{{ onTrendN }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:6px 13px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
         </sc-for>
       </div>
       <sc-if value="{{ trendBusy }}">
         <div class="empty loading">
-          <span style="display:inline-block;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--border-2);border-top-color:var(--accent);animation:spin .8s linear infinite;vertical-align:-4px;margin-right:8px"></span>載入榜線…{{ trendProg }}
+          載入榜線…{{ trendProg }}
         </div>
       </sc-if>
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow-x:auto">
-        <div style="min-width:640px">
+        <div style="min-width:{{ trendMinW }};white-space:nowrap">
           <div style="display:grid;grid-template-columns:{{ trendCols }};gap:8px;padding:11px 14px;background:var(--card-2);font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.5px">
             <span style="position:sticky;left:0;z-index:1;background:var(--card-2)">名次</span>
-            <sc-for list="{{ trendHead }}" as="h" hint-placeholder-count="6"><span class="u-t4">{{ h.n }}</span></sc-for>
             <span class="u-t4">與上期</span>
+            <sc-for list="{{ trendHead }}" as="h" hint-placeholder-count="6"><span class="u-t4">{{ h.n }}</span></sc-for>
           </div>
           <sc-for list="{{ trendRows }}" as="r" hint-placeholder-count="9">
             <div style="display:grid;grid-template-columns:{{ trendCols }};gap:8px;padding:10px 14px;border-top:1px solid var(--border);align-items:center">
               <span style="position:sticky;left:0;z-index:1;background:var(--card);font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--accent-deep)">{{ r.tier }}</span>
-              <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="6"><span style="text-align:right;font-family:var(--font-num);font-size:13px;color:var(--ink)">{{ c.v }}</span></sc-for>
               <span style="text-align:right;font-family:var(--font-num);font-size:12px;font-weight:700;color:{{ r.diffColor }}">{{ r.diff }}</span>
+              <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="6"><span style="text-align:right;font-family:var(--font-num);font-size:13px;color:var(--ink)">{{ c.v }}</span></sc-for>
             </div>
           </sc-for>
         </div>
@@ -348,7 +334,7 @@
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
           <sc-for list="{{ gsxUserList }}" as="u" hint-placeholder-count="3">
             <button type="button" onClick="{{ onGsxPick }}" data-uid="{{ u.uid }}" data-on="{{ u.on }}" style="padding:7px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;cursor:pointer;text-align:left" style-hover="border-color:var(--accent)">
-              <span style="font-weight:800">{{ u.name }}</span> <span style="color:var(--text-3);font-family:var(--font-num);font-size:11px">{{ u.uid }}</span>
+              <span translate="no" style="font-weight:800">{{ u.name }}</span> <span style="color:var(--text-3);font-family:var(--font-num);font-size:11px">{{ u.uid }}</span>
             </button>
           </sc-for>
         </div>
@@ -357,7 +343,7 @@
       <sc-if value="{{ gsxHasRows }}">
         <div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border)">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-            <span class="u-ffc14">{{ gsxPickTitle }}</span>
+            <span translate="no" class="u-ffc14">{{ gsxPickTitle }}</span>
             <button type="button" onClick="{{ onGsxCsv }}" style="padding:7px 14px;border:1.5px solid var(--accent);border-radius:var(--r-md);background:transparent;color:var(--accent-deep);font-size:13px;font-weight:800;cursor:pointer">下載 CSV（Excel 可開）</button>
           </div>
           <div style="font-size:12px;color:var(--text-3);margin-top:4px;line-height:1.6">{{ gsxSummary }}</div>

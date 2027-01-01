@@ -5,7 +5,7 @@
   <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:12px">
     <div class="u-fm8">
       <div id="colPickTitle" style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4">{{ colPickData.name }}</div>
-      <div style="font-size:12px;color:var(--text-3);margin-top:3px">{{ colPickData.group }}</div>
+      <sc-if value="{{ colPickData.group }}"><div style="font-size:12px;color:var(--text-3);margin-top:3px">{{ colPickData.group }}</div></sc-if>
     </div>
     <button type="button" onClick="{{ onPickLink }}" class="db-pick-ib" aria-label="複製此項連結" title="複製此項連結"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"></path><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"></path></svg></button>
     <button type="button" onClick="{{ onColClose }}" aria-label="關閉" class="db-pick-ib db-pick-x">
@@ -37,8 +37,8 @@
   <sc-if value="{{ colIsHonor }}">
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
       <span style="font-size:11px;font-weight:700;padding:4px 11px;border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2)">稀有度 {{ colPickData.rarityLabel }}</span>
-      <span style="font-size:11px;font-weight:700;padding:4px 11px;border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2)">{{ colPickData.lvCount }} 個等級</span>
+      <sc-if value="{{ colPickData.lvN }}"><span style="font-size:11px;font-weight:700;padding:4px 11px;border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2)">{{ colPickData.lvN }}</span></sc-if>
     </div>
   </sc-if>
-  <div style="font-size:13px;color:var(--text-2);line-height:1.75;margin-top:12px">{{ colPickData.desc }}</div>
+  <sc-if value="{{ colPickData.desc }}"><div style="font-size:13px;color:var(--text-2);line-height:1.75;margin-top:12px">{{ colPickData.desc }}</div></sc-if>
 </div>

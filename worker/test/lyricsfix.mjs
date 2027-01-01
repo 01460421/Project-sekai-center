@@ -15,7 +15,7 @@ const ADMIN = { id: 'u1', name: '管理員', is_admin: 1 }, MEMBER = { id: 'u2',
 let geminiReply = null, trSent = [], gemBody = null;
 const f = async (u, opt) => { u = String(u);
   if (u.includes('/music/long/')) return new Response(new Uint8Array(60_000));
-  if (u.endsWith('/data/karaoke-yt.js')) return new Response('export const YT = {\n30:{"m":["MV30aaaaaaa",120]}\n};\n');
+  if (u.includes('/data/karaoke-yt.js')) return new Response('export const YT = {\n30:{"m":["MV30aaaaaaa",120]}\n};\n');
   if (u.includes('/v1beta/models?')) return new Response(JSON.stringify({ models: [{ name: 'models/gemini-9-flash', supportedGenerationMethods: ['generateContent'] }] }));
   if (u.includes(':generateContent')) { gemBody = JSON.parse(opt.body); return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(geminiReply) }] } }] })); }
   if (u === 'https://api.anthropic.com/v1/messages') { const m = JSON.parse(opt.body).messages[0].content; const ls = m.split('\n').slice(1).map(l => l.replace(/^\d+\. /, '')); trSent.push(...ls);

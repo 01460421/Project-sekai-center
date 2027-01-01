@@ -19,6 +19,7 @@
 .pfa-err{margin-top:10px;padding:12px 14px;border:1px solid var(--bad);border-radius:var(--r-md);background:color-mix(in oklab,var(--bad) 7%,transparent);color:var(--text-2);font-size:13px;line-height:1.7}
 .pfa-err b{display:block;color:var(--bad);font-size:14px;margin-bottom:2px}
 .pfa-err .pfa-row{margin-top:10px}
+.pfa-who{flex:1 1 260px;min-width:0}
 .pfa-hero{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .pfa-nm{font-size:22px;font-weight:800;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}
 .pfa-id{font-size:12px;color:var(--text-3);font-family:var(--font-num,var(--font-mono))}
@@ -44,6 +45,8 @@
 .pfa-t th{font-size:11px;color:var(--text-3);font-weight:700;letter-spacing:.04em;white-space:nowrap}
 .pfa-t .num{text-align:right;font-family:var(--font-num,var(--font-mono));font-variant-numeric:tabular-nums}
 .pfa-cmp td.a,.pfa-cmp td.b{font-family:var(--font-num,var(--font-mono));font-variant-numeric:tabular-nums;text-align:right}
+.pfa-cmp th .nm{display:inline-block;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.pfa-cmp td:first-child{white-space:nowrap}
 .pfa-cmp .win{color:var(--ok);font-weight:700}.pfa-cmp .lose{color:var(--bad)}
 .pfa-d-easy{color:#2a7a2a}.pfa-d-normal{color:#1a68a6}.pfa-d-hard{color:#8f5d00}.pfa-d-expert{color:#b02a43}.pfa-d-master{color:#7640c2}.pfa-d-append{color:#9a386c}
 :root.theme-dark .pfa-d-easy{color:#7ad87a}:root.theme-dark .pfa-d-normal{color:#6fc0ff}:root.theme-dark .pfa-d-hard{color:#ffd166}:root.theme-dark .pfa-d-expert{color:#ff8aa0}:root.theme-dark .pfa-d-master{color:#c9a3ff}:root.theme-dark .pfa-d-append{color:#f0a0cc}
@@ -99,6 +102,13 @@
 .pfa input[type=text],.pfa select{min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--ink);font:inherit;min-width:0}
 .pfa .pfa-form input.lu-in{border-radius:var(--r-pill);padding:10px 15px;min-height:44px}
 @media (max-width:640px){.pfa-card{padding:12px}.pfa-form .pfa-row .lu-in{flex:1 1 100%;min-width:0}.pfa-form .lu-go{flex:1 1 100%;min-height:44px}.pfa-nm{font-size:19px}}
+/* 查詢列：手機查到後收成一行；資料來源收在摺疊列 */
+.pfa-sum{display:none;align-items:center;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;color:var(--ink);font-family:var(--font-num,var(--font-mono));overflow-wrap:anywhere}
+.pfa-src-d summary{font-size:12px;font-weight:700;color:var(--text-3);cursor:pointer;padding-top:10px}
+.pfa-src-d .pfa-note{margin-top:2px}
+@media (max-width:640px){.pfa-form.mini .pfa-sum{display:flex}.pfa-form.mini .pfa-q,.pfa-form.mini .pfa-src-d{display:none}.pfa-form.mini{padding:6px 12px}.pfa-sum .set-btn{min-height:44px;flex:none}
+.pfa-who,.pfa-srcs{flex:1 1 100%}.pfa-hero .set-btn{min-height:44px}
+.pfa-cmp th,.pfa-cmp td{padding:6px 4px;font-size:12px}.pfa-cmp th .nm{max-width:80px}}
   </style>
   <div class="u-a3">
     <div ref="{{ pfRef }}" class="pfa" style="min-height:240px"></div>

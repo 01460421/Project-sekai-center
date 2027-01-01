@@ -5,11 +5,12 @@
      基礎三維 ＝ 該等級三維 ＋ 特訓 ＋ 前後篇 ＋ 專精 ＋ 畫布（★4 1500、生日 1200…，平均攤進三維）
      ＋ 角色等級：每維 floor(基礎 × 等級%)            （Lv50 起固定 5%）
      ＋ 區域道具：各道具的 % 先逐維加總，再逐維 floor
-        角色道具＝該角色；團體道具＝卡的團體（全隊同團改用翻倍的 allMatch）；屬性道具＝卡的屬性（全隊同色翻倍）；
+        角色道具＝該角色；團體道具＝卡的團體（五張同團改用翻倍的 allMatch；VS 卡分別用虛擬歌手與支援團體算，取較高的一邊）；
+        屬性道具＝卡的屬性（五張同色翻倍）；未滿 5 張一律不翻倍；
         想いの大樹（日服）＝全角色一份，「2 種以上團體」的隊伍再一份
-     ＋ MySekai：floor(基礎合計 × (大門% ＋ 玩偶%))     大門看卡的團體，VS 卡吃五扇裡最高的那扇
+     ＋ MySekai：floor(基礎合計 × (大門% ＋ 玩偶%))     大門看卡的團體；有支援團體的 VS 卡看支援團體，沒有支援團體的取最高的一扇（台服 wordings 的 MSG_MYSEKAI_GATE_DETAIL_ATTENTION）
    技能實效值跟 tools/build-skill-table.py 的 team_values（理論技能倍率表）、js/core.js 的 SkillEngine 同一套：
-     基本 ＋ 角色等級型（Bloom Fes）＋ 團分（除自己外每位同團 +e，全員同團再 +e）＋ 混團（異團種類數）＋ 吸技（取隊友最高技能 × 比率，不超過上限）
+     基本 ＋ 角色等級型（Bloom Fes）＋ 團分（除自己外每位同團 +e，全員同團再 +e）＋ 混團（異團種類數）＋ 吸技（取隊友最高技能 × 比率，無條件捨去，不超過上限；遊戲裡是隨機一位隊友）
    推隊倍率照計算中心：(隊長 ＋ 100 ＋ 其餘四人合計 ÷ 5) ÷ 100。 */
 
 export const TP_UNITS = ['light_sound', 'idol', 'street', 'theme_park', 'school_refusal', 'piapro'];
@@ -20,7 +21,8 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export const pctAt = (arr, lv) => (lv > 0 && arr && arr.length ? arr[Math.min(lv, arr.length) - 1] : 0);
 const EPS = 1e-7;   // 2 位小數的 % 乘回去會出現 489.99999… 這種，floor 前補一點（4.9% × 10000 應該是 490）
 
-/* 隊伍判定：全隊共同團體（VS 可算支援團；優先非 piapro 的實體團）、全隊同色、有沒有 2 種以上團體、每張卡算哪一團 */
+/* 隊伍判定：全隊共同團體（VS 可算支援團；優先非 piapro 的實體團）、全隊同色、有沒有 2 種以上團體；all＝五張都算得上的團體。
+   同團、同色的翻倍要滿 5 張。每張卡實際算哪一團由 tpEff 決定 */
 export function tpTeamInfo(cards) {
   const poss = cards.map(tpUnits);
   let common = null;
@@ -28,16 +30,23 @@ export function tpTeamInfo(cards) {
     for (const u of poss[0]) { if (u !== 'piapro' && poss.every(s => s.includes(u))) { common = u; break; } }
     if (!common && poss.every(s => s.includes('piapro'))) common = 'piapro';
   }
-  const sameAttr = cards.length > 0 && cards.every(c => c.attr === cards[0].attr);
-  const eff = cards.map(c => common || (c.ch <= 20 ? tpBand(c.ch) : 'piapro'));
-  return { common, sameUnit: !!common, sameAttr, mixed: !common, eff };
+  const full = cards.length === 5;
+  const sameAttr = full && cards.every(c => c.attr === cards[0].attr);
+  const all = full ? poss[0].filter(u => poss.every(s => s.includes(u))) : [];
+  return { common, full, sameUnit: full && !!common, sameAttr, mixed: !common, all };
+}
+/* 這張卡的團體道具算哪一團：人類角色只有本團；VS 卡把虛擬歌手與支援團體各算一次，取 % 較高的（一樣高時取支援團體）。lvOf(it)＝道具等級 */
+export function tpEff(area, card, T, lvOf) {
+  const us = tpUnits(card); if (us.length < 2) return us[0];
+  const sum = u => area.reduce((s, it) => s + (it[3] === 'unit' || it[3] === 'vs' ? tpItemPct(it, card, u, T, lvOf(it)) : 0), 0);
+  return sum(us[0]) > sum(us[1]) + EPS ? us[0] : us[1];
 }
 /* 這張卡會吃到的區域道具 %（未乘基礎）；it 是 data/team-power.js 的 area 一列 */
 export function tpItemPct(it, card, eff, T, lv) {
   if (!lv) return 0;
   const [, , , kind, target, b, a, m] = it;
   if (kind === 'char') return target === card.ch ? pctAt(b, lv) : 0;
-  if (kind === 'unit' || kind === 'vs') return target === eff ? pctAt(T.sameUnit ? a : b, lv) : 0;
+  if (kind === 'unit' || kind === 'vs') return target === eff ? pctAt(T.all.includes(eff) ? a : b, lv) : 0;
   if (kind === 'attr') return target === card.attr ? pctAt(T.sameAttr ? a : b, lv) : 0;
   if (kind === 'tree') return pctAt(b, lv) + (T.mixed && m.length ? pctAt(m, lv) : 0);
   return 0;
@@ -75,21 +84,21 @@ export function tpPower(P, members, cfg) {
   const gate = u => { const t = gateMax[u]; return t ? pctAt(t, clamp(Math.round(+((cfg.gate || {})[u]) || 0), 0, t.length)) : 0; };
   const gateTop = Math.max(0, ...Object.keys(gateMax).map(gate));
   const dollCap = P.dollMax || 10;
+  const lvOf = it => clamp(Math.round(+((cfg.area || {})[it[0]]) || 0), 0, it[5].length);
   const per = members.map(() => null);
-  slots.forEach(({ m, i }, j) => {
-    const c = m.c, eff = T.eff[j], B = tpBase(P, c, m), base = B.b;
+  slots.forEach(({ m, i }) => {
+    const c = m.c, eff = tpEff(P.area, c, T, lvOf), B = tpBase(P, c, m), base = B.b;
     const bsum = base[0] + base[1] + base[2];
     const rk = pctAt(P.rank, clamp(Math.round(+((cfg.rank || {})[c.ch]) || 1), 1, P.rankMax || 999));
     const rankB = base.reduce((s, v) => s + Math.floor(rk * 0.01 * v + EPS), 0);
     const acc = [0, 0, 0]; let areaPct = 0;
     const items = [];
     P.area.forEach(it => {
-      const lv = clamp(Math.round(+((cfg.area || {})[it[0]]) || 0), 0, it[5].length);
-      const p = tpItemPct(it, c, eff, T, lv);
+      const p = tpItemPct(it, c, eff, T, lvOf(it));
       if (p) { areaPct += p; items.push([it[0], p]); for (let k = 0; k < 3; k++) acc[k] += p * 0.01 * base[k]; }
     });
     const areaB = acc.reduce((s, v) => s + Math.floor(v + EPS), 0);
-    const gp = c.ch <= 20 ? gate(tpBand(c.ch)) : gateTop;
+    const gp = c.ch <= 20 ? gate(tpBand(c.ch)) : c.sup && c.sup !== 'piapro' ? gate(c.sup) : gateTop;
     const dp = clamp(Math.round((+((cfg.doll || {})[c.ch]) || 0) * 10) / 10, 0, dollCap);
     const myB = Math.floor(bsum * (gp + dp) / 100 + EPS);
     // 大門與玩偶合起來 floor 一次（遊戲是兩者相加後才乘）；分開顯示時按比例拆，拆出來的兩數加起來還是 myB
@@ -102,10 +111,10 @@ export function tpPower(P, members, cfg) {
   return { total: s('total'), per, T, sum: { base: s('base'), rankB: s('rankB'), areaB: s('areaB'), gateB: s('gateB'), dollB: s('dollB'), myB: s('myB'), canvas: s('canvas') } };
 }
 
-/* 這隊用得到的區域道具 id */
+/* 這隊用得到的區域道具 id（VS 卡的虛擬歌手與支援團體兩種道具都列） */
 export function tpRelevant(P, members) {
   const cards = members.filter(m => m && m.c).map(m => m.c), T = tpTeamInfo(cards);
-  return P.area.filter(it => cards.some((c, i) => tpItemPct(it, c, T.eff[i], T, 1) > 0)).map(it => it[0]);
+  return P.area.filter(it => cards.some(c => tpUnits(c).some(u => tpItemPct(it, c, u, T, 1) > 0))).map(it => it[0]);
 }
 
 /* ---------- 技能 ---------- */
@@ -146,7 +155,7 @@ export function tpSkills(P, members, rank) {
     if (ab) {
       const rate = ab[0][r.sl], cap = ab[1][r.sl];
       const best = Math.max(0, ...base.filter((x, k) => k !== j).map(x => x.v));
-      const x = Math.min(cap, Math.round(best * rate / 100));
+      const x = Math.min(cap, Math.floor(best * rate / 100));
       r.parts.ab = x; r.parts.abCap = cap; v += x;
     }
     out[i] = { v, base: r.v, parts: r.parts };

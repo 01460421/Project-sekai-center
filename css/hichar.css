@@ -1,0 +1,108 @@
+/* PRO SEK"AI" 的角色主題、Q 版頭像、角色選擇器（js/hichar.js）。先載 css/tokens.css。
+   扁平：沒有陰影、漸層、模糊；字級 12／14／16。相容舊 iPad Safari：不用 inset、:has。
+   下面 26 行由 node tests/hichar.mjs --css 產生，不要手改；變數說明在 js/hichar.js 檔頭。 */
+/*CHARS*/
+[data-char="ichika"]{--c:#33aaee;--ct:#0e72aa;--cd:#33aaee;--on:#0e2a39;--u:var(--unit-ln);--sd:url(/img/gx/sd_1.webp);--ch:"一"}
+[data-char="saki"]{--c:#ffdd44;--ct:#7f690a;--cd:#ffdd44;--on:#39310e;--u:var(--unit-ln);--sd:url(/img/gx/sd_2.webp);--ch:"咲"}
+[data-char="honami"]{--c:#ee6666;--ct:#d61818;--cd:#ee6666;--on:#390e0e;--u:var(--unit-ln);--sd:url(/img/gx/sd_3.webp);--ch:"穗"}
+[data-char="shiho"]{--c:#bbdd22;--ct:#617312;--cd:#bbdd22;--on:#31390e;--u:var(--unit-ln);--sd:url(/img/gx/sd_4.webp);--ch:"志"}
+[data-char="minori"]{--c:#ffccaa;--ct:#9d5a2e;--cd:#ffccaa;--on:#391f0e;--u:var(--unit-mmj);--sd:url(/img/gx/sd_5.webp);--ch:"實"}
+[data-char="haruka"]{--c:#99ccff;--ct:#326fac;--cd:#99ccff;--on:#0e2439;--u:var(--unit-mmj);--sd:url(/img/gx/sd_6.webp);--ch:"遙"}
+[data-char="airi"]{--c:#ffaacc;--ct:#bf376e;--cd:#ffaacc;--on:#390e1f;--u:var(--unit-mmj);--sd:url(/img/gx/sd_7.webp);--ch:"愛"}
+[data-char="shizuku"]{--c:#99eedd;--ct:#237968;--cd:#99eedd;--on:#0e3931;--u:var(--unit-mmj);--sd:url(/img/gx/sd_8.webp);--ch:"雫"}
+[data-char="kohane"]{--c:#ff6699;--ct:#d41152;--cd:#ff6699;--on:#390e1d;--u:var(--unit-vbs);--sd:url(/img/gx/sd_9.webp);--ch:"心"}
+[data-char="an"]{--c:#00bbdd;--ct:#0b7588;--cd:#00bbdd;--on:#0e3339;--u:var(--unit-vbs);--sd:url(/img/gx/sd_10.webp);--ch:"杏"}
+[data-char="akito"]{--c:#ff7722;--ct:#b24d0e;--cd:#ff7722;--on:#391f0e;--u:var(--unit-vbs);--sd:url(/img/gx/sd_11.webp);--ch:"彰"}
+[data-char="toya"]{--c:#0076da;--ct:#0f6ebe;--cd:#1694ff;--on:#ffffff;--u:var(--unit-vbs);--sd:url(/img/gx/sd_12.webp);--ch:"冬"}
+[data-char="tsukasa"]{--c:#ffbb00;--ct:#89670b;--cd:#ffbb00;--on:#392e0e;--u:var(--unit-wxs);--sd:url(/img/gx/sd_13.webp);--ch:"司"}
+[data-char="emu"]{--c:#ff66bb;--ct:#cd1179;--cd:#ff66bb;--on:#390e26;--u:var(--unit-wxs);--sd:url(/img/gx/sd_14.webp);--ch:"笑"}
+[data-char="nene"]{--c:#33dd99;--ct:#147a51;--cd:#33dd99;--on:#0e3928;--u:var(--unit-wxs);--sd:url(/img/gx/sd_15.webp);--ch:"寧"}
+[data-char="rui"]{--c:#bb88ee;--ct:#8c4ccb;--cd:#bb88ee;--on:#240e39;--u:var(--unit-wxs);--sd:url(/img/gx/sd_16.webp);--ch:"類"}
+[data-char="kanade"]{--c:#b5587d;--ct:#aa4c71;--cd:#c57d9a;--on:#ffffff;--u:var(--unit-n25);--sd:url(/img/gx/sd_17.webp);--ch:"奏"}
+[data-char="mafuyu"]{--c:#8888cc;--ct:#6161bb;--cd:#8c8cce;--on:#0e0e39;--u:var(--unit-n25);--sd:url(/img/gx/sd_18.webp);--ch:"真"}
+[data-char="ena"]{--c:#ccaa88;--ct:#8c643c;--cd:#ccaa88;--on:#39240e;--u:var(--unit-n25);--sd:url(/img/gx/sd_19.webp);--ch:"繪"}
+[data-char="mizuki"]{--c:#ddaacc;--ct:#ac4589;--cd:#ddaacc;--on:#390e2b;--u:var(--unit-n25);--sd:url(/img/gx/sd_20.webp);--ch:"瑞"}
+[data-char="miku"]{--c:#33ccbb;--ct:#1e786e;--cd:#33ccbb;--on:#0e3934;--u:var(--unit-vs);--sd:url(/img/gx/sd_21.webp);--ch:"未"}
+[data-char="rin"]{--c:#ffcc11;--ct:#83690b;--cd:#ffcc11;--on:#39300e;--u:var(--unit-vs);--sd:url(/img/gx/sd_22.webp);--ch:"鈴"}
+[data-char="len"]{--c:#ffee11;--ct:#756d09;--cd:#ffee11;--on:#39360e;--u:var(--unit-vs);--sd:url(/img/gx/sd_23.webp);--ch:"連"}
+[data-char="luka"]{--c:#ffbbcc;--ct:#c2385b;--cd:#ffbbcc;--on:#390e19;--u:var(--unit-vs);--sd:url(/img/gx/sd_24.webp);--ch:"流"}
+[data-char="meiko"]{--c:#db3939;--ct:#d02626;--cd:#e46d6d;--on:#ffffff;--u:var(--unit-vs);--sd:url(/img/gx/sd_25.webp);--ch:"M"}
+[data-char="kaito"]{--c:#3366cc;--ct:#3366cc;--cd:#6c91da;--on:#ffffff;--u:var(--unit-vs);--sd:url(/img/gx/sd_26.webp);--ch:"K"}
+/*END*/
+[data-char]{--ac:var(--ct)}
+:root.theme-dark[data-char],:root.theme-dark [data-char]{--ac:var(--cd)}
+@media (prefers-color-scheme:dark){:root[data-auto-theme]:not(.theme-light)[data-char],:root[data-auto-theme]:not(.theme-light) [data-char]{--ac:var(--cd)}}
+
+/* 頭像：圓底在後，圖的底邊跟著圓弧裁掉、頭頂可以跳出圓外；只用 transform 動 */
+.hc-ava{--s:32px;position:relative;display:inline-block;width:var(--s);height:var(--s);flex:none;-webkit-clip-path:inset(-40% -10% 0 -10% round 0 0 60% 60%/0 0 36% 36%);clip-path:inset(-40% -10% 0 -10% round 0 0 60% 60%/0 0 36% 36%)}
+.hc-ava::before{content:"";position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%;background:var(--c);opacity:.26}
+.hc-ava>i{position:absolute;left:-25%;right:-25%;bottom:-2%;height:108%;background:var(--sd) center bottom/contain no-repeat;transform-origin:50% 100%;animation:hc-idle 3.6s ease-in-out infinite}
+.hc-nosd .hc-ava>i{background:none;height:100%;bottom:0;font:700 calc(var(--s)*.44)/var(--s) var(--font-sans);color:var(--ac);text-align:center}.hc-nosd .hc-ava>i::before{content:var(--ch)}
+.hc-ava[data-s=still]>i{animation:none}
+.hc-ava[data-s=think]>i{animation:hc-think 2.6s ease-in-out infinite}
+.hc-ava[data-s=search]>i{animation:hc-search 2.2s ease-in-out infinite}
+.hc-ava[data-s=talk]>i{animation:hc-talk .9s ease-in-out infinite}
+.hc-ava[data-s=nod]>i{animation:hc-nod var(--beat,.6s) ease-in-out infinite}
+.hc-ava[data-s=error]>i{animation:hc-bow .5s ease-out forwards}
+.hc-ava[data-s=done]>i,.hc-ava.hc-hop>i{animation:hc-hop .6s cubic-bezier(.3,0,.3,1)}
+.hc-ava.hc-in>i{animation:hc-in .25s ease-out}
+.hc-ava.hc-off>i{animation-play-state:paused}
+@keyframes hc-idle{0%,100%{transform:none}50%{transform:scale(1.012,1.035)}}
+@keyframes hc-think{0%,12%,88%,100%{transform:none}30%,70%{transform:rotate(-10deg)}}
+@keyframes hc-search{0%,100%{transform:none}18%,38%{transform:translateX(-7%) rotate(-5deg)}62%,82%{transform:translateX(7%) rotate(5deg)}}
+@keyframes hc-talk{0%,100%{transform:none}45%{transform:translateY(5%) scale(1.02,.96)}}
+@keyframes hc-nod{0%,60%,100%{transform:none}25%{transform:translateY(4%) rotate(3deg) scale(1.01,.97)}}
+@keyframes hc-hop{0%,100%{transform:none}18%{transform:scale(1.07,.88)}50%{transform:translateY(-24%) scale(.98,1.04)}80%{transform:scale(1.05,.93)}}
+@keyframes hc-bow{to{transform:rotate(9deg) translateY(12%)}}
+@keyframes hc-in{from{transform:translateY(40%) scale(.9);opacity:0}}
+
+/* 三角形點綴 */
+.hc-tri{display:inline-flex;flex:none}
+.hc-tri i{width:8px;height:7px;margin-left:2px;background:var(--u);-webkit-clip-path:polygon(50% 0,100% 100%,0 100%);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.hc-tri i:nth-child(even){transform:rotate(180deg);opacity:.55}
+.hc-pop{position:absolute;left:50%;top:36%;width:8px;height:7px;margin:-4px;background:var(--u);-webkit-clip-path:polygon(50% 0,100% 100%,0 100%);clip-path:polygon(50% 0,100% 100%,0 100%);pointer-events:none;animation:hc-pop .4s cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes hc-pop{0%{transform:rotate(var(--r)) translateY(-16px) scale(.5)}40%{opacity:1}100%{transform:rotate(var(--r)) translateY(-40px) rotate(90deg);opacity:0}}
+
+/* 標題列的按鈕 */
+.hc-btn,.hc-box button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hc-btn{display:inline-flex;align-items:center;max-width:100%;height:44px;padding:0 6px 0 10px;border-radius:10px;font-size:14px;line-height:20px;color:var(--text-strong);white-space:nowrap}
+.hc-btn b{margin:0 6px;font-weight:700;color:var(--ac)}.hc-u{display:block;width:20px;height:20px;object-fit:contain;flex:none}
+.hc-i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.hc-btn .hc-i{margin-left:2px;color:var(--text-muted);transition:transform .2s}.hc-btn[aria-expanded=true] .hc-i{transform:rotate(180deg)}
+.hc-btn:focus-visible,.hc-box button:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+
+/* 面板 */
+.hc-box{position:fixed;top:0;left:0;right:0;bottom:0;z-index:var(--z-modal,60);background:rgba(6,13,31,.4);animation:hc-fade .16s ease-out;font-family:var(--font-sans)}
+.hc-box[hidden],.hc-box [hidden]{display:none!important}
+.hc-sheet{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;max-height:100%;padding:6px 16px calc(16px + env(safe-area-inset-bottom));background:var(--bg);background:var(--surface);color:var(--text);border-radius:16px 16px 0 0;outline:0;overflow:hidden;animation:hc-up .22s cubic-bezier(.2,.8,.3,1)}
+.hc-out{opacity:0;transition:opacity .15s;pointer-events:none}
+.hc-h{display:flex;align-items:center;height:44px;flex:none}
+.hc-h p{flex:1;min-width:0;margin:0 8px;font-size:14px;line-height:20px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hc-h p b{margin-right:8px;font-size:16px;font-weight:700;color:var(--ac)}
+.hc-box .hc-x{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-12px;border-radius:10px;color:var(--text-muted);flex:none}
+.hc-fs{display:flex;justify-content:space-between;flex:none;border-bottom:1px solid var(--line)}
+.hc-box .hc-f{position:relative;display:flex;align-items:center;justify-content:center;width:44px;height:44px;font-size:14px;color:var(--text-muted)}
+.hc-f .hc-u{width:24px;height:24px;opacity:.85}.hc-f[aria-pressed=true] .hc-u,.hc-f:focus-visible .hc-u{opacity:1}
+.hc-box .hc-f[aria-pressed=true]{color:var(--text-strong);font-weight:600}
+.hc-f[aria-pressed=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;background:var(--ac)}
+.hc-grid{flex:0 1 auto;height:354px;min-height:120px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:8px 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:70px;align-content:start}
+.hc-box .hc-c{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;padding-bottom:4px;border-radius:12px;color:var(--text)}
+.hc-c .hc-ava{--s:42px}.hc-c b{margin-top:3px;font-size:12px;line-height:16px;font-weight:500}.hc-c small{display:none}
+.hc-c[aria-checked=true]{background:var(--surface-sunken)}.hc-box .hc-c[aria-checked=true]{color:var(--ac)}.hc-c[aria-checked=true] b{font-weight:700}
+.hc-one{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);align-content:stretch}.hc-six{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hc-one .hc-c{justify-content:center}.hc-one .hc-ava{--s:88px}.hc-one .hc-c b{margin-top:8px;font-size:16px;line-height:20px}.hc-one .hc-c small{display:block;font-size:12px;line-height:16px;color:var(--text-muted)}
+.hc-gs{display:flex;flex:none;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.hc-box .hc-g{flex:1;min-width:0;height:54px;text-align:center;color:var(--text-muted)}.hc-g+.hc-g{border-left:1px solid var(--line)!important}
+.hc-g b,.hc-g small{display:block}.hc-g b{font-size:14px;line-height:20px;font-weight:600}.hc-g small{font-size:12px;line-height:16px}
+.hc-box .hc-g[aria-checked=true]{background:var(--surface-sunken)}.hc-g[aria-checked=true] b{color:var(--ac)}
+.hc-box .hc-go{flex:none;height:46px;margin-top:12px;border-radius:12px;background:var(--c);color:var(--on);font-size:14px;font-weight:700}
+@keyframes hc-fade{from{opacity:0}}
+@keyframes hc-up{from{transform:translateY(32px)}}
+@media (min-width:600px){
+  .hc-box{background:none}
+  .hc-sheet{right:auto;bottom:auto;width:424px;padding-bottom:16px;border:1px solid var(--line);border-radius:16px;animation-name:hc-down}
+  @keyframes hc-down{from{transform:translateY(-6px)}}
+}
+@media (max-width:599px) and (max-height:620px){.hc-grid{height:304px;grid-auto-rows:60px;margin:4px 0}.hc-c .hc-ava{--s:34px}.hc-one{grid-auto-rows:minmax(0,1fr)}.hc-one .hc-ava{--s:72px}.hc-box .hc-g{height:48px}.hc-box .hc-go{height:44px;margin-top:8px}}
+@media (hover:hover){.hc-btn:hover,.hc-box .hc-x:hover{background:var(--surface-sunken)}.hc-c:hover:not([aria-checked=true]){background:var(--surface-2)}.hc-f:hover .hc-u{opacity:1}}
+@media (prefers-reduced-motion:reduce){.hc-ava>i,.hc-box,.hc-sheet,.hc-pop{animation:none!important}.hc-out,.hc-btn .hc-i{transition:none}}

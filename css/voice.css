@@ -1,0 +1,190 @@
+/* 語音彩球與螢幕邊框（js/voice.js 開啟後才載）。
+   - 動畫只動 transform 與 opacity：貼圖由 voice-orb.js 畫一次進 canvas，之後都交給合成器，舊 iPad 也順。
+   - 每個動畫平常就掛著、但暫停；進到那個狀態才放行。這樣換狀態時角度接得上，待命時也沒有動畫在跑。
+   - 顏色明暗的週期最短 2.4 秒（每秒約 0.4 次），遠低於每秒 3 次。
+   狀態寫在 data-s：idle 待命｜wake 等喚醒詞｜listen 聆聽｜think 思考｜speak 說話｜error 錯誤 */
+.vo{position:relative;display:block;width:var(--vo-d,56px);height:var(--vo-d,56px);padding:0;border:0;background:none;color:inherit;border-radius:50%;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button.vo{cursor:pointer}
+button.vo:focus-visible{outline:3px solid var(--focus,#076d76);outline-offset:4px}
+.vo i,.vo canvas{position:absolute;display:block;pointer-events:none}
+.vo canvas{left:0;top:0;width:100%;height:100%}
+/* 泡泡圖的亮圈外還有一點柔光，所以比球大一點 */
+.vo img{position:absolute;display:block;max-width:none;pointer-events:none}
+.vo-bub{transition:opacity .3s ease}
+.vo-bub img{left:-3.3%;top:-3.3%;width:106.6%;height:106.6%}
+.vo-bob img{left:23%;top:20%;width:54%;height:auto}
+/* 光暈比球大一圈；貼圖外緣是全透明，不會露出方形 */
+.vo-halo{left:-42%;top:-42%;width:184%;height:184%;opacity:.62;transition:opacity .45s ease}
+.vo-hs,.vo-ball,.vo-body,.vo-lay,.vo-core,.vo-mark,.vo-veil,.vo-glass{left:0;top:0;width:100%;height:100%}
+.vo-ball{transition:transform .35s cubic-bezier(.3,.9,.4,1)}
+.vo-body{border-radius:50%}
+.vo-veil{opacity:0;transition:opacity .4s ease}
+.vo-corew{left:0;top:0;width:100%;height:100%;opacity:.35;transform:scale(.62);transition:opacity .4s ease,transform .5s cubic-bezier(.3,.9,.4,1)}
+.vo-mark{opacity:1;transition:opacity .3s ease,transform .5s cubic-bezier(.34,1.4,.5,1)}
+.vo-ring{left:0;top:0;width:100%;height:100%;opacity:0}
+.vo-orb{left:0;top:0;width:100%;height:100%;opacity:0;transition:opacity .35s ease}
+.vo-bang{opacity:0;transition:opacity .3s ease}
+.vo-spk{left:-30%;top:-30%;width:160%;height:160%}
+.vo-spk b{position:absolute;width:7%;height:7%;opacity:.5}
+.vo-spk canvas{position:absolute}
+/* ---- 動畫：一律先暫停 ---- */
+.vo-hs{animation:voSpin 16s linear infinite paused}
+.vo-l1{animation:voSpin 15s linear infinite paused}
+.vo-beads{left:0;top:0;width:100%;height:100%;animation:voSpin 3.2s linear infinite paused}
+.vo-bob{left:0;top:0;width:100%;height:100%;animation:voBob 2.4s ease-in-out infinite paused}
+.vo-spk b{animation:voTwk 3.6s ease-in-out infinite paused}
+.vo-spk b:nth-child(2n){animation-duration:4.4s}
+.vo-spk b:nth-child(3n){animation-duration:5.2s}
+@keyframes voSpin{to{transform:rotate(360deg)}}
+@keyframes voBack{to{transform:rotate(-360deg)}}
+@keyframes voBob{0%,100%{transform:translateY(2%) rotate(-3deg)}50%{transform:translateY(-4%) rotate(4deg)}}
+@keyframes voTwk{0%,100%{opacity:.25;transform:scale(.6)}50%{opacity:1;transform:translateY(-55%) scale(1)}}
+@keyframes voRing{0%{opacity:0;transform:scale(.96)}18%{opacity:.8}100%{opacity:0;transform:scale(1.62)}}
+@keyframes voShake{0%,100%{transform:none}20%{transform:translateX(-5%)}45%{transform:translateX(4%)}70%{transform:translateX(-2%)}}
+.vo[data-s="listen"] .vo-hs,.vo[data-s="listen"] .vo-l1,.vo[data-s="listen"] .vo-spk b,.vo[data-s="think"] .vo-hs,.vo[data-s="think"] .vo-l1,.vo[data-s="think"] .vo-beads,.vo[data-s="speak"] .vo-hs,.vo[data-s="speak"] .vo-l1,.vo[data-s="speak"] .vo-bob,.vo[data-s="speak"] .vo-spk b{animation-play-state:running}
+/* ---- 五種樣子 ---- */
+.vo[data-s="idle"] .vo-spk,.vo[data-s="wake"] .vo-spk{opacity:.7}
+.vo[data-s="wake"] .vo-halo{opacity:.95}
+/* 等喚醒詞時麥克風是開著的：球外多一道不動的亮圈，跟待命分得出來，也不必為此跑動畫 */
+.vo[data-s="wake"] .vo-ring{opacity:.95;transform:scale(1.2)}
+.vo[data-s="wake"] .vo-ring+.vo-ring{opacity:0}
+/* 聆聽時每格都改 transform：先升成自己的圖層，才不會每格重畫（離開就放掉，省記憶體） */
+.vo[data-s="listen"] .vo-halo,.vo[data-s="listen"] .vo-core{will-change:transform;transition:transform .11s linear,opacity .4s ease}
+.voe[data-s="listen"] u{will-change:transform;transition:transform .2s linear}
+.vo[data-s="listen"] .vo-halo{opacity:1}
+.vo[data-s="listen"] .vo-mark{transform:scale(1.06)}
+.vo[data-s="listen"] .vo-corew{opacity:1;transform:scale(.92)}
+.vo[data-s="think"] .vo-halo{opacity:.7}
+.vo[data-s="think"] .vo-mark{transform:scale(.86)}
+.vo[data-s="think"] .vo-corew{opacity:.8;transform:scale(.5)}
+.vo[data-s="think"] .vo-orb{opacity:1}
+.vo[data-s="think"] .vo-ball{transform:scale(.86)}
+.vo[data-s="think"] .vo-spk,.vo[data-s="error"] .vo-spk{opacity:0}
+.vo[data-s="speak"] .vo-halo{opacity:1}
+.vo[data-s="speak"] .vo-corew{opacity:.75;transform:scale(.78)}
+.vo[data-s="speak"] .vo-ring{animation:voRing 2.6s cubic-bezier(.2,.6,.35,1) infinite}
+.vo[data-s="speak"] .vo-ring+.vo-ring{animation-delay:1.3s}
+.vo[data-s="error"] .vo-halo{opacity:0}
+.vo[data-s="error"] .vo-veil,.vo[data-s="error"] .vo-bang{opacity:1}
+.vo[data-s="error"] .vo-mark{opacity:0}
+.vo[data-s="error"] .vo-bub{opacity:.35}
+.vo[data-s="error"] .vo-corew{opacity:0}
+.vo[data-s="error"] .vo-ball{animation:voShake .5s ease 1}
+@media (hover:hover){button.vo[data-s="idle"]:hover .vo-ball{transform:scale(1.06)}button.vo[data-s="idle"]:hover .vo-halo{opacity:.95}}
+button.vo:active .vo-ball{transform:scale(.93)}
+
+/* ---- 螢幕四邊的光 ----
+   每一邊露出半圈彩虹，四個角的顏色永遠接得上；同一個週期往順時針流。 */
+.voe{position:fixed;left:0;top:0;right:0;bottom:0;z-index:1650;overflow:hidden;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s;--voe-w:46px;contain:strict}
+.voe[data-s="listen"],.voe[data-s="speak"],.voe[data-s="wake"]{opacity:1;visibility:visible;transition:opacity .35s ease,visibility 0s}
+.voe[data-s="wake"]{opacity:.5}
+.voe-in,.voe s,.voe u{position:absolute;display:block;text-decoration:none}
+.voe-in{left:0;top:0;right:0;bottom:0;animation:voeBreath 3.2s ease-in-out infinite paused}
+.voe[data-s="speak"] .voe-in{animation-duration:2.4s}
+.voe canvas{position:absolute;display:block;left:0;top:0;animation:voeX 14s linear infinite paused}
+.voe[data-s="listen"] .voe-in,.voe[data-s="listen"] canvas,.voe[data-s="speak"] .voe-in,.voe[data-s="speak"] canvas{animation-play-state:running}
+.voe s{overflow:visible}
+.voe-t,.voe-b{left:0;right:0;height:var(--voe-w)}
+.voe-t{top:0}.voe-b{bottom:0;transform:rotate(180deg)}
+.voe-l,.voe-r{top:0;bottom:0;width:var(--voe-w)}
+.voe-r{right:0}.voe-l{left:0;transform:rotate(180deg)}
+.voe u{left:0;top:0;width:100%;height:100%}
+.voe-t u,.voe-b u{transform-origin:50% 0;transform:scaleY(.8)}
+.voe-l u,.voe-r u{transform-origin:100% 50%;transform:scaleX(.8)}
+.voe-t canvas,.voe-b canvas{width:300%;height:100%}
+.voe-l canvas,.voe-r canvas{width:100%;height:300%;animation-name:voeY}
+@keyframes voeX{from{transform:translateX(-66.6667%)}to{transform:none}}
+@keyframes voeY{from{transform:translateY(-66.6667%)}to{transform:none}}
+@keyframes voeBreath{0%,100%{opacity:.72}50%{opacity:1}}
+/* ---- 字幕卡：辨識文字與回答重點。色票全用站上的 ---- */
+.vo-card{position:fixed;z-index:1660;left:12px;right:12px;bottom:calc(168px + env(safe-area-inset-bottom,0px));max-width:420px;margin:0 auto;padding:14px 16px 16px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);color:var(--text);box-shadow:var(--sh-3);text-align:left}
+.vo-card h3{margin:0;font:var(--text-label-12);color:var(--text-subtle)}
+/* 即時對話：剩餘時間跟標題同一列，放不下就換行；提醒一行 */
+.vo-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px}
+.vo-left{font:600 13px/20px var(--font-sans);color:var(--text-muted);font-variant-numeric:tabular-nums}
+.vo-left.warn{color:var(--danger-text,#c2334d)}
+.vo-left[hidden],.vo-card p[hidden]{display:none}
+.vo-br{position:fixed;left:-9px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none}
+.vo-card p{margin:6px 0 0;font:500 17px/27px var(--font-sans);color:var(--text-strong);overflow-wrap:anywhere}
+.vo-card p.dim{color:var(--text-subtle)}
+.vo-card p.vo-note{margin-top:8px;font-size:14px;line-height:21px;color:var(--text)}
+.vo-card q{display:block;quotes:none;margin-top:6px;font:var(--text-body-13);color:var(--text-muted)}
+/* 球底下墊一層淡出的底色，後面的字才不會穿過球 */
+.vo-scrim{position:fixed;z-index:1640;left:0;right:0;bottom:0;height:270px;background:var(--bg);-webkit-mask-image:linear-gradient(transparent,#000 62%);mask-image:linear-gradient(transparent,#000 62%)}
+.vo-at{position:fixed;z-index:1661;left:50%;margin-left:-62px;bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+.vo-scrim[hidden],.vo-card[hidden],.vo-stop[hidden]{display:none}
+.vo-stop{position:fixed;z-index:1661;right:20px;bottom:calc(62px + env(safe-area-inset-bottom,0px));min-width:44px;height:44px;padding:0 14px;display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text-strong);font:600 14px/20px var(--font-sans);cursor:pointer}
+.vo-stop svg{width:14px;height:14px}
+/* 在用的時候，右下角其他鈕先讓開，免得疊在「停止」下面 */
+:root.vo-on .hp-fab,:root.vo-on .amp-mini.idle{visibility:hidden}
+@media (min-width:901px){.vo-scrim{display:none}.vo-card{left:auto;right:28px;bottom:182px;width:380px;margin:0}.vo-at{left:auto;margin:0;right:156px;bottom:28px}.vo-stop{right:28px;bottom:68px}}
+.vo-at[hidden]{display:none}
+.vo-card{max-height:calc(100vh - 186px);overflow:auto;-webkit-overflow-scrolling:touch}
+/* 手機橫放：球縮小、卡片往下移，標題才不會頂到螢幕外 */
+@media (max-height:430px){.vo-scrim{height:170px}.vo-at{left:50%;right:auto;margin:0 0 0 -36px;bottom:14px}.vo-at .vo{--vo-d:72px!important}.vo-card{left:12px;right:12px;bottom:100px;width:auto;margin:0 auto;padding:10px 14px 12px;max-height:calc(100vh - 108px)}.vo-stop{right:20px;bottom:28px}}
+.vo-card p{max-height:35vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.vo-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.vo-acts:empty{display:none}
+.vo-form{display:flex;gap:8px;margin-top:12px}.vo-form[hidden]{display:none}
+.vo-form input{flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid var(--line-strong,var(--line));border-radius:12px;background:var(--bg);color:var(--text-strong);font:400 16px/24px var(--font-sans)}
+/* ---- 長駐的小球：右下角 AI 鈕的上面；要錯開的其他浮動元件交給 js/overlay.js ---- */
+.vo-pin{position:fixed;z-index:71;right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:52px;height:52px;margin-bottom:var(--ov-vo,0px);transition:transform .25s ease}
+:root.a-rm .vo-pin{transition:none}
+@media (prefers-reduced-motion:reduce){.vo-pin{transition:none}}
+.vo-pin[hidden]{display:none}
+/* 等喚醒詞時，球的左邊多一顆停止鈕：在聽的時候隨時一鍵就能停 */
+.vo-off{position:absolute;right:62px;top:4px;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text-strong);box-shadow:var(--sh-3);cursor:pointer}
+.vo-off[hidden]{display:none}.vo-off svg{width:14px;height:14px}
+.vo-off:focus-visible,.vo-stop:focus-visible{outline:2px solid var(--focus,var(--accent-text));outline-offset:2px}
+@media (min-width:601px){.vo-pin{bottom:22px;right:18px}}
+.vo-tip{position:fixed;z-index:1662;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100vw - 32px);padding:10px 16px;border-radius:12px;background:var(--text-strong);color:var(--surface);font:500 14px/20px var(--font-sans);pointer-events:none}
+/* ---- 長按右下角的 AI 鈕：開了才加 vo-lp。不讓系統跳出選字、另存圖片的選單；手機平常藏起來的鈕也要看得到才按得到 ---- */
+:root.vo-lp .hp-fab{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+:root.vo-lp .hp-fab.vo-hold{transform:scale(.92);transition:transform .45s ease}
+@media (max-width:600px){:root.vo-lp:not(.sw-no-hp) .hp-fab{display:grid!important}}
+
+@media (min-width:900px){.voe{--voe-w:68px}}
+
+/* ---- 減少動態（系統設定，或站上的「減少動態」開關 a-rm）：亮著但不動；狀態仍靠記號、亮度與大小分得出來 ---- */
+@media (prefers-reduced-motion:reduce){.vo *,.voe *{animation:none!important;transition:none!important}.vo[data-s="speak"] .vo-ring{opacity:.55;transform:scale(1.16)}.vo[data-s="speak"] .vo-ring+.vo-ring{opacity:.3;transform:scale(1.32)}}
+:root.a-rm .vo *,:root.a-rm .voe *{animation:none!important;transition:none!important}
+:root.a-rm .vo[data-s="speak"] .vo-ring{opacity:.55;transform:scale(1.16)}
+:root.a-rm .vo[data-s="speak"] .vo-ring+.vo-ring{opacity:.3;transform:scale(1.32)}
+
+/* ================= 說明視窗、聲音設定（js/sayset.js）、聊天頁的按鈕（js/hivoice.js） ================= */
+.vq{position:fixed;left:0;top:0;right:0;bottom:0;z-index:99990;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,20,40,.45)}
+.vq-in{width:100%;max-width:440px;max-height:calc(100% - 16px);overflow:auto;-webkit-overflow-scrolling:touch;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);box-shadow:0 18px 50px -12px rgba(10,16,40,.45);text-align:left}
+.vq h2{margin:0;font-size:18px;line-height:26px;font-weight:700;color:var(--text-strong)}
+.vq p{margin:10px 0 0;font-size:15px;line-height:24px;color:var(--text);overflow-wrap:anywhere}
+.vq-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.vq-b button{flex:1 1 140px}
+.vs-btn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:6px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text-strong);font:600 14px/20px var(--font-sans,inherit);cursor:pointer}
+.vs-btn.pri{border-color:transparent;background:var(--accent-fill);color:var(--on-accent)}
+.vs-btn:focus-visible,.vs-sw:focus-visible,.vs select:focus-visible,.vs input:focus-visible{outline:2px solid var(--focus,var(--accent-text));outline-offset:2px}
+.vs-btn[disabled]{opacity:.5;cursor:default}
+.vs-r{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;border-top:1px solid var(--line)}
+.vs-r:first-child{border-top:0}
+.vs-k{flex:1;min-width:0;font-size:15px;line-height:22px;font-weight:600;color:var(--text-strong)}
+.vs-k small{display:block;margin-top:2px;font-size:13px;line-height:19px;font-weight:400;color:var(--text-muted)}
+.vs-r.wrap{flex-wrap:wrap}.vs-r.wrap .vs-k{flex:1 1 200px}
+.vs-sw{position:relative;flex:none;width:52px;height:44px;padding:0;border:0;background:none;cursor:pointer}
+.vs-sw::before{content:"";position:absolute;left:2px;top:8px;width:48px;height:28px;border-radius:14px;background:var(--text-muted);opacity:.55;transition:opacity .15s ease}
+.vs-sw::after{content:"";position:absolute;left:5px;top:11px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s ease}
+.vs-sw[aria-checked="true"]::before{background:var(--accent-fill);opacity:1}
+.vs-sw[aria-checked="true"]::after{transform:translateX(20px)}
+.vs-sw[disabled]{opacity:.45;cursor:default}
+.vs-seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px}
+.vs-seg button{min-height:44px;padding:4px 14px;border:0;border-radius:10px;background:none;color:var(--text);font:600 14px/20px var(--font-sans,inherit);cursor:pointer}
+.vs-seg button[aria-checked="true"]{background:var(--accent-fill);color:var(--on-accent)}
+.vs-seg button[disabled]{opacity:.5;cursor:default}
+.vs-v output{align-self:center}
+.vs-v{display:flex;gap:8px;flex:1 1 260px;min-width:0}
+.vs select{flex:1;min-width:0;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text-strong);font:500 16px/22px var(--font-sans,inherit)}
+.vs input[type=range]{flex:1 1 160px;min-width:0;height:44px;margin:0;accent-color:var(--accent-fill)}
+.vs output{width:52px;text-align:right;font-size:14px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.vs-n{margin:10px 0 0;font-size:13px;line-height:20px;color:var(--text-muted)}
+/* 聊天頁：錄音中的提示列 */
+.vm{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:6px 6px 6px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font-size:14px;line-height:20px;color:var(--text)}
+.vm[hidden]{display:none}.vm span{flex:1;min-width:0;overflow-wrap:anywhere}
+.vm i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--danger-text,#c2334d);transform:scale(.7);transition:transform .1s linear}
+.vm.w i{background:var(--text-muted)}
+.ib.vb-on{color:var(--accent-text)}

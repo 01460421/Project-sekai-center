@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" data-auto-theme data-char="miku">
+<head>
+<meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<!-- 這頁只有說明，不收任何資料：不能連線、不能送表單。內嵌的深淺色 script 用雜湊放行，改了要換 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-S8YPmZUtaa17xXUO/zBAGuuC5p4m1BHzcGbH7Bev4qw='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'self'">
+<!-- 網址是兩層的 /prosekai/keys：js/i18n.js 載簡中轉換表用相對路徑 ./vendor/，沒有這行會找不到 -->
+<base href="/">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#060d1f" media="(prefers-color-scheme: dark)">
+<title>用自己的 API 金鑰 – PRO SEK"AI"</title>
+<meta name="description" content="在 PRO SEK&quot;AI&quot; 使用自己的 API 金鑰：各家申請步驟、費用、每月上限與撤銷方式。">
+<meta property="og:site_name" content="SEKAI 資源中心">
+<meta property="og:type" content="website">
+<meta property="og:title" content="用自己的 API 金鑰 – PRO SEK“AI”">
+<meta property="og:description" content="各家申請步驟、費用、每月上限與撤銷方式。">
+<meta property="og:url" content="https://project-sekai-center.com/prosekai/keys">
+<meta property="og:image" content="https://project-sekai-center.com/og/prosekai.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="stylesheet" href="/css/tokens.css?v=0d94460a0f">
+<link rel="stylesheet" href="/css/hichar.css?v=fe9b536dca">
+<link rel="stylesheet" href="/css/hikeys.css?v=394a71cdef">
+<script>(function(d){try{var s=localStorage,t=s.getItem('sekai-theme')||s.getItem('sekai-app-theme'),k=s.getItem('hi-char');if(/^[a-z]{2,8}$/.test(k||''))d.setAttribute('data-char',k);if(t==='dark'||t==='light')d.classList.add('theme-'+t);if(/^(en|ja|zh-CN)$/.test((/[?&]lang=([\w-]+)/.exec(location.search)||[])[1]||s.getItem('sekai-lang')||''))d.classList.add('hk-wait')}catch(e){}})(document.documentElement)</script>
+</head>
+<body class="hkg">
+<nav><a href="/prosekai"><svg class="hk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>PRO SEK“AI”</a></nav>
+<main>
+  <h1>用自己的 API 金鑰</h1>
+  <p>API 金鑰是一串代碼，讓 PRO SEK“AI” 用你的帳號呼叫 AI。</p>
+  <div class="why">
+    <div><h3>為什麼要</h3><p>本站額度有上限。用自己的金鑰就不扣本站額度，也能選其他公司的模型。不加入金鑰，也能照常使用本站額度。</p></div>
+    <div><h3>費用算你自己的</h3><p>供應商依用量向你收費，本站不收錢，也看不到你的帳單。查資料時會來回呼叫好幾次，一個問題的費用可能比想像中多，請先設定上限。</p></div>
+    <div><h3>金鑰怎麼保管</h3><p>金鑰只存在你這台裝置的瀏覽器。提問時才經過本站伺服器送給你選的供應商，用完就丟，不存檔。能使用這台裝置的人，也能用到這把金鑰。</p></div>
+  </div>
+
+  <h2>申請前先看</h2>
+  <div class="keep"><p><strong>任何人跟你要金鑰都不要給。</strong>本站客服也不會要。把金鑰貼到網站或程式，等於讓它用你的帳號花錢，包括本站。</p></div>
+  <ul class="dot" style="margin-top:16px">
+    <li>另外建一把只給本站用的金鑰，不要和其他用途共用。</li>
+    <li>先設定每月上限，金額設低一點。可以設到期日的就設。</li>
+    <li>共用的電腦不要勾「記在這台裝置」。</li>
+    <li>不要把金鑰貼在聊天、社群或截圖裡。外流時立刻到官方網站撤銷。</li>
+    <li>未成年請先和家長或監護人討論。有些供應商規定要滿 18 歲。</li>
+  </ul>
+
+  <h2>先確認地區</h2>
+  <p>能不能用由供應商決定，看的是你註冊和連線的地區。各家在台灣、香港的情況寫在下面，只寫官方文件有寫的。</p>
+  <p style="margin-top:8px">顯示「地區不支援」時，請換一家有支援的供應商。本站不會改用其他路線連線。</p>
+
+  <h2>各家申請步驟</h2>
+  <p class="nt" id="date"></p>
+  <div class="all" id="all"></div>
+  <noscript><p>這一頁要開啟 JavaScript 才能顯示步驟。</p></noscript>
+
+  <h2>常見錯誤</h2>
+  <p class="nt">粗體字就是本站顯示的訊息。</p>
+  <dl class="er" id="er"></dl>
+</main>
+<script type="module" src="/js/hikeys-guide.js?v=75e6963ab2"></script>
+</body>
+</html>

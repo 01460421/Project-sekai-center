@@ -5,6 +5,19 @@
 /* 這個檔案是從 app.js 抽出來延後載入的：AI 助手只有登入且核准的使用者用得到，
    一般訪客不該下載這 500 KB。app.js 的 loadAi() 動態 import 後把這些成員掛到實例上：
    Object.assign(app, aiMembers.call(app)) —— 用 call 是為了讓箭頭函式裡的 this 指到 app。 */
+/* 商城商品的限購文字（三個商店工具共用，規則同 js/core.js 的 ShopAnalyzer.limTxt） */
+function shopLimTxt(r, word) {
+  const L = r.lim || {};
+  if (L.t === 'unlimited' || L.v == null || L.v < 0) return '不限購';
+  if (L.t === 'user_rank') return '達 ' + L.v + ' 級，限購 1 次';   // v 是玩家等級
+  // 任務通行證的 v 是門檻（台服 wordings 有寫）；「LIVE P ×100」這類商品 master 沒說明方向，只寫數字
+  if (L.t === 'live_point') return /^live_mission_pass/.test(r.t) ? '需當月 LIVE P 達 ' + L.v + '（每月重置）' : '每月 LIVE P 限制 ' + L.v;
+  const c = L.v + ' 次';
+  if (L.r === 'day') return L.rv > 1 ? '每 ' + L.rv + ' 天 ' + c : '每日 ' + c;   // rv＝重置天數
+  if (L.r === 'weekly') return '每週 ' + c;
+  if (L.r === 'monthly') return '每月 ' + c;
+  return (word || '限購 ') + c;
+}
 export function aiMembers() {
   return {
   AI_TOOLS: [
@@ -34,9 +47,9 @@ export function aiMembers() {
       input_schema: { type: 'object', properties: {
         tiers: { type: 'array', items: { type: 'integer' }, description: '段位如 [100,1000,5000]，不給回全部' } } } },
     { name: 'get_gacha_schedule',
-      description: '卡池排程：期間、類型、PU 角色、伴生活動。規劃「該抽哪些池」時用。',
+      description: '卡池排程：期間、類型、PU 角色、伴生活動。規劃「該抽哪些池」、問「現在有哪些卡池」時用；open_now＝現在開放中。',
       input_schema: { type: 'object', properties: {
-        from: { type: 'string', description: '起始日 YYYY/MM/DD，預設今天' },
+        from: { type: 'string', description: '起始日 YYYY/MM/DD，預設今天；期間與範圍有重疊的池都會列' },
         to: { type: 'string', description: '結束日 YYYY/MM/DD，預設起始日 +90 天' },
         type: { type: 'string', description: '類型須完全相符：「FES池」「普通限定池」「常駐池」' } } } },
     { name: 'get_history_borders',
@@ -101,8 +114,8 @@ export function aiMembers() {
         rate: { type: 'number', description: '單抽命中機率（小數）：指定 PU 約 0.004、任一 ★4 0.03、FES 0.06' },
         crystals: { type: 'number', description: '持有水晶數' },
         pulls_done: { type: 'number', description: '此池已抽次數（＝貼紙數）' },
-        tickets: { type: 'number', description: '交換券張數，一張抵 10 貼紙、最多 10 張' },
-        birthday: { type: 'boolean', description: '生日池：天井 100 抽、不可用交換券' } } } },
+        tickets: { type: 'number', description: '交換券張數，一張抵 10 貼紙；一般池最多 10 張、生日池最多 5 張' },
+        birthday: { type: 'boolean', description: '生日池：天井 100 抽、交換券最多 5 張' } } } },
     { name: 'mysekai_calc',
       description: 'MySekai（烤森）採集的活動 P 試算：每點體力換多少 P、指定體力總量共多少。問「烤森採集划不划算」「橘體要不要留給烤森」時用。參數省略沿用共用設定。',
       input_schema: { type: 'object', properties: {
@@ -186,7 +199,7 @@ export function aiMembers() {
         crystals: { type: 'number', description: '願意換體力的水晶數（100 石＝10 體）' },
         crystal_rate: { type: 'number', description: '水晶 CP：每 1 元台幣幾顆，預設約 7' } } } },
     { name: 'create_watch',
-      description: '建立偵測訂閱，條件達成時伺服器寄信通知。「幫我盯著」「到 X 分時通知我」「活動快結束提醒我」時用。需已登入且帳號通過審核。不確定欄位就先用不完整參數呼叫一次，錯誤訊息會列出可用選項。',
+      description: '建立偵測訂閱，條件達成時伺服器寄信通知。「幫我盯著」「到 X 分時通知我」「活動快結束提醒我」時用。需已登入。不確定欄位就先用不完整參數呼叫一次，錯誤訊息會列出可用選項。',
       input_schema: { type: 'object', properties: {
         kind: { type: 'string', enum: ['border','player','schedule'], description: '偵測類型：border=榜線、player=玩家動態、schedule=活動與卡池排程' },
         mode: { type: 'string', description: 'border：tier_score（榜線到分）／my_rank_out（我掉出段位）；player：rank_change／started／stopped／passed_me；schedule：event_start／event_end／gacha_start／gacha_end／wl_chapter' },
@@ -215,7 +228,7 @@ export function aiMembers() {
         top_limit: { type: 'integer', description: 'B30 清單筆數，預設＝上限 30' },
         max_const: { type: 'number', description: '只建議定數 ≤ 此值。「我只打得動 31 以下」時帶；不給則依最佳成績自動推上限' },
         stretch: { type: 'number', description: '自動上限在最佳成績之上多探幾點定數，預設 0.5、最大 5；有 max_const 時無效' },
-        pool: { type: 'string', enum: ['all','tw','jp'], description: '建議清單的曲庫範圍，預設 all。tw＝台服打得到、jp＝只看日服限定。B30 本身不受影響' },
+        pool: { type: 'string', enum: ['all','tw','jp'], description: '建議清單的曲庫範圍，預設 all。tw＝台服打得到、jp＝日服限定與台服尚未上線。B30 本身不受影響' },
         target: { type: 'string', enum: ['all','fc','ap'], description: '目標種類，預設 all。fc＝先打到 FC（好上手）、ap＝補 AP' } } } },
     { name: 'get_bonus_cards',
       description: '查某期活動的加分卡：該期加成屬性／團體／主推角色、哪些角色吃加成，以及每張卡實際加成％與原因（同角色＋同屬性／只同角色／只同屬性／本期活動卡）。問「這期加分卡有哪些」「我這張吃不吃加成」「某卡這期幾％」時用。',
@@ -445,7 +458,7 @@ export function aiMembers() {
         level: { type: 'integer', description: '遊戲內等級（整數 Lv，範圍 24～38），不是定數；「定數 32」要用 const_eq' },
         level_min: { type: 'integer', description: '遊戲內等級下限（含）' },
         level_max: { type: 'integer', description: '遊戲內等級上限（含）' },
-        pool: { type: 'string', enum: ['all','tw','jp'], description: '曲庫，預設 all。tw＝台服打得到、jp＝日服限定；問台服的事就帶 tw' },
+        pool: { type: 'string', enum: ['all','tw','jp'], description: '曲庫，預設 all。tw＝台服打得到、jp＝日服限定與台服尚未上線；問台服的事就帶 tw' },
         sort: { type: 'string', enum: ['const_desc','const_asc','level_desc','level_asc','song_id'], description: '排序，預設 const_desc' },
         limit: { type: 'integer', description: '回幾筆，預設 20、上限 100。是完整排序後的前 N 筆，不是取樣' },
         offset: { type: 'integer', description: '從第幾筆開始（0 起算），配合 limit 翻頁' } } } },
@@ -716,18 +729,23 @@ export function aiMembers() {
       }
       case 'get_gacha_schedule': {
         const pdt = x => { const d = this.pd(x); return d ? d.getTime() : null; };
-        const from = a.from ? pdt(a.from) : Date.now() - 86400000;
+        const from = a.from ? pdt(a.from) : Date.now();
         const to = a.to ? pdt(a.to) : from + 90 * 86400000;
         /* 日期寫成 2026-08-01 之類時 pd() 解不出來（null／NaN），下面的比較全部變 false 或全部變 true：
            不是整張表不篩就是回 0 筆，模型會照著講「這段期間沒有卡池」。解不出來就明講。 */
         if (!Number.isFinite(from) || !Number.isFinite(to)) return { error: 'from／to 日期格式要是 YYYY/MM/DD' };
-        const list = (this.state.gachas || []).filter(g => {
+        /* 卡池表沒載到時以前回 0 筆，模型會照著說「沒有卡池」：等它載完，還是空的就明講 */
+        if (!(this.state.gachas || []).length) { try { await this.loadGachas(); } catch (e) {} for (let i = 0; i < 40 && !this.state.gachas.length && !this.state.gachaErr; i++) await new Promise(r => setTimeout(r, 150)); }
+        if (!this.state.gachas.length) return { error: '卡池資料沒有載到，請稍後再試' };
+        const all = this.state.gachas.filter(g => {
           const st = pdt(g.s); if (st == null) return false;
-          if (st < from || st > to) return false;
+          const en = pdt(g.e);
+          if (st > to || (en == null ? st : en + 86400000) <= from) return false;   // 期間有重疊就列：以前只比開始日，已經開跑、還在開放的池全部漏掉
           if (a.type && g.t !== a.type) return false;
           return true;
-        }).slice(0, 60);
-        return { count: list.length, gachas: list.map(g => ({
+        }), list = all.slice(0, 60), nowT = Date.now();
+        return { count: all.length, shown: list.length, note: all.length > list.length ? '只列前 60 筆，縮小日期範圍可看其餘' : null, gachas: list.map(g => ({
+          open_now: pdt(g.s) <= nowT && (pdt(g.e) == null || nowT < pdt(g.e) + 86400000),
           name: g.n, type: g.t, start: g.s, end: g.e, pickup: g.ch || null,
           unit: g.u || null, event_id: g.eid || null, event_type: g.et || null, note: g.note || null })) };
       }
@@ -937,13 +955,8 @@ export function aiMembers() {
         const pAfford = 1 - Math.pow(1 - p, afford);
         const eNo = 1 / p;
         const eCeil = (1 - Math.pow(1 - p, ceil)) / p;
-        let toCeilPulls, note;
-        if (bd) { toCeilPulls = Math.max(0, ceil - done); note = '生日池天井 100 抽，不可使用交換券'; }
-        else {
-          const usable = Math.min(tickets, 10);
-          toCeilPulls = Math.max(0, 300 - done - usable * 10);
-          note = '用 ' + usable + ' 張交換券（抵 ' + usable * 10 + ' 張貼紙）後尚需 ' + toCeilPulls + ' 抽到天井';
-        }
+        const usable = Math.min(Math.floor(tickets), bd ? 5 : 10), toCeilPulls = Math.max(0, ceil - done - usable * 10);
+        const note = (bd ? '生日池天井 100 抽、交換券最多 5 張；' : '') + '用 ' + usable + ' 張交換券（抵 ' + usable * 10 + ' 張貼紙）後尚需 ' + toCeilPulls + ' 抽到天井';
         return {
           rate_per_pull: p, ceiling_pulls: ceil, is_birthday: bd,
           crystals, pulls_done: done, tickets,
@@ -1433,7 +1446,7 @@ export function aiMembers() {
         }
         const me = this.state.me;
         if (!me) return { error: '尚未登入，無法建立訂閱。請使用者先到「帳號」頁用 Google 或 Discord 登入。' };
-        if (me.status !== 'approved') return { error: '帳號目前狀態是「' + (me.status || '未知') + '」，通過審核後才能建立訂閱。' };
+        if (me.status === 'rejected') return { error: '這個帳號已停權，不能建立訂閱。' };
         /* loadWatchKinds 已經在跑就會直接 return，所以要輪詢它寫回 state */
         if (!this.state.watchKinds) {
           this.loadWatchKinds();
@@ -1512,8 +1525,11 @@ export function aiMembers() {
            「+」記號一律計入運算（+ = +0.05、++ = +0.09999999，貼著下一帶但嚴格小於），
            実効值 AP=定數、FC=定數−1，B30 分母固定 30（不足 30 張也除以 30）。 */
         const PLUS = [0, 0.05, 0.09999999];
-        const cval = c => c.c + PLUS[c.p || 0];
-        const clab = c => c.c.toFixed(1) + '+'.repeat(c.p || 0);
+        // EXPERT 定數來源跟 B30 頁的設定走（sekai-b30-ex＝39s 時用 x 欄）；wait＝台服還沒上線
+        const x39 = (() => { try { return localStorage.getItem('sekai-b30-ex') === '39s'; } catch (e) { return false; } })(), xon = c => x39 && c.d === 'expert' && c.x != null;
+        const wait = c => c.at > Date.now();
+        const cval = c => (xon(c) ? c.x : c.c + PLUS[c.p || 0]);
+        const clab = c => (xon(c) ? c.x.toFixed(1) : c.c.toFixed(1) + '+'.repeat(c.p || 0));
         const key = c => c.d[0] + c.id;                       // 'm329' / 'a487' / 'e162'
         const eff = (c, m) => (m === 2 ? cval(c) : m === 1 ? cval(c) - 1 : 0);
         const DN = { master: 'MASTER', append: 'APPEND', expert: 'EXPERT' };
@@ -1554,8 +1570,8 @@ export function aiMembers() {
 
         const cands = [];
         D.charts.forEach(c => {
-          if (pool === 'tw' && c.jp) return;
-          if (pool === 'jp' && !c.jp) return;
+          if (pool === 'tw' && (c.jp || wait(c))) return;
+          if (pool === 'jp' && !c.jp && !wait(c)) return;
           const k = key(c), m = marks[k] | 0, base = cval(c);
           const plans = m === 0 ? [['FC', base - 1, fcCap], ['AP', base, apCap]]
                       : m === 1 ? [['AP', base, Infinity]]                      // 已 FC 的不套上限
@@ -1580,7 +1596,7 @@ export function aiMembers() {
               current: m === 1 ? 'FC' : '未標記', target: tg,
               value_after: r2(nv),
               b30_gain: r4(gain), b30_after: r3(after / 30),
-              jp_only: !!c.jp, estimated_const: !!c.e,
+              jp_only: !!c.jp, tw_unreleased: wait(c), estimated_const: !!c.e,
               reason: inTop.has(k)
                 ? (m === 1 ? '已在 B30 內，補到 AP 就是原地 +1 実効值' : '已在 B30 內')
                 : (top.length < 30 ? '目前不滿 30 張，直接補位' : '擠掉門檻 ' + r2(t30)),
@@ -1605,14 +1621,14 @@ export function aiMembers() {
               ? '要擠進 B30：AP 一張定數 ≥ ' + r2(t30) + '，或 FC 一張定數 ≥ ' + r2(t30 + 1) + '。'
               : '還沒滿 30 張，任何一張新標記都會直接進榜。',
           },
-          tw_theory_max: r3(D.charts.filter(c => !c.jp).map(cval).sort((x, y) => y - x)
+          tw_theory_max: r3(D.charts.filter(c => !c.jp && !wait(c)).map(cval).sort((x, y) => y - x)
             .slice(0, 30).reduce((s, v) => s + v, 0) / 30),
           top30: top.slice(0, tLim).map((x, i) => ({
             rank: i + 1, song_id: x.c.id, title: x.c.t, title_tc: x.c.tc || null,
             difficulty: DN[x.c.d] || x.c.d, level: x.c.lv,
             const_value: r2(cval(x.c)), const_label: clab(x.c),
             mark: x.m === 2 ? 'AP' : 'FC', value: r2(x.v),
-            jp_only: !!x.c.jp, estimated_const: !!x.c.e,
+            jp_only: !!x.c.jp, tw_unreleased: wait(x.c), estimated_const: !!x.c.e,
           })),
           suggestions: cands.slice(0, sLim),
           suggestion_basis: {
@@ -1634,7 +1650,7 @@ export function aiMembers() {
             + (hardCap != null
                 ? '這次只看定數 ≤ ' + hardCap + ' 的譜面（max_const）。'
                 : '預設只推薦定數 ≤ 玩家自己最佳成績 +' + stretch + ' 的譜面（已 FC 的補 AP 不受此限），要看更硬的目標就調大 stretch 或直接給 max_const。')
-            + 'jp_only=true 是日服限定曲，台服玩不到（標了一樣計入 B30）；estimated_const=true 是難易度表未收錄、以等級推估的定數。'
+            + 'jp_only=true 是日服限定曲，台服玩不到（標了一樣計入 B30）；tw_unreleased=true 是台服尚未上線、目前玩不到；estimated_const=true 是難易度表未收錄、以等級推估的定數。'
             + '成績來自使用者在「B30 產生器」頁的手動勾選（只存這台瀏覽器），沒勾的譜面一律當未達成。'
             + (cands.length ? '' : '這次沒有任何能拉高 B30 的目標：不是已經全 AP，就是上限卡太緊——放寬 stretch／max_const 再問一次。'),
         };
@@ -2285,16 +2301,7 @@ export function aiMembers() {
         });
         base = base || 3.9;
         const CAT = r => (r.t === 'jewel' ? 'jewel' : r.t === 'value_set' ? 'set' : r.t === 'costume_3d' ? 'costume' : 'pass');
-        const limTxt = r => {
-          const L = r.lim || {};
-          if (L.t === 'unlimited' || L.v == null || L.v < 0) return '不限購';
-          const c = L.v + ' 次';
-          if (L.r === 'day') return '每日 ' + c;
-          if (L.r === 'weekly') return '每週 ' + c;
-          if (L.r === 'monthly') return '每月 ' + c;
-          if (L.t === 'user_rank') return '新手限定 ' + c;
-          return '總共限購 ' + c;
-        };
+        const limTxt = r => shopLimTxt(r, '總共限購 ');
         const cat = String(a.category || 'all');
         const src = String(a.source || 'all');
         const avail = String(a.availability || 'on_sale');
@@ -2447,7 +2454,7 @@ export function aiMembers() {
           ], '資料源自 good果汁 的台服全榜線紀錄。'],
           ['lookup', '追蹤', '', ['get_player_profile', 'get_player_games'], [],
             '用遊戲 ID 查任一玩家的公開資料:名片、隊伍綜合力與編組。'],
-          ['distrib', '追蹤', '', [], [], '歷屆活動的時間分布甘特圖,看各團／各角色的排期密度。'],
+          ['distrib', '追蹤', '', [], [], '卡池與活動的時間分布甘特圖;「角色」檢視列出 26 位角色距上次限定、Fes 新卡的天數。'],
           ['calc', '工具', '', [], [
             ['ep', 'EP 精算', '單場 Live 拿多少活動P,以及每體力／每分／每小時效率;附火倍率對照表', ['calc_event_points']],
             ['eff', '效率排行', '在指定模式／難度／隊伍條件下把全曲庫排序,三種排法:eph 每小時活動P、ep 單局活動P、score 單局分數', ['song_efficiency']],
@@ -2491,7 +2498,7 @@ export function aiMembers() {
             '就是你自己(站內助手)。使用者在這一頁問話,你去查站上的資料回答。'],
           ['admin', '帳號', '需管理員', ['schedule_task'], [
             ['overview', '總覽', '站台整體統計與新使用者／AI 呼叫／通知事件趨勢圖', []],
-            ['users', '使用者', '使用者審核與名單', []],
+            ['users', '使用者', '使用者名單、停權與恢復', []],
             ['watches', '訂閱', '全站偵測訂閱清單', []],
             ['ai', 'AI 稽核', '助手呼叫紀錄稽核', []],
             ['health', '系統健康', '後端與資料來源健康檢查', []],
@@ -2980,16 +2987,7 @@ export function aiMembers() {
         // 計價貨幣只認「真的能拿去抽卡的石」:心願碎片這類道具不能抽卡,
         // 算進目標會讓方案宣稱湊到 300 抽卻抽不了,所以道具只列為附帶收穫。
         const pullJ = r => r.paid + r.free + passJ(r) + (incTicket ? r.pulls * PULL : 0);
-        const limTxt = r => {
-          const L = r.lim;
-          if (L.t === 'unlimited' || L.v == null || L.v < 0) return '不限購';
-          const n = L.v + ' 次';
-          if (L.r === 'day') return '每日 ' + n;
-          if (L.r === 'weekly') return '每週 ' + n;
-          if (L.r === 'monthly') return '每月 ' + n;
-          if (L.t === 'user_rank') return '新手限定 ' + n;
-          return '限購 ' + n;
-        };
+        const limTxt = r => shopLimTxt(r);
         // 基準線:App 常駐不限購水晶包的最佳石/元(官網包另計,才顯得出官網多送多少)
         let base = 0;
         D.items.forEach(r => { if (!r.src && r.t === 'jewel' && r.lim.t === 'unlimited' && r.pk && onSale(r)) base = Math.max(base, (r.paid + r.free) / r.price); });
@@ -3007,8 +3005,8 @@ export function aiMembers() {
           const L = r.lim;
           let max = Infinity;
           if (!(L.t === 'unlimited' || L.v == null || L.v < 0)) {
-            max = L.v;
-            if (horizon30) { if (L.r === 'day') max *= 30; else if (L.r === 'weekly') max *= 4; }
+            max = L.t === 'user_rank' || L.t === 'live_point' ? 1 : L.v;   // 這兩種的 v 是等級／LIVE P，不是次數
+            if (horizon30) { if (L.r === 'day') max *= Math.max(1, Math.floor(30 / (L.rv || 1))); else if (L.r === 'weekly') max *= 4; }
           }
           // 通行證/月卡最多算 1 份:每日領取與資格不會疊加
           if (catOf(r) === 'pass') max = Math.min(max, 1);
@@ -3243,11 +3241,11 @@ export function aiMembers() {
         let src;
         if (!isJP) {
           const [cards, evCards] = await Promise.all([MasterDB.get('cards.json'), MasterDB.get('eventCards.json')]);
-          src = { deck: EventCalc._deck, cards, evCards, type: EventCalc._types[evId], ev: EventScan.evInfo(evId), isJP: false };
+          src = { deck: EventCalc._deck, cards: RunStudio._usable(cards, EventScan.evInfo(evId), false), evCards, type: EventCalc._types[evId], ev: EventScan.evInfo(evId), isJP: false };   // 未上線的卡不列
         } else {
           const jp = await RunStudio._loadJP();   // 日服 cards／eventDeckBonuses／eventCards，純資料不碰 DOM
           if (!jp || !jp.cards) return { error: '日服 master data 載入失敗' };
-          src = { deck: jp.deck || [], cards: jp.cards, evCards: jp.evCards || [], type: null,
+          src = { deck: jp.deck || [], cards: RunStudio._usable(jp.cards, (RunStudio._jpEv || {})[evId], true, evId, jp.evCards), evCards: jp.evCards || [], type: null,
                   ev: (RunStudio._jpEv || {})[evId] || null, isJP: true };
         }
 
@@ -5344,8 +5342,11 @@ export function aiMembers() {
            「+」是定數的一部分（+＝+0.05、++＝+0.09999999，貼著下一帶但嚴格小於），
            區間篩選與排序都得用含「+」的值，否則 31.5++ 會被當成 31.5 排在 31.5+ 前面。 */
         const PLUS = [0, 0.05, 0.09999999];
-        const cval = c => c.c + PLUS[c.p || 0];
-        const clab = c => c.c.toFixed(1) + '+'.repeat(c.p || 0);
+        // EXPERT 定數來源跟 B30 頁的設定走（sekai-b30-ex＝39s 時用 x 欄）；wait＝台服還沒上線
+        const x39 = (() => { try { return localStorage.getItem('sekai-b30-ex') === '39s'; } catch (e) { return false; } })(), xon = c => x39 && c.d === 'expert' && c.x != null;
+        const wait = c => c.at > Date.now();
+        const cval = c => (xon(c) ? c.x : c.c + PLUS[c.p || 0]);
+        const clab = c => (xon(c) ? c.x.toFixed(1) : c.c.toFixed(1) + '+'.repeat(c.p || 0));
         const DN = { master: 'MASTER', append: 'APPEND', expert: 'EXPERT' };
         const r2 = v => +v.toFixed(2);
         // 模型很愛把沒用到的參數塞 null，而 +null===0 會變成「篩 0」，所以不能只用 Number.isFinite
@@ -5379,12 +5380,12 @@ export function aiMembers() {
 
         const hit = D.charts.filter(c => {
           if (diff && c.d !== diff) return false;
-          if (pool === 'tw' && c.jp) return false;
-          if (pool === 'jp' && !c.jp) return false;
+          if (pool === 'tw' && (c.jp || wait(c))) return false;
+          if (pool === 'jp' && !c.jp && !wait(c)) return false;
           if (songId != null && c.id !== songId) return false;
           if (eqBase != null) {
-            if (Math.abs(c.c - eqBase) > 1e-9) return false;
-            if (eqPlus != null && (c.p || 0) !== eqPlus) return false;
+            if (Math.abs((xon(c) ? c.x : c.c) - eqBase) > 1e-9) return false;
+            if (eqPlus != null && (xon(c) ? 0 : c.p || 0) !== eqPlus) return false;
           }
           const v = cval(c);
           if (cMin != null && v < cMin - 1e-9) return false;
@@ -5438,7 +5439,7 @@ export function aiMembers() {
             const_label: clab(c),              // 表上的寫法，例如 "31.5+"
             const_value: r2(cval(c)),          // 實際參與計算的數值，例如 31.55
             ...(c.d === 'expert' && c.x != null ? { const_39s: c.x } : {}),   // 紅譜另附 39s 表定數（B30 產生器可自選採用）
-            jp_only: !!c.jp, estimated_const: !!c.e,
+            jp_only: !!c.jp, tw_unreleased: wait(c), estimated_const: !!c.e,
           })),
           data_source: D.source, chart_count: D.charts.length,
           updated: D.builtAt ? new Date(D.builtAt).toISOString().slice(0, 10) : null,
@@ -5450,7 +5451,7 @@ export function aiMembers() {
             + '所以 ++ 的 const_value 四捨五入後會顯示成下一個整數（34.9++ → 35），要唸出來請以 const_label 為準。'
             + 'difficulty 只有 MASTER／APPEND／EXPERT——難易度表沒收 EASY／NORMAL／HARD，也不是每首曲子都有 EXPERT 列（全表只有 36 張），'
             + '查不到不等於那張譜面不存在，只是表沒收。'
-            + 'jp_only=true 是日服限定曲、台服點不到；estimated_const=true 是難易度表未收錄、由等級推估的定數（全表 7 張，要註明是估的）。'
+            + 'jp_only=true 是日服限定曲、台服點不到；tw_unreleased=true 是台服尚未上線、目前玩不到；estimated_const=true 是難易度表未收錄、由等級推估的定數（全表 7 張，要註明是估的）。'
             + 'charts 是全部 ' + hit.length + ' 筆符合條件的譜面依 ' + sort + ' 完整排序後的第 '
             + (off + 1) + '～' + (off + page.length) + ' 筆，不是取樣；要更多就調 limit（最多 100）／offset，不要用多次小批次拼湊。'
             + 'song_id 可直接餵給 get_songs 查作曲者／音符數／曲長；要算使用者自己的 B30 或「下一張打哪首最划算」請用 get_b30。',
@@ -5694,7 +5695,7 @@ export function aiMembers() {
             '「未持有」是看你帳號倉庫，本工具無從得知，所以 50／100 點保底實際會發哪張卡算不出來，只能講規則。',
             '台服 gachas.json 只留現行與近期卡池（約 70 餘個），太舊的池查不到；資料含已datamine 到的未來檔期，is_active=false 的是還沒開或已結束。',
             '天井貼紙以「1 抽＝1 張」計；通行證的免費抽是否給貼紙、master 沒有欄位可證實，未納入計算。',
-            'substitute_ticket 是官方 master 寫的貼紙交換券折抵（1 張抵 10 貼紙、每個兌換格上限 max_tickets_per_slot）。注意生日池在 master 裡同樣有折抵設定，與站上 gacha_odds 目前寫的「生日池不可用交換券」不一致，以遊戲內交換所畫面為準。',
+            'substitute_ticket 是官方 master 寫的貼紙交換券折抵（1 張抵 10 貼紙、每個兌換格上限 max_tickets_per_slot）。一般池最多 10 張、生日池最多 5 張。',
             '第一次呼叫要下載 gachas.json（約 4.4 MB）等 master 檔，可能要幾秒；之後走 IndexedDB 快取（12 小時）。只想算點數不看卡池成本時給 include_pools:false 可以省掉這筆下載。',
           ],
         };
@@ -5715,17 +5716,7 @@ export function aiMembers() {
         const catOf = r => r.t === 'jewel' ? 'jewel' : r.t === 'value_set' ? 'set' : r.t === 'costume_3d' ? 'costume' : 'pass';
         // 販售截止是台服時間（UTC+8）：以前用裝置時區的 getter，人在海外時 ends 會差一天（get_shop_items 已是這個寫法）
         const fd = ms => { const d = new Date(ms + 8 * 3600000); return d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
-        const limTxt = r => {
-          const L = r.lim || {};
-          if (L.t === 'live_point') return '需當月 LIVE P 達 ' + this.n(L.v) + '（每月重置）';
-          if (L.t === 'unlimited' || L.v == null || L.v < 0) return '不限購';
-          const c = L.v + ' 次';
-          if (L.r === 'day') return '每日 ' + c;
-          if (L.r === 'weekly') return '每週 ' + c;
-          if (L.r === 'monthly') return '每月 ' + c;
-          if (L.t === 'user_rank') return '新手限定 ' + c;
-          return '總共限購 ' + c;
-        };
+        const limTxt = r => shopLimTxt(r, '總共限購 ');
 
         const incT = a.include_ticket_value !== false;
         const incM = a.include_material_value !== false;
@@ -7042,7 +7033,7 @@ export function aiMembers() {
             /* 名單原樣照列,不排序也不去重 —— 順序是提供者給的加入順序,重排等於改了原意 */
             editors: {
               group: '世界計畫開瓶器編輯群',
-              role: '教學大全 115 則問答的撰寫者;search_tutorial 查到的內容就是出自他們',
+              role: '教學大全問答的撰寫者;search_tutorial 查到的內容就是出自他們',
               order_note: '順序僅為加入順序,無先後之分',
               count: this.CREDIT_EDITORS.length,
               names: this.CREDIT_EDITORS,
@@ -7378,7 +7369,7 @@ export function aiMembers() {
         }
         const me = this.state.me;
         if (!me) return { error: '尚未登入，看不到訂閱清單' };
-        if (me.status !== 'approved') return { error: '帳號目前狀態是「' + (me.status || '未知') + '」，通過審核後才會有訂閱' };
+        if (me.status === 'rejected') return { error: '這個帳號已停權，沒有訂閱' };
         let d;
         try { d = await this.api('/api/watches', { timeout: 20000 }); }   // 預設逾時是給 AI 對話用的 240 秒，小查詢卡住不該讓對話陪等四分鐘
         catch (e) { return { error: (e && e.message) || '讀取訂閱失敗' }; }
@@ -7395,7 +7386,7 @@ export function aiMembers() {
             id: w.id, kind: w.kind, name: w.name, params: w.params,
             enabled: w.enabled, cooldown_s: w.cooldown_s,
             last_fired: w.last_fired || null, created_at: w.created_at })),
-          /* 申請審核的通知要整段排除:它的 body 含有申請者自己打的字,
+          /* 舊的申請審核通知要整段排除:它的 body 含有申請者自己打的字,
              而這裡的回傳值會直接變成模型的 tool_result —— 等於讓外人
              對管理員正在用的助手下指令。watch_id 的 apply: 前綴就是給這個用的。 */
           recent_events: evs ? evs.filter(e => String(e.watch_id || '').indexOf('apply:') !== 0)

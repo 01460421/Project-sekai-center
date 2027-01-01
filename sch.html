@@ -100,12 +100,13 @@ button:disabled{cursor:default}
 .bar .in{max-width:640px;margin:0 auto}
 .bar .cnt{font-size:15px;color:var(--ink2);margin-bottom:8px;display:flex;align-items:center;gap:8px}
 .bar .cnt b{font-weight:normal;color:var(--acc);font-size:18px}
-.bar .busy{margin-left:auto;font-size:14px;color:var(--ink3)}
+.bar .cnt .sn{flex:0 0 auto}
+.bar .cnt .ss{flex:1 1 auto;min-width:0;font-size:14px;line-height:1.4;color:var(--ink)}
+.bar .busy{flex:0 0 auto;min-width:90px;margin-left:auto;text-align:right;font-size:14px;color:var(--ink3)}
 .bar .btns{display:flex;gap:8px}
 .bar .btns .btn{flex:1 1 0;padding:0 6px;min-width:0}
-.bar .cnt{margin-bottom:6px}
-.bar .cnt .btn.clr{margin-left:auto;min-height:44px;padding:0 14px;font-size:15px;color:var(--ink2);background:#f7f9fc}
-.bar .busy+.btn.clr{margin-left:10px}
+.bar .cnt{margin-bottom:6px;min-height:44px}
+.bar .cnt .btn.clr{flex:0 0 auto;margin-left:auto;min-height:44px;padding:0 14px;font-size:15px;color:var(--ink2);background:#f7f9fc}
 /* 上方選單（報班／查詢／我的／管理）：分段按鈕、捲動時黏在上面 */
 .menu{position:-webkit-sticky;position:sticky;top:0;z-index:9;background:var(--bg);margin:0 -16px 14px;padding:8px 16px}
 .seg{display:flex;gap:4px;background:#e9eef5;border:1px solid var(--line);border-radius:12px;padding:4px}
@@ -132,7 +133,7 @@ button:disabled{cursor:default}
 .res.part>h2{color:var(--warn)}
 .panel>.box:last-child{margin-bottom:0}
 details.box>summary .note{background:none;border:0;padding:0;margin:0}
-@media (min-width:700px){.wrap{padding:24px 16px}.hours{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hr{margin-bottom:0}}
+@media (min-width:700px){.wrap{padding:24px 16px}.hours{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hours{margin-bottom:16px}.hr{margin-bottom:0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:flex-start;justify-content:flex-start;-webkit-align-items:stretch;align-items:stretch}.hr .mine{-webkit-align-self:flex-start;align-self:flex-start}}
 .kv{display:flex;flex-direction:column;gap:4px}
 .kvr{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line,#e3e7ee)}
 .kvr:last-child{border-bottom:0}
@@ -165,6 +166,32 @@ details.box>summary::-webkit-details-marker{display:none}
 .fld select{background-image:linear-gradient(45deg,transparent 50%,#7d8696 50%),linear-gradient(135deg,#7d8696 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:32px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .adm{border-color:#d9d3ee;background:#fcfbff}
+.mg-r{border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px;margin-top:8px}
+.mg-r .h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:17px}
+.mg-r .h small{font-size:13px;color:var(--ink3)}
+.mg-r .h .lk{font-size:13px;padding:1px 8px;border-radius:7px;background:var(--lock-bg);color:var(--lock)}
+.mg-s{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+@media (min-width:560px){.mg-s{grid-template-columns:repeat(4,1fr)}}
+.mg-s button{min-width:0;min-height:50px;padding:4px 8px;border:1px solid var(--line2);border-radius:10px;background:#fafbfd;text-align:left;line-height:1.3}
+.mg-s button b{display:block;font-weight:normal;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mg-s button i{display:block;font-style:normal;font-size:12px;color:var(--ink3)}
+.mg-s button.no{border-style:dashed;background:#fff}.mg-s button.no b{color:var(--ink3)}
+.mg-s button.on{border:2px solid var(--acc);background:var(--acc-bg);padding:3px 7px}
+.mg-e{margin-top:10px;padding:12px;border:1px solid #c5daf9;border-radius:10px;background:#f7faff}
+.mg-e p{font-size:15px}
+.sw-r{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.sw-r:first-child{border-top:0}
+.sw-r .l{flex:1 1 auto;min-width:0;font-size:16px;line-height:1.4}
+.sw-r .l small{display:block;font-size:13px;color:var(--ink2);margin-top:2px}
+.sw{flex:0 0 auto;width:74px;min-height:44px;border-radius:10px;border:1px solid var(--line2);background:#fff;color:var(--ink2);font-size:16px}
+.sw[aria-checked="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.sw:disabled{opacity:.5}
+.st-d{border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:8px;padding:0 12px}
+.st-d summary{min-height:48px;line-height:48px;font-size:16px;cursor:pointer}
+.st-d summary small{color:var(--ink3);font-size:13px;margin-left:6px}
+.st-f{padding:10px 0;border-top:1px solid var(--line)}
+.st-f .fld{margin-top:0}.st-f .fld>span{font-size:15px;color:var(--ink)}
+.st-f .btn{margin-top:6px}
 .adm h2{color:var(--lock)}
 .out{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;font-size:15px;line-height:1.65;background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
 .outimg{display:block;width:100%;height:auto;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:#fafbfd;cursor:zoom-in}
@@ -294,7 +321,109 @@ details.box.tutq>summary{min-height:52px}
 .cvw canvas{display:block;width:100%;max-width:100%;margin:0 auto}
 #cvBox h2{margin-bottom:2px}
 #cvNote{margin:0;background:none;border:0;padding:0;color:var(--ink3);font-variant-numeric:tabular-nums}
+/* 借用群（一期＝一個活動，每期最多兩組，先來先核准、滿了排候補） */
+#app.bonly .menu{position:static;padding:0;margin:0}
+#app.bonly .demo-bn{margin-bottom:16px}
+#app.bonly .seg,#app.bonly #openWrap,#app.bonly #upd,#app.bonly #livePause,#app.bonly #carLink,#app.bonly #shTop,#app.bonly #shSet{display:none!important}
+.bev{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;background:#fafbfd}
+.bev:first-child{margin-top:4px}
+.bmore{width:100%;margin-top:10px}
+.bev .bn{font-size:17px;line-height:1.45}
+.bev .bt2{font-size:14px;color:var(--ink2);margin-top:2px;font-variant-numeric:tabular-nums}
+.bev .bs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.bchip{display:inline-block;font-size:14px;padding:2px 10px;border-radius:8px;border:1px solid var(--line);color:var(--ink2);background:#fff}
+.bchip.ok{background:var(--ok-bg);color:var(--ok);border-color:#bfe3cf}
+.bchip.w{background:var(--warn-bg);color:var(--warn);border-color:#f0d6aa}
+.bchip.bad{background:var(--bad-bg);color:var(--bad);border-color:#f3c7c3}
+.bchip.a{background:var(--acc-bg);color:var(--acc);border-color:#c5daf9}
+.bchip.off{background:#f1f2f5;color:var(--ink3);border-color:var(--line)}
+.bseg{display:flex;gap:4px;background:#eef2f7;border:1px solid var(--line);border-radius:11px;padding:3px}
+.bseg button{flex:1 1 0;min-width:0;min-height:44px;border-radius:8px;font-size:16px;color:var(--ink2)}
+.bseg button[aria-checked="true"]{background:#fff;color:var(--acc);box-shadow:0 1px 3px rgba(40,60,90,.14)}
+.fld textarea{font:inherit;font-size:16px;width:100%;min-height:84px;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink);resize:vertical;-webkit-appearance:none;appearance:none}
+.fld .cnt2{display:block;text-align:right;font-size:13px;color:var(--ink3);margin-top:2px}
+.fset{border:0;margin-top:10px;padding:0;min-width:0}
+.fset>legend{display:block;font-size:14px;color:var(--ink2);margin-bottom:4px;padding:0}
+.cks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ck{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 10px;border:1px solid var(--line2);border-radius:10px;background:#fff;font-size:16px;cursor:pointer}
+.ck input{width:20px;height:20px;flex:0 0 auto;margin:0}
+.ck.on{border-color:var(--acc);background:var(--acc-bg);color:#2f5ea8}
+.ck.agree{margin-top:10px}
+details.brule{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#fafbfd;padding:0 12px}
+details.brule>summary{cursor:pointer;list-style:none;min-height:46px;display:flex;align-items:center;font-size:15px;color:var(--ink2)}
+details.brule>summary::-webkit-details-marker{display:none}
+details.brule>summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg);margin-top:-4px}
+details.brule[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.brule .rt{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;font-size:15px;line-height:1.7;padding:0 0 12px}
+.bcode{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.bcode b{font-weight:normal;font-size:26px;letter-spacing:4px;padding:4px 14px;border-radius:10px;background:#fff;border:1px dashed var(--ok);color:var(--ok);font-variant-numeric:tabular-nums}
+.bcode .btn{min-height:44px}
+.bsteps{margin:10px 0 0 1.4em;font-size:16px;line-height:1.65}
+.bsteps li{margin-top:6px}
+.bsteps .ex{display:inline-block;padding:0 8px;border-radius:7px;background:#fff;border:1px solid var(--line);font-size:15px;word-break:break-all}
+.bapp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;background:#fff}
+.bapp.dim2{background:#fafbfd;color:var(--ink2)}
+.bapp .bh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.bapp .bh .no{color:var(--ink3);font-size:14px;font-variant-numeric:tabular-nums}
+.bapp .bh .tm{font-size:17px;min-width:0;word-wrap:break-word;overflow-wrap:break-word}
+.bapp .bh .bchip{margin-left:auto}
+.bapp p{font-size:14px;color:var(--ink2);margin-top:4px;word-wrap:break-word;overflow-wrap:break-word}
+.bapp .bind{color:var(--ok)}
+.bapp .acts{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+.bapp .acts .btn{min-height:44px}
+.bev .bacts{margin-top:8px}
+.bev .bacts .btn{min-height:44px}
 #cvBox.cvhi{box-shadow:0 0 0 3px var(--acc-bg),0 0 0 4px var(--acc);-webkit-transition:box-shadow .3s;transition:box-shadow .3s}
+/* 版面整理：頁首一小塊、選車選日共用、管理一次只開一個功能 */
+#head{position:relative;padding:12px 14px;margin-bottom:10px}
+#head .team{font-size:18px;padding-right:112px}
+#head .who{margin-top:0;font-size:14px;padding-right:112px}
+#head .open{margin-top:6px;padding:2px 10px;font-size:14px}
+#head .upd{margin-top:4px;font-size:12px}
+#head .sheettop{position:absolute;right:12px;top:12px;width:auto;min-height:44px;margin:0;padding:0 14px;font-size:15px}
+/* 選車與日期同一列：車在左（最多佔 45%），日期在右，各自橫向捲動 */
+#pick{display:flex}
+#carTabs{flex:0 0 auto;max-width:45%;margin-right:8px;padding-right:8px;border-right:1px solid var(--line2)}
+#dayTabs{flex:1 1 0;min-width:0}
+#pick.nod #dayTabs{display:none}
+#pick.nod #carTabs{max-width:100%;margin-right:0;border-right:0}
+/* 報班結果明細：放在底部動作列裡，不捲動時段清單 */
+#barRes .res{margin-bottom:10px;padding:10px 12px;max-height:40vh;overflow:auto;-webkit-overflow-scrolling:touch;font-size:15px}
+.res .rh{display:flex;align-items:center}
+.res .rh h2{flex:1 1 auto;min-width:0;margin:0}
+.res .rh .btn{min-height:44px;font-size:15px}
+.res.good>.rh h2{color:var(--ok)}.res.err>.rh h2{color:var(--bad)}.res.part>.rh h2{color:var(--warn)}
+.fold{display:block;width:100%;min-height:46px;margin-bottom:10px;border:1px dashed var(--line2);border-radius:10px;background:#fff;color:var(--ink2);font-size:15px}
+.hours .fold{grid-column:1/-1;margin-bottom:0}
+@media (max-width:699px){.hours .fold{margin-bottom:10px}}
+.bar.min .btns,.bar.min .clr{display:none}.bar.min .cnt{margin:0;min-height:30px}
+body.barmin{padding-bottom:70px}
+body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
+#pAdmin [data-av]{display:none}
+#pAdmin[data-v="seat"] [data-av="seat"]:not([hidden]),#pAdmin[data-v="slot"] [data-av~="slot"]:not([hidden]),#pAdmin[data-v="proxy"] [data-av~="proxy"]:not([hidden]),#pAdmin[data-v="sw"] [data-av~="sw"]:not([hidden]),#pAdmin[data-v="feat"] [data-av="feat"]:not([hidden]),#pAdmin[data-v="set"] [data-av="set"]:not([hidden]),#pAdmin[data-v="sheet"] [data-av="sheet"]:not([hidden]){display:block}
+#pAdmin .box>h2,#admin .sec h3{display:none}
+#pAdmin #admin .sec{margin-top:0;padding-top:0;border-top:0}
+.av-g{margin:14px 2px 8px;font-size:14px;color:var(--ink3)}
+.av-g:first-child{margin-top:0}
+.av-t{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (min-width:700px){.av-t{grid-template-columns:repeat(3,1fr)}}
+.av-t button{min-height:78px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--box);text-align:left;line-height:1.35}
+.av-t button:active{background:var(--acc-bg)}
+.av-t b{display:block;font-weight:normal;font-size:18px}
+.av-t i{display:block;margin-top:3px;font-style:normal;font-size:13px;color:var(--ink2)}
+.av-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.av-h .btn{min-height:44px;font-size:15px}
+.av-h h2{font-size:19px;font-weight:normal}
+.mg-s{grid-template-columns:repeat(4,1fr)}
+.mg-s button{padding:4px 6px}.mg-s button.on{padding:3px 5px}
+.mg-s button b{font-size:15px}
+.qf{border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:8px;padding:0 12px}
+.qf .sw-r{border-top:1px solid var(--line)}
+.qf>.sw-r{border-top:0}
+.qf details{margin-bottom:8px}
+.qf summary{min-height:44px;line-height:44px;font-size:14px;color:var(--acc);cursor:pointer;border-top:1px dashed var(--line2)}
+.qf.off details{opacity:.55}
+.qf details .l{font-size:15px}
 </style>
 </head>
 <body>
@@ -312,7 +441,7 @@ details.box.tutq>summary{min-height:52px}
       <div class="team" id="team"></div>
       <div class="who" id="who"></div>
       <div id="openWrap"></div>
-      <a class="btn big pri sheettop" id="shTop" href="#" target="_blank" rel="noopener noreferrer" hidden>打開班表試算表</a>
+      <a class="btn big pri sheettop" id="shTop" href="#" target="_blank" rel="noopener noreferrer" aria-label="打開班表試算表" hidden>試算表</a>
       <div class="sheetset" id="shSet" hidden>
         <p class="sheetset-t">這台車還沒設定班表試算表</p>
         <div class="grid2">
@@ -323,14 +452,11 @@ details.box.tutq>summary{min-height:52px}
       <div class="upd" id="upd"></div>
       <button type="button" class="livebtn" id="livePause" hidden>已暫停即時更新，點一下恢復</button>
     </div>
-    <a class="carlink" id="carLink" href="/app.html?page=car#carlink">
-      <span class="cl-t" id="carLinkT">看完整班表</span>
-      <span class="cl-go"><span>打開完整車隊頁</span><span class="cl-arr" aria-hidden="true"></span></span>
-    </a>
 
     <nav class="menu" id="menu" aria-label="功能選單">
       <div class="demo-bn" id="demoBn" hidden><span>示範模式：資料是假的，不會送出</span><button type="button" id="demoExit">離開示範</button></div>
       <div class="seg" role="tablist">
+        <button type="button" role="tab" data-tab="borrow" id="tBorrow" hidden>借用</button>
         <button type="button" role="tab" data-tab="sign" id="tSign">報班</button>
         <button type="button" role="tab" data-tab="query" id="tQuery">查詢</button>
         <button type="button" role="tab" data-tab="mine" id="tMine">我的</button>
@@ -338,33 +464,96 @@ details.box.tutq>summary{min-height:52px}
       </div>
     </nav>
 
+    <div id="pick" hidden>
+    <div id="carTabs" class="tabs" role="group" aria-label="選車" hidden></div>
+    <div id="dayTabs" class="tabs" role="group" aria-label="選日期"></div>
+    </div>
+
+    <section class="panel" id="pBorrow" data-panel="borrow" role="tabpanel" hidden>
+    <div class="box" id="bEvBox">
+      <h2>借用機器人：名額</h2>
+      <p class="note small" id="bCapNote">一期＝一個活動（開始到結束）。每期最多同時借給 2 組（共跑群、私車、外援都算），先申請先核准；滿了可以排候補，有人取消或被撤銷時自動遞補。</p>
+      <div id="bEvents" aria-live="polite"><p class="note">載入中…</p></div>
+      <div class="upd" id="bUpd"></div>
+    </div>
+    <div class="box" id="bFormBox">
+      <h2>申請借用</h2>
+      <div id="bForm">
+        <label class="fld"><span>活動</span><select id="bEv"></select></label>
+        <label class="fld"><span>車隊名稱</span><input id="bTeam" type="text" maxlength="30" autocomplete="off" placeholder="例 星空車隊"></label>
+        <fieldset class="fset"><legend>類型</legend>
+          <div class="bseg" id="bType" role="radiogroup" aria-label="類型">
+            <button type="button" role="radio" data-v="run" aria-checked="true">共跑群</button>
+            <button type="button" role="radio" data-v="private" aria-checked="false">私車</button>
+            <button type="button" role="radio" data-v="support" aria-checked="false">外援</button>
+          </div>
+        </fieldset>
+        <fieldset class="fset"><legend>平台</legend>
+          <div class="bseg" id="bPlat" role="radiogroup" aria-label="平台">
+            <button type="button" role="radio" data-v="qq" aria-checked="true">QQ 群</button>
+            <button type="button" role="radio" data-v="discord" aria-checked="false">Discord</button>
+          </div>
+        </fieldset>
+        <label class="fld"><span id="bGnoL">QQ 群號</span><input id="bGno" type="text" maxlength="40" inputmode="numeric" autocomplete="off" placeholder="例 123456789"></label>
+        <div class="row2">
+          <label class="fld"><span>幾台車</span><select id="bCars"><option value="1">1 台</option><option value="2">2 台</option><option value="3">3 台</option><option value="4">4 台</option><option value="5">5 台</option><option value="6">6 台</option><option value="7">7 台</option><option value="8">8 台</option><option value="9">9 台</option></select></label>
+          <label class="fld"><span>大約人數</span><input id="bPeople" type="text" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="例 30"></label>
+        </div>
+        <fieldset class="fset"><legend>要用的功能（可以複選）</legend>
+          <div class="cks" id="bFeat">
+            <label class="ck on"><input type="checkbox" value="signup" checked>報班</label>
+            <label class="ck on"><input type="checkbox" value="schedule" checked>排班</label>
+            <label class="ck"><input type="checkbox" value="call">喊班</label>
+            <label class="ck"><input type="checkbox" value="room">改房號</label>
+            <label class="ck"><input type="checkbox" value="sheet">試算表同步</label>
+          </div>
+        </fieldset>
+        <label class="fld"><span>備註（可空著）</span><textarea id="bNote" maxlength="200" placeholder="例 主要跑晚上場，想用喊班"></textarea><span class="cnt2" id="bNoteN">0／200</span></label>
+        <details class="brule" id="bRule"><summary>借用規範（送出前請看完）</summary><div class="rt" id="bRuleT"></div></details>
+        <label class="ck agree" id="bAgreeL"><input type="checkbox" id="bAgree">我同意借用規範</label>
+        <p class="ferr" id="bErr" role="alert" hidden></p>
+        <div class="grid2" style="grid-template-columns:1fr">
+          <button class="btn big pri" id="bSend" type="button">送出申請</button>
+        </div>
+      </div>
+    </div>
+    <div id="bOut" class="box res" hidden aria-live="polite"></div>
+    <div class="box" id="bMineBox">
+      <h2>我的申請</h2>
+      <div id="bMine"><p class="note">載入中…</p></div>
+    </div>
+    <div class="box adm" id="bAdmBox" hidden>
+      <h2>借用管理（只有管理員看得到）</h2>
+      <p class="note small">核准、候補、遞補都是自動的；這裡可以看名單、撤銷違規的申請（撤銷後候補會自動遞補）。</p>
+      <div id="bAdmEv" class="tabs" role="group" aria-label="選活動（借用管理）"></div>
+      <div id="bAdm" aria-live="polite"></div>
+    </div>
+      <div class="slot" data-slot="borrow"></div>
+    </section>
+
     <section class="panel" id="pSign" data-panel="sign" role="tabpanel">
       <div class="guide" id="guide" hidden>
-        <p>① 點時段 → ② 按報推手／報 S6 → ③ 完成，下面會顯示結果</p>
+        <p>① 點時段 → ② 按報推手／報 S6 → ③ 看下方提示</p>
         <button type="button" class="gx" id="guideX">知道了</button>
       </div>
-    <div id="carTabs" class="tabs" role="group" aria-label="選車" hidden></div>
-    <div class="lbl" id="dayLbl">選日期</div>
-    <div id="dayTabs" class="tabs" role="group" aria-label="選日期"></div>
-
     <div class="heatw" id="heatW" hidden>
-      <div class="lbl">24 小時一覽：點一格跳到那個時段；按住橫向拖曳可以連續選取</div>
+      <div class="lbl">24 小時一覽</div>
       <div id="heat" class="heat" role="group" aria-label="24 小時缺人熱力條"></div>
       <div class="heat-ax" aria-hidden="true"><span>0</span><span>3</span><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21</span></div>
-      <div class="heat-lg" aria-hidden="true"><i style="background:#eef4ff"></i>很缺<i style="background:#3d6fc4;border-color:#3566b8"></i>快滿<i style="background:#2f8f5b;border-color:#2f8f5b"></i>已滿<i style="background:repeating-linear-gradient(135deg,#d9dce3 0,#d9dce3 2px,#eceef2 2px,#eceef2 5px);border-color:#bfc4ce"></i>已鎖<i style="background:#e08a1e;border-color:#e08a1e;border-radius:50%"></i>你的班</div>
+      <div class="heat-lg" aria-hidden="true"><i style="background:#eef4ff"></i>很缺<i style="background:#6f9de6;border-color:#5f8fe0"></i>快滿<i style="background:#2f8f5b;border-color:#2f8f5b"></i>已滿<i style="background:repeating-linear-gradient(135deg,#d9dce3 0,#d9dce3 2px,#eceef2 2px,#eceef2 5px);border-color:#bfc4ce"></i>已鎖<i style="background:#e08a1e;border-color:#e08a1e;border-radius:50%"></i>你的班</div>
     </div>
     <div class="filt" id="filt" role="radiogroup" aria-label="篩選時段">
       <button type="button" role="radio" data-f="all">全部</button>
       <button type="button" role="radio" data-f="short">只看缺人</button>
       <button type="button" role="radio" data-f="mine">只看我的</button>
     </div>
-    <div class="lbl">點時段選取（可以多選，也可以跨日選；長按再上下拖可以連選）</div>
+    <div class="lbl">可多選，長按拖曳連選</div>
     <div id="dayNote" class="note" hidden></div>
     <div id="hours" class="hours"></div>
       <div class="slot" data-slot="sign"></div>
     <div class="box" id="selAct">
       <h2>其他報法：外援、報跑</h2>
-      <p class="note" id="selHint">先在上面點選時段，再按下面的按鈕（報推手、報 S6、取消在最下面）</p>
+      <p class="note" id="selHint">先選時段，再按下面的按鈕</p>
       <div class="grid2">
         <button class="btn big soft" id="bSupport" type="button">報外援</button>
         <button class="btn big soft" id="bRun" type="button" hidden>我來開車（報跑）</button>
@@ -376,17 +565,6 @@ details.box.tutq>summary{min-height:52px}
     </section>
 
     <section class="panel" id="pQuery" data-panel="query" role="tabpanel" hidden>
-    <div class="box" id="funcs">
-      <h2>查詢</h2>
-      <p class="note">「看缺人」「班表圖」看的是「報班」那頁選的日期：<b id="fDay" style="font-weight:normal;color:var(--acc)"></b></p>
-      <div class="grid2">
-        <button class="btn big soft" id="fShort" type="button">看缺人</button>
-        <button class="btn big soft" id="fImg" type="button">班表圖</button>
-        <button class="btn big soft" id="fMine" type="button">我的班表</button>
-        <button class="btn big soft" id="fHours" type="button">我的時數</button>
-        <button class="btn big soft" id="fRules" type="button">排班規則</button>
-      </div>
-    </div>
     <div class="box" id="cvBox">
       <h2>班表圖</h2>
       <p class="note small dim" id="cvNote">即時更新</p>
@@ -394,6 +572,17 @@ details.box.tutq>summary{min-height:52px}
       <div class="grid2">
         <button class="btn big soft" id="cvSave" type="button">存成圖片</button>
         <button class="btn big soft" id="cvZoom" type="button">放大看</button>
+      </div>
+    </div>
+    <div class="box" id="funcs">
+      <h2>其他查詢</h2>
+      <b id="fDay" hidden></b>
+      <div class="grid2">
+        <button class="btn big soft" id="fShort" type="button">看缺人</button>
+        <button class="btn big soft" id="fImg" type="button" hidden>班表圖</button>
+        <button class="btn big soft" id="fMine" type="button">我的班表</button>
+        <button class="btn big soft" id="fHours" type="button">我的時數</button>
+        <button class="btn big soft" id="fRules" type="button">排班規則</button>
       </div>
     </div>
     <div class="box" id="shQ" hidden>
@@ -442,17 +631,12 @@ details.box.tutq>summary{min-height:52px}
     <div class="box">
       <h2>我的資料</h2>
       <div id="prof"><p class="note">載入中…</p></div>
-    </div>
-
-    <div class="box" id="regBox">
-      <h2>登記倍率</h2>
-      <p class="note">倍率、綜合力有變的時候來這裡改，排班會照新的倍率排。</p>
-      <div class="grid2">
+      <div class="grid2" style="grid-template-columns:1fr">
         <button class="btn big soft" id="fReg" type="button" aria-expanded="false">登記／修改倍率</button>
       </div>
       <div id="regForm" class="sec" hidden>
         <h3>登記／修改我的倍率</h3>
-        <p class="note">只填要改的欄位就好，沒填的不會動。倍率是 1.18～3.88。</p>
+        <p class="note">只填要改的欄位，沒填的不會動。倍率是 1.18～3.88，之後照新的倍率排班。</p>
         <label class="fld"><span>名字</span><input id="rName" type="text" maxlength="20" autocomplete="off"></label>
         <div class="row2">
           <label class="fld"><span>推手倍率</span><input id="rH" type="text" maxlength="40" inputmode="decimal" placeholder="例 3.88" autocomplete="off"></label>
@@ -472,11 +656,44 @@ details.box.tutq>summary{min-height:52px}
       <div class="slot" data-slot="mine"></div>
     </section>
 
-    <section class="panel" id="pAdmin" data-panel="admin" role="tabpanel" hidden>
-    <div class="box adm" id="admin" hidden>
+    <section class="panel" id="pAdmin" data-panel="admin" role="tabpanel" data-v="" hidden>
+    <div id="avHub"></div>
+    <div class="av-h" id="avHead" hidden><button class="btn" id="avBack" type="button">‹ 管理</button><h2 id="avT"></h2></div>
+    <div class="box adm" id="mgBox" data-av="seat" hidden>
+      <h2>排座位</h2>
+      <p class="note small">點一格就能換人、佔位、移出或搬到別格。手動排過的人，之後重排不會被動到。</p>
+      <div id="mgRows"></div>
+      <div class="grid2">
+        <button class="btn big soft" id="aConfirm" type="button">確認這天的報班</button>
+        <button class="btn big soft" id="mgReseat" type="button">依規則全部重排</button>
+        <button class="btn big soft" id="mgCopyT" type="button" aria-expanded="false">複製這天的班表</button>
+        <span id="aDay" hidden></span>
+      </div>
+      <div class="mg-e" id="mgCopy" hidden>
+        <label class="fld"><span>複製到哪一天</span><input id="mgTo" type="date"></label>
+        <div class="grid2">
+          <button class="btn big pri" id="mgCopyA" type="button">連人員一起</button>
+          <button class="btn big soft" id="mgCopyB" type="button">只複製開班時段</button>
+        </div>
+      </div>
+    </div>
+    <div class="box adm" id="qfBox" data-av="feat" hidden>
+      <h2>這個 QQ 群要用的功能</h2>
+      <p class="note small">關掉的功能，在群裡打指令不會有反應，也不會自動觸發。這個網頁照樣能用，/sch 和 /帮助 也一直能用。</p>
+      <div id="qfRows"></div>
+    </div>
+    <div class="box adm" id="stBox" data-av="set" hidden>
+      <h2>車隊設定</h2>
+      <p id="stNeko" hidden><button class="btn big soft" id="stNekoB" type="button">設定圖片與文字</button></p>
+      <div id="stRows"></div>
+    </div>
+    <div class="box adm" id="admin" data-av="sw slot proxy" hidden>
       <h2>管理（只有管理員看得到）</h2>
-      <p class="note">「選取的時段」「代報」用的是「報班」那頁點選的時段；「那一天」是「報班」那頁選的日期。</p>
-      <div class="sec">
+      <div data-av="slot proxy">
+        <p class="note"><span id="aSelT"></span></p>
+        <button class="btn big soft" id="aPick" type="button">到「報班」選時段</button>
+      </div>
+      <div class="sec" data-av="sw">
         <h3>報班開關</h3>
         <div class="grid2">
           <button class="btn big soft" id="aOpen" type="button">開班</button>
@@ -487,13 +704,7 @@ details.box.tutq>summary{min-height:52px}
           <button class="btn big soft" id="aLockBack" type="button">恢復自動鎖班</button>
         </div>
       </div>
-      <div class="sec">
-        <h3>那一天（<span id="aDay"></span>）</h3>
-        <div class="grid2">
-          <button class="btn big soft" id="aConfirm" type="button">確認那天的報班</button>
-        </div>
-      </div>
-      <div class="sec">
+      <div class="sec" data-av="slot">
         <h3>選取的時段（<span id="aSelN">0</span> 個）</h3>
         <div class="grid2">
           <button class="btn big warnb" id="aLock" type="button">鎖住選取時段</button>
@@ -505,7 +716,7 @@ details.box.tutq>summary{min-height:52px}
           <button class="btn big can" id="aRunCut" type="button">取消報跑</button>
         </div>
       </div>
-      <div class="sec">
+      <div class="sec" data-av="proxy">
         <h3>代報（幫不在群裡的人報選取時段）</h3>
         <p class="note">機器人會用「名字＋倍率」另外建一筆臨時名單，不是名冊裡的人。群裡的成員請他自己用連結報，不然班表會多出一個同名的人。</p>
         <label class="fld"><span>名字（不能有空白）</span><input id="aWhoTxt" type="text" maxlength="20" autocomplete="off" placeholder="例 小明"></label>
@@ -519,7 +730,7 @@ details.box.tutq>summary{min-height:52px}
         <p class="ferr" id="aErr" role="alert" hidden></p>
       </div>
     </div>
-    <div class="box adm sh" id="shBox" hidden>
+    <div class="box adm sh" id="shBox" data-av="sheet" hidden>
       <h2>Google 試算表同步</h2>
       <p class="note small">把班表同步到一張 Google 試算表：表上改的會寫回機器人，機器人的改動也會寫到表上。每台車分開設定。</p>
       <div id="shCars" class="tabs sh-cars" role="group" aria-label="選車（試算表）" hidden></div>
@@ -570,6 +781,10 @@ details.box.tutq>summary{min-height:52px}
       <div class="slot" data-slot="admin"></div>
     </section>
     <div id="res" class="box res" hidden aria-live="polite"></div>
+    <a class="carlink" id="carLink" href="/app.html?page=car#carlink">
+      <span class="cl-t" id="carLinkT">看完整班表</span>
+      <span class="cl-go"><span>打開完整車隊頁</span><span class="cl-arr" aria-hidden="true"></span></span>
+    </a>
   </div>
 </div>
 
@@ -588,7 +803,8 @@ details.box.tutq>summary{min-height:52px}
 
 <div class="bar" id="bar" hidden>
   <div class="in">
-    <div class="cnt"><span>已選 <b id="selN">0</b> 個時段</span><span class="busy" id="busy" hidden>處理中…</span><button class="btn clr" id="bClear" type="button" disabled>清除選取</button></div>
+    <div id="barRes"></div>
+    <div class="cnt"><span class="sn">已選 <b id="selN">0</b> 個時段</span><span class="ss" id="selS"></span><span class="busy" id="busy" hidden>處理中…</span><button class="btn clr" id="bClear" type="button" disabled>清除選取</button></div>
     <div class="btns">
       <button class="btn pri" id="bPush" type="button" disabled>報推手</button>
       <button class="btn s6" id="bS6" type="button" disabled>報 S6</button>
@@ -611,6 +827,7 @@ details.box.tutq>summary{min-height:52px}
   var LIVE = 3000, SLOW = 15000, MAXB = 30000, IDLE = 300000;
   if (LOCAL) { var qi = /[?&]idle=(\d+)/.exec(location.search); if (qi) IDLE = Math.max(500, +qi[1]); }
   var WANT_DEMO = /[?&]demo=1(?:&|$)/.test(location.search);
+  var DEMO_HUB = /[?&]hub=1(?:&|$)/.test(location.search);   // 示範模式加 &hub=1：當成借用群
   var IOS = /iP(hone|ad|od)/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var $ = function (id) { return document.getElementById(id); };
   var PASSIVE = false;
@@ -651,6 +868,7 @@ details.box.tutq>summary{min-height:52px}
     st: null, date: '', sel: {}, busy: false, loading: false, lastOk: 0, myName: String(info.n || ''),
     demo: false, dead: false, idle: false, stTxt: '', stCar: 0, flashKeys: null, flashAt: 0,
     filter: (function () { var f = ''; try { f = localStorage.getItem('sch-filter') || ''; } catch (e) {} return /^(all|short|mine)$/.test(f) ? f : 'all'; })(),
+    av: (function () { try { return sessionStorage.getItem('sch-av') || ''; } catch (e) { return ''; } })(),
     tab: (function () { try { return sessionStorage.getItem('sch-tab') || 'sign'; } catch (e) { return 'sign'; } })()
   };
 
@@ -679,7 +897,9 @@ details.box.tutq>summary{min-height:52px}
     not_found: '找不到這個功能',
     network: '網路連不上，檢查一下網路再試',
     timeout: '等了 20 秒都沒有回應，稍後再試',
-    bad_json: '伺服器回了看不懂的內容，稍後再試'
+    bad_json: '伺服器回了看不懂的內容，稍後再試',
+    not_hub: '這裡不是借用群，請在借用群裡打 /sch 開連結',
+    qq_only: '借用只能用 QQ 身分申請'
   };
   function errText(e) {
     var code = e && e.code ? String(e.code) : '';
@@ -759,7 +979,7 @@ details.box.tutq>summary{min-height:52px}
   /* 倍率顯示：最多兩位小數，去掉多餘的 0（3.880 → 3.88、4 → 4） */
   function fmtB(v) { var n = +v; if (!n) return ''; return String(Math.round(n * 100) / 100); }
 
-  /* ---------- 我的資料、成員倍率（機器人給一般成員的名冊：名字、倍率、S6、二開三開、多開、身分） ---------- */
+  /* ---------- 我的資料、成員倍率（機器人給一般成員的名冊：名字、倍率、S6、雙開三開、多開、身分） ---------- */
   function renderProfile() {
     var box = $('prof'); box.innerHTML = '';
     var ms = S.members || null, me = null, nm = S.meName || S.myName || '';
@@ -767,11 +987,11 @@ details.box.tutq>summary{min-height:52px}
     for (var i = 0; i < ms.length; i++) if (String(ms[i].name) === nm) { me = ms[i]; break; }
     if (!me) {
       box.appendChild(el('p', '', '名字：' + (nm || '（沒有名字）')));
-      box.appendChild(el('p', 'note', '名冊裡找不到你。還沒登記的話，在 QQ 群打 /登记 你的名字 h倍率'));
+      box.appendChild(el('p', 'note', '名冊裡找不到你，按下面的按鈕登記'));
       return;
     }
     var rows = [['名字', me.name], ['推手倍率', fmtB(me.bonus) || '未登記'], ['S6 倍率', fmtB(me.s6_bonus) || '未登記'],
-      ['二開倍率', fmtB(me.bonus_2) || '—'], ['三開倍率', fmtB(me.bonus_3) || '—'], ['預設開數', me.multi || '單開']];
+      ['雙開倍率', fmtB(me.bonus_2) || '—'], ['三開倍率', fmtB(me.bonus_3) || '—'], ['預設開數', me.multi || '單開']];
     if (me.identity) rows.push(['身分', me.identity]);
     var tb = el('div', 'kv');
     for (var j = 0; j < rows.length; j++) {
@@ -780,7 +1000,6 @@ details.box.tutq>summary{min-height:52px}
       tb.appendChild(r);
     }
     box.appendChild(tb);
-    box.appendChild(el('p', 'note', '要改倍率：在 QQ 群打 /登记，或請管理員在車隊頁修改'));
   }
   function renderRoster() {
     var box = $('roster'); box.innerHTML = '';
@@ -868,8 +1087,20 @@ details.box.tutq>summary{min-height:52px}
     $('livePause').hidden = !S.idle;
   }
 
+  /* 選中的車／日期換了，就把它捲進自己那一列的可視範圍；沒換就保留使用者捲到的位置 */
+  var tabSeen = {};
+  function tabFit(id, key, left) {
+    var box = $(id), b = box.querySelector('[aria-pressed="true"]');
+    if (!b || !box.clientWidth) { tabSeen[id] = ''; return; }
+    if (left != null) box.scrollLeft = left;
+    if (tabSeen[id] === key) return;
+    tabSeen[id] = key;
+    var o = box.getBoundingClientRect(), r = b.getBoundingClientRect();
+    if (r.left < o.left) box.scrollLeft -= o.left - r.left + 12;
+    else if (r.right > o.left + box.clientWidth) box.scrollLeft += r.right - o.left - box.clientWidth + 12;
+  }
   function renderCarTabs() {
-    var box = $('carTabs'); clear(box);
+    var box = $('carTabs'), left = box.scrollLeft; clear(box);
     var cars = (S.st && S.st.cars && S.st.cars.length) ? S.st.cars : S.cars;
     if (!cars || cars.length < 2) { box.hidden = true; return; }
     box.hidden = false;
@@ -881,17 +1112,18 @@ details.box.tutq>summary{min-height:52px}
         if (S.busy || +c.no === +S.car) return;
         if (selCount() && !window.confirm('換車會清掉目前選的時段，確定要換嗎？')) return;
         S.car = +c.no; S.sel = {}; S.date = ''; S.st = null; S.stTxt = ''; S.stCar = 0; S.shCar = 0;
+        dropBarRes();
         renderAll();
         loadState(true);
       };
       box.appendChild(b);
     })(cars[i]);
+    tabFit('carTabs', String(S.car), left);
   }
 
   function renderDayTabs() {
-    var box = $('dayTabs'); clear(box);
+    var box = $('dayTabs'), left = box.scrollLeft; clear(box);
     var st = S.st || {}, days = st.days || [];
-    $('dayLbl').hidden = !days.length;
     for (var i = 0; i < days.length; i++) (function (d) {
       var key = (d.xday ? 'x:' : '') + d.date;
       var b = el('button', '', dayLabel(d.date, st.today, d.xday));
@@ -903,6 +1135,7 @@ details.box.tutq>summary{min-height:52px}
       b.onclick = function () { S.date = key; renderDayTabs(); renderHours(); renderTools(); };
       box.appendChild(b);
     })(days[i]);
+    tabFit('dayTabs', S.car + '|' + S.date, left);
   }
 
   function currentDay() {
@@ -925,9 +1158,11 @@ details.box.tutq>summary{min-height:52px}
     if (day.xday) { note.textContent = '這是昨天排到過午夜的時段（正在跑的班），只能看；要調整請在 QQ 群處理或找管理員。'; note.hidden = false; }
     var rows = day.rows || [];
     if (!rows.length) { box.appendChild(el('div', 'box empty-day', '這天還沒有排班時段')); return; }
-    var shown = 0;
-    for (var i = 0; i < rows.length; i++) { if (!passFilter(day, rows[i])) continue; box.appendChild(hourBox(day, rows[i])); shown++; }
-    if (!shown) box.appendChild(el('div', 'box empty-day', S.filter === 'short' ? '這天沒有缺人的時段' : '這天你沒有班'));
+    var shown = 0, past = 0;
+    if (!day.xday) for (var q = 0; q < rows.length; q++) if (isPast(day.date, rows[q].hour) && !S.sel[selKey(day.date, rows[q].hour)] && passFilter(day, rows[q])) past++;
+    if (past) box.appendChild(foldBtn(past));
+    for (var i = 0; i < rows.length; i++) { if (!passFilter(day, rows[i])) continue; if (past && !S.showPast && isPast(day.date, rows[i].hour) && !S.sel[selKey(day.date, rows[i].hour)]) continue; box.appendChild(hourBox(day, rows[i])); shown++; }
+    if (!shown) box.appendChild(el('div', 'box empty-day', past ? '接下來沒有符合的時段' : S.filter === 'short' ? '這天沒有缺人的時段' : '這天你沒有班'));
   }
 
   /* ---------- 時段狀態 ---------- */
@@ -943,6 +1178,7 @@ details.box.tutq>summary{min-height:52px}
   function snapOf(r) { return { f: rowStat(r).full, l: !!(r && r.locked) }; } // 選的當下是不是已滿／已鎖（防撞退選用）
   function isMineRow(date, r) { return !!myOf(date, r.hour) || !!(r.p1 && r.p1.mine); }
   function passFilter(day, r) {
+    if (S.sel[selKey(day.date, r.hour)]) return true;   // 已選的一律留在清單，免得看不到還被送出
     if (S.filter === 'short') return !r.locked && rowStat(r).need > 0;
     if (S.filter === 'mine') return isMineRow(day.date, r);
     return true;
@@ -1011,6 +1247,7 @@ details.box.tutq>summary{min-height:52px}
     var r = heatRows(day)[h];
     if (!r) { notice(h + ' 點沒有開放報班'); return; }
     if (!passFilter(day, r)) setFilter('all');
+    if (isPast(day.date, r.hour) && !S.showPast) { S.showPast = true; renderHours(); }
     var k = selKey(day.date, r.hour), bs = $('hours').getElementsByTagName('button'), t = null;
     for (var i = 0; i < bs.length; i++) if (bs[i].getAttribute('data-k') === k) { t = bs[i]; break; }
     if (!t) return;
@@ -1079,6 +1316,7 @@ details.box.tutq>summary{min-height:52px}
         if (!canTap(r)) { notice(hourNum(r.hour) + ' 點已鎖，不能選'); return; }
         S.sel[key] = snapOf(r);
       }
+      dropBarRes();
       renderDayTabs(); renderHours(); renderBar();
     };
     return b;
@@ -1127,16 +1365,43 @@ details.box.tutq>summary{min-height:52px}
     box.appendChild(ul);
   }
 
+  /* 已選時段摘要：「12/25 16–17、20–22」，超過 2 段只列前 2 段 */
+  function selBrief() {
+    var g = selGroups(), out = [], n = 0;
+    for (var i = 0; i < g.order.length; i++) {
+      var dt = parseDate(g.order[i]), rs = ranges(g.by[g.order[i]]);
+      for (var j = 0; j < rs.length; j++) {
+        if (n++ < 2) out.push((!j && dt ? (dt.getMonth() + 1) + '/' + dt.getDate() + ' ' : '') + rs[j].replace('-', '–'));
+      }
+    }
+    return out.join('、') + (n > 2 ? ' 等 ' + n + ' 段' : '');
+  }
+  function selHasMine() {
+    var list = selList();
+    for (var i = 0; i < list.length; i++) if (myOf(list[i].date, list[i].hour)) return true;
+    return false;
+  }
+  /* 動作列高度會變（摘要換行、結果明細）：頁尾留白與提示條跟著量 */
+  function barFit() {
+    var b = $('bar'), h = b.hidden ? 0 : b.offsetHeight;
+    document.body.style.paddingBottom = h ? (h + 24) + 'px' : '';
+    $('toast').style.bottom = h ? (h + 10) + 'px' : '';
+  }
+  window.addEventListener('resize', function () { barFit(); });
   function renderBar() {
     var n = selCount();
     var showBar = !!S.st && S.tab === 'sign';
     $('bar').hidden = !showBar;
-    document.body.className = showBar ? 'withbar' : '';
+    var min = !n && !S.busy;
+    $('bar').className = min ? 'bar min' : 'bar';
+    document.body.className = showBar ? (min ? 'withbar barmin' : 'withbar') : '';
+    $('selS').textContent = n ? selBrief() : '';
     $('selN').textContent = String(n);
     $('busy').hidden = !S.busy;
     var off = !n || S.busy;
-    $('bPush').disabled = off; $('bS6').disabled = off; $('bCancel').disabled = off;
-    $('bClear').disabled = !n || S.busy;
+    $('bPush').disabled = off; $('bS6').disabled = off; $('bCancel').disabled = off || !selHasMine();
+    $('bClear').disabled = !n || S.busy; $('bClear').hidden = S.busy;   // 處理中只留一個，列高前後相同
+    barFit();
     renderTools();
   }
 
@@ -1144,14 +1409,14 @@ details.box.tutq>summary{min-height:52px}
     $('gate').hidden = true; $('app').hidden = false;
     renderHead(); renderCarTabs(); renderDayTabs(); renderHours(); renderMine(); setTab(S.tab);
     renderProfile(); renderRoster();
-    $('demoBn').hidden = !S.demo; $('carLink').hidden = S.demo;
+    $('demoBn').hidden = !S.demo; avRender();
     drawSched();
   }
 
   /* ---------- 上方選單（分頁） ---------- */
-  var TABS = ['sign', 'query', 'mine', 'admin'];
+  var TABS = ['borrow', 'sign', 'query', 'mine', 'admin'];
   function setTab(t, user) {
-    if (TABS.indexOf(t) < 0 || (t === 'admin' && !isAdmin())) t = 'sign';
+    if (TABS.indexOf(t) < 0 || (t === 'admin' && !isAdmin()) || (t === 'borrow' && !S.bHub) || (S.bOnly && t !== 'borrow')) t = S.bOnly ? 'borrow' : 'sign';
     var changed = t !== S.tab;
     S.tab = t;
     try { sessionStorage.setItem('sch-tab', t); } catch (e) {}
@@ -1159,10 +1424,14 @@ details.box.tutq>summary{min-height:52px}
     for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-selected', bs[i].getAttribute('data-tab') === t ? 'true' : 'false');
     var ps = document.querySelectorAll('.panel');
     for (var k = 0; k < ps.length; k++) ps[k].hidden = ps[k].getAttribute('data-panel') !== t;
+    if (t === 'admin' && user && !changed) { S.av = ''; ssAv(''); }   // 再點一次「管理」＝回選單
+    renderPick(); avRender();
     if (changed) $('res').hidden = true;   // 上一頁的結果不帶過來，免得看錯
     renderBar();
     if (changed && t === 'query') drawSched();
-    shEnsure();
+    bTabs();
+    if (changed && t === 'borrow') { if (Date.now() - S.bLastOk > 3000) bLoad(true); bSched(); }
+    shEnsure(); mgAll();
     if (changed) { shRender(); shBgKick(); }
     if (user) {   // 已經捲到選單下面時，切頁後回到選單位置
       var top = $('menu').getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - 0;
@@ -1178,20 +1447,36 @@ details.box.tutq>summary{min-height:52px}
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   $('guide').hidden = lsGet('sch-guide-off') === '1';
   $('guideX').onclick = function () { $('guide').hidden = true; lsSet('sch-guide-off', '1'); };
-  function placeRes() {   // 結果框放在目前分頁裡
-    var slot = document.querySelector('.slot[data-slot="' + S.tab + '"]');
+  function placeRes(inBar) {   // 結果框放在目前分頁裡；報班結果放在底部動作列
+    var slot = inBar ? $('barRes') : document.querySelector('.slot[data-slot="' + S.tab + '"]');
     if (slot && $('res').parentNode !== slot) slot.appendChild($('res'));
   }
 
   /* ---------- 結果 ---------- */
-  function showResult(lines, isErr, partial) {
-    placeRes();
+  function hideRes() { $('res').hidden = true; barFit(); }
+  function dropBarRes() { if (!$('res').hidden && $('res').parentNode === $('barRes')) hideRes(); }   // 改選時段或換車後，上一次的報班結果就收起來
+  /* kind：'err' 沒有成功、'part' 部分完成、'none' 沒有變動 */
+  function showResult(lines, kind) {
+    var inBar = S.tab === 'sign' && !$('bar').hidden;
+    placeRes(inBar);
     var r = $('res'); clear(r);
-    r.className = 'box res' + (isErr ? ' err' : partial ? ' part' : ' good');
-    r.appendChild(el('h2', '', isErr ? '沒有成功' : partial ? '部分完成（紅字的沒有報到）' : '完成了'));
+    r.className = 'box res ' + (kind === 'err' ? 'err' : 'part');
+    var hd = el('div', 'rh'), x = el('button', 'btn', '關閉');
+    x.type = 'button'; x.onclick = hideRes;
+    hd.appendChild(el('h2', '', kind === 'err' ? '沒有成功' : kind === 'part' ? '部分完成' : '沒有變動'));
+    hd.appendChild(x);
+    r.appendChild(hd);
     for (var i = 0; i < lines.length; i++) r.appendChild(el('p', lines[i][0], lines[i][1]));
     r.hidden = false;
+    r.scrollTop = 0;
+    barFit();
+    if (inBar) return;
     try { r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { try { r.scrollIntoView(false); } catch (e2) {} }
+  }
+  /* 全部成功回 ''（不顯示明細，由提示條告知） */
+  function resKind(done, skip, err) {
+    if (done) return skip || err ? 'part' : '';
+    return err ? 'err' : 'none';
   }
   function hoursText(date, hs) {
     var out = [];
@@ -1216,6 +1501,7 @@ details.box.tutq>summary{min-height:52px}
       gate(MSG[e.code] || errText(e), '請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結', false, true);
       return true;
     }
+    if (!S.st && S.bHub && where === 'state') return true;    // 借用群：沒有班表也照樣顯示「借用」
     if (!S.st) { gate(errText(e), where === 'me' ? '連不上你的車隊資料' : '班表載入失敗', true); return true; }
     return false;
   }
@@ -1247,7 +1533,7 @@ details.box.tutq>summary{min-height:52px}
       S.loading = false;
       failN = Math.min(failN + 1, 4);                      // 429／斷線：下次間隔加倍（最多 30 秒），不跳視窗
       if (fail(e, 'state')) return;
-      if (manual) showResult([['bad', '更新班表失敗：' + errText(e)]], true);
+      if (manual) showResult([['bad', '更新班表失敗：' + errText(e)]], 'err');
       else $('upd').textContent = '自動更新失敗（' + errText(e) + '），' + Math.round(pollDelay() / 1000) + ' 秒後再試';
     }).then(function () {
       if (S.again) { var m = !!S.againManual; S.again = false; S.againManual = false; return loadState(m); }
@@ -1255,7 +1541,23 @@ details.box.tutq>summary{min-height:52px}
     return S.loadP;
   }
 
+  /* QQ 群選了新版機器人 → 換到新版網頁 qq.html；沒選、讀不到、示範、從新版過來辦管理的都留在這頁。
+     stay=1 是 qq.html 退回來的那一次，只擋這次載入，兩頁就不會互相轉 */
+  var NEKO = (function () {
+    var q = location.search, o = { stay: /[?&]stay=1(?:&|$)/.test(q), manage: /[?&]manage=1(?:&|$)/.test(q) };
+    if (o.stay) try { history.replaceState(null, '', location.pathname + q.replace(/([?&])stay=1(&|$)/, function (m, a, b) { return b ? a : ''; }) + location.hash); } catch (e) {}
+    return o;
+  })();
+  function toNeko(j) {
+    if (S.demo || NEKO.stay || NEKO.manage || !j || !j.settings || j.settings.qq_bot_style !== 'neko') return false;
+    if (S.st && (S.busy || S.tab === 'admin' || (S.sel && Object.keys(S.sel).length))) return false;   // 開著頁面時才換版：手上有事就等下次
+    var t = token || '', a = /[?&]api=[^&#]*/.exec(location.search);
+    S.dead = true;
+    location.replace('./qq.html' + (a ? '?' + a[0].slice(1) : '') + (t ? '#t=' + encodeURIComponent(t) : ''));
+    return true;
+  }
   function applyState(j) {
+    if (toNeko(j)) return;
     var prev = S.st, prevCar = S.stCar, txt = '';
     try { txt = JSON.stringify(j); } catch (e) { txt = ''; }
     S.lastOk = Date.now();
@@ -1352,7 +1654,7 @@ details.box.tutq>summary{min-height:52px}
   function act(action, role) {
     if (S.busy) return;
     if (!selCount()) return;
-    S.busy = true; renderBar(); hideToast();
+    S.busy = true; $('res').hidden = true; renderBar(); hideToast();
     // 報班前先拿最新班表再比一次：剛被報滿／鎖住的時段會被 checkSel 拿掉並提示
     (action === 'add' ? loadState(false) : Promise.resolve()).then(function () { act2(action, role); }, function () { act2(action, role); });
   }
@@ -1366,7 +1668,8 @@ details.box.tutq>summary{min-height:52px}
       roleAt[selKey(list[i].date, list[i].hour)] = action === 'cancel' ? myRole(list[i].date, list[i].hour) : role;
     }
     S.busy = true; renderBar();
-    var undo = [], nDone = 0;
+    var undo = [], nDone = 0, nUnk = 0, anySkip = false, okKeys = [], whys = [], wasFull = {};
+    for (var f0 = 0; f0 < list.length; f0++) { var r0 = rowOf(list[f0].date, list[f0].hour); if (r0 && rowStat(r0).full) wasFull[selKey(list[f0].date, list[f0].hour)] = 1; }
     var lines = [], anyErr = false, anyDone = false, stop = false, car = S.car;
     var verb = action === 'cancel' ? '已取消' : (role === 's6' ? '已報 S6' : '已報推手');
     var idx = 0;
@@ -1381,25 +1684,29 @@ details.box.tutq>summary{min-height:52px}
           lines.push(['ok', verb + '：' + hoursText(date, done)]);
           var g = {}, unk = [];
           for (var u = 0; u < done.length; u++) {
+            okKeys.push(selKey(date, done[u]));
             var ro = roleAt[selKey(date, done[u])] || '';
             roleRemember(car, date, done[u], action === 'cancel' ? '' : ro);
             if (!ro) { unk.push(done[u]); continue; }
             (g[ro] = g[ro] || []).push(done[u]);
           }
           for (var gr in g) undo.push({ date: date, hours: g[gr], role: gr });
+          nUnk += unk.length;
           if (unk.length) lines.push(['dim', hoursText(date, unk) + '：不確定原本是推手還是 S6，這幾格不提供復原']);
         }
         if (skip.length) {
-          var lk = [], other = [], d = dayOf(date);
+          anySkip = true;
+          var lk = [], had = [], other = [], d = dayOf(date);
           for (var a = 0; a < skip.length; a++) {
             var row = null;
             if (d) for (var b = 0; b < (d.rows || []).length; b++) if (d.rows[b].hour === skip[a]) row = d.rows[b];
-            if (action !== 'cancel' && row && row.locked) lk.push(skip[a]); else other.push(skip[a]);
+            if (row && row.locked && (action !== 'cancel' || myOf(date, skip[a]))) lk.push(skip[a]); else if (action !== 'cancel' && myOf(date, skip[a])) had.push(skip[a]); else other.push(skip[a]);
           }
-          if (lk.length) lines.push(['warn', '已鎖定，報不進去：' + hoursText(date, lk)]);
+          if (lk.length) lines.push(['warn', (action === 'cancel' ? '已鎖定，不能取消：' : '已鎖定，報不進去：') + hoursText(date, lk)]);
+          if (had.length) lines.push(['warn', '你已經在這班：' + hoursText(date, had)]);
           if (other.length) lines.push(['warn', (action === 'cancel' ? '這些時段你本來就沒有班：' : '沒報進去：') + hoursText(date, other)]);
         }
-        for (var w = 0; w < why.length; w++) if (why[w]) lines.push(['warn', '原因：' + String(why[w])]);
+        for (var w = 0; w < why.length; w++) if (why[w]) { whys.push(String(why[w])); lines.push(['warn', '原因：' + String(why[w])]); }
         if (!done.length && !skip.length) lines.push(['dim', hoursText(date, hours) + '：沒有變動']);
         return next();
       }, function (e) {
@@ -1407,7 +1714,7 @@ details.box.tutq>summary{min-height:52px}
         if (e && (LINK_DEAD[e.code] || e.status === 401)) { stop = true; fail(e); return; }
         rateHit(e);
         lines.push(['bad', hoursText(date, hours) + '：' + errText(e)]);
-        if (e && (e.code === 'network' || e.code === 'timeout')) lines.push(['dim', '網路中斷時不確定有沒有送到，看下面「我的班」確認']);
+        if (e && (e.code === 'network' || e.code === 'timeout')) lines.push(['dim', '網路中斷時不確定有沒有送到，到「我的」確認']);
         return next();
       });
     }
@@ -1416,17 +1723,41 @@ details.box.tutq>summary{min-height:52px}
       if (stop) return;
       if (anyDone) S.sel = {};
       renderAll();
-      showResult(lines.length ? lines : [['dim', '沒有變動']], anyErr && !anyDone, anyErr && anyDone);
-      renderBar();
-      if (undo.length) showToast(verb + ' ' + nDone + ' 個時段', function () { undoSignup(action === 'cancel' ? 'add' : 'cancel', undo, car); });
-      loadState(false);
+      var kind = resKind(anyDone, anySkip, anyErr), tm = 0;
+      if (kind) showResult(lines.length ? lines : [['dim', '沒有變動']], kind);
+      function text(fresh) { return doneText(action, verb, okKeys, wasFull, fresh) + (nUnk ? '，' + nUnk + ' 個不能復原' : '') + (!kind && whys.length ? '（' + whys.join('；') + '）' : ''); }
+      if (anyDone) { showToast(text(false), undo.length ? function () { undoSignup(action === 'cancel' ? 'add' : 'cancel', undo, car); } : null); tm = toastTimer; }
+      loadState(false).then(function () {
+        if (!anyDone || S.car !== car || !S.st) return;
+        if (toastTimer === tm) $('toastT').textContent = text(true);   // 拿到新班表後補上待確認／候補
+        var ns = $('hours').getElementsByTagName('button');
+        for (var i = 0; i < ns.length; i++) if (okKeys.indexOf(ns[i].getAttribute('data-k')) >= 0) flashEl(ns[i], 'hl', 1700);
+      });
     });
+  }
+  /* 提示條文字。fresh＝班表已重新載入，可以看出是已排座、待確認還是候補 */
+  function doneText(action, verb, keys, wasFull, fresh) {
+    var n = keys.length, base = verb + ' ' + n + ' 個時段';
+    if (action === 'cancel') return base;
+    var wait = 0, pend = 0, full = 0;
+    for (var i = 0; i < n; i++) {
+      var p = keys[i].split('|'), m = fresh ? myOf(p[0], p[1]) : null;
+      if (m && m.seat) continue;
+      if (wasFull[keys[i]]) full++;
+      if (m && m.waitlist) wait++; else if (m && m.applied) pend++;
+    }
+    var fx = full ? (n === 1 ? '（這班已滿）' : '（' + full + ' 個已滿）') : '';
+    if (n === 1) return wait ? '已報名，候補' + fx : pend ? '已報名，待確認' + fx : full ? '已報名' + fx : base;
+    var ps = [];
+    if (pend) ps.push(pend + ' 個待確認');
+    if (wait) ps.push(wait + ' 個候補');
+    return base + (ps.length ? '，' + ps.join('、') : '') + fx;
   }
   /* 復原報班／取消：用同一個身分做相反的動作 */
   function undoSignup(action, groups, car) {
     if (S.busy) { notice('正在處理別的動作，等一下再試'); return; }
-    S.busy = true; renderBar();
-    var lines = [], anyDone = false, anyErr = false, stop = false, idx = 0;
+    S.busy = true; $('res').hidden = true; renderBar();
+    var lines = [], anyDone = false, anySkip = false, anyErr = false, stop = false, idx = 0;
     function next() {
       if (idx >= groups.length || stop) return Promise.resolve();
       var g = groups[idx++];
@@ -1434,6 +1765,7 @@ details.box.tutq>summary{min-height:52px}
         var done = (j && j.done) || [], skip = (j && j.skip) || [];
         for (var u = 0; u < done.length; u++) roleRemember(car, g.date, done[u], action === 'cancel' ? '' : g.role);
         if (done.length) { anyDone = true; lines.push(['ok', '復原：' + (action === 'cancel' ? '已收回' : '已報回' + (g.role === 's6' ? '（S6）' : '')) + ' ' + hoursText(g.date, done)]); }
+        if (skip.length) anySkip = true;
         if (skip.length) lines.push(['warn', '復原不了：' + hoursText(g.date, skip)]);
         return next();
       }, function (e) {
@@ -1448,15 +1780,16 @@ details.box.tutq>summary{min-height:52px}
       S.busy = false;
       if (stop) return;
       renderAll();
-      showResult(lines.length ? lines : [['dim', '復原：沒有變動']], anyErr && !anyDone, anyErr && anyDone);
-      notice(anyDone ? '已復原' : '沒有復原成功，看一下結果');
+      var kind = resKind(anyDone, anySkip, anyErr);
+      if (kind) showResult(lines.length ? lines : [['dim', '復原：沒有變動']], kind);
+      notice(!kind ? '已復原' : anyDone ? '部分復原，看一下結果' : '沒有復原成功，看一下結果');
       loadState(false);
     });
   }
   $('bPush').onclick = function () { act('add', 'pusher'); };
   $('bS6').onclick = function () { act('add', 's6'); };
   $('bCancel').onclick = function () { act('cancel', 'pusher'); };
-  $('bClear').onclick = function () { S.sel = {}; renderDayTabs(); renderHours(); renderBar(); };
+  $('bClear').onclick = function () { S.sel = {}; $('res').hidden = true; renderDayTabs(); renderHours(); renderBar(); };
 
   /* ---------- 其他功能：一條 QQ 文字指令（/car/link/cmd → 機器人 qq_router，跟在群裡打字同一套規則） ----------
      指令格式照機器人 core_actions.py：日期一律帶完整 YYYY-MM-DD，時段寫成 20-24（結尾可以是 24）。
@@ -1491,7 +1824,7 @@ details.box.tutq>summary{min-height:52px}
   }
   function needSel() {
     if (selCount()) return true;
-    showResult([['warn', S.tab === 'sign' ? '先在上面點選時段，再按這個按鈕' : '先到「報班」點選時段，再回來按這個按鈕']], true);
+    showResult([['warn', S.tab === 'sign' ? '先在上面點選時段，再按這個按鈕' : '先到「報班」點選時段，再回來按這個按鈕']], 'none');
     return false;
   }
   function rowOf(date, hour) {
@@ -1550,7 +1883,7 @@ details.box.tutq>summary{min-height:52px}
     if (S.busy) { if (o.undo) notice('正在處理別的動作，等一下再試'); return; }
     if (!items.length) return;
     if (!o.undo && items.length > MAX_CMDS) {
-      showResult([['warn', '這次要送 ' + items.length + ' 條指令（選取的時段斷成太多段），一次最多 ' + MAX_CMDS + ' 條，請分批選、分批送']], true);
+      showResult([['warn', '這次要送 ' + items.length + ' 條指令（選取的時段斷成太多段），一次最多 ' + MAX_CMDS + ' 條，請分批選、分批送']], 'err');
       return;
     }
     S.busy = true; renderBar();
@@ -1877,7 +2210,7 @@ details.box.tutq>summary{min-height:52px}
     var who = '';
     if ($('aRunner').value) {
       var wc = cleanName($('aRunner').value);
-      if (wc.err) { showResult([['warn', '跑者名字：' + wc.err]], true); return; }
+      if (wc.err) { showResult([['warn', '跑者名字：' + wc.err]], 'err'); return; }
       who = wc.v;
     }
     var o = runAddOpts('報跑' + (who ? '（' + who + '）' : ''), false, function (rs, d) { return ['/砍跑 ' + rs.join(',') + ' ' + d]; });
@@ -1942,7 +2275,7 @@ details.box.tutq>summary{min-height:52px}
     var d = curDate(), dl = d ? dayLabel(d, st.today, false) : '';
     $('fDay').textContent = dl; $('aDay').textContent = dl; $('aSelN').textContent = String(n);
     $('selHint').textContent = n ? '已選 ' + n + ' 個時段（' + (function () { var g = selGroups(), t = []; for (var i = 0; i < g.order.length; i++) t.push(dayLabel(g.order[i], st.today, false) + ' ' + ranges(g.by[g.order[i]]).join('、') + ' 點'); return t.join('；'); })() + '）'
-      : '先在上面點選時段，再按下面的按鈕（報推手、報 S6、取消在最下面）';
+      : '先選時段，再按下面的按鈕';
     $('bRun').hidden = !canRun();
     $('bRunCancel').hidden = !(canRun() || iRunSomewhere());
     $('runModeWrap').hidden = !canRun() || st.runner_same_slot !== 'ask';
@@ -1952,10 +2285,346 @@ details.box.tutq>summary{min-height:52px}
     for (var k = 0; k < nb.length; k++) $(nb[k]).disabled = busy || !S.gid;
     $('fShort').disabled = $('fShort').disabled || !d; $('fImg').disabled = $('fImg').disabled || !d; $('aConfirm').disabled = $('aConfirm').disabled || !d;
     $('admin').hidden = !isAdmin();
+    $('aSelT').textContent = n ? '要處理的：' + $('selHint').textContent : '還沒選時段。先到「報班」頁點選，再回來這裡操作。';
     $('tAdmin').hidden = !isAdmin();
-    $('carLinkT').textContent = isAdmin() ? '排班、設定' : '看完整班表';
+    bTabs();
+    $('carLinkT').textContent = isAdmin() ? '完整車隊頁' : '看完整班表';
     if (S.tab === 'admin' && !isAdmin() && S.st) setTab('sign');
+    mgAll();
     if (!$('regForm').hidden) $('rSend').disabled = busy || !!regCmd().bad;
+  }
+
+  /* ---------- 管理選單：一次只開一個功能 ---------- */
+  var AV = [['每天會用', [['seat', '排座位'], ['slot', '時段操作'], ['proxy', '代報']]], ['開關', [['sw', '報班開關'], ['feat', '群功能']]], ['設定', [['set', '車隊設定'], ['sheet', '試算表']]]];
+  function avName(v) { for (var i = 0; i < AV.length; i++) for (var j = 0; j < AV[i][1].length; j++) if (AV[i][1][j][0] === v) return AV[i][1][j][1]; return ''; }
+  function avSub(v) {
+    var st = S.st || {}, n = selCount(), i, need = 0;
+    if (v === 'seat') {
+      var rs = (dayOf(curDate()) || {}).rows || [];
+      for (i = 0; i < rs.length; i++) if (!isPast(curDate(), rs[i].hour)) need += rowStat(rs[i]).need;
+      return rs.length ? dayLabel(curDate(), st.today, false) + '，' + (need ? '還缺 ' + need + ' 位' : '都滿了') : '換人、佔位、重排、複製';
+    }
+    if (v === 'slot') return '鎖班、幫跑者報跑' + (n ? '（已選 ' + n + ' 個）' : '');
+    if (v === 'proxy') return '幫不在群裡的人報班';
+    if (v === 'sw') return st.signup_admin_only ? '只限管理員報' : st.schedule_open ? '報班開放中' : '報班還沒開放';
+    if (v === 'feat') { var f = stMeta().filter(isFeat), on = 0; for (i = 0; i < f.length; i++) if (stVal(f[i].key)) on++; return f.length ? '開了 ' + on + '／' + f.length + ' 項' : '選這個群要用的功能'; }
+    if (v === 'set') return '排位、鎖班、報班限制';
+    var d = shInfo(shCarNo());
+    return d && d.sheet_id ? '已連結' : '連結 Google 試算表';
+  }
+  function setAv(v, user) {
+    if (!avName(v)) v = '';
+    S.av = v; ssAv(v);
+    if (S.tab !== 'admin') { setTab('admin', user); if (S.av !== v) S.av = v; }
+    if (user) $('res').hidden = true;
+    avRender(); renderPick(); mgAll(); shRender();
+    if (user) menuTop();
+  }
+  function ssAv(v) { try { sessionStorage.setItem('sch-av', v); } catch (e) {} }
+  function menuTop() {
+    var top = $('menu').getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0), cur = window.pageYOffset || document.documentElement.scrollTop || 0;
+    if (cur > top) window.scrollTo(0, top);
+  }
+  function avRender() {
+    var hub = $('avHub'), v = S.av || '', i, j;
+    $('pAdmin').setAttribute('data-v', v);
+    hub.hidden = !!v; $('avHead').hidden = !v; $('avT').textContent = avName(v);
+    $('carLink').hidden = S.demo || !(S.tab === 'query' || (S.tab === 'admin' && !v));
+    if (v || S.tab !== 'admin') return;
+    var sig = JSON.stringify(AV.map(function (g) { return g[1].map(function (x) { return avSub(x[0]); }); }));
+    if (sig === S.avSig && hub.firstChild) return;
+    S.avSig = sig; clear(hub);
+    for (i = 0; i < AV.length; i++) {
+      hub.appendChild(el('p', 'av-g', AV[i][0]));
+      var t = el('div', 'av-t');
+      for (j = 0; j < AV[i][1].length; j++) (function (x) {
+        var b = el('button'); b.type = 'button'; b.setAttribute('data-go', x[0]);
+        b.appendChild(el('b', '', x[1])); b.appendChild(el('i', '', avSub(x[0])));
+        b.onclick = function () { setAv(x[0], true); };
+        t.appendChild(b);
+      })(AV[i][1][j]);
+      hub.appendChild(t);
+    }
+  }
+  $('avBack').onclick = function () { setAv('', true); };
+  $('aPick').onclick = function () { setTab('sign', true); };
+  /* 選車、選日期：報班／查詢／排座位共用；設定類只需要選車 */
+  function renderPick() {
+    var a = S.tab === 'admin' ? S.av || '' : '';
+    var day = S.tab === 'sign' || S.tab === 'query' || a === 'seat', car = day || a === 'set' || a === 'sw' || a === 'slot' || a === 'proxy';
+    $('pick').hidden = !car; $('pick').className = day ? '' : 'nod';
+    tabFit('carTabs', String(S.car)); tabFit('dayTabs', S.car + '|' + S.date);
+  }
+  /* 今天已經跑完的時段：先收起來。看的是這台裝置的時間，而且要跟機器人說的今天是同一天 */
+  function isPast(date, h) {
+    var n = new Date(), k = hourNum(h);
+    return !!S.st && date === S.st.today && date === ymd(n) && k >= 0 && k < 24 && k + 1 <= n.getHours();
+  }
+  function foldBtn(n) {
+    var b = el('button', 'fold', S.showPast ? '收起已過的時段' : '已過的 ' + n + ' 個時段（展開）');
+    b.type = 'button'; b.setAttribute('aria-expanded', S.showPast ? 'true' : 'false');
+    b.onclick = function () { S.showPast = !S.showPast; MG.sig = ''; renderHours(); mgAll(); };
+    return b;
+  }
+
+  /* ---------- 管理：排座位、QQ 功能開關、車隊設定 ----------
+     送出的內容跟完整車隊頁一樣（/swap /batch /action /setting），權限由機器人判斷。 */
+  var MG = { sel: null, move: false, busy: false, sig: '', stSig: '', qfSig: '', open: {}, draft: {} };
+  function mgPost(path, body, okMsg) {
+    if (MG.busy) { notice('上一個動作還在處理中'); return Promise.resolve(null); }
+    var b = {}, g0 = S.gid, car = +S.car || 1;
+    for (var k in body) if (Object.prototype.hasOwnProperty.call(body, k)) b[k] = body[k];
+    b.gid = S.gid; b.car = car;
+    MG.busy = true; mgAll();
+    return api('/car/api' + path + '?gid=' + encodeURIComponent(S.gid) + '&car=' + encodeURIComponent(String(car)), b).then(function (d) {
+      MG.busy = false;
+      if (S.gid !== g0) return null;
+      d = d && typeof d === 'object' ? d : {};
+      showToast(typeof okMsg === 'function' ? okMsg(d) : (okMsg || shTxt(d.msg) || '完成'));
+      return d;
+    }, function (e) {
+      MG.busy = false;
+      if (S.gid !== g0) return null;
+      if (!fail(e)) { rateHit(e); showResult([['bad', errText(e)]], 'err'); }
+      return null;
+    }).then(function (d) {
+      mgAll();
+      if (!S.dead) loadState(false);      // 失敗也重抓：逾時的動作機器人可能其實做完了
+      return d;
+    });
+  }
+  function mgAll() {
+    var adm = isAdmin() && !!S.st;
+    $('mgBox').hidden = !adm; $('qfBox').hidden = !adm; $('stBox').hidden = !adm;
+    if (!adm || S.tab !== 'admin') return;
+    avRender(); mgRender(); qfRender(); stRender();
+  }
+  function mgBtn(txt, cls, fn) {
+    var b = el('button', 'btn big ' + cls, txt);
+    b.type = 'button'; b.disabled = MG.busy; b.onclick = fn;
+    return b;
+  }
+  function mgSeat(row, p) {
+    var ss = (row && row.seats) || [];
+    for (var i = 0; i < ss.length; i++) if (ss[i] && ss[i].pos === p) return ss[i];
+    return null;
+  }
+  function mgSeatTxt(st) { return st && st.hold ? '車隊佔位' : (seatName(st) || '缺'); }
+  function mgRender() {
+    var date = curDate(), day = dayOf(date), rows = (day && day.rows) || [], sig, i;
+    var ed = MG.sel, ae = document.activeElement;
+    if (ed && (ed.d !== date || !rowOf(ed.d, ed.h))) { MG.sel = ed = null; MG.move = false; }
+    sig = JSON.stringify([S.car, date, new Date().getHours(), !!S.showPast, rows, ed, MG.move, MG.busy, (S.members || []).length]);
+    if (sig === MG.sig) return;
+    if (ae && ae.tagName === 'SELECT' && $('mgBox').contains(ae) && !MG.busy && MG.sig && ed && MG.sigSel === JSON.stringify([ed, MG.move])) return;   // 正在選人：等選完再更新
+    var keepW = $('mgWho') ? $('mgWho').value : '', keepR = $('mgRole') ? $('mgRole').value : '', same = MG.sigSel === JSON.stringify([ed, MG.move]);
+    MG.sig = sig; MG.sigSel = JSON.stringify([ed, MG.move]);
+    $('mgReseat').disabled = MG.busy; $('mgCopyT').disabled = $('mgCopyA').disabled = $('mgCopyB').disabled = MG.busy || !rows.length;
+    var box = $('mgRows'); clear(box);
+    if (!rows.length) { box.appendChild(el('p', 'note', '這天還沒有開班的時段。到「管理 → 時段操作」幫跑者報跑，或按下面複製別天的班表。')); return; }
+    var past = 0;
+    for (i = 0; i < rows.length; i++) if (isPast(date, rows[i].hour)) past++;
+    if (past) box.appendChild(foldBtn(past));
+    for (i = 0; i < rows.length; i++) if (S.showPast || !isPast(date, rows[i].hour)) box.appendChild(mgRow(date, rows[i]));
+    if (same && $('mgWho')) { $('mgWho').value = keepW; $('mgRole').value = keepR; }
+  }
+  function mgRow(date, r) {
+    var w = el('div', 'mg-r'), h = el('div', 'h'), g = el('div', 'mg-s'), PP = ['p2', 'p3', 'p4', 'p5'], ed = MG.sel;
+    h.appendChild(el('span', '', hourRange(r.hour)));
+    if (r.locked) h.appendChild(el('span', 'lk', '鎖'));
+    h.appendChild(el('small', '', '跑者 ' + ((r.p1 && r.p1.name) || S.st.p1 || '未定') + (r.manual ? '・手動排過' : '')));
+    w.appendChild(h);
+    for (var i = 0; i < PP.length; i++) (function (p) {
+      var st = mgSeat(r, p), on = ed && ed.h === r.hour && ed.p === p, full = st && (st.hold || seatName(st));
+      var b = el('button', (full ? '' : 'no') + (on ? ' on' : ''));
+      b.type = 'button'; b.disabled = MG.busy; b.setAttribute('data-mg', r.hour + '|' + p); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.appendChild(el('i', '', p.toUpperCase() + (st && st.role === 's6' ? '・S6' : '') + (st && st.bonus ? '・' + fmtB(st.bonus) : '')));
+      b.appendChild(el('b', '', mgSeatTxt(st)));
+      b.onclick = function () { mgTap(date, r.hour, p); };
+      g.appendChild(b);
+    })(PP[i]);
+    w.appendChild(g);
+    if (ed && ed.h === r.hour) w.appendChild(mgEdit(r));
+    if (r.waitlist && r.waitlist.length) w.appendChild(el('p', 'note small', '候補：' + r.waitlist.join('、')));
+    return w;
+  }
+  function mgEdit(r) {
+    var ed = MG.sel, st = mgSeat(r, ed.p), cur = seatName(st), full = !!(cur || (st && st.hold)), box = el('div', 'mg-e');
+    if (MG.move) {
+      box.appendChild(el('p', '', '要把 ' + cur + ' 搬到哪一格？直接點那一格。同一時段會互換，別的時段會換掉那格原本的人，這裡的位置保留。'));
+      box.appendChild(mgBtn('不搬了', 'soft', function () { MG.move = false; mgRender(); }));
+      return box;
+    }
+    box.appendChild(el('p', '', hourRange(r.hour) + ' ' + ed.p.toUpperCase() + '　現在：' + mgSeatTxt(st)));
+    var l1 = el('label', 'fld'), w = el('select'), l2 = el('label', 'fld'), ro = el('select'), ms = (S.members || []).slice(), i, o;
+    ms.sort(function (a, b) { return (+b.bonus || 0) - (+a.bonus || 0); });
+    w.id = 'mgWho'; ro.id = 'mgRole';
+    o = el('option', '', '選一位成員'); o.value = ''; w.appendChild(o);
+    for (i = 0; i < ms.length; i++) if (ms[i].name) {
+      o = el('option', '', ms[i].name + (ms[i].bonus ? '（' + fmtB(ms[i].bonus) + (ms[i].s6_bonus ? '／S6 ' + fmtB(ms[i].s6_bonus) : '') + '）' : ''));
+      o.value = String(ms[i].name); w.appendChild(o);
+    }
+    var RO = [['', '自動'], ['pusher', '推手'], ['s6', 'S6']];
+    for (i = 0; i < RO.length; i++) { o = el('option', '', RO[i][1]); o.value = RO[i][0]; ro.appendChild(o); }
+    l1.appendChild(el('span', '', '換成')); l1.appendChild(w); l2.appendChild(el('span', '', '身分')); l2.appendChild(ro);
+    box.appendChild(l1); box.appendChild(l2);
+    var g = el('div', 'grid2');
+    g.appendChild(mgBtn('排進這格', 'pri', function () {
+      var nm = w.value;
+      if (!nm) { notice('先選一位成員'); return; }
+      mgSwap({ 'new': nm, role: ro.value }, nm + ' 已排進 ' + ed.p.toUpperCase());
+    }));
+    g.appendChild(mgBtn('車隊佔位', 'soft', function () {
+      if (cur && !window.confirm('用「車隊」佔位換掉 ' + cur + '？')) return;
+      mgSwap({ 'new': '車隊', hold: true }, '已用「車隊」佔位');
+    }));
+    if (cur) g.appendChild(mgBtn('搬到別格', 'soft', function () { MG.move = true; mgRender(); }));
+    if (full) g.appendChild(mgBtn('移出', 'can', function () {
+      if (!window.confirm('把 ' + mgSeatTxt(st) + ' 移出 ' + hourRange(r.hour) + ' ' + ed.p.toUpperCase() + '？')) return;
+      mgSwap({ 'new': '' }, '已移出');
+    }));
+    g.appendChild(mgBtn('收起', 'soft', function () { MG.sel = null; mgRender(); }));
+    box.appendChild(g);
+    return box;
+  }
+  function mgSwap(body, okMsg) {
+    var ed = MG.sel, b = { date: ed.d, hour: ed.h, pos: ed.p };
+    for (var k in body) if (Object.prototype.hasOwnProperty.call(body, k)) b[k] = body[k];
+    return mgPost('/swap', b, okMsg).then(function (d) { if (d) { MG.sel = null; MG.move = false; mgAll(); } });
+  }
+  function mgTap(d, h, p) {
+    var ed = MG.sel;
+    if (ed && MG.move && !(ed.h === h && ed.p === p)) {
+      var from = mgSeat(rowOf(ed.d, ed.h), ed.p), to = mgSeat(rowOf(d, h), p), nm = seatName(from), b;
+      if (!nm) { MG.move = false; mgRender(); return; }
+      if (ed.h !== h && to && (to.hold || seatName(to)) && !window.confirm('換掉 ' + hourRange(h) + ' ' + p.toUpperCase() + ' 的 ' + mgSeatTxt(to) + '？')) return;
+      b = { date: d, hour: h, pos: p, 'new': nm, role: '' };
+      if (ed.h === h) b.swap_from = ed.p; else b.src = { date: ed.d, hour: ed.h, pos: ed.p };
+      mgPost('/swap', b, nm + ' → ' + hourRange(h) + ' ' + p.toUpperCase()).then(function (r) { if (r) { MG.sel = null; MG.move = false; mgAll(); } });
+      return;
+    }
+    MG.move = false;
+    MG.sel = ed && ed.h === h && ed.p === p ? null : { d: d, h: h, p: p };
+    mgRender();
+  }
+  $('mgReseat').onclick = function () {
+    if (!window.confirm('依排位規則重排這台車今天以後的班？\n手動排過的人不會動，其他座位可能會變。')) return;
+    mgPost('/action', { action: 'reseat' }, function (d) { return shTxt(d.msg) || '已重排'; });
+  };
+  $('mgCopyT').onclick = function () {
+    var on = $('mgCopy').hidden, d = parseDate(curDate());
+    $('mgCopy').hidden = !on; this.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (on && d) $('mgTo').value = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1));
+  };
+  function mgCopy(people) {
+    var f = curDate(), t = $('mgTo').value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) { notice('先選要複製到哪一天'); return; }
+    if (t === f) { notice('來源和目標是同一天'); return; }
+    if (!window.confirm('把 ' + dayLabel(f, S.st.today, false) + ' 的班表複製到 ' + dayLabel(t, S.st.today, false) + (people ? '（含人員）' : '（只複製開班時段）') + '？\n那天同一時段原本的安排會被覆蓋。')) return;
+    mgPost('/batch', { action: 'copy', from: f, to: t, with_people: people }, function (d) { return shTxt(d.msg) || '已複製'; })
+      .then(function (d) { if (d) $('mgCopy').hidden = true; });
+  }
+  $('mgCopyA').onclick = function () { mgCopy(true); };
+  $('mgCopyB').onclick = function () { mgCopy(false); };
+
+  /* --- 設定 --- */
+  function stMeta() { return (S.st && Array.isArray(S.st.settings_meta) ? S.st.settings_meta : []).filter(function (m) { return m && m.key; }); }
+  function stVal(k) { return ((S.st && S.st.settings) || {})[k]; }
+  function stSplit(label) {      // 「標題：說明」「標題（說明）」→ 兩行
+    var t = String(label || ''), m = /^([^：（(]{2,24})(?:：|（|\()([\s\S]*)$/.exec(t);
+    return m ? [m[1], m[2].replace(/[）)]$/, '')] : [t, ''];
+  }
+  function stSave(k, v, name) {
+    return mgPost('/setting', { key: k, value: v }, function (d) { return name + (v === true ? ' 已開啟' : v === false ? ' 已關閉' : ' 已儲存'); }).then(function (d) {
+      if (!d || !S.st || !S.st.settings) return d;
+      S.st.settings[k] = d.value != null ? d.value : v; S.stTxt = '';
+      delete MG.draft[S.car + '|' + k]; mgAll();
+      return d;
+    });
+  }
+  function stSwitch(m) {
+    var t = stSplit(m.label), on = !!stVal(m.key), r = el('div', 'sw-r'), l = el('div', 'l', t[0]), b = el('button', 'sw', on ? '開' : '關');
+    if (t[1]) l.appendChild(el('small', '', t[1]));
+    b.type = 'button'; b.disabled = MG.busy; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    b.setAttribute('aria-label', t[0]); b.setAttribute('data-set', m.key);
+    b.onclick = function () { stSave(m.key, !on, t[0]); };
+    r.appendChild(l); r.appendChild(b);
+    return r;
+  }
+  function isFeat(m) { return /^qq_feat_/.test(m.key); }
+  function isSub(m) { return /^qq_sub_/.test(m.key); }
+  function qfRender() {
+    var all = stMeta(), ms = all.filter(isFeat), ss = all.filter(isSub), i;
+    var sig = JSON.stringify([S.car, MG.busy, all.length > 0, ms.concat(ss).map(function (m) { return [m.key, stVal(m.key)]; })]);
+    if (sig === MG.qfSig) return;
+    MG.qfSig = sig;
+    var box = $('qfRows'); clear(box);
+    if (!ms.length) { box.appendChild(el('p', 'note', '機器人還是舊版，更新機器人檔案後這裡就會出現開關。')); return; }
+    for (i = 0; i < ms.length; i++) (function (m) {
+      var f = m.key.slice(8), on = !!stVal(m.key), c = el('div', on ? 'qf' : 'qf off'), my = ss.filter(function (x) { return x.key.indexOf('qq_sub_' + f + '_') === 0; }), k = 0, j;
+      c.appendChild(stSwitch(m));
+      if (my.length) {
+        for (j = 0; j < my.length; j++) if (stVal(my[j].key)) k++;
+        var d = el('details'), n = 'qf|' + f;
+        d.appendChild(el('summary', '', on ? '細項：開了 ' + k + '／' + my.length : '細項（要先打開上面的開關）'));
+        d.open = !!MG.open[n]; d.ontoggle = function () { MG.open[n] = d.open; };
+        for (j = 0; j < my.length; j++) { var r = stSwitch(my[j]); if (!on) r.lastChild.disabled = true; d.appendChild(r); }
+        c.appendChild(d);
+      }
+      box.appendChild(c);
+    })(ms[i]);
+  }
+  /* 只有 Discord 用得到的不放：頻道、語音、身分組、說明文字 */
+  var ST_DC = { scheduler_role_on: 1, query_only_mode: 1, auto_dm_schedule: 1, voice_volume_pct: 1 };
+  function stShow(m) { return !(/^qq_bot_/.test(m.key) && m.key !== 'qq_bot_style' && stVal('qq_bot_style') !== 'neko') && !isFeat(m) && !isSub(m) && !ST_DC[m.key] && /^(bool|select|text)$/.test(String(m.type)) && !/語音|音樂|事件記錄/.test(String(m.section || '')); }
+  function stRender() {
+    var ms = stMeta().filter(stShow), ae = document.activeElement;
+    var sig = JSON.stringify([S.car, MG.busy, ms.map(function (m) { return [m.key, stVal(m.key)]; })]);
+    if (sig === MG.stSig) return;
+    if (ae && /^(INPUT|SELECT)$/.test(ae.tagName) && $('stBox').contains(ae) && !MG.busy) return;   // 正在填：等填完再更新
+    MG.stSig = sig;
+    var box = $('stRows'), secs = [], by = {}, i; clear(box);
+    if (!ms.length) { box.appendChild(el('p', 'note', '機器人沒有給設定清單。')); return; }
+    var order = (S.st.sections || []).map(String);
+    $('stNeko').hidden = !ms.some(function (m) { return m.key === 'qq_bot_style'; }) || stVal('qq_bot_style') !== 'neko';   // 選了新版才出現，原版的畫面不變
+    for (i = 0; i < ms.length; i++) { var n = String(ms[i].section || '其他'); if (!by[n]) { by[n] = []; secs.push(n); } by[n].push(ms[i]); }
+    secs.sort(function (a, b) { var x = order.indexOf(a), y = order.indexOf(b); return (x < 0 ? 999 : x) - (y < 0 ? 999 : y); });
+    for (i = 0; i < secs.length; i++) (function (n) {
+      var d = el('details', 'st-d'), su = el('summary', '', n);
+      su.appendChild(el('small', '', by[n].length + ' 項')); d.appendChild(su);
+      d.open = !!MG.open[n];
+      d.ontoggle = function () { MG.open[n] = d.open; };
+      for (var j = 0; j < by[n].length; j++) d.appendChild(stField(by[n][j]));
+      box.appendChild(d);
+    })(secs[i]);
+  }
+  /* 圖片與文字在另一頁：同一條連結的 token 帶過去，權限照機器人判斷 */
+  $('stNekoB').onclick = function () { location.href = S.demo ? './helper.html?demo=qq' : './helper.html#t=' + encodeURIComponent(token); };
+  function stField(m) {
+    if (m.type === 'bool') return stSwitch(m);
+    var w = el('div', 'st-f'), l = el('label', 'fld'), t = stSplit(m.label), v = stVal(m.key), cv = v == null ? '' : String(v), dk = S.car + '|' + m.key, f, i;
+    l.appendChild(el('span', '', String(m.label || m.key)));
+    if (m.type === 'select') {
+      f = el('select'); var ops = Array.isArray(m.options) ? m.options : [], hit = false;
+      for (i = 0; i < ops.length; i++) { var o = el('option', '', String(ops[i].label != null ? ops[i].label : ops[i].value)); o.value = String(ops[i].value); if (o.value === cv) hit = true; f.appendChild(o); }
+      if (!hit) { var o0 = el('option', '', cv ? '目前：' + cv : '（未設定）'); o0.value = cv; f.insertBefore(o0, f.firstChild); }
+      f.value = cv;
+      f.onchange = function () {
+        var raw = f.value;
+        for (var q = 0; q < ops.length; q++) if (String(ops[q].value) === raw) raw = ops[q].value;
+        try { f.blur(); } catch (e) {}
+        stSave(m.key, raw, t[0]).then(function (d) { if (!d) { MG.stSig = ''; stRender(); } });
+      };
+      l.appendChild(f); w.appendChild(l);
+    } else {
+      f = el('input'); f.type = 'text'; f.maxLength = /^car_name_/.test(m.key) ? 12 : 200; f.placeholder = '留空＝預設'; f.autocomplete = 'off';
+      f.value = MG.draft[dk] != null ? MG.draft[dk] : cv;
+      f.oninput = function () { MG.draft[dk] = f.value; };
+      l.appendChild(f); w.appendChild(l);
+      w.appendChild(mgBtn('儲存', 'soft', function () { stSave(m.key, f.value.replace(/^\s+|\s+$/g, ''), t[0]); }));
+    }
+    f.disabled = MG.busy; f.setAttribute('data-set', m.key);
+    return w;
   }
 
   $('aWhoTxt').oninput = $('aBonus').oninput = function () { $('aErr').hidden = true; };
@@ -2038,6 +2707,7 @@ details.box.tutq>summary{min-height:52px}
       if (d.mode === 'del') delete S.sel[R.keys[i]]; else S.sel[R.keys[i]] = snapOf(R.rows[i]);
     }
     noClickUntil = Date.now() + 350;
+    if (R.keys.length) dropBarRes();
     renderDayTabs(); renderHours(); renderBar();
   }
   // 熱力條
@@ -2891,7 +3561,7 @@ details.box.tutq>summary{min-height:52px}
   (function () {
     var go = $('shSetGo'), no = $('shSetNo');
     if (go) go.onclick = function () {
-      setTab('admin', true);
+      setTab('admin', true); setAv('sheet', true);
       var b = $('shBox');
       if (b && b.scrollIntoView) setTimeout(function () { try { b.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { b.scrollIntoView(); } }, 50);
     };
@@ -2911,6 +3581,560 @@ details.box.tutq>summary{min-height:52px}
     var sb = $('shSet');
     if (sb) sb.hidden = !!url || !isAdmin() || !info || !!info.sheet_id || shSkipped(S.car);
     if (url) { a.href = S.demo ? '#' : url; a.onclick = S.demo ? function (ev) { ev.preventDefault(); notice('示範模式的試算表是假的，打不開'); } : null; }
+  }
+
+  /* ---------- 借用群（/car/link/borrow → 機器人 /api/borrow） ----------
+     借用群裡打 /sch（或 /借用）開這頁：機器人回 info.hub=true 才出現「借用」分頁（放第一個）；借用群本身沒有班表時只留這一頁。
+     一期＝一個活動（開始到結束），每期最多 cap 組；先來先核准，滿了排候補，有人取消／被撤銷自動遞補——全部由機器人判斷，這頁只呈現與送出。
+     時間是 UTC unix 秒，一律用 UTC+8 顯示。看得到「借用」分頁時每 15 秒更新名額（跟班表輪詢分開）。 */
+  var B_LIVE = 15000;
+  var B_TYPE = { run: '共跑群', 'private': '私車', support: '外援' };
+  var B_PLAT = { qq: 'QQ 群', discord: 'Discord' };
+  var B_FEAT = { signup: '報班', schedule: '排班', call: '喊班', room: '改房號', sheet: '試算表同步' };
+  var B_ST = { approved: ['ok', '已核准'], waitlist: ['w', '候補中'], cancelled: ['off', '已取消'], revoked: ['bad', '已撤銷'], ended: ['off', '已結束'] };
+  var B_BAD = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u2064\uFEFF]/g;
+  var bT = null;
+  function bReset() {
+    S.bHub = false; S.bOnly = false; S.bInfo = null; S.bBusy = false; S.bAdmEv = ''; S.bApps = null; S.bAdmErr = ''; S.bLastOk = 0;
+    if (bT) clearTimeout(bT);
+    bT = null;
+  }
+  bReset();
+  /* 文字清理：控制字元、零寬、方向控制換成空白，連續空白壓成一個，去頭尾，最多 max 字（不切半個表情符號） */
+  function bClean(v, max) {
+    var t = String(v == null ? '' : v).replace(B_BAD, ' ').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (max && t.length > max) t = t.slice(0, max).replace(/[\uD800-\uDBFF]$/, '');
+    return t;
+  }
+  /* 全形數字轉半形，去掉空白與 - */
+  function bDigits(v) {
+    return String(v == null ? '' : v).replace(/[\uFF10-\uFF19]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[\s\-\u2010-\u2015\uFF0D]/g, '');
+  }
+  function bTime(sec) {
+    var n = +sec;
+    if (!n) return '';
+    var d = new Date((n + 8 * 3600) * 1000);
+    return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + '（' + '日一二三四五六'.charAt(d.getUTCDay()) + '）' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
+  }
+  function bNow() { return Math.floor(Date.now() / 1000); }
+  function bApi(body) {
+    var b = { gid: S.gid };
+    for (var k in body) if (Object.prototype.hasOwnProperty.call(body, k)) b[k] = body[k];
+    return api('/car/link/borrow', b);   // 不帶 car：借用不分車
+  }
+  function bEvents() { return (S.bInfo && S.bInfo.events) || []; }
+  function bEvOf(id) { var es = bEvents(); for (var i = 0; i < es.length; i++) if (String(es[i].id) === String(id)) return es[i]; return null; }
+  function bCap(ev) { return +(ev && ev.cap) || +(S.bInfo && S.bInfo.cap) || 2; }
+  function bLeft(ev) { return Math.max(0, bCap(ev) - (+ev.taken || 0)); }
+  function bEvName(ev) { return '第 ' + ev.id + ' 期　' + String(ev.name || ''); }
+  function bChip(cls, t) { return el('span', 'bchip ' + cls, t); }
+  /* 一開始問一次：這個群是不是借用群。不是、機器人還沒更新、出錯 → 什麼都不顯示 */
+  function bProbe() {
+    if (!S.gid || !(S.demo || /^qqg_/.test(S.gid))) return Promise.resolve();
+    return bApi({ action: 'info' }).then(function (j) {
+      if (j && j.hub === true) {
+        S.bHub = true; S.bInfo = j; S.bLastOk = Date.now(); S.tab = 'borrow';
+        if (j.hub_schedule === false) S.bOnly = true;     // 機器人說借用群沒有班表：只留借用、不輪詢班表
+      }
+    }, function (e) {
+      if (e && (LINK_DEAD[e.code] || e.status === 401)) fail(e);
+    });
+  }
+  function bHasSched(st) {
+    var days = (st && st.days) || [];
+    for (var i = 0; i < days.length; i++) if (days[i].rows && days[i].rows.length) return true;
+    return false;
+  }
+  /* 班表載入之後（成功或失敗）決定要不要只留「借用」 */
+  function bAfterState() {
+    if (!S.bHub || S.dead) return;
+    var hs = S.bInfo && typeof S.bInfo.hub_schedule === 'boolean' ? S.bInfo.hub_schedule : bHasSched(S.st);
+    S.bOnly = !hs;
+    if (!S.st) { S.bOnly = true; $('gate').hidden = true; $('app').hidden = false; renderHead(); $('demoBn').hidden = !S.demo; }
+    if (pollT && S.bOnly) { clearTimeout(pollT); pollT = null; }
+    setTab('borrow');
+    bRenderAll();
+    bSched();
+  }
+  function bTabs() {
+    $('tBorrow').hidden = !S.bHub;
+    if (S.bOnly) { $('tSign').hidden = true; $('tQuery').hidden = true; $('tMine').hidden = true; $('tAdmin').hidden = true; }
+    else { $('tSign').hidden = false; $('tQuery').hidden = false; $('tMine').hidden = false; }
+    $('app').className = S.bOnly ? 'bonly' : '';
+  }
+  function bRenderAll() { bRenderEvents(); bRenderForm(); bRenderMine(); bRenderAdmin(); }
+
+  /* 名額 */
+  function bRenderEvents() {
+    var box = $('bEvents'); clear(box);
+    var es = bEvents(), cap = (S.bInfo && +S.bInfo.cap) || 2, now = bNow();
+    $('bCapNote').textContent = '一期＝一個活動（開始到結束）。每期最多同時借給 ' + cap + ' 組（共跑群、私車、外援都算），先申請先核准；滿了可以排候補，有人取消或被撤銷時自動遞補。可以提早預約，最遠到日服最新一期。';
+    var SHOW = 4, all = S.bAll || es.length <= SHOW + 1, hid = 0;
+    if (!es.length) box.appendChild(el('p', 'note', '目前沒有可以申請的活動（活動資料還沒出來，晚點再看）'));
+    for (var i = 0; i < es.length; i++) (function (ev, n) {
+      if (!all && n >= SHOW) { hid++; return; }
+      var d = el('div', 'bev');
+      d.setAttribute('data-ev', String(ev.id));
+      d.appendChild(el('div', 'bn', bEvName(ev)));
+      d.appendChild(el('div', 'bt2', (ev.est ? '推估 ' : '') + bTime(ev.start) + ' → ' + bTime(ev.end)));
+      var s = el('div', 'bs'), left = bLeft(ev);
+      if (+ev.start <= now && now <= +ev.end) s.appendChild(bChip('a', '進行中'));
+      else if (+ev.start > now) s.appendChild(bChip('off', ev.est ? '台服還沒公布' : '還沒開始'));
+      if (!ev.open) s.appendChild(bChip('off', '不開放申請'));
+      else if (left > 0) s.appendChild(bChip('ok', '還剩 ' + left + ' 組'));
+      else s.appendChild(bChip('w', '已滿，可排候補（第 ' + ((+ev.waiting || 0) + 1) + ' 位）'));
+      s.appendChild(bChip('', '已借 ' + (+ev.taken || 0) + '／' + bCap(ev) + (ev.waiting ? '・候補 ' + ev.waiting : '')));
+      d.appendChild(s);
+      if (ev.open) {
+        var a = el('div', 'bacts'), bt = el('button', 'btn soft', left > 0 ? (+ev.start > now ? '預約這一期' : '申請這一期') : '排這一期的候補');
+        bt.type = 'button';
+        bt.onclick = function () { $('bEv').value = String(ev.id); bFormHint(); try { $('bFormBox').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} };
+        a.appendChild(bt); d.appendChild(a);
+      }
+      box.appendChild(d);
+    })(es[i], i);
+    if (es.length > SHOW + 1) {
+      var mb = el('button', 'btn big soft bmore', all ? '收起' : '看後面 ' + hid + ' 期（到第 ' + es[es.length - 1].id + ' 期）');
+      mb.type = 'button'; mb.id = 'bMore';
+      mb.setAttribute('aria-expanded', all ? 'true' : 'false');
+      mb.onclick = function () { S.bAll = !S.bAll; bRenderEvents(); if (!S.bAll) try { $('bEvBox').scrollIntoView({ block: 'start' }); } catch (e) {} };
+      box.appendChild(mb);
+    }
+    var t = new Date(S.bLastOk || Date.now());
+    $('bUpd').textContent = (S.demo ? '示範模式・' : '') + '名額每 15 秒自動更新・上次更新 ' + pad(t.getHours()) + ':' + pad(t.getMinutes()) + ':' + pad(t.getSeconds());
+  }
+
+  /* 表單（重畫時保留使用者填的東西；正在選活動時不動下拉選單） */
+  function bRenderForm() {
+    var sel = $('bEv'), cur = sel.value, es = bEvents(), any = false;
+    if (document.activeElement !== sel) {
+      clear(sel);
+      for (var i = 0; i < es.length; i++) {
+        var ev = es[i];
+        if (!ev.open) continue;
+        var left = bLeft(ev), o = el('option', '', bEvName(ev) + '（' + (left > 0 ? '還剩 ' + left + ' 組' : '已滿，候補第 ' + ((+ev.waiting || 0) + 1) + ' 位') + '）');
+        o.value = String(ev.id);
+        sel.appendChild(o);
+        any = true;
+      }
+      if (!any) { var o0 = el('option', '', '目前沒有開放申請的活動'); o0.value = ''; sel.appendChild(o0); }
+      if (cur && bEvOf(cur) && bEvOf(cur).open) sel.value = cur;
+    }
+    var rt = String((S.bInfo && S.bInfo.rules) || '').replace(B_BAD, function (c) { return c === '\n' ? '\n' : ' '; });
+    $('bRuleT').textContent = rt || '・每期最多同時借給兩組（共跑群、私車、外援都算）。\n・核准後請在一期內完成綁定，活動結束自動到期。\n・不得用機器人做違反遊戲規範或騷擾他人的事，違規會被撤銷。';
+    bFormHint();
+  }
+  function bRadio(id) { var bs = $(id).querySelectorAll('button'); for (var i = 0; i < bs.length; i++) if (bs[i].getAttribute('aria-checked') === 'true') return bs[i].getAttribute('data-v'); return ''; }
+  function bSetRadio(id, v) { var bs = $(id).querySelectorAll('button'); for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-checked', bs[i].getAttribute('data-v') === v ? 'true' : 'false'); }
+  function bFormHint() {
+    var ev = bEvOf($('bEv').value), qq = bRadio('bPlat') === 'qq';
+    $('bGnoL').textContent = qq ? 'QQ 群號' : 'Discord 伺服器 ID';
+    $('bGno').setAttribute('inputmode', qq ? 'numeric' : 'text');
+    $('bGno').placeholder = qq ? '例 123456789' : '例 987654321098765432';
+    var n = $('bNote').value.length;
+    $('bNoteN').textContent = n + '／200';
+    $('bSend').textContent = S.bBusy ? '送出中…' : (ev && ev.open && bLeft(ev) <= 0 ? '送出（排候補）' : '送出申請');
+    $('bSend').disabled = !!S.bBusy || !ev || !ev.open;
+  }
+  (function () {
+    var segs = ['bType', 'bPlat'];
+    for (var i = 0; i < segs.length; i++) (function (id) {
+      var bs = $(id).querySelectorAll('button');
+      for (var j = 0; j < bs.length; j++) bs[j].onclick = function () { bSetRadio(id, this.getAttribute('data-v')); $('bErr').hidden = true; bFormHint(); };
+    })(segs[i]);
+    var cks = $('bFeat').querySelectorAll('input');
+    for (var k = 0; k < cks.length; k++) cks[k].onchange = function () { this.parentNode.className = 'ck' + (this.checked ? ' on' : ''); };
+    $('bAgree').onchange = function () { $('bAgreeL').className = 'ck agree' + (this.checked ? ' on' : ''); $('bErr').hidden = true; };
+    $('bEv').onchange = function () { $('bErr').hidden = true; bFormHint(); };
+    $('bNote').oninput = function () { bFormHint(); };
+    $('bTeam').oninput = $('bGno').oninput = $('bPeople').oninput = function () { $('bErr').hidden = true; };
+    // 離開欄位時把清理後的結果放回去，讓人看得到實際會送出的內容
+    $('bTeam').onblur = function () { this.value = bClean(this.value, 30); };
+    $('bGno').onblur = function () { this.value = bRadio('bPlat') === 'qq' ? bDigits(this.value) : bClean(this.value, 40); };
+    $('bPeople').onblur = function () { this.value = bDigits(this.value); };
+    $('bNote').onblur = function () { this.value = bClean(this.value, 200); bFormHint(); };
+  })();
+  /* 讀表單 → {body} 或 {bad: 訊息, at: 欄位 id} */
+  function bCollect() {
+    var ev = bEvOf($('bEv').value);
+    if (!ev || !ev.open) return { bad: '請選擇一個開放申請的活動', at: 'bEv' };
+    var team = bClean($('bTeam').value, 30);
+    if (!team) return { bad: '請填車隊名稱', at: 'bTeam' };
+    var plat = bRadio('bPlat'), type = bRadio('bType'), gno;
+    if (plat === 'qq') {
+      gno = bDigits($('bGno').value);
+      if (!/^\d{5,12}$/.test(gno)) return { bad: 'QQ 群號要是 5 到 12 位數字', at: 'bGno' };
+    } else {
+      gno = bClean($('bGno').value, 40);
+      if (!gno) return { bad: '請填 Discord 伺服器 ID', at: 'bGno' };
+    }
+    var cars = parseInt($('bCars').value, 10);
+    if (!(cars >= 1 && cars <= 9)) return { bad: '車數要是 1 到 9', at: 'bCars' };
+    var pp = bDigits($('bPeople').value);
+    if (!/^\d{1,3}$/.test(pp) || +pp < 1 || +pp > 200) return { bad: '大約人數要是 1 到 200 的數字', at: 'bPeople' };
+    var feats = [], cks = $('bFeat').querySelectorAll('input');
+    for (var i = 0; i < cks.length; i++) if (cks[i].checked) feats.push(cks[i].value);
+    var note = bClean($('bNote').value, 200);
+    if (!$('bAgree').checked) return { bad: '要先勾選「我同意借用規範」', at: 'bAgree' };
+    return { body: { action: 'apply', event_id: ev.id, team: team, type: type, platform: plat, group_no: gno, cars: cars, people: +pp, features: feats, note: note, agree: true }, ev: ev };
+  }
+  $('bSend').onclick = function () {
+    if (S.bBusy) return;
+    var c = bCollect();
+    if (c.bad) {
+      $('bErr').textContent = c.bad; $('bErr').hidden = false;
+      try { $(c.at).focus(); } catch (e) {}
+      return;
+    }
+    // 把清理後的值放回欄位
+    $('bTeam').value = c.body.team; $('bGno').value = c.body.group_no; $('bPeople').value = String(c.body.people); $('bNote').value = c.body.note;
+    S.bBusy = true; bFormHint(); $('bErr').hidden = true;
+    bApi(c.body).then(function (j) {
+      S.bBusy = false;
+      $('bAgree').checked = false; $('bAgreeL').className = 'ck agree';
+      bShowApplied(j && j.app ? j.app : null, String((j && j.status) || (j && j.app && j.app.status) || ''), c.ev);
+      return bLoad(false);
+    }, function (e) {
+      S.bBusy = false; bFormHint();
+      if (e && (LINK_DEAD[e.code] || e.status === 401)) { fail(e); return; }
+      $('bErr').textContent = '沒有送出：' + bErrText(e); $('bErr').hidden = false;
+    });
+  };
+  function bErrText(e) {
+    var code = e && e.code ? String(e.code) : '';
+    if (code === 'not_hub') return '這裡不是借用群，請在借用群裡打 /sch 開連結';
+    if (code === 'qq_only') return '借用只能用 QQ 身分申請';
+    if (code === 'admin_only' || code === 'forbidden') return (e && e.msg) || '只有借用群管理員能做這件事';
+    return errText(e);
+  }
+  /* 送出後的結果：核准 → 綁定碼＋三步驟；候補 → 第幾位 */
+  function bShowApplied(app, status, ev) {
+    var r = $('bOut'); clear(r);
+    var a = app || {}, st = status || a.status;
+    var evName = String(a.event_name || (ev && ev.name) || '');
+    if (st === 'approved') {
+      r.className = 'box res good';
+      r.appendChild(el('h2', '', '申請成功，已核准'));
+      r.appendChild(el('p', '', '編號 #' + (a.no || '') + '・' + evName + '・' + String(a.team || '')));
+      if (a.bind_code) {
+        var code = String(a.bind_code);
+        var cw = el('div', 'bcode');
+        cw.appendChild(el('span', 'dim small', '綁定碼'));
+        cw.appendChild(el('b', '', code));
+        r.appendChild(cw);
+        var ol = el('ol', 'bsteps');
+        ol.appendChild(el('li', '', '把菜根機器人拉進你們的 ' + (a.platform === 'discord' ? '群（Discord 請先找管理員確認怎麼拉）' : 'QQ 群')));
+        var li2 = el('li');
+        li2.appendChild(document.createTextNode('群管理員在群裡打 '));
+        li2.appendChild(el('span', 'ex', '/借用绑定 ' + code));
+        var cp = el('button', 'btn soft', '複製指令'); cp.type = 'button'; cp.style.marginLeft = '6px'; cp.style.minHeight = '40px';
+        cp.onclick = function () { bCopy('/借用绑定 ' + code); };
+        li2.appendChild(cp);
+        ol.appendChild(li2);
+        ol.appendChild(el('li', '', '完成：機器人會在群裡回覆開了哪些功能、用到什麼時候（活動結束自動到期）'));
+        r.appendChild(ol);
+        r.appendChild(el('p', 'dim small', '綁定碼也會私訊給你；之後在下面「我的申請」或借用群打 /我的申请 都看得到。'));
+      } else r.appendChild(el('p', '', '綁定碼請看下面「我的申請」，或在借用群打 /我的申请'));
+    } else if (st === 'waitlist') {
+      r.className = 'box res part';
+      r.appendChild(el('h2', '', '這一期已滿，已幫你排候補'));
+      r.appendChild(el('p', '', '編號 #' + (a.no || '') + '・' + evName + '・' + String(a.team || '')));
+      r.appendChild(el('p', 'warn', '目前候補第 ' + (+a.queue || 1) + ' 位'));
+      r.appendChild(el('p', 'dim small', '有人取消或被撤銷時會自動遞補；遞補後機器人會私訊你綁定碼，這裡的「我的申請」也會更新。'));
+    } else {
+      r.className = 'box res good';
+      r.appendChild(el('h2', '', '已送出'));
+      r.appendChild(el('p', '', '狀態請看下面「我的申請」'));
+    }
+    r.hidden = false;
+    try { r.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { try { r.scrollIntoView(true); } catch (e2) {} }
+  }
+  function bCopy(txt) {
+    function done(ok) { notice(ok ? '已複製：' + txt : '複製不了，請長按指令自己複製'); }
+    function legacy() {
+      var ok = false, ta = document.createElement('textarea');
+      ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.left = '-9999px'; ta.style.fontSize = '16px';
+      document.body.appendChild(ta);
+      try { ta.select(); ta.setSelectionRange(0, txt.length); ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      done(ok);
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) { navigator.clipboard.writeText(txt).then(function () { done(true); }, legacy); return; }
+    } catch (e) {}
+    legacy();
+  }
+
+  /* 一筆申請的卡片（我的申請、管理共用） */
+  function bAppCard(a, adm) {
+    var st = B_ST[a.status] || ['off', String(a.status || '')];
+    var live = a.status === 'approved' || a.status === 'waitlist';
+    var d = el('div', 'bapp' + (live ? '' : ' dim2'));
+    d.setAttribute('data-app', String(a.id));
+    var h = el('div', 'bh');
+    h.appendChild(el('span', 'no', '#' + (a.no || a.id)));
+    h.appendChild(el('span', 'tm', String(a.team || '')));
+    h.appendChild(bChip(st[0], a.status === 'waitlist' && +a.queue ? '候補第 ' + a.queue + ' 位' : st[1]));
+    d.appendChild(h);
+    d.appendChild(el('p', '', String(a.event_name || ('活動 ' + a.event_id)) + (adm && (a.applicant_name || a.name) ? '・申請人 ' + String(a.applicant_name || a.name) : '')));
+    d.appendChild(el('p', '', (B_TYPE[a.type] || a.type || '') + '・' + (B_PLAT[a.platform] || a.platform || '') + ' ' + String(a.group_no || '') + '・' + (+a.cars || 0) + ' 台車・約 ' + (+a.people || 0) + ' 人'));
+    var fs = [], fa = a.features || [];
+    for (var i = 0; i < fa.length; i++) fs.push(B_FEAT[fa[i]] || String(fa[i]));
+    if (fs.length) d.appendChild(el('p', '', '功能：' + fs.join('、')));
+    if (a.note) d.appendChild(el('p', '', '備註：' + String(a.note)));
+    if (a.status === 'approved') {
+      if (a.bound_group) d.appendChild(el('p', 'bind', '已綁定群，可以用了'));
+      else if (a.bind_code && !adm) {
+        var p = el('p', 'bind', '還沒綁定：群管理員在你們群裡打 /借用绑定 ' + String(a.bind_code));
+        d.appendChild(p);
+      } else d.appendChild(el('p', 'bind', '還沒綁定'));
+    }
+    if (a.status === 'revoked' && a.reason) d.appendChild(el('p', '', '撤銷原因：' + String(a.reason)));
+    d.appendChild(el('p', 'dim small', '申請 ' + bTime(a.created) + (a.updated && a.updated !== a.created ? '・更新 ' + bTime(a.updated) : '')));
+    if (live) {
+      var acts = el('div', 'acts');
+      if (!adm && a.status === 'approved' && a.bind_code && !a.bound_group) {
+        var cp = el('button', 'btn soft', '複製綁定指令'); cp.type = 'button';
+        cp.onclick = function () { bCopy('/借用绑定 ' + String(a.bind_code)); };
+        acts.appendChild(cp);
+      }
+      var b = el('button', 'btn can', adm ? '撤銷' : (a.status === 'waitlist' ? '取消候補' : '取消申請'));
+      b.type = 'button';
+      b.setAttribute('data-act', adm ? 'revoke' : 'cancel');
+      b.disabled = !!S.bBusy;
+      b.onclick = function () { if (adm) bRevoke(a); else bCancel(a); };
+      acts.appendChild(b);
+      d.appendChild(acts);
+    }
+    return d;
+  }
+  function bRenderMine() {
+    var box = $('bMine'); clear(box);
+    var mine = (S.bInfo && S.bInfo.mine) || [];
+    if (!mine.length) { box.appendChild(el('p', 'dim', '你還沒有申請過')); return; }
+    var live = [], old = [];
+    for (var i = 0; i < mine.length; i++) (mine[i].status === 'approved' || mine[i].status === 'waitlist' ? live : old).push(mine[i]);
+    for (var j = 0; j < live.length; j++) box.appendChild(bAppCard(live[j], false));
+    for (var k = 0; k < old.length; k++) box.appendChild(bAppCard(old[k], false));
+  }
+  function bCancel(a) {
+    if (S.bBusy) return;
+    var ok = true;
+    try { ok = window.confirm('確定要' + (a.status === 'waitlist' ? '取消候補' : '取消申請') + ' #' + (a.no || a.id) + '「' + String(a.team || '') + '」？取消後名額會讓給候補的人。'); } catch (e) { ok = true; }
+    if (!ok) return;
+    S.bBusy = true; bRenderMine(); bFormHint();
+    bApi({ action: 'cancel', id: a.id }).then(function (j) {
+      S.bBusy = false;
+      notice('已取消 #' + (a.no || a.id) + (j && j.promoted ? '；候補的 #' + j.promoted.no + '「' + String(j.promoted.team || '') + '」自動遞補' : ''));
+      $('bOut').hidden = true;
+      return bLoad(false);
+    }, function (e) {
+      S.bBusy = false; bRenderMine(); bFormHint();
+      if (e && (LINK_DEAD[e.code] || e.status === 401)) { fail(e); return; }
+      notice('取消失敗：' + bErrText(e));
+    });
+  }
+
+  /* 管理：看名單、撤銷 */
+  function bAdmin() { return !!(S.bInfo && S.bInfo.admin); }
+  function bRenderAdmin() {
+    var box = $('bAdmBox');
+    box.hidden = !bAdmin();
+    if (box.hidden) return;
+    var tb = $('bAdmEv'); clear(tb);
+    var es = bEvents(), opts = [{ id: '', name: '全部' }];
+    for (var i = 0; i < es.length; i++) if (+es[i].taken || +es[i].waiting || String(es[i].id) === S.bAdmEv) opts.push({ id: String(es[i].id), name: bEvName(es[i]) });   // 只列有人申請的期數
+    for (var k = 0; k < opts.length; k++) (function (o) {
+      var b = el('button', '', o.name);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', o.id === S.bAdmEv ? 'true' : 'false');
+      b.onclick = function () { if (S.bAdmEv === o.id) return; S.bAdmEv = o.id; S.bApps = null; bRenderAdmin(); bLoadList(); };
+      tb.appendChild(b);
+    })(opts[k]);
+    var list = $('bAdm'); clear(list);
+    if (S.bAdmErr) { list.appendChild(el('p', 'ferr', '名單載入失敗：' + S.bAdmErr)); return; }
+    if (!S.bApps) { list.appendChild(el('p', 'note', '載入中…')); return; }
+    if (!S.bApps.length) { list.appendChild(el('p', 'dim', '這裡還沒有申請')); return; }
+    var by = {}, order = [];
+    for (var j = 0; j < S.bApps.length; j++) {
+      var a = S.bApps[j], key = String(a.event_id);
+      if (!by[key]) { by[key] = []; order.push(key); }
+      by[key].push(a);
+    }
+    var rank = { approved: 0, waitlist: 1 };
+    for (var m = 0; m < order.length; m++) {
+      var arr = by[order[m]].slice().sort(function (x, y) {
+        var rx = rank[x.status] != null ? rank[x.status] : 2, ry = rank[y.status] != null ? rank[y.status] : 2;
+        if (rx !== ry) return rx - ry;
+        if (x.status === 'waitlist') return (+x.queue || 0) - (+y.queue || 0);
+        return (+x.created || 0) - (+y.created || 0);
+      });
+      var ev = bEvOf(order[m]), nAp = 0, nW = 0;
+      for (var q = 0; q < arr.length; q++) { if (arr[q].status === 'approved') nAp++; if (arr[q].status === 'waitlist') nW++; }
+      list.appendChild(el('h3', 'lbl', String((ev && ev.name) || arr[0].event_name || order[m]) + '・已核准 ' + nAp + '・候補 ' + nW));
+      for (var n = 0; n < arr.length; n++) list.appendChild(bAppCard(arr[n], true));
+    }
+  }
+  function bLoadList() {
+    if (!bAdmin() || S.dead) return Promise.resolve();
+    var want = S.bAdmEv, body = { action: 'list' };
+    if (want) body.event_id = bEvOf(want) ? bEvOf(want).id : want;
+    return bApi(body).then(function (j) {
+      if (want !== S.bAdmEv) return;
+      S.bApps = (j && j.apps) || []; S.bAdmErr = '';
+      bRenderAdmin();
+    }, function (e) {
+      if (e && (LINK_DEAD[e.code] || e.status === 401)) { fail(e); return; }
+      if (want !== S.bAdmEv) return;
+      S.bAdmErr = bErrText(e); bRenderAdmin();
+    });
+  }
+  function bRevoke(a) {
+    if (S.bBusy) return;
+    var why = null;
+    try { why = window.prompt('撤銷 #' + (a.no || a.id) + '「' + String(a.team || '') + '」的原因（申請人看得到，最多 100 字）', ''); } catch (e) { why = null; }
+    if (why == null) return;
+    why = bClean(why, 100);
+    if (!why) { notice('要填撤銷原因才會撤銷'); return; }
+    S.bBusy = true; bRenderAdmin();
+    bApi({ action: 'revoke', id: a.id, reason: why }).then(function (j) {
+      S.bBusy = false;
+      notice('已撤銷 #' + (a.no || a.id) + (j && j.promoted ? '；候補的 #' + j.promoted.no + '「' + String(j.promoted.team || '') + '」自動遞補' : ''));
+      return bLoad(false);
+    }, function (e) {
+      S.bBusy = false; bRenderAdmin();
+      if (e && (LINK_DEAD[e.code] || e.status === 401)) { fail(e); return; }
+      notice('撤銷失敗：' + bErrText(e));
+    });
+  }
+
+  /* 更新：info（名額＋我的申請），管理員再拿名單 */
+  function bLoad(bg) {
+    if (!S.bHub || S.dead) return Promise.resolve();
+    return bApi({ action: 'info' }).then(function (j) {
+      if (!j || j.hub !== true) return;
+      S.bInfo = j; S.bLastOk = Date.now();
+      bRenderEvents(); bRenderForm(); bRenderMine(); bRenderAdmin();
+      if (bAdmin()) return bLoadList();
+    }, function (e) {
+      if (e && (LINK_DEAD[e.code] || e.status === 401)) { fail(e); return; }
+      if (bg) $('bUpd').textContent = '自動更新失敗（' + bErrText(e) + '），15 秒後再試';
+      else notice('更新名額失敗：' + bErrText(e));
+    });
+  }
+  function bSched() {
+    if (bT) clearTimeout(bT);
+    bT = null;
+    if (!S.bHub || S.dead || !visible() || S.tab !== 'borrow') return;
+    bT = setTimeout(function () {
+      bT = null;
+      if (!S.bHub || S.dead || !visible() || S.tab !== 'borrow') return;
+      if (S.bBusy) { bSched(); return; }
+      bLoad(true).then(bSched, bSched);
+    }, B_LIVE);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!visible()) { if (bT) clearTimeout(bT); bT = null; return; }
+    if (S.bHub && S.tab === 'borrow' && !S.dead) { if (Date.now() - S.bLastOk > B_LIVE) bLoad(true); bSched(); }
+  });
+
+  /* 示範：借用群（?demo=1&hub=1 才當成借用群；一般示範 hub:false）。規則照合約：每期 cap 組，先來先核准，滿了候補，取消／撤銷自動遞補 */
+  var DB_ = null;
+  function demoCode() { var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = ''; for (var i = 0; i < 8; i++) s += A.charAt(Math.floor(Math.random() * A.length)); return s; }
+  function demoBorrowBuild() {
+    var now = Math.floor(Date.now() / 1000), H = 3600, D1 = 86400;
+    var evs = [
+      { id: 501, name: '示範活動：星光下的約定', start: now - 2 * D1, end: now + 5 * D1 },
+      { id: 502, name: '示範活動：雨後的旋律', start: now + 6 * D1, end: now + 14 * D1 }
+    ];
+    for (var q = 0; q < 9; q++) evs.push({ id: 503 + q, name: '示範活動：之後的第 ' + (q + 1) + ' 個活動', start: now + (15 + q * 10) * D1, end: now + (23 + q * 10) * D1, est: q > 1 });
+    var apps = [], seq = 0;
+    function add(ev, who, team, type, st, mine) {
+      seq++;
+      apps.push({ id: 'B' + seq, no: seq, event_id: ev.id, event_name: ev.name, team: team, type: type, platform: 'qq', group_no: String(700000000 + seq * 1111), cars: 2, people: 25,
+        features: ['signup', 'schedule'], note: '', status: st, queue: 0, bind_code: st === 'approved' ? demoCode() : '', bound_group: st === 'approved' && seq % 2 === 1,
+        created: now - (20 - seq) * H, updated: now - (20 - seq) * H, applicant_name: who, mine: !!mine });
+    }
+    add(evs[0], '阿星', '星空共跑', 'run', 'approved');
+    add(evs[1], '糖糖', '糖糖私車', 'private', 'approved');
+    add(evs[1], '米粒', '米粒外援團', 'support', 'approved');
+    add(evs[1], '夜貓', '夜貓車隊', 'run', 'waitlist');
+    return { evs: evs, apps: apps, seq: seq, cap: 2 };
+  }
+  function demoBorrowQueue() {
+    var by = {};
+    for (var i = 0; i < DB_.apps.length; i++) {
+      var a = DB_.apps[i];
+      if (a.status !== 'waitlist') { a.queue = 0; continue; }
+      by[a.event_id] = (by[a.event_id] || 0) + 1; a.queue = by[a.event_id];
+    }
+  }
+  function demoBorrowPromote(evId) {
+    var taken = 0, first = null;
+    for (var i = 0; i < DB_.apps.length; i++) {
+      var a = DB_.apps[i];
+      if (a.event_id !== evId) continue;
+      if (a.status === 'approved') taken++;
+      if (a.status === 'waitlist' && !first) first = a;
+    }
+    if (first && taken < DB_.cap) { first.status = 'approved'; first.bind_code = demoCode(); first.updated = Math.floor(Date.now() / 1000); demoBorrowQueue(); return { no: first.no, team: first.team }; }
+    return null;
+  }
+  function demoBorrowPub(a, adm) {
+    var o = {};
+    for (var k in a) if (Object.prototype.hasOwnProperty.call(a, k) && k !== 'mine' && (adm || k !== 'applicant_name')) o[k] = a[k];
+    if (!(a.status === 'approved' && !a.bound_group) || (adm && !a.mine)) o.bind_code = '';
+    return o;
+  }
+  function demoBorrow(b) {
+    if (!DEMO_HUB) return { st: 0, o: { ok: true, hub: false } };
+    if (!DB_) DB_ = demoBorrowBuild();
+    var act = b.action, i, a;
+    function ev(id) { for (var j = 0; j < DB_.evs.length; j++) if (String(DB_.evs[j].id) === String(id)) return DB_.evs[j]; return null; }
+    function find(id) { for (var j = 0; j < DB_.apps.length; j++) if (String(DB_.apps[j].id) === String(id)) return DB_.apps[j]; return null; }
+    function no(m) { return { st: 400, o: { error: 'bad', message: m } }; }
+    if (act === 'info') {
+      var evs = [], mine = [];
+      for (i = 0; i < DB_.evs.length; i++) {
+        var e = DB_.evs[i], t = 0, w = 0;
+        for (var j = 0; j < DB_.apps.length; j++) if (DB_.apps[j].event_id === e.id) { if (DB_.apps[j].status === 'approved') t++; if (DB_.apps[j].status === 'waitlist') w++; }
+        evs.push({ id: e.id, name: e.name, start: e.start, end: e.end, taken: t, cap: DB_.cap, waiting: w, open: true, est: !!e.est });
+      }
+      for (i = DB_.apps.length - 1; i >= 0; i--) if (DB_.apps[i].mine) mine.push(demoBorrowPub(DB_.apps[i], false));
+      return { st: 0, o: { ok: true, hub: true, hub_schedule: false, admin: true, cap: DB_.cap, events: evs, mine: mine,
+        rules: '・一期＝一個活動，從開始到結束；每期最多同時借給兩組（共跑群、私車、外援都算）。\n・先申請先核准，滿了排候補，有人取消或被撤銷自動遞補。\n・核准後由你們群的管理員打 /借用绑定 綁定碼 完成綁定。\n・不得用機器人騷擾他人或做違反遊戲規範的事，違規直接撤銷。' } };
+    }
+    if (act === 'apply') {
+      var e2 = ev(b.event_id);
+      if (!e2) return no('找不到這個活動');
+      for (i = 0; i < DB_.apps.length; i++) { a = DB_.apps[i]; if (a.mine && a.event_id === e2.id && (a.status === 'approved' || a.status === 'waitlist')) return no('這一期你已經有一筆申請了'); }
+      var taken = 0;
+      for (i = 0; i < DB_.apps.length; i++) if (DB_.apps[i].event_id === e2.id && DB_.apps[i].status === 'approved') taken++;
+      DB_.seq++;
+      var now = Math.floor(Date.now() / 1000), st = taken < DB_.cap ? 'approved' : 'waitlist';
+      a = { id: 'B' + DB_.seq, no: DB_.seq, event_id: e2.id, event_name: e2.name, team: String(b.team), type: b.type, platform: b.platform, group_no: String(b.group_no), cars: b.cars, people: b.people,
+        features: (b.features || []).slice(0), note: String(b.note || ''), status: st, queue: 0, bind_code: st === 'approved' ? demoCode() : '', bound_group: false, created: now, updated: now, applicant_name: '我自己', mine: true };
+      DB_.apps.push(a); demoBorrowQueue();
+      return { st: 0, o: { ok: true, status: st, app: demoBorrowPub(a, false) } };
+    }
+    if (act === 'cancel' || act === 'revoke') {
+      a = find(b.id);
+      if (!a || (act === 'cancel' && !a.mine)) return no('找不到這筆申請');
+      if (a.status !== 'approved' && a.status !== 'waitlist') return no('這筆已經不能' + (act === 'cancel' ? '取消' : '撤銷'));
+      a.status = act === 'cancel' ? 'cancelled' : 'revoked';
+      if (act === 'revoke') a.reason = String(b.reason || '');
+      a.updated = Math.floor(Date.now() / 1000);
+      demoBorrowQueue();
+      var pr = demoBorrowPromote(a.event_id), out = { ok: true, app: demoBorrowPub(a, act === 'revoke') };
+      if (pr) out.promoted = pr;
+      return { st: 0, o: out };
+    }
+    if (act === 'list') {
+      var res = [];
+      for (i = 0; i < DB_.apps.length; i++) if (b.event_id == null || String(DB_.apps[i].event_id) === String(b.event_id)) res.push(demoBorrowPub(DB_.apps[i], true));
+      return { st: 0, o: { ok: true, apps: res } };
+    }
+    return no('unknown action');
   }
 
   /* ---------- 示範模式：本機假資料，完全不連網 ---------- */
@@ -2977,7 +4201,85 @@ details.box.tutq>summary{min-height:52px}
     }
     return { guild: '示範車隊', p1: '跑者小明', today: D.today, role: 'admin', days: days, me: me,
       cars: [{ no: 1, name: '一車' }, { no: 2, name: '二車' }], car: car, schedule_open: D.open, signup_admin_only: D.adminOnly,
-      team_mode: false, runner_self_signup: true, runner_same_slot: 'same', me_runner: true };
+      team_mode: false, runner_self_signup: true, runner_same_slot: 'same', me_runner: true,
+      settings: D.set || (D.set = { qq_feat_sched: true, qq_feat_rank: true, qq_feat_score: true, qq_feat_tool: true, qq_feat_data: false, qq_feat_mysekai: false, qq_feat_room: true, qq_feat_remind: true, qq_feat_relay: true,
+        seat_run_first: true, seat_align: true, seat_order: 'bonus', schedule_auto_confirm: true, signup_lock_trigger_time: '23:00', qq_bot_style: 'classic', qq_bot_title: '' }),
+      sections: ['QQ 機器人版本', '排班規則', '班表行為', '報班鎖定', 'QQ 功能開關'],
+      settings_meta: [
+        { key: 'qq_bot_style', label: '機器人版本：新版有圖片和按鈕，班表和報班規則不變', type: 'select', section: 'QQ 機器人版本', options: [{ label: '原版', value: 'classic' }, { label: '新版（小幫手）', value: 'neko' }] },
+        { key: 'qq_bot_title', label: '群名：寫在班表最上面，後面會自動加「班表」', type: 'text', section: 'QQ 機器人版本' },
+        { key: 'seat_order', label: '排位順序', type: 'select', section: '排班規則', options: [{ label: '倍率高者優先（預設）', value: 'bonus' }, { label: '先報先上', value: 'first' }, { label: '綜合力高者優先', value: 'power' }] },
+        { key: 'seat_run_first', label: '同倍率連班優先：倍率同級時，連續報比較多小時的人先上', type: 'bool', section: '排班規則' },
+        { key: 'seat_align', label: '座位整齊：同一個人連續幾班盡量坐同一欄', type: 'bool', section: '排班規則' },
+        { key: 'schedule_auto_confirm', label: '報班自動確認（免管理員按確認）', type: 'bool', section: '班表行為' },
+        { key: 'signup_lock_trigger_time', label: '自動鎖定時間（HH:MM）', type: 'text', section: '報班鎖定' },
+        { key: 'qq_feat_sched', label: '報班排班：報班、取消、班表、缺額、時數、鎖班、報跑等指令', type: 'bool', section: 'QQ 功能開關' },
+        { key: 'qq_feat_rank', label: '查分：排名、榜線、走勢、隊伍、活動', type: 'bool', section: 'QQ 功能開關' },
+        { key: 'qq_feat_score', label: '控分：控分、pc、pcm', type: 'bool', section: 'QQ 功能開關' },
+        { key: 'qq_feat_tool', label: '工具：換算、體力、天井、輔助加成', type: 'bool', section: 'QQ 功能開關' },
+        { key: 'qq_feat_data', label: '遊戲資料：加成、卡池、歌曲、日曆、情報', type: 'bool', section: 'QQ 功能開關' },
+        { key: 'qq_feat_mysekai', label: '烤森：地圖、資源、家具等指令', type: 'bool', section: 'QQ 功能開關' },
+        { key: 'qq_feat_room', label: '房號：設房號、查房號、自動記下群裡貼的房號', type: 'bool', section: 'QQ 功能開關' },
+        { key: 'qq_feat_remind', label: '喊班提醒：上班提醒、下班感謝', type: 'bool', section: 'QQ 功能開關' },
+        { key: 'qq_feat_relay', label: '訊息互通：QQ 群和 Discord 頻道互轉訊息', type: 'bool', section: 'QQ 功能開關' } ].concat(DSUB.map(function (x) { if (D.set['qq_sub_' + x[0]] == null) D.set['qq_sub_' + x[0]] = x[0] !== 'rank_top'; return { key: 'qq_sub_' + x[0], label: x[1], type: 'bool', section: 'QQ 功能開關' }; })) };
+  }
+  var DSUB = [['sched_sign', '報班與取消：/报班 /h /s /d /r /外援 /x /砍'],
+    ['sched_view', '看班表：/班表 /我的班表 /缺'],
+    ['sched_hours', '時數與規則：/时数 /时数计算 /排班规则'],
+    ['sched_open', '開關班與代報（管理員）：/开班 /关班 /锁报班 /开放报班 /代报 /确认'],
+    ['sched_lock', '鎖班（管理員）：/锁班 /解锁 /不锁班 /恢复锁班'],
+    ['sched_run', '幫跑者報跑（管理員）：/报跑 /砍跑'],
+    ['rank_top', '排名：/排名 /前百 /e'],
+    ['rank_border', '榜線與走勢：/榜线 /榜线分析 /走势'],
+    ['rank_me', '自己的成績：/m /我的 /历史 /摘要'],
+    ['rank_char', '角色與特殊榜：/c /wl /色段'],
+    ['rank_event', '活動資訊：/活动'],
+    ['rank_team', '隊伍與抓包：/队伍 /抓包'],
+    ['score_calc', '控分計算：/控分 /pc'],
+    ['score_multi', '多人控分：/pcm'],
+    ['tool_convert', '換算：/换算'],
+    ['tool_energy', '體力：/体力'],
+    ['tool_pity', '天井：/天井'],
+    ['tool_bonus', '輔助加成：/辅助加成'],
+    ['data_bonus', '活動加成：/加成'],
+    ['data_gacha', '卡池：/卡池'],
+    ['data_song', '歌曲：/歌曲'],
+    ['data_calendar', '日曆：/日历'],
+    ['data_news', '情報：/情报'],
+    ['mysekai_map', '地圖與資源：/msp /烤森 /烤森地图 /烤森资源'],
+    ['mysekai_fixture', '家具：/ms /烤森家具 /家具图鉴 /家具详情 /角色家具'],
+    ['mysekai_craft', '製作與商店：/烤森蓝图 /首次制作 /烤森大门 /烤森商店'],
+    ['mysekai_other', '對話、唱片、說明：/烤森对话 /烤森唱片 /烤森信息 /烤森说明'],
+    ['room_set', '設房號、關房號：/设房号 /房号，或管理員直接打數字'],
+    ['room_query', '查房號：/查房号'],
+    ['room_record', '自動記房號：有人在群裡貼房號就記下來，不回話'],
+    ['remind_up', '上班提醒：開始前 5 分鐘 @ 那班的人'],
+    ['remind_thanks', '下班感謝：每小時 58 分感謝要下班的人'],
+    ['relay_q2d', 'QQ 轉到 Discord'],
+    ['relay_d2q', 'Discord 轉到 QQ']];
+  function demoManage(p, b, car) {
+    var act = p.slice(9), rows = (D.sched[car] || {})[b.date] || {}, r = rows[b.hour], i;
+    function seat(row, pos) { for (var k = 0; k < row.seats.length; k++) if (row.seats[k].pos === pos) return row.seats[k]; return null; }
+    if (act === 'setting') { D.set[b.key] = b.value; return { ok: true, key: b.key, value: b.value }; }
+    if (act === 'action') return { ok: true, msg: '（示範）已重排' };
+    if (act === 'batch') {
+      var src = (D.sched[car] || {})[b.from] || {}, c = JSON.parse(JSON.stringify(src)), n = 0;
+      for (var h in c) { n++; if (!b.with_people) for (i = 0; i < c[h].seats.length; i++) c[h].seats[i] = { pos: c[h].seats[i].pos, name: null, role: null, bonus: null, tags: [] }; }
+      D.sched[car][b.to] = c;
+      return { ok: true, msg: '（示範）已複製 ' + n + ' 個時段' };
+    }
+    var s0 = r && seat(r, b.pos), nm = String(b['new'] || ''), m = null;
+    if (!s0) return null;
+    function put(s, v) { s.name = v.name; s.role = v.role; s.bonus = v.bonus; s.hold = !!v.hold; }
+    if (b.swap_from) { var s1 = seat(r, b.swap_from), t = { name: s0.name, role: s0.role, bonus: s0.bonus, hold: s0.hold }; put(s0, s1); put(s1, t); }
+    else if (b.hold) put(s0, { name: '車隊', role: 'hold', bonus: null, hold: true });
+    else if (!nm) put(s0, { name: null, role: null, bonus: null });
+    else {
+      for (i = 0; i < D.members.length; i++) if (D.members[i].name === nm) m = D.members[i];
+      var s6 = b.role === 's6' || (!b.role && b.pos === 'p2' && m && m.s6_bonus);
+      put(s0, { name: nm, role: s6 ? 's6' : 'pusher', bonus: m ? (s6 ? m.s6_bonus : m.bonus) : 0 });
+    }
+    return { ok: true, name: nm };
   }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function demoTick(car) {   // 每 3 秒模擬一個小變動：有人報班／取消／某格被鎖或解鎖
@@ -3165,7 +4467,9 @@ details.box.tutq>summary{min-height:52px}
           else if (p === '/car/link/members') out = { members: D.members, total: D.members.length };
           else if (p === '/car/link/signup') out = demoSignup(body || {});
           else if (p === '/car/link/cmd') out = demoCmd(body || {});
+          else if (p === '/car/link/borrow') { var br = demoBorrow(body || {}); if (br.st) return reject({ code: br.o.error, msg: br.o.message || '', status: br.st, body: br.o }); out = br.o; }
           else if (p === '/car/api/sheet') { var dr = demoSheet(body || {}); if (dr.st) return reject({ code: dr.o.error, msg: '', status: dr.st, body: dr.o }); out = dr.o; }
+          else if (/^\/car\/api\/(swap|batch|action|setting)$/.test(p) && (out = demoManage(p, body || {}, car))) {}
           else return reject({ code: 'not_found', status: 404 });
           resolve(JSON.parse(JSON.stringify(out)));
         } catch (e) { reject({ code: 'bad_json', status: 0 }); }
@@ -3183,7 +4487,7 @@ details.box.tutq>summary{min-height:52px}
   function schedule(ms) {
     if (pollT) clearTimeout(pollT);
     pollT = null;
-    if (!visible() || S.dead) return;
+    if (!visible() || S.dead || S.bOnly) return;     // 借用群沒有班表：不輪詢班表
     pollT = setTimeout(tick, ms == null ? pollDelay() : ms);
   }
   function tick() {
@@ -3206,7 +4510,7 @@ details.box.tutq>summary{min-height:52px}
   for (var pk = 0; pk < PK.length; pk++) document.addEventListener(PK[pk], poke, lopt(true));
   var lastWake = 0;
   function wake() {
-    if (!visible() || S.busy || !S.st || S.dead) return;
+    if (!visible() || S.busy || !S.st || S.dead || S.bOnly) return;
     var now = Date.now();
     if (now - lastWake < 3000 || now - S.lastOk < 2500) return;
     lastWake = now;
@@ -3227,9 +4531,16 @@ details.box.tutq>summary{min-height:52px}
     SH = {}; S.shRes = null; S.shDraft = {}; S.shCar = 0; S.shBusy = false;
     if (S.shPend && S.shPend.t) clearTimeout(S.shPend.t);
     S.shPend = null; clearTimeout(shBgT); shBgT = null;
+    bReset(); $('bOut').hidden = true; bTabs();
+    MG.sel = null; MG.move = false; MG.busy = false; MG.draft = {}; MG.sig = MG.stSig = MG.qfSig = '';
     gate('載入中…');
-    loadMe().then(function (ok) { if (ok) return loadState(true); }).then(function () {
-      if (S.st) { schedule(); loadMembers(); }
+    loadMe().then(function (ok) {
+      if (!ok) return;
+      // 班表與「是不是借用群」同時問，一般車隊不會因為多問一次而變慢
+      return Promise.all([loadState(true), bProbe()]);
+    }).then(function () {
+      if (S.bHub) bAfterState();
+      if (S.st && !S.bOnly) { schedule(); loadMembers(); }
     });
   }
   function start() {
@@ -3241,7 +4552,7 @@ details.box.tutq>summary{min-height:52px}
   }
   function startDemo() {
     S.demo = true; WANT_DEMO = false;
-    D = demoBuild();
+    D = demoBuild(); DB_ = null;
     S.myName = '我自己'; S.meName = ''; S.car = 1; S.st = null; S.stTxt = ''; S.stCar = 0; S.sel = {}; S.date = ''; S.members = null;
     $('demoBn').hidden = false;
     boot();

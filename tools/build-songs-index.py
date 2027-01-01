@@ -9,11 +9,13 @@
 規則與 js/app.js 的 loadSongs 完全一樣（改一邊要改另一邊）：
   台服 master 為主（tools/tc_source.py：Haruki 為主、缺檔退回 Sekai-World），
   日服 master（Sekai-World sekai-master-db-diff）補台服還沒實裝的曲目，標 jp:1。
-  units：各版本演唱角色所屬團體（依 musicVocals 出現順序、去重）；
+  units：各版本演唱角色所屬團體（依 musicVocals 出現順序、去重；愚人節版、演唱會版不算），
+    官方標籤（musicTags）是 vocaloid 而沒有 vs 的補上 vs（原唱是六位虛擬歌手以外的歌手，例：トキヲ・ファンカ）；
   lv／nt：各難度的等級與 Notes 數；abnV＝虛擬歌手版（original_song 也算）、abnS＝SEKAI 版、abn＝abnV||abnS||任一版本。
 jpp：台服曲在日服的上線時間（日服 musics.publishedAt；日服沒有這首就不放）。日服模式的「最新加入」照這個排，跟首頁日服新曲區同一個來源。
 jpa：台服曲在日服的 APPEND 等級（日服 musicDifficulties；沒有 APPEND 就不放）：歌曲詳情的「各伺服器收錄」比對兩服的 APPEND。
-輸出：export const SONGS = [{ id, title, composer, published, units, lv, nt, abn, abnV, abnS, jkt, jp?, jpp?, jpa? }]、export const BUILT
+jpn：日服 APPEND 的音符數，只在台服還沒有 APPEND 時放：單曲評分計算（js/pg-ratecalc.js）帶入總音符數用。
+輸出：export const SONGS = [{ id, title, composer, published, units, lv, nt, abn, abnV, abnS, jkt, jp?, jpp?, jpa?, jpn? }]、export const BUILT
 內容沒變就不寫檔。重跑：python3 tools/build-songs-index.py && python3 tools/stamp-assets.py
 """
 import datetime
@@ -42,7 +44,10 @@ def cu(c):
     return 'ln' if c <= 4 else 'mmj' if c <= 8 else 'vbs' if c <= 12 else 'wxs' if c <= 16 else 'n25' if c <= 20 else 'vs'
 
 
-def build(mlist, dlist, vlist, jp):
+UNIT_SKIP = {'april_fool_2022', 'streaming_live'}   # 只在這兩種版本出現的團體不算（伴奏版要算：有 12 首的 VS 只來自伴奏版）
+
+
+def build(mlist, dlist, vlist, jp, tags):
     """跟 loadSongs 裡的 build() 一行對一行"""
     lv, nt = {}, {}
     for d in dlist:
@@ -51,7 +56,7 @@ def build(mlist, dlist, vlist, jp):
     um, vV, vS, vAny = {}, {}, {}, {}
     for v in vlist:
         u = um.setdefault(v['musicId'], [])
-        for c in v.get('characters') or []:
+        for c in (v.get('characters') or []) if v.get('musicVocalType') not in UNIT_SKIP else []:
             cid = c.get('characterId')
             # 只有遊戲角色算團體；outside_character（原唱者等）的編號跟角色編號是兩套，以前 9 號原唱被當成心羽 → 誤標 VBS
             if c.get('characterType', 'game_character') != 'game_character':
@@ -67,6 +72,9 @@ def build(mlist, dlist, vlist, jp):
             vV[v['musicId']] = abn
         if t == 'sekai' and v['musicId'] not in vS:
             vS[v['musicId']] = abn
+    for t in tags:
+        if t.get('musicTag') == 'vocaloid' and 'vs' not in um.setdefault(t['musicId'], []):
+            um[t['musicId']].append('vs')
     out = []
     for x in mlist:
         i = x['id']
@@ -111,6 +119,8 @@ def compact(songs):
             row.append(s['jpp'] // 3600000 if s.get('jpp') else 0)   # 日服上線時間（小時，省位元組；前端乘回毫秒）
         if s.get('jpa'):
             row.append(s['jpa'])   # 日服 APPEND 等級（台服曲才放；台服 APPEND 常比日服晚實裝）
+        if s.get('jpn'):
+            row.append(s['jpn'])
         rows.append(row)
     return rows
 
@@ -176,9 +186,9 @@ def write_attr(ms, mv, jms, jmv):
 
 
 def main():
-    ms, md, mv = tw_json('musics.json'), tw_json('musicDifficulties.json'), tw_json('musicVocals.json')
+    ms, md, mv, mt = tw_json('musics.json'), tw_json('musicDifficulties.json'), tw_json('musicVocals.json'), tw_json('musicTags.json')
     try:
-        jms, jmd, jmv = jp_json('musics.json'), jp_json('musicDifficulties.json'), jp_json('musicVocals.json')
+        jms, jmd, jmv, jmt = jp_json('musics.json'), jp_json('musicDifficulties.json'), jp_json('musicVocals.json'), jp_json('musicTags.json')
     except Exception as e:
         print(f'日服 master 抓取失敗，不更新：{e}', file=sys.stderr)
         return 0
@@ -186,19 +196,22 @@ def main():
         print(f'曲目數不對（台服 {len(ms)}、日服 {len(jms)}），不更新', file=sys.stderr)
         return 0
     # 難度表／演唱版本表抓不到時 tw_json 回空陣列：以前只驗曲目數，照寫會讓台服每首歌的等級、Notes 數、團體與音源名整批變空
-    if not md or not mv or not jmd or not jmv:
-        print(f'難度或演唱版本表是空的（台服 {len(md)}／{len(mv)}、日服 {len(jmd)}／{len(jmv)}），不更新', file=sys.stderr)
+    if not all((md, mv, mt, jmd, jmv, jmt)):
+        print(f'難度、演唱版本或標籤表是空的（台服 {len(md)}／{len(mv)}／{len(mt)}、日服 {len(jmd)}／{len(jmv)}／{len(jmt)}），不更新', file=sys.stderr)
         return 0
-    tw = build(ms, md, mv, 0)
+    tw = build(ms, md, mv, 0, mt)
     jpub = {x['id']: x.get('publishedAt') or 0 for x in jms}
+    jan = {d['musicId']: d.get('totalNoteCount') for d in jmd if d.get('musicDifficulty') == 'append' and d.get('playLevel')}
     japp = {d['musicId']: d.get('playLevel') for d in jmd if d.get('musicDifficulty') == 'append' and d.get('playLevel')}
     for x in tw:
         if jpub.get(x['id']):
             x['jpp'] = jpub[x['id']]
         if japp.get(x['id']):
             x['jpa'] = japp[x['id']]
+        if jan.get(x['id']) and not x['nt'].get('append'):
+            x['jpn'] = jan[x['id']]
     have = {x['id'] for x in tw}
-    songs = tw + build([x for x in jms if x['id'] not in have], jmd, jmv, 1)
+    songs = tw + build([x for x in jms if x['id'] not in have], jmd, jmv, 1, jmt)
     rows = compact(songs)
     write_attr(ms, mv, jms, jmv)
     body = ',\n'.join(json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in rows)
@@ -209,7 +222,7 @@ def main():
           f'const R = [\n{body}\n];\n'
           "export const SONGS = R.map(r => { const o = { id: r[0], title: r[1], composer: r[2], published: r[3], units: r[4] ? r[4].split(',') : [],\n"
           "  lv: L(r[5]), nt: L(r[6]), abn: r[7] || r[8] || r[9], abnV: r[7], abnS: r[8], jkt: r[10] === null ? '' : (r[10] || 'jacket_s_' + String(r[0]).padStart(3, '0')) };\n"
-          '  if (r[11]) o.jp = 1; if (r[12]) o.jpp = r[12] * 3600000; if (r[13]) o.jpa = r[13]; return o; });\n')
+          '  if (r[11]) o.jp = 1; if (r[12]) o.jpp = r[12] * 3600000; if (r[13]) o.jpa = r[13]; if (r[14]) o.jpn = r[14]; return o; });\n')
     old = OUT.read_text(encoding='utf-8') if OUT.is_file() else ''
     strip = lambda t: '\n'.join(l for l in t.split('\n') if not l.startswith('export const BUILT'))
     if strip(old) == js.rstrip('\n') + '\n' or strip(old) == js:

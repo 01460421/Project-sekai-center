@@ -10,7 +10,8 @@ export async function stFindRun(rows, q) {
   const c2d = this._c2d || await this.dbGet('character2ds').then(x => (this._c2d = x), () => []);
   const mobs = this._mobs || await this.dbGet('mobCharacters').then(x => (this._mobs = x), () => []);
   const list = rows.slice(0, 150), hits = [], bad = new Set(); let done = 0;
-  const norm = t => this.normSong(t), nq = norm(q);
+  await this.loadT2s();   // 繁簡互通
+  const norm = t => this.zk(t), nq = norm(q);
   const one = async r => {
     const ck = r.kind + ':' + r.abn + ':' + r.sid;
     let lines = cache.get(ck);

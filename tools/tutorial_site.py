@@ -1,11 +1,13 @@
 """教學大全的站上編修（tools/build-tutorial.py 每次重建都會套用；也可以單獨跑 `python3 tools/build-tutorial.py --site`）。
 
 原檔（Google 文件）是車隊整理的，「基礎」一開頭就是車隊、拍蝦、S6 這些衝榜用語，剛入坑的人看不懂也找不到「怎麼變強」。
-這裡做三件事，都在資料這一層，畫面不用特別處理：
+這裡做五件事，都在資料這一層，畫面不用特別處理：
   1. 在「基礎」前面加「第一週新手」分類（NEWBIE）：遊戲在玩什麼、怎麼變強、每天該做什麼、火怎麼用、水晶存還是抽、
      該抽哪種池、活動怎麼玩、名詞小辭典、本站先用哪些功能。內容照台服（繁中服）的規則寫。
   2. 衝榜用語（TO_ADV）從「基礎」搬到「進階／衝榜」。
   3. 「卡是什麼」改寫成說明卡的用途（組隊、綜合力、技能），原本只有一句「官方名稱是成員」。
+  4. 刪掉原檔裡跟既有條目重複的舊版（DROP），舊版獨有的圖片併進保留的那則；「看完了」的舊鍵值對應寫成 TUT_MOVED。
+  5. 更正內文（FIXES）：數字以台服 master 為準，刪掉原檔的註腳記號、斷句與過期句子。
 每一則都附英文與日文（同樣的標籤結構），tools/build-tutorial.py 會把逐段對照寫進 tools/i18n/en.json、ja.json。
 """
 import re
@@ -51,69 +53,33 @@ NEWBIE = [
      '<p>キャラクターは4人ずつのオリジナルユニット5組（Leo/need、MORE MORE JUMP！、Vivid BAD SQUAD、ワンダーランズ×ショウタイム、25時、ナイトコードで。）と、初音ミクなどバーチャル・シンガー6人の計26人。メインストーリーとイベントストーリーは彼らと「セカイ」の物語で、このサイトのストーリーリーダーでも読めます。</p>'
      '<p>基本の流れは、毎日ライブして報酬を受け取る → クリスタルを貯めて好きなカードを引く → カードを育てる → イベントで報酬をもらう、の繰り返し。ランキングを狙わなくても十分楽しめるので、自分のペースで遊びましょう。</p>'],
     ['怎麼變強（綜合力是什麼）', '變強 怎麼變強 如何變強 綜合力 提升綜合力 養成 練卡 特訓 專精 技能等級 角色等級 新手',
-     '<p>這個遊戲的「變強」就是提高隊伍的<strong>綜合力</strong>：隊伍 5 張卡的數值加總，再加上區域道具、角色等級等加成。打得一樣好時，綜合力越高分數越高，活動拿到的活動 P 也跟分數有關。</p>'
-     '<p>新手照這個順序最划算：</p>'
-     '<ol><li><strong>練卡片等級</strong>：用練習譜和金幣升等；★3、★4 卡練滿後可以<strong>特訓</strong>，等級上限和數值都會再提高。</li>'
-     '<li><strong>讀卡面劇情</strong>：每張卡的前篇、後篇讀完都會加數值，需要的素材不多，很划算。</li>'
-     '<li><strong>升區域道具</strong>：在各個「世界」裡用金幣與種子等素材升級，加成對應角色、團體或屬性的卡。</li>'
-     '<li><strong>專精</strong>：重複抽到同一張卡就能升專精（最多 5 級），數值與活動加成都會變高；也可以用心願純結晶（俗稱音符）升。</li>'
-     '<li><strong>技能等級</strong>：用技能升級譜升，最高 Lv.4，技能（多半是提升分數）會變強。</li>'
-     '<li><strong>角色等級</strong>：用那位角色的卡打歌、每天打挑戰 LIVE 就會漲，等級越高綜合力加成越多。</li></ol>'
+     '<p>新手照這個順序。「變強」指提高隊伍的<strong>綜合力</strong>：5 張卡的數值加總，再加上區域道具、角色等級等加成。同樣的打歌表現，綜合力越高分數越高，活動 P 也跟分數有關。</p>'
      '<p>組隊時先放綜合力高、技能是「提升分數」的卡；活動期間再換上符合活動加成的角色與屬性。想算自己隊伍的綜合力，可以用本站的「組隊綜合力與倍率」。</p>',
-     '<p>"Getting stronger" in this game means raising your team\'s <strong>power</strong>: the stats of your five cards added up, plus bonuses from area items, character rank and so on. If you play equally well, higher power means a higher score, and event points depend on your score too.</p>'
-     '<p>For a new player this order pays off best:</p>'
-     '<ol><li><strong>Level up cards</strong> with practice scores and coins; once a ★3 or ★4 card is maxed you can do <strong>special training</strong>, which raises its level cap and stats again.</li>'
-     '<li><strong>Read card stories</strong>: reading each card\'s first and second episode adds stats and costs few materials.</li>'
-     '<li><strong>Upgrade area items</strong> in each SEKAI with coins, seeds and other materials; they boost cards of that character, unit or attribute.</li>'
-     '<li><strong>Master rank</strong>: pulling a duplicate of a card raises its master rank (up to 5), boosting stats and event bonus; wish crystals ("notes") work too.</li>'
-     '<li><strong>Skill level</strong>: raise it with skill-up scores, up to Lv.4, so the skill (usually a score boost) gets stronger.</li>'
-     '<li><strong>Character rank</strong> grows as you play with that character\'s cards and do the daily Challenge Live; higher rank adds more power.</li></ol>'
+     '<p>New players can follow this order. "Getting stronger" means raising your team\'s <strong>power</strong>: the stats of your five cards added up, plus bonuses from area items, character rank and so on. For the same play, higher power means a higher score, and event points depend on your score too.</p>'
      '<p>When building a team, start with high-power cards whose skill boosts score; during an event, swap in the characters and attribute the event boosts. To work out your team\'s power, use this site\'s Team Power &amp; Multiplier page.</p>',
-     '<p>このゲームで「強くなる」とは、ユニットの<strong>総合力</strong>を上げることです。編成した5枚の数値の合計に、エリアアイテムやキャラクターランクなどのボーナスが加わります。同じ精度なら総合力が高いほどスコアが上がり、イベントポイントもスコアで決まります。</p>'
-     '<p>初心者はこの順番がおすすめです。</p>'
-     '<ol><li><strong>カードのレベル上げ</strong>：練習用スコアとコインで上げます。★3・★4はレベル上限まで育てると<strong>特訓</strong>でき、上限と数値がさらに上がります。</li>'
-     '<li><strong>サイドストーリーを読む</strong>：各カードの前編・後編を読むと数値が上がり、必要な素材も少なくお得です。</li>'
-     '<li><strong>エリアアイテムの強化</strong>：各セカイでコインや種などの素材を使って強化すると、対応するキャラ・ユニット・属性のカードにボーナスがつきます。</li>'
-     '<li><strong>マスターランク</strong>：同じカードが重なるとマスターランク（最大5）が上がり、数値とイベントボーナスが増えます。願いの結晶（通称音符）でも上げられます。</li>'
-     '<li><strong>スキルレベル</strong>：スキルアップスコアで最大Lv.4まで上げると、スキル（主にスコアアップ）が強くなります。</li>'
-     '<li><strong>キャラクターランク</strong>：そのキャラのカードでライブしたり、毎日チャレンジライブをすると上がり、高いほど総合力ボーナスが増えます。</li></ol>'
+     '<p>初心者はこの順番で進めます。「強くなる」とは、ユニットの<strong>総合力</strong>を上げることです。5枚の数値の合計に、エリアアイテムやキャラクターランクなどのボーナスが加わります。同じ精度なら総合力が高いほどスコアが上がり、イベントポイントもスコアで決まります。</p>'
      '<p>編成は総合力が高くスコアアップスキルを持つカードから。イベント中はボーナス対象のキャラと属性に入れ替えます。自分のユニットの総合力はこのサイトの「編成総合力と倍率」で計算できます。</p>'],
     ['每天該做什麼', '每天 每日 日常 例行 該做什麼 挑戰 live 登入 新手',
-     '<ol><li><strong>領登入獎勵</strong>：每天都有水晶和素材。</li>'
-     '<li><strong>打一次挑戰 LIVE</strong>：每天限 1 次（凌晨 4:00 重置），蓋章可以拿免費水晶，從星期一連續打滿 7 天還能自選一份獎勵；也是升角色等級的主要方法。</li>'
-     '<li><strong>把火（LIVE BONUS）用掉</strong>：火會自己慢慢回，滿了就不再回，放著等於浪費，詳見〈體力（火）怎麼用〉。</li>'
-     '<li><strong>有活動就參加</strong>：活動期間打任何歌都能累積活動 P，換卡、水晶和素材；不用衝名次也很值得。</li>'
-     '<li><strong>去我的「世界」（豆森）採集</strong>：素材每天會重生，拿去做家具和提升綜合力的道具。</li></ol>'
      '<p>有空再做：看主線、活動劇情與區域對話（第一次看大多有水晶等獎勵）、參加虛擬 Live、完成任務頁的任務。</p>',
-     '<ol><li><strong>Collect the login bonus</strong>: crystals and materials every day.</li>'
-     '<li><strong>Play one Challenge Live</strong>: once a day (resets at 4:00 AM); each day stamps a card that gives free crystals, and seven days in a row from Monday lets you pick an extra reward. It is also the main way to raise character rank.</li>'
-     '<li><strong>Spend your Live Bonus ("fire")</strong>: it refills slowly and stops when full, so leaving it full wastes it; see "How do I use Live Bonus (fire)".</li>'
-     '<li><strong>Join the current event</strong>: any song you play adds event points for cards, crystals and materials; worth it even if you never aim for a ranking.</li>'
-     '<li><strong>Gather in MySekai</strong>: materials respawn every day; use them for furniture and power-boosting items.</li></ol>'
      '<p>When you have time: read the main story, event stories and area conversations (most give crystals or other rewards the first time), join Virtual Lives, and clear missions.</p>',
-     '<ol><li><strong>ログインボーナスを受け取る</strong>：毎日クリスタルと素材がもらえます。</li>'
-     '<li><strong>チャレンジライブを1回</strong>：1日1回（午前4:00リセット）。スタンプで無償クリスタルがもらえ、月曜から7日連続でプレイすると報酬を1つ選べます。キャラクターランクを上げる主な方法でもあります。</li>'
-     '<li><strong>ライブボーナス（通称火）を使い切る</strong>：少しずつ回復し、満タンになると止まるので、放置するとムダになります。詳しくは「ライブボーナス（火）の使い方」へ。</li>'
-     '<li><strong>イベントに参加</strong>：期間中はどの曲をプレイしてもイベントポイントが貯まり、カードやクリスタル、素材と交換できます。順位を狙わなくても十分お得です。</li>'
-     '<li><strong>マイセカイで素材集め</strong>：素材は毎日復活します。家具や総合力アップのアイテム作りに使いましょう。</li></ol>'
      '<p>時間があれば：メインストーリー、イベントストーリー、エリア会話を読む（初回はたいていクリスタルなどの報酬あり）、バーチャルライブに参加、ミッションをこなす。</p>'],
     ['體力（火）怎麼用', '火 體力 體 live bonus 倍率 回復 大罐 小罐 新手',
      '<p>畫面上方的火叫 <strong>LIVE BONUS</strong>，俗稱火或體：每 30 分鐘回 1 個，最多存 10 個，滿了就不再回。</p>'
-     '<p>打歌前可以選這場要燒幾個火（0～10）。燒越多，這場拿到的活動 P、經驗值等獎勵倍率越高：1 火是 5 倍、5 火是 23 倍，6 火以後每多一個加得越來越少，10 火是 35 倍。</p>'
+     '<p>打歌前可以選這場要燒幾個火（0～10）。燒越多，這場拿到的活動 P、經驗值與報酬倍率越高：1 火 5 倍、5 火 25 倍；6 火以後增加變少，10 火時活動 P 35 倍、經驗值與報酬 30 倍。</p>'
      '<p>新手建議：</p>'
      '<ul><li>活動期間把火用在活動上，每天至少把自然回的火用完。</li>'
      '<li>平常火快滿了就隨便打幾首用掉，不用省。</li>'
      '<li>回火的 LIVE BONUS 飲料（大罐、小罐）先留著，等活動想多拿獎勵時再喝。</li></ul>'
      '<p>想算活動要打幾場、要不要喝飲料，可以用計算中心的「活動試算」與「體力回復試算」。</p>',
      '<p>The flame at the top of the screen is the <strong>Live Bonus</strong>, called "fire" by players: it refills 1 every 30 minutes up to 10, and stops refilling when full.</p>'
-     '<p>Before a song you choose how many to burn (0 to 10). The more you burn, the bigger the multiplier on event points, EXP and other rewards for that song: 1 fire is ×5, 5 fire is ×23, after 6 each extra one adds less, and 10 fire is ×35.</p>'
+     '<p>Before a song you choose how many to burn (0 to 10). The more you burn, the bigger the multiplier on event points, EXP and other rewards for that song: 1 fire is ×5 and 5 fire is ×25; from 6 each extra one adds less, and 10 fire gives ×35 event points and ×30 EXP and rewards.</p>'
      '<p>Tips for new players:</p>'
      '<ul><li>During an event, spend fire on the event and use at least what refills each day.</li>'
      '<li>Outside events, play a few songs whenever it is nearly full; no need to save it.</li>'
      '<li>Keep Live Bonus drinks (large and small) for an event when you want extra rewards.</li></ul>'
      '<p>To plan how many songs an event needs or whether to drink, use Event Planner and Energy Recovery in the Calculator.</p>',
      '<p>画面上部の炎は<strong>ライブボーナス</strong>（通称火）です。30分ごとに1回復し、最大10個まで。満タンになると回復が止まります。</p>'
-     '<p>ライブ前に消費数（0～10）を選べます。多いほどイベントポイントや経験値などの報酬倍率が上がり、1個で5倍、5個で23倍、6個目からは伸びが小さくなり、10個で35倍です。</p>'
+     '<p>ライブ前に消費数（0～10）を選べます。多いほどイベントポイントや経験値などの報酬倍率が上がり、1個で5倍、5個で25倍。6個目からは伸びが小さくなり、10個でイベントポイント35倍、経験値と報酬30倍です。</p>'
      '<p>初心者向けのコツ：</p>'
      '<ul><li>イベント中はイベントで使い、少なくとも自然回復分は毎日使い切る。</li>'
      '<li>普段は満タンが近づいたら何曲かプレイして使う。貯める必要はありません。</li>'
@@ -136,24 +102,24 @@ NEWBIE = [
      '<li>3か月ごと（1・4・7・10月）にブルームフェス（フェス）ガチャがあり、★4確率が2倍で、いちばん強いスキルのカードが出ます。貯めて待つ人が多いです。</li></ul>'
      '<p>始めて数週間は、初心者ミッションやストーリー、イベントでクリスタルがたくさんもらえるので、少し引いてユニットを作れます。この先1年のガチャと、それぞれまでに何連貯まるかは、このサイトの「石貯め計画」で確認できます。</p>'],
     ['該抽哪種池', '該抽哪個 抽哪個 抽哪池 該抽哪池 卡池 招募 限定 生日 fes bfes 常駐 復刻 要不要抽 新手',
-     '<ul><li><strong>限定（期間限定招募）</strong>：限定卡只在這期出現，錯過要等復刻（通常隔一年左右）。喜歡的角色出限定卡最值得抽。</li>'
-     '<li><strong>Fes（絢爛慶典招募）</strong>：每 3 個月一次，★4 機率加倍（3% → 6%）；Fes 卡的技能最強，而且不復刻。想變強的話這是最划算的池。</li>'
-     '<li><strong>生日（生日招募）</strong>：角色生日前後開，生日卡能升角色等級，推角的生日池很多人會抽。</li>'
-     '<li><strong>一般／常駐</strong>：之後也抽得到的卡，除非剛好有很想要的，不然優先度最低。</li>'
-     '<li><strong>有償池</strong>：只能用有償水晶，不花錢的話可以不用看。</li></ul>'
-     '<p>一句話：<strong>喜歡的角色的限定卡 ＞ Fes ＞ 推角生日 ＞ 一般池</strong>。抽之前可以用本站的「抽卡模擬」試試手氣，「卡池列表」看每一池的機率提升卡（PU）。</p>',
-     '<ul><li><strong>Limited</strong>: limited cards appear only on that banner; if you miss one you wait for a rerun (usually about a year later). A limited card of a character you love is the best reason to pull.</li>'
-     '<li><strong>Fes (Bloom Festival)</strong>: every three months, with doubled ★4 rates (3% → 6%); Fes cards have the strongest skills and are never rerun. If you want to get stronger, this is the best-value banner.</li>'
-     '<li><strong>Birthday</strong>: opens around a character\'s birthday; birthday cards raise character rank, and many players pull for their favourite.</li>'
-     '<li><strong>Regular / permanent</strong>: cards you can still pull later, so the lowest priority unless one is exactly what you want.</li>'
-     '<li><strong>Paid banners</strong>: paid crystals only; skip them if you do not spend money.</li></ul>'
-     '<p>In one line: <strong>a limited card of your favourite &gt; Fes &gt; your favourite\'s birthday &gt; regular banners</strong>. Before pulling, try your luck in this site\'s Gacha Simulator and check each banner\'s rate-up cards (PU) in the Banner List.</p>',
-     '<ul><li><strong>限定（期間限定ガチャ）</strong>：限定カードはその回だけ。逃すと復刻（たいてい約1年後）まで待つことになります。好きなキャラの限定カードはいちばん引く価値があります。</li>'
-     '<li><strong>フェス（ブルームフェス）</strong>：3か月ごとに開催、★4確率2倍（3% → 6%）。フェス限のスキルが最も強く、復刻もありません。強くなりたいならいちばんお得です。</li>'
-     '<li><strong>誕生日（バースデーガチャ）</strong>：キャラの誕生日前後に開催。誕生日カードでキャラクターランクが上がり、推しの誕生日ガチャを引く人は多いです。</li>'
-     '<li><strong>通常・恒常</strong>：あとからでも引けるカード。どうしても欲しいカードがない限り優先度は最低です。</li>'
-     '<li><strong>有償ガチャ</strong>：有償クリスタル専用。課金しないなら見なくて大丈夫です。</li></ul>'
-     '<p>まとめると<strong>好きなキャラの限定 ＞ フェス ＞ 推しの誕生日 ＞ 通常ガチャ</strong>。引く前にこのサイトの「ガチャシミュレーター」で運試しをしたり、「ガチャ一覧」で各ガチャのピックアップ（PU）を確認できます。</p>'],
+     '<ul><li><strong>限定（期間限定招募）</strong>：限定卡只在這期出現，錯過要等復刻（通常隔一年左右）。</li>'
+     '<li><strong>Fes（絢爛慶典招募）</strong>：每 3 個月一次，★4 機率加倍（3% → 6%）；Bfes 卡的技能滿級最高 150%～160%（160% 需角色等級 100；一般 ★4 分數卡 120%～130%，同團編組的團分卡最高 150%），不復刻。</li>'
+     '<li><strong>生日（生日招募）</strong>：角色生日前後開，生日卡能升角色等級。</li>'
+     '<li><strong>一般／常駐</strong>：之後也抽得到的卡。</li>'
+     '<li><strong>有償池</strong>：只能用有償水晶抽。</li></ul>'
+     '<p>要特定角色：<strong>限定、生日池</strong>；要提高隊伍倍率：<strong>Fes</strong>。抽之前可以用本站的「抽卡模擬」試試手氣，「卡池列表」看每一池的機率提升卡（PU）。</p>',
+     '<ul><li><strong>Limited</strong>: limited cards appear only on that banner; if you miss one you wait for a rerun (usually about a year later).</li>'
+     '<li><strong>Fes (Bloom Festival)</strong>: every three months, with doubled ★4 rates (3% → 6%); Bfes card skills reach up to 150% to 160% at max level (160% needs character rank 100; regular ★4 score cards: 120% to 130%; unit score cards in a same-unit team: up to 150%) and are never rerun.</li>'
+     '<li><strong>Birthday</strong>: opens around a character\'s birthday; birthday cards raise character rank.</li>'
+     '<li><strong>Regular / permanent</strong>: cards you can still pull later.</li>'
+     '<li><strong>Paid banners</strong>: paid crystals only.</li></ul>'
+     '<p>For a specific character: <strong>limited and birthday banners</strong>; for a higher team multiplier: <strong>Fes</strong>. Before pulling, try your luck in this site\'s Gacha Simulator and check each banner\'s rate-up cards (PU) in the Banner List.</p>',
+     '<ul><li><strong>限定（期間限定ガチャ）</strong>：限定カードはその回だけ。逃すと復刻（たいてい約1年後）まで待つことになります。</li>'
+     '<li><strong>フェス（ブルームフェス）</strong>：3か月ごとに開催、★4確率2倍（3% → 6%）。Bフェス限のスキルは最大150%～160%（160%はキャラクターランク100が条件。通常の★4スコアアップは120%～130%、同ユニット編成のユニットスコアアップは最大150%）、復刻はありません。</li>'
+     '<li><strong>誕生日（バースデーガチャ）</strong>：キャラの誕生日前後に開催。誕生日カードでキャラクターランクが上がります。</li>'
+     '<li><strong>通常・恒常</strong>：あとからでも引けるカード。</li>'
+     '<li><strong>有償ガチャ</strong>：有償クリスタル専用。</li></ul>'
+     '<p>特定のキャラが目当てなら<strong>限定・誕生日ガチャ</strong>、ユニットの倍率を上げたいなら<strong>フェス</strong>。引く前にこのサイトの「ガチャシミュレーター」で運試しをしたり、「ガチャ一覧」で各ガチャのピックアップ（PU）を確認できます。</p>'],
     ['活動怎麼玩（要不要衝榜）', '活動 活動p 衝榜 排名 名次 加成 活動加成 交換所 新手',
      '<p>活動一期大約 8～9 天，一期接著一期。活動期間打歌就能累積<strong>活動 P</strong>：P 累積到門檻領獎勵，結算時再依 P 排名次。</p>'
      '<ul><li><strong>活動加成</strong>：每期會指定角色與屬性，隊伍放符合的卡，活動 P 會變多（本站的「加成卡參考」列出每期的加成卡）。</li>'
@@ -265,7 +231,7 @@ def steps(rows):
         f'<li>{_ic(k)}<strong>{t}</strong><span>{s}</span></li>' for k, t, s in rows) + '</ol>')
 
 
-FIRE = [1, 5, 10, 15, 19, 23, 26, 29, 31, 33, 35]   # 同 js/pg-calc.js 的 boost.solo
+FIRE = [1, 5, 10, 15, 20, 25, 27, 29, 31, 33, 35]   # 台服 boosts.json 的 eventPointRate
 
 
 def fire_chart(cap):
@@ -287,23 +253,29 @@ def fire_chart(cap):
 
 FIG = {
     '每天該做什麼': (
-        steps([('gift', '登入', '領水晶與素材'), ('mic', '挑戰 LIVE', '每天 1 次，拿水晶'), ('fire', '用掉火', '滿 10 個就不再回'),
-               ('flag', '參加活動', '打歌累積活動 P'), ('leaf', '豆森採集', '素材每天重生')]),
-        steps([('gift', 'Log in', 'Crystals and materials'), ('mic', 'Challenge Live', 'Once a day, earns crystals'), ('fire', 'Spend fire', 'Stops refilling at 10'),
-               ('flag', 'Join the event', 'Songs earn event points'), ('leaf', 'Gather in MySekai', 'Materials respawn daily')]),
-        steps([('gift', 'ログイン', 'クリスタルと素材'), ('mic', 'チャレンジライブ', '1日1回、クリスタル'), ('fire', '火を使う', '10個で回復が止まる'),
-               ('flag', 'イベントに参加', 'ライブでイベントP'), ('leaf', 'マイセカイで採集', '素材は毎日復活')])),
+        steps([('gift', '登入', '領水晶與素材'), ('mic', '挑戰 LIVE', '每天 1 次，凌晨 4:00 重置；蓋章拿免費水晶，星期一起連打 7 天可自選一份獎勵，也會升角色等級'),
+               ('fire', '用掉火', 'LIVE BONUS 每 30 分鐘回 1 個，滿 10 個就不再回'), ('flag', '參加活動', '打任何歌都累積活動 P，可換卡、水晶、素材'),
+               ('leaf', '豆森採集', '素材每天重生，用來做家具與提升綜合力的道具')]),
+        steps([('gift', 'Log in', 'Crystals and materials'), ('mic', 'Challenge Live', 'Once a day, resets at 4:00 AM; stamps give free crystals, 7 days in a row from Monday lets you pick a reward, and it raises character rank'),
+               ('fire', 'Spend fire', 'Live Bonus refills 1 every 30 minutes and stops at 10'), ('flag', 'Join the event', 'Any song earns event points for cards, crystals and materials'),
+               ('leaf', 'Gather in MySekai', 'Materials respawn daily; used for furniture and power-boosting items')]),
+        steps([('gift', 'ログイン', 'クリスタルと素材'), ('mic', 'チャレンジライブ', '1日1回、午前4:00リセット。スタンプで無償クリスタル、月曜から7日連続で報酬を1つ選択、キャラクターランクも上がる'),
+               ('fire', '火を使う', 'ライブボーナスは30分に1回復、10個で止まる'), ('flag', 'イベントに参加', 'どの曲でもイベントPが貯まり、カード・クリスタル・素材と交換'),
+               ('leaf', 'マイセカイで採集', '素材は毎日復活。家具や総合力アップのアイテムに使う')])),
     '怎麼變強（綜合力是什麼）': (
-        steps([('up', '練等級', '練習譜＋金幣'), ('star', '特訓', '★3、★4 練滿後'), ('book', '讀卡面劇情', '前篇、後篇都加數值'),
-               ('house', '升區域道具', '加成角色、團體、屬性'), ('layers', '專精與技能', '重複抽到、技能升級譜')]),
-        steps([('up', 'Level up', 'Practice scores + coins'), ('star', 'Special training', 'After maxing ★3 or ★4'), ('book', 'Read card stories', 'Both parts add stats'),
-               ('house', 'Area items', 'Boost characters, units, attributes'), ('layers', 'Master rank and skill', 'Duplicates, skill scores')]),
-        steps([('up', 'レベル上げ', '練習スコア＋コイン'), ('star', '特訓', '★3・★4を上限まで'), ('book', 'サイドストーリー', '前後編で数値アップ'),
-               ('house', 'エリアアイテム', 'キャラ・ユニット・属性'), ('layers', 'マスランとスキル', '重複・スキルスコア')])),
+        steps([('up', '練等級', '用練習譜＋金幣；★3、★4 練滿後可特訓，等級上限與數值再提高'), ('book', '讀卡面劇情', '前篇、後篇讀完各加一次數值'),
+               ('house', '升區域道具', '用金幣、種子等素材；加成對應的角色、團體、屬性'), ('star', '專精', '重複抽到同一張卡，或用心願純結晶（俗稱音符）；最多 5 級，數值與活動加成都提高'),
+               ('layers', '技能等級', '用技能升級譜，最高 Lv.4'), ('mic', '角色等級', '用該角色的卡打歌、每天打挑戰 LIVE；等級越高，綜合力加成越多')]),
+        steps([('up', 'Level up', 'Practice scores and coins; a maxed ★3 or ★4 can do special training for a higher cap and stats'), ('book', 'Read card stories', 'Each of the two parts adds stats once'),
+               ('house', 'Area items', 'Coins, seeds and other materials; boost matching characters, units, attributes'), ('star', 'Master rank', 'Pull a duplicate or use wish crystals ("notes"); up to 5, raises stats and event bonus'),
+               ('layers', 'Skill level', 'Skill-up scores, up to Lv.4'), ('mic', 'Character rank', 'Play with that character\'s cards and do the daily Challenge Live; higher rank adds more power')]),
+        steps([('up', 'レベル上げ', '練習用スコアとコイン。★3・★4は上限まで育てると特訓でき、上限と数値が上がる'), ('book', 'サイドストーリー', '前編・後編を読むごとに数値アップ'),
+               ('house', 'エリアアイテム', 'コインや種などの素材で強化。対応するキャラ・ユニット・属性にボーナス'), ('star', 'マスターランク', '同じカードの重複か願いの結晶（通称音符）。最大5、数値とイベントボーナスが増える'),
+               ('layers', 'スキルレベル', 'スキルアップスコアで最大Lv.4'), ('mic', 'キャラクターランク', 'そのキャラのカードでライブ、毎日のチャレンジライブ。高いほど総合力ボーナスが増える')])),
     '體力（火）怎麼用': (
-        fire_chart('橫軸是這場燒幾個火（0～10），柱上是獎勵倍率：前 5 個火加得最多，之後每多一個加得越來越少。'),
-        fire_chart('Fire burned in one song (0 to 10) along the bottom, reward multiplier above each bar: the first five add the most, each one after adds less.'),
-        fire_chart('横軸はその1曲で使う火の数（0～10）、棒の上が報酬倍率です。最初の5個の伸びが大きく、その後は1個ごとの伸びが小さくなります。')),
+        fire_chart('橫軸是這場燒幾個火（0～10），柱上是活動 P 倍率：前 5 個火每個加 4～5 倍，之後每個加 2 倍。'),
+        fire_chart('Fire burned in one song (0 to 10) along the bottom, event point multiplier above each bar: the first five add 4 to 5 each, later ones add 2 each.'),
+        fire_chart('横軸はその1曲で使う火の数（0～10）、棒の上がイベントポイント倍率です。最初の5個は1個ごとに4～5倍、その後は1個ごとに2倍ずつ増えます。')),
     '水晶該存還是抽': (
         steps([('gem', '存水晶', '任務、劇情、活動都會送'), ('heart', '遇到喜歡的卡', '抽；300 抽一定換得到'), ('star', '沒有就等 Fes', '每 3 個月，★4 機率加倍')]),
         steps([('gem', 'Save crystals', 'Missions, stories, events'), ('heart', 'A card you love?', 'Pull; 300 pulls guarantee it'), ('star', 'Otherwise wait for Fes', 'Every 3 months, double ★4')]),
@@ -355,11 +327,11 @@ FAQ = [
      '<li><strong>復刻</strong>：昔の限定カードがもう一度。逃したカードを引けます。</li>'
      '<li><strong>恒常</strong>：あとで通常ガチャからも引けるので、逃しても大丈夫。</li></ul>'],
     ['火（LIVE BONUS）要怎麼用', '火 體力 live bonus 倍率 怎麼用 燒火 fire energy',
-     '<p>火每 30 分鐘回 1 個、最多存 10 個。打歌前選這場燒幾個火，燒越多獎勵倍率越高（1 火 5 倍、10 火 35 倍）。活動期間用在活動上，平常快滿了就打幾首用掉。</p>'
+     '<p>火每 30 分鐘回 1 個、最多存 10 個。打歌前選這場燒幾個火，燒越多獎勵倍率越高（活動 P：1 火 5 倍、10 火 35 倍）。活動期間用在活動上，平常快滿了就打幾首用掉。</p>'
      '<p>倍率圖與省火的做法見「第一週新手」的〈體力（火）怎麼用〉。</p>',
-     '<p>Fire refills 1 every 30 minutes, up to 10. Before a song you choose how many to burn; the more you burn, the bigger the reward multiplier (1 fire ×5, 10 fire ×35). Spend it on events, and use it up when it is nearly full.</p>'
+     '<p>Fire refills 1 every 30 minutes, up to 10. Before a song you choose how many to burn; the more you burn, the bigger the reward multiplier (event points: 1 fire ×5, 10 fire ×35). Spend it on events, and use it up when it is nearly full.</p>'
      '<p>See the chart in "How do I use Live Bonus (fire)" under First week.</p>',
-     '<p>火は30分ごとに1回復、最大10個。ライブ前に使う数を選び、多いほど報酬倍率が上がります（1個で5倍、10個で35倍）。イベント中はイベントで使い、普段は満タンが近づいたら使い切りましょう。</p>'
+     '<p>火は30分ごとに1回復、最大10個。ライブ前に使う数を選び、多いほど報酬倍率が上がります（イベントポイント：1個で5倍、10個で35倍）。イベント中はイベントで使い、普段は満タンが近づいたら使い切りましょう。</p>'
      '<p>倍率の図は「最初の1週間」の「ライブボーナス（火）の使い方」にあります。</p>'],
     ['每天至少要做什麼', '每天 每日 日常 該做什麼 挑戰 live 重置 daily',
      '<p>登入領獎、打一次挑戰 LIVE（凌晨 4:00 重置）、把自然回的火用掉；有活動就參加。</p>'
@@ -385,17 +357,17 @@ FAQ = [
      '<p>Enter your in-game player ID (numbers only; tap your icon at the top left, then Profile) in Settings. It is stored on this device only, and syncs to your account once you log in.</p>',
      '<p>「設定」でゲーム内のプレイヤーID（数字のみ。左上のアイコン → プロフィールで確認できます）を入力します。IDはこの端末にだけ保存され、ログインするとアカウントに同期されます。</p>'],
     ['要登入嗎？登入可以做什麼', '登入 帳號 註冊 google discord 同步 login account',
-     '<p>大部分功能不用登入。用 Google 或 Discord 登入後，設定與持卡會雲端同步；帳號經管理員核准後，還能用 AI 助手、車隊排班、提問所與偵測通知。</p>',
-     '<p>Most features need no login. Log in with Google or Discord to sync your settings and owned cards; once an admin approves the account you can also use the AI assistant, team rooms, Q&amp;A and alerts.</p>',
-     '<p>ほとんどの機能はログイン不要です。GoogleかDiscordでログインすると設定と所持カードがクラウド同期され、管理者の承認後はAIアシスタント、車隊、質問所、通知も使えます。</p>'],
-    ['帳號審核要多久', '審核 核准 等待 多久 帳號 pending approve',
-     '<p>通常一天內會處理。等不及可以點右下角的客服按鈕，在「留言」問 omega。</p>',
-     '<p>Usually within a day. If you cannot wait, open the help button at the bottom right and ask omega under Message.</p>',
-     '<p>通常1日以内に対応します。急ぐ場合は右下のサポートボタンの「メッセージ」でomegaに聞いてください。</p>'],
+     '<p>大部分功能不用登入。用 Google 或 Discord 登入後，設定與持卡會雲端同步，還能用 AI 助手、車隊排班、提問所與偵測通知。</p>',
+     '<p>Most features need no login. Log in with Google or Discord to sync your settings and owned cards and to use the AI assistant, team rooms, Q&amp;A and alerts.</p>',
+     '<p>ほとんどの機能はログイン不要です。GoogleかDiscordでログインすると設定と所持カードがクラウド同期され、AIアシスタント、車隊、質問所、通知も使えます。</p>'],
+    ['帳號需要審核嗎', '審核 核准 等待 多久 帳號 停權 approve',
+     '<p>不需要。登入後就能使用全部功能，不必送申請，也不必先填玩家 ID。</p>',
+     '<p>No. Every feature is available as soon as you log in. There is no application, and you do not need to enter a player ID first.</p>',
+     '<p>不要です。ログインすればすべての機能を使えます。申請も、プレイヤーIDの入力も必要ありません。</p>'],
     ['AI 助手一天可以用幾次', 'ai 助手 次數 額度 幾次 重置 assistant quota',
-     '<p>登入且帳號核准後可以用，每天 20 次，台灣時間 00:00 重置。AI 的回答可能有誤，榜線、卡池等重要資訊請以遊戲內公告與站上資料為準。</p>',
-     '<p>Available after you log in and the account is approved: 20 a day, resetting at 00:00 Taiwan time. AI answers can be wrong; for borders, banners and other important facts, trust the in-game notices and the site\'s data.</p>',
-     '<p>ログインしてアカウントが承認されると使えます。1日20回、台湾時間0:00にリセット。AIの回答は誤りがあり得るので、ボーダーやガチャなど大事な情報はゲーム内のお知らせとサイトのデータを確認してください。</p>'],
+     '<p>登入後可以用，每天 20 次，台灣時間 00:00 重置。AI 的回答可能有誤，榜線、卡池等重要資訊請以遊戲內公告與站上資料為準。</p>',
+     '<p>Available after you log in: 20 a day, resetting at 00:00 Taiwan time. AI answers can be wrong; for borders, banners and other important facts, trust the in-game notices and the site\'s data.</p>',
+     '<p>ログインすると使えます。1日20回、台湾時間0:00にリセット。AIの回答は誤りがあり得るので、ボーダーやガチャなど大事な情報はゲーム内のお知らせとサイトのデータを確認してください。</p>'],
     ['換手機或清掉瀏覽器資料，設定會不見嗎', '備份 匯出 匯入 換手機 資料不見 同步 backup sync',
      '<p>沒登入時，設定、收藏、持卡與教學的閱讀進度都只存在這台裝置。換裝置前到「設定」按「匯出備份檔」，到新裝置再「匯入備份檔」；或登入帳號，資料會自動雲端同步。</p>',
      '<p>Without logging in, settings, favourites, owned cards and guide progress live only on this device. Before switching, use Export backup in Settings and Import backup on the new device; or log in and it syncs automatically.</p>',
@@ -405,9 +377,9 @@ FAQ = [
      '<p>Database pages (cards, songs, stories) are rebuilt automatically every day; events and rankings are fetched live. System status shows when each data file was last updated.</p>',
      '<p>カード・楽曲・ストーリーなどの図鑑データは毎日自動で再構築され、イベントとランキングはリアルタイムで取得しています。各データの最終更新日は「システム状態」で確認できます。</p>'],
     ['資料錯了或功能壞掉，怎麼回報', '回報 錯誤 bug 壞掉 客服 留言 建議 反映 report',
-     '<p>點右下角的客服按鈕，在「留言」寫給 omega（可選功能建議、問題回報、資料有誤），或按「回報問題」附上截圖與診斷資訊。omega 回覆會出現在客服視窗並亮紅點。</p>',
-     '<p>Open the help button at the bottom right and write to omega under Message (feature idea, bug report or wrong data), or use Report a problem to attach a screenshot and diagnostics. Replies show up in the help window with a red dot.</p>',
-     '<p>右下のサポートボタンの「メッセージ」でomegaに送るか（機能の提案・不具合・データの誤り）、「問題を報告」でスクリーンショットと診断情報を添えて送れます。返信はサポート画面に赤い点で届きます。</p>'],
+     '<p>點右下角的按鈕（手機在「更多」裡）打開小窗，按「給站長」寫給 omega（可選功能建議、問題回報、資料有誤，不使用 AI 額度），或按「回報問題」附上截圖與診斷資訊。有回覆時會亮紅點。</p>',
+     '<p>Open the panel from the button at the bottom right (under More on phones) and use Contact site owner to write to omega (feature idea, bug report or wrong data; no AI quota used), or use Report a problem to attach a screenshot and diagnostics. A red dot appears when there is a reply.</p>',
+     '<p>右下のボタン（スマホは「もっと」の中）でパネルを開き、「管理者へ」でomegaに送るか（機能の提案・不具合・データの誤り、AI の利用枠は不使用）、「問題を報告」でスクリーンショットと診断情報を添えて送れます。返信があると赤い点が付きます。</p>'],
     ['怎麼切換台服、日服或介面語言', '台服 日服 切換 伺服器 語言 英文 日文 簡體 server language',
      '<p>頁首的「台服」按鈕可以切換伺服器，卡池、活動、榜線都會跟著換；介面語言在「設定」選繁體中文、简体中文、English 或日本語。</p>',
      '<p>The server button in the header switches between Taiwan and Japan, and banners, events and borders follow. Pick the interface language (Traditional Chinese, Simplified Chinese, English or Japanese) in Settings.</p>',
@@ -441,7 +413,7 @@ FAQ_TR = {  # 問題標題的英日譯名
     '榜線多久更新？為什麼跟遊戲裡差一點': ('How often do borders update, and why do they differ a little from the game', 'ボーダーの更新頻度とゲームとのずれ'),
     '怎麼在首頁看到自己的排名': ('How do I see my own rank on the home page', 'ホームで自分の順位を見るには'),
     '要登入嗎？登入可以做什麼': ('Do I need to log in, and what does it unlock', 'ログインは必要？何ができる？'),
-    '帳號審核要多久': ('How long does account approval take', 'アカウント承認にかかる時間'),
+    '帳號需要審核嗎': ('Do accounts need approval', 'アカウントの承認は必要？'),
     'AI 助手一天可以用幾次': ('How many AI assistant questions per day', 'AIアシスタントは1日何回？'),
     '換手機或清掉瀏覽器資料，設定會不見嗎': ('Will I lose my settings on a new phone or after clearing data', '機種変更やデータ削除で設定は消える？'),
     '資料多久更新一次': ('How often is the data updated', 'データの更新頻度'),
@@ -485,6 +457,143 @@ KW_TR = {  # 搜尋關鍵字的英日版（英日介面搜尋教學時用）
     '本站新手可以先用哪些功能': ('site features beginner start how to use', 'サイト 機能 初心者 入門 使い方'),
 }
 
+# ---------- 重複條目：題目 → 保留的那則 ----------
+DROP = {
+    '什麼是七彩慶典招募': '什麼是七彩慶典招募（Cfes）',
+    '什麼是絢爛慶典招募': '什麼是絢爛慶典招募（Bfes）',
+    '什麼是招募附贈點數': '什麼是招募附贈點數（PU 條）',
+    '什麼是自動': '什麼是自動（AUTO）',
+    '什麼是炸房/跳車': '什麼是炸房／跳車',
+    '推隊的基本常見要素': '推隊的基本常見要素／如何養成一隻推隊',
+    '跳推及雙開至於多開的小技巧': '跳推、雙開及多開的小技巧',
+    '排位系統-RANK MATCH': '排位賽是什麼／解鎖條件',
+}
+
+
+def _img(n, w='', mx='560px'):
+    """站內教學圖；w＝小圖示的寬（放在字旁邊）、mx＝大圖的最大寬"""
+    st = (f'width:{w};height:auto;display:inline-block;vertical-align:middle;margin:0 8px 0 0' if w
+          else f'width:100%;max-width:{mx};height:auto;border-radius:var(--r-sm,10px);display:block;margin:8px 0')
+    return f'<img src="/tut-img/image{n}.webp" alt="" loading="lazy" style="{st}">'
+
+
+_RANKS = [('ビギナー 新手', 9), ('ブロンズ 青銅', 17), ('シルバー 白銀', 18), ('ゴールド 黃金', 23), ('プラチナ 白金', 3), ('ダイヤモンド 鑽石', 7), ('マスター 大師', 2)]
+_GODS = [('マスター 大師', 2), ('トップ 巔峰', 12), ('デミゴッド 亞神', 1), ('ゴッド 神', 11), ('オラクル 天啓', 16), ('クリエイター・ゴッド 創造神', 8), ('インフィニティ ∞', 24)]
+_CANVAS = '固定值 ★4 1500、生日 1200、★3 900、★2 600、★1 300，再乘區域道具與角色等級加成'
+_CANVAS_EX0 = '例：★4 同團同屬性、區域道具 Lv.20、角色等級加成 5% 時約 3375'   # 2026/12 以前的例子，換成台服目前上限
+_CANVAS_EX = '例：★4 同團同屬性、角色道具 Lv.17、團體與屬性道具 Lv.15、角色等級加成 5% 時約 2985'
+
+# 題目 → [(原文, 改成)]。重跑不會重複套用
+FIXES = {
+    '什麼是招募附贈點數（PU 條）': [('PU＝Pick Up，即機率提升的卡。</p>', 'PU＝Pick Up，即機率提升的卡。</p><p>' + _img(26) + '</p>')],
+    '什麼是 World Link 活動': [('版本更新內容 圖片）可刪', '版本更新內容 圖片）')],
+    # 台服 releaseConditions 1000000：5 首（日服 10 首）；rankMatchSeasons：兩服都是每季 1／4／7／10 月 1 日開始
+    '排位賽是什麼／解鎖條件': [
+        ('日服目前進行中為第 16 回「2026 SPRING」（2026/4/1 ~ 6/29）。</p>', '每季 1／4／7／10 月 1 日 12:00 開始，為期 3 個月。</p><p>' + _img(15) + '</p>'),
+        ('FULL COMBO 達 10 首以上（APPEND 不計）', 'FULL COMBO 5 首以上（日服 10 首；APPEND 不計）')],
+    '段位系統與初始段位': [(f'<td>{n}</td>', f'<td>{_img(i, "34px")}{n}</td>') for n, i in _RANKS],
+    '大師段位的細分（La. 分級）': [(f'<li><strong>{n}</strong>', f'<li>{_img(i, "34px")}<strong>{n}</strong>') for n, i in _GODS],
+    '排位賽報酬': [('<div class="img-note">🖼️ 羽稱號、花稱號的實際樣式　<a href="https://docs.google.com/document/d/1LWN-V9qC58GQsp7-itFBUwuR2rMnTc-jlk_ywYM6-mQ/edit?usp=drivesdk" target="_blank">前往教學文檔查看圖片 ↗</a></div>',
+               '<p>羽稱號：' + _img(13, mx='320px') + '</p><p>花稱號：' + _img(22, mx='320px') + '</p>')],
+    # skills 13：140% 那段 great、90% 那段 good；skills 7：判定強化 5.5／6／6.5／7 秒
+    '卡面技能種類（四星 Lv.4）': [('需保持 Good 判定', '保持 GREAT 以上 140%，出現 GOOD 以下後 90%')],
+    '技能效果與卡技能時機': [('（判卡的判定強化是 5.5 秒，但分數加成仍是 5 秒）', '（★4 判卡的判定強化 Lv.1 為 5.5 秒、Lv.4 為 7 秒，分數加成都是 5 秒）')],
+    # cardMysekaiCanvasBonuses 的三圍固定值合計；台服 2026/12 上限角色 Lv.17（34%）、團體與屬性 Lv.15（各 30%）：1500 ×（1＋94%＋5%）＝2985
+    'MySekai 畫布（無框畫）': [("每張約提升 <span class='hl'>2925 綜合力</span>。重複製作", f"綜合力<span class='hl'>{_CANVAS}</span>。{_CANVAS_EX}。重複製作"), (_CANVAS_EX0, _CANVAS_EX)],
+    'MySekai 畫布（繁中服官方名稱：無框畫）': [('每張約提升 2925 綜合力。', f'綜合力{_CANVAS}。{_CANVAS_EX}。'), (_CANVAS_EX0, _CANVAS_EX)],
+    'World Link 怎麼配隊伍': [
+        ('（理論為WL2四當期+一團分</p>', '（理論為WL2四當期+一團分）</p>'),
+        ('依然要五色屬性（理論為</p><p>WL3</p>', '依然要五色屬性</p>')],
+    '特殊池的排期及復刻': [
+        ('<p>通常在每年9月出現，____</p>', '<p>台服 2026 年開過 2 次：1/16～1/23、8/31～9/4</p>'),
+        ('<p>有償池區塊[e]</p>', ''), ('<p>有償池區塊</p>', ''),
+        ('服裝池參考上述有償池區塊的高級禮物招募', '服裝池參考〈什麼是付費池〉的高級禮物招募')],
+    '終章的機制': [('AUTO 機制與 99 AUTO 補償等待台服說明。', '')],
+    '自動該如何分配時間': [('<p>#WL2終章AUTO機制可能有變，等待台服說明。</p>', '')],
+}
+FIXES.update({
+    # 台服 areaItemLevels／shopItems（商店 5～11）加總；目前上限是遊戲內實際開放的等級，主資料庫已收到 Lv.20
+    '什麼是區域道具': [('分成角色、團體、屬性，目前角色最高為15等，團體單邊（有兩邊）最高也是15等，屬性單色單邊亦為15等，從0升到滿大約需要1.2億金幣及22700種子，10等以上需要使用水滴，台服在五週年之後上限將提升至20，需要龐大的水滴儲量，全升滿的區域道具加成為原始綜合力的90%，五週年後全升滿加成則為120%，另外，有副團體',
+                '分成角色、團體、屬性。</p><ul><li>台服目前上限（2026/12）：角色道具 Lv.17，團體與屬性道具（各兩個）Lv.15。</li><li>加成：三類都 Lv.15 時共 90%，角色道具 Lv.17 時共 94%。</li><li>全部道具 Lv.0→15：約 2.39 億金幣、22,400 種子；角色道具再到 Lv.17：約 2,600 萬金幣。</li><li>升 Lv.11 與 Lv.16 以上要用祈願水滴，見〈什麼是水滴〉。</li><li>主資料庫已有到 Lv.20 的資料，台服尚未開放：Lv.0→20 約 4.17 億金幣、37,400 種子，加成共 120%。</li></ul><p>有副團體')],
+    '什麼是水滴': [
+        ('區域道具等級到特定等級需用指定數量祈願水滴提升上限，目前上限 Lv.15，五週年後開到 Lv.20。', '區域道具升到特定等級時要用。台服目前上限（2026/12）：角色道具 Lv.17，團體與屬性道具 Lv.15。'),
+        ('<strong>開放上限所需水滴：</strong>', '<strong>升 Lv.11 所需：</strong>'),
+        ('初音未來區域道具 1（各世界合計 5）。</p><p><strong>獲取', '初音未來區域道具 1（各世界合計 5）。</p><p><strong>Lv.16 起每級所需：</strong>角色區域道具 10；團體 30；屬性 20；虛擬歌手團體 12；初音未來 2（各世界合計 10）。Lv.18 以上與團體、屬性的 Lv.16 以上只在主資料庫，台服尚未開放。</p><p><strong>獲取')],
+    # levels.json 的 card_skill_*、masterLessons.json 三項合計
+    '什麼是技能等級': [('每等所需心願碎片經驗：</p>', '★4 每等所需心願碎片經驗：</p>'),
+                ('<li>Lv.3→4：6000</li></ul>', '<li>Lv.3→4：6000</li></ul><p>生日卡 500／1500／3000，★3 25／75／150，★2 5／10／10，★1 1／2／2。</p>')],
+    '什麼是專精': [('（每等 +600 表現力）', '（每等表現力：★4 +600、生日卡 +540、★3 +450、★2 +300、★1 +150）')],
+})
+# worldBloomDifferentAttributeBonuses：1、2 種都是 0%
+FIXES['什麼是 World Link 活動'].append(('<p>2種屬性</p><p>50%</p><p>1種屬性</p><p>25%</p>', '<p>2種以下</p><p>0%</p>'))
+FIX_TR = [   # 上面改出來的新段落的英日譯文
+    ('在各個「世界」及現實世界中可以利用寶石及水滴和種子、金幣等素材升級，分成角色、團體、屬性。', 'Area items in each SEKAI and the real world are upgraded with gems, wish drops, seeds, coins and other materials, and come in character, unit and attribute types.', '各「セカイ」と現実世界のエリアアイテムは、宝石・しずく・種・コインなどの素材で強化でき、キャラ・ユニット・属性に分かれます。'),
+    ('台服目前上限（2026/12）：角色道具 Lv.17，團體與屬性道具（各兩個）Lv.15。', 'Current TW cap (Dec 2026): character items Lv.17, unit and attribute items (two each) Lv.15.', '台湾版の現在の上限（2026/12）：キャラアイテム Lv.17、ユニット・属性アイテム（各2つ）Lv.15。'),
+    ('加成：三類都 Lv.15 時共 90%，角色道具 Lv.17 時共 94%。', 'Bonus: 90% in total with all three types at Lv.15, 94% with character items at Lv.17.', 'ボーナス：3種とも Lv.15 で合計 90%、キャラアイテムが Lv.17 なら合計 94%。'),
+    ('全部道具 Lv.0→15：約 2.39 億金幣、22,400 種子；角色道具再到 Lv.17：約 2,600 萬金幣。', 'All items Lv.0→15: about 239 million coins and 22,400 seeds. Character items on to Lv.17: about 26 million coins more.', '全アイテム Lv.0→15：約2.39億コイン、種22,400個。キャラアイテムを Lv.17 まで：さらに約2,600万コイン。'),
+    ('升 Lv.11 與 Lv.16 以上要用祈願水滴，見〈什麼是水滴〉。', 'Reaching Lv.11, and every level from Lv.16, uses wish drops; see the wish drops entry.', 'Lv.11 と Lv.16 以上にはしずくが必要です。しずくの項目を参照。'),
+    ('主資料庫已有到 Lv.20 的資料，台服尚未開放：Lv.0→20 約 4.17 億金幣、37,400 種子，加成共 120%。', 'The master data already goes up to Lv.20, not yet open on TW: Lv.0→20 takes about 417 million coins and 37,400 seeds, for a 120% total bonus.', 'マスターデータには Lv.20 まであり、台湾版では未開放です：Lv.0→20 は約4.17億コイン、種37,400個、ボーナス合計 120%。'),
+    ('有副團體的虛擬歌手成員若編於該團中，則可以獲得綜合力加成', "Virtual Singer members with a sub-unit get the team power bonus when placed in that unit's team", 'サブユニット付きのバーチャル・シンガーはそのユニットの編成に入れると総合力ボーナスを得られます'),
+    ('繁中服官方名稱為祈願水滴。區域道具升到特定等級時要用。台服目前上限（2026/12）：角色道具 Lv.17，團體與屬性道具 Lv.15。', 'Officially called “wish drops” on TW. Used to raise area items to certain levels. Current TW cap (Dec 2026): character items Lv.17, unit and attribute items Lv.15.', '繁体字版の公式名称は「祈願水滴」。エリアアイテムを特定のレベルに上げるときに使います。台湾版の現在の上限（2026/12）：キャラアイテム Lv.17、ユニット・属性アイテム Lv.15。'),
+    ('升 Lv.11 所需：', 'To reach Lv.11:', 'Lv.11 に必要な数：'),
+    ('Lv.16 起每級所需：', 'Per level from Lv.16:', 'Lv.16 以降の1レベルごと：'),
+    ('角色區域道具 10；團體 30；屬性 20；虛擬歌手團體 12；初音未來 2（各世界合計 10）。Lv.18 以上與團體、屬性的 Lv.16 以上只在主資料庫，台服尚未開放。', 'Character items 10; unit 30; attribute 20; Virtual Singer unit 12; Hatsune Miku 2 (10 across all SEKAI). Lv.18 and up, and unit and attribute items from Lv.16, are only in the master data and not yet open on TW.', 'キャラ 10、ユニット 30、属性 20、バーチャル・シンガーのユニット 12、初音ミク 2（各セカイ合計 10）。Lv.18 以上と、ユニット・属性の Lv.16 以上はマスターデータのみで、台湾版では未開放です。'),
+    ('每個成員附帶的技能功能與倍率不同，上限皆為 Lv.4。★4 每等所需心願碎片經驗：', 'Each member has a different skill effect and multiplier; all cap at Lv.4. Wish piece EXP needed per level for ★4:', 'メンバーごとにスキルの効果と倍率が異なり、上限はどれも Lv.4 です。★4の各レベルに必要な経験値：'),
+    ('生日卡 500／1500／3000，★3 25／75／150，★2 5／10／10，★1 1／2／2。', 'Birthday cards 500/1500/3000, ★3 25/75/150, ★2 5/10/10, ★1 1/2/2.', '誕生日カード 500／1500／3000、★3 25／75／150、★2 5／10／10、★1 1／2／2。'),
+    ('可透過成員的專精特訓提升專精等級，提升該成員基礎表現力（每等表現力：★4 +600、生日卡 +540、★3 +450、★2 +300、★1 +150）。若成員附帶演出服裝或髮型（期間限定成員），可在對應專精等級解鎖其他顏色或髮型：', "Master rank is raised through a member's master rank training, boosting that member's base stats (per rank: ★4 +600, birthday +540, ★3 +450, ★2 +300, ★1 +150). If the member comes with a costume or hairstyle (limited members), other colors or hairstyles unlock at certain master ranks:", 'メンバーのマスターランク特訓でマスターランクを上げると、そのメンバーの基礎パフォーマンスが上がります（1ランクごとに ★4 +600、誕生日カード +540、★3 +450、★2 +300、★1 +150）。衣装や髪型付きのメンバー（期間限定メンバー）は、対応するマスターランクで別カラーや髪型が解放されます：'),
+    ('2種以下', '2 or fewer', '2属性以下'),
+    ('排位賽（ランクマッチ）是以「賽季」為單位、玩家 1v1 競爭分數的對戰模式，獨立於活動之外可平行進行。每季 1／4／7／10 月 1 日 12:00 開始，為期 3 個月。',
+     'Rank Match (ランクマッチ) is a season-based 1v1 score battle mode, separate from events and playable alongside them. A season starts at 12:00 on the 1st of January, April, July and October and lasts 3 months.',
+     'ランクマッチは「シーズン」単位でプレイヤー同士が 1v1 でスコアを競う対戦モードで、イベントとは独立して並行してプレイできます。シーズンは1・4・7・10月の1日12:00に始まり、3か月間です。'),
+    ('EXPERT 或 MASTER 難度 FULL COMBO 5 首以上（日服 10 首；APPEND 不計）', 'FULL COMBO 5 or more songs on EXPERT or MASTER (JP: 10; APPEND excluded)', 'EXPERT または MASTER で 5曲以上 FULL COMBO（日本版は10曲、APPEND は対象外）'),
+    ('保持 GREAT 以上 140%，出現 GOOD 以下後 90%', '140% while every note is GREAT or better, 90% after a GOOD or worse', 'GREAT以上を維持で140%、GOOD以下が出た後は90%'),
+    ('；回血卡、判卡也一樣有（★4 判卡的判定強化 Lv.1 為 5.5 秒、Lv.4 為 7 秒，分數加成都是 5 秒）。', '; heal and judgement cards have it too (a ★4 judgement card\'s judgement boost lasts 5.5 seconds at Lv.1 and 7 at Lv.4; the score boost is always 5 seconds).',
+     'があり、ライフ回復や判定強化のスキルも同じです（★4の判定強化はLv.1で5.5秒、Lv.4で7秒。スコアアップはどれも5秒間）。'),
+    ('繁中服官方名稱：無框畫。用卡面做的裝飾，綜合力', 'Official TW name: frameless painting. A decoration made from card art. Team power: ', '繁体字版の公式名称：無框畫。カードイラストで作る飾りで、総合力の'),
+    (_CANVAS, 'base ★4 1500, birthday 1200, ★3 900, ★2 600, ★1 300, then multiplied by area item and character rank bonuses', '基礎値は★4 1500、誕生日 1200、★3 900、★2 600、★1 300。これにエリアアイテムとキャラクターランクのボーナスが乗る'),
+    (f'。{_CANVAS_EX}。重複製作不會再次提升；花前製作過花後製作不再提升，反之亦然。',
+     '. Example: about 2985 for a ★4 with matching unit and attribute, character items at Lv.17, unit and attribute items at Lv.15 and a 5% character rank bonus. Crafting again won\'t raise it further; if you crafted the pre-training version, the post-training one won\'t raise it, and vice versa.',
+     '。例：★4でユニット・属性一致、キャラアイテムLv.17、ユニット・属性アイテムLv.15、キャラクターランク5%なら約2985。重複して作っても再度上がりません。特訓前を作っていれば特訓後を作っても上がらず、逆も同様です。'),
+    (f'畫布 = 用卡面做的裝飾，綜合力{_CANVAS}。{_CANVAS_EX}。',
+     'Canvas = a decoration made from card art. Team power: base ★4 1500, birthday 1200, ★3 900, ★2 600, ★1 300, then multiplied by area item and character rank bonuses. Example: about 2985 for a ★4 with matching unit and attribute, character items at Lv.17, unit and attribute items at Lv.15 and a 5% character rank bonus.',
+     'キャンバス＝カードイラストで作る飾り。総合力の基礎値は★4 1500、誕生日 1200、★3 900、★2 600、★1 300。これにエリアアイテムとキャラクターランクのボーナスが乗る。例：★4でユニット・属性一致、キャラアイテムLv.17、ユニット・属性アイテムLv.15、キャラクターランク5%なら約2985。'),
+    ('WL2（虛擬歌手）:五位V家，需五色屬性（理論為當期初音/MEIKO擇一+剩下四個當期）', 'WL2 (Virtual Singers): five Virtual Singers; needs all five attributes (ideal: current Miku or MEIKO + the other four current-event)',
+     'WL2（バーチャル・シンガー）：バーチャル・シンガー5人、5属性必要（理論は今回のミクか MEIKO のどちらか＋残り4人の今回カード）'),
+    ('WL2（終章原創角色）:比照WL2配置，但隊長位為要衝的角色（理論為WL2四當期+一團分）', "WL2 (final chapter, original characters): same as WL2, but the leader slot is the character you're pushing (ideal: four WL2 current-event + one unit-scaling)",
+     'WL2（終章・オリジナルキャラ）：WL2 と同じ構成だが、リーダー枠は走るキャラ（理論は WL2 の今回カード4枚＋ユニット人数型1枚）'),
+    ('WL2（終章虛擬歌手）:比照WL2配置，但只會吃四位當期所以第五位可以選高倍率卡，依然要五色屬性', 'WL2 (final chapter, Virtual Singers): same as WL2, but only four current-event cards count, so the fifth can be a high-multiplier card; still needs all five attributes',
+     'WL2（終章・バーチャル・シンガー）：WL2 と同じ構成だが、今回カードは4人分しか効かないので5人目は高倍率カードでOK。5属性は必要'),
+    ('台服 2026 年開過 2 次：1/16～1/23、8/31～9/4', 'TW ran it twice in 2026: 1/16 to 1/23 and 8/31 to 9/4', '台湾版は2026年に2回開催：1/16～1/23、8/31～9/4'),
+    ('服裝池參考〈什麼是付費池〉的高級禮物招募', 'For costume gachas, see the premium gift gacha in the paid gacha entry', '衣装ガチャは「有償ガチャとは」のプレミアムギフトガチャを参照'),
+    ('實際組卡可參考 WL 組隊教學，活動時間 72 小時。單卡技能上限調整成 140%，故推者滿倍率 3.52，理論跑者跑隊倍率 3.2。記得把主稱號改成自推的 wl2 T500 以內活動稱號（也可加加成）。總體有些差距，但活動加成基本上就是你在 wl2 的加成再 +15%。',
+     "For actual decks see the WL deck guide; the event lasts 72 hours. The per-card skill cap is set to 140%, so a pusher's max multiplier is 3.52 and a theoretical runner deck is 3.2. Remember to set your main title to your favorite's WL2 top-500 event title (it can add bonus too). There are some differences overall, but the event bonus is basically your WL2 bonus +15%.",
+     '実際の編成は WL 編成ガイドを参照。イベント期間は72時間。カード1枚のスキル上限が 140% に調整されるため、押し手の最大倍率は 3.52、走者編成の理論値は 3.2。メイン称号を推しの WL2 T500 以内のイベント称号に変えるのを忘れずに（ボーナスも付きます）。全体的に多少の差はありますが、イベントボーナスは基本的に WL2 でのボーナス +15%。'),
+    ('※此為wl2加成，wl1可見官網更新公告', '※These are WL2 bonuses; for WL1 see the official update notice', '※これは WL2 のボーナスです。WL1 は公式サイトの更新告知を参照'),
+    ('（官網「v3.4.0」版本更新內容 圖片）', '(official site “v3.4.0” update notes image)', '（公式サイト「v3.4.0」アップデート内容の画像）'),
+]
+DOC = 'https://docs.google.com/document/d/1LWN-V9qC58GQsp7-itFBUwuR2rMnTc-jlk_ywYM6-mQ/edit?usp=drivesdk'   # 教學原始文檔
+NOTE = re.compile(r'\[[a-z]\]')   # Google 文件的註腳記號 [a]、[b]…
+
+
+def fix(qa):
+    """刪重複條目＋更正內文；data/tutorial-data.js 與舊版 tutorial.html 的 QA 都走這支"""
+    names = {x['q'] for x in qa}
+    out = [dict(x) for x in qa if not (x['q'] in DROP and DROP[x['q']] in names)]
+    for x in out:
+        x['a'] = NOTE.sub('', x['a'])
+        for a, b in FIXES.get(x['q'], []):
+            if not (a in b and b in x['a']):   # 補在原文後面的（圖片）只補一次
+                x['a'] = x['a'].replace(a, b)
+    return out
+
+
+def moved(qa):
+    """{舊「分類::題目」: 保留那則的「分類::題目」}：「看完了」的紀錄用"""
+    at = {x['q']: x['cat'] + '::' + x['q'] for x in qa}
+    was = lambda q: 'adv' if q in ('什麼是炸房/跳車', '推隊的基本常見要素', '跳推及雙開至於多開的小技巧') else 'skill' if q == '排位系統-RANK MATCH' else 'basic'
+    return {was(a) + '::' + a: at[b] for a, b in DROP.items() if b in at}
+
+
 TAG = re.compile(r'<[^>]+>')
 HAN = re.compile(r'[\u3400-\u9fff]')
 
@@ -509,7 +618,7 @@ def pairs():
         out += [x for x in zip(a, b, c) if HAN.search(x[0])]   # 圖裡的數字（×35、0～10）不用翻
         out.append((q,) + (Q_TR.get(q) or FAQ_TR[q]))
         out.append((_kw,) + (KW_TR.get(q) or FAQ_KW_TR[q]))
-    return out
+    return out + FIX_TR
 
 
 def apply(cats, qa):
@@ -520,7 +629,7 @@ def apply(cats, qa):
             c['name'] = CAT_RENAME[c['id']][0]
     cats.insert(0, {'id': CAT_NEWBIE[0], 'name': CAT_NEWBIE[1], 'c': CAT_NEWBIE[2]})
     cats.insert(1, {'id': CAT_FAQ[0], 'name': CAT_FAQ[1], 'c': CAT_FAQ[2]})   # 常見問題排在第一週新手後面
-    qa = [dict(x) for x in qa if x.get('cat') not in (CAT_NEWBIE[0], CAT_FAQ[0])]
+    qa = fix([x for x in qa if x.get('cat') not in (CAT_NEWBIE[0], CAT_FAQ[0])])
     for x in qa:
         if x['cat'] == 'basic' and x['q'] in TO_ADV:
             x['cat'] = 'adv'

@@ -1,6 +1,6 @@
 /* 公開個人頁：持卡、B30、推角，本人按「公開」才有，預設不公開。
 
-   - 登入且核准的人：
+   - 登入且沒被停權的人：
        GET  /api/pub        自己的狀態 { pub: { slug, url, parts, updated_at } | null }
        POST /api/pub        { data } 公開或更新內容（第一次公開時產生一個亂數網址，之後更新沿用同一個）
        POST /api/pub/off    取消公開：整筆刪掉，網址立刻失效；之後再公開會是新的網址
@@ -64,7 +64,7 @@ function slugNew() {
 }
 const pubUrl = (env, slug) => String((env && env.OAUTH_BASE) || 'https://games.project-sekai-center.com').replace(/\/+$/, '') + '/u/' + slug;
 
-/* /api/pub*。呼叫端（api.js）已經確認登入、核准、Origin。 */
+/* /api/pub*。呼叫端（api.js）已經確認登入、沒被停權、Origin。 */
 export async function handlePubApi(req, env, url, user, out, readJson) {
   const db = env.DB, p = url.pathname, m = req.method;
   await schema(db);
@@ -98,8 +98,17 @@ export async function handlePubApi(req, env, url, user, out, readJson) {
 const DZ = { easy: 'EASY', normal: 'NORMAL', hard: 'HARD', expert: 'EXPERT', master: 'MASTER', append: 'APPEND' };
 const DC = { easy: '#5fbf52', normal: '#3f9fe0', hard: '#e8a23b', expert: '#e0476b', master: '#a65ed8', append: '#d873b8' };
 
+const siteOf = env => String((env && env.SITE_BASE) || 'https://project-sekai-center.com').replace(/\/+$/, '');
+/* 稀有度：用主站的遊戲圖（跟主站 js/rar.js 同一組檔案）。k 是使用者送來的字串，只認得「★1～4」「生日」，其他照字面印；
+   圖載不到時顯示 alt（★、生日），資訊不會不見 */
+function rarCell(site, k) {
+  const m = /^★([1-4])$/.exec(k), b = k === '生日';
+  if (!m && !b) return esc(k);
+  return `<img src="${esc(site)}/img/gx/rar_${b ? 'bday' : 'star'}.webp" alt="${b ? '' : '★'}" width="18" height="18" style="object-fit:contain;vertical-align:-4px;margin-right:3px">${b ? '生日' : m[1]}`;
+}
+
 export function renderPub(env, slug, d) {
-  const site = String((env && env.SITE_BASE) || 'https://project-sekai-center.com').replace(/\/+$/, '');
+  const site = siteOf(env);
   const P = d.parts || {}, name = d.name || '玩家';
   const bits = [];
   if (P.cards) bits.push(`持卡 ${P.cards.own}/${P.cards.total}`);
@@ -111,7 +120,7 @@ export function renderPub(env, slug, d) {
   if (P.oshi) body += `<section><h2>推角</h2><p class="big">${esc(P.oshi.name)}</p></section>`;
   if (P.cards) {
     body += `<section><h2>持卡</h2><p class="big">${P.cards.own}<small> / ${P.cards.total} 張（${P.cards.total ? Math.round(P.cards.own / P.cards.total * 100) : 0}%）</small></p>${bar(P.cards.own, P.cards.total)}`;
-    if (P.cards.by.length) body += '<table>' + P.cards.by.map(x => `<tr><td>${esc(x.k)}</td><td class="n">${x.own}/${x.total}</td><td class="w">${bar(x.own, x.total)}</td></tr>`).join('') + '</table>';
+    if (P.cards.by.length) body += '<table>' + P.cards.by.map(x => `<tr><td>${rarCell(site, x.k)}</td><td class="n">${x.own}/${x.total}</td><td class="w">${bar(x.own, x.total)}</td></tr>`).join('') + '</table>';
     body += '</section>';
   }
   if (P.b30) {
@@ -156,5 +165,5 @@ export async function handlePubPublic(req, env, url) {
   const html = r ? renderPub(env, m[1], JSON.parse(r.data))
     : '<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>找不到這個個人頁</title><body style="font-family:sans-serif;max-width:480px;margin:48px auto;padding:0 16px"><h1 style="font-size:19px">找不到這個個人頁</h1><p>這個網址可能已經取消公開了。</p></body></html>';
   return new Response(html, { status: r ? 200 : 404, headers: { ...h, 'content-type': 'text/html; charset=utf-8', 'x-frame-options': 'DENY',
-    'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" } });
+    'content-security-policy': "default-src 'none'; img-src " + new URL(siteOf(env)).origin + "; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" } });
 }

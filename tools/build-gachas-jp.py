@@ -2,16 +2,17 @@
 """產生 data/gachas-jp.js：網站切到「日服」時的卡池列表（卡池頁、活動日曆、活動頁的當期卡池、抽卡模擬用）。
 
 形狀跟 data/sekai-data.js 的 GACHAS（台服預測卡池，手工維護）一樣，前端換 import 就能用：
-  GACHAS = [{s, e, id, n, t, note, ch, u, eid, et, ech}, …]
+  GACHAS = [{s, e, sa, ea, id, n, t, note, ch, u, eid, et, ech}, …]
     s / e  開始／結束日（日本時間 UTC+9，'YYYY/MM/DD'）
+    sa / ea  開始／結束的時刻（epoch 分鐘）：截止多半是 11:59，只有日期會差半天，「/」查詢用它算剩多久
     id     卡池 id（字串；卡池、卡片、活動 id 兩服共用）
     n      卡池名（日服原名）
     t      池型：FES池／普通限定池／常駐池／生日池／復刻限定池／World Link池／World Link支援池／有償池／免費池／新手池／選角池／其他
            台服表把免費、新手、選角都記成「其他」，再由前端（js/app.js gachaTone）照中文池名細分；
            日服池名是日文認不出來，這裡直接給細分後的標籤（都在前端 TONES 裡）。
-    note   自動備註：FES 池「BFES/221期伴生」、有償池「有償水晶 3000 限 1 次」、生日池「同期另有歷年生日復刻 3 池」
+    note   自動備註：FES 池「BFES/221期伴生」、有償池與新手池「有償水晶 3000 限 1 次」（只收券的新手池「使用專用券」）、生日池「同期另有歷年生日復刻 3 池」
     ch     PU 角色，用台服表的簡稱（遙, 杏, 彰人…，順序照 gachaPickups；26 人都有寫「全員」）；有償／免費／新手／其他這類沒有主打角色的池留空
-    u      PU 裡虛擬歌手卡的副團（LN／MMJ／VBS／WS／25時，沒有副團寫「無副團」），多個用「, 」接
+    u      PU 裡虛擬歌手卡的副團（LN／MMJ／VBS／WS／25時，沒有副團寫「無副團」），多個用「, 」接；沒有虛擬歌手的箱活寫活動的團體
     eid    同期活動 id：卡池開始時正在跑（或兩天內要開始）、而且 PU 卡在那期活動加成卡（eventCards）裡；
            Memories 這種沒有活動卡的活動，認「活動名＋ガチャ」同名的池；
            WL 支援池與「[フィナーレチャプター]」池則是 14 天內要開始的那期 World Link。生日、復刻、有償池通常沒有。
@@ -182,6 +183,8 @@ def main():
             t = '普通限定池' if lim else '常駐池'
         elif g.get('isSelectCharacter') or 'セレクトキャラクター' in name:
             t = '選角池'
+        elif any(supply.get(cards[c].get('cardSupplyId')) == 'collaboration_limited' and ymd(cards[c].get('releaseAt') or 0) == ymd(g['startAt']) for c in pk_ids):
+            t = '普通限定池'   # 聯動池沒有同期活動：PU 是當天上架的聯動限定卡就算限定
         else:
             t = '其他'
         ch, u = [], []
@@ -198,6 +201,8 @@ def main():
         note = ''
         if t == 'FES池':
             note = ('BFES' if 'ブルーム' in name else 'CFES' if 'カラフル' in name else 'FES') + (f'/{e["id"]}期伴生' if e else '')
+        elif t == '新手池' and 'jewel' not in kinds and (paid or 'gacha_ticket' in kinds):
+            note = f'有償水晶 {paid[0]}' + (f' 限 {paid[1]} 次' if paid[1] else '') if paid else '使用專用券'
         elif t == '有償池' and paid:
             note = f'有償水晶 {paid[0]}' + (f' 限 {paid[1]} 次' if paid[1] else '')
         elif t == '生日池' and bday_rerun.get(bday_key(g)):
@@ -205,12 +210,14 @@ def main():
         et = ''
         if e:
             et = 'World Link' if e['eventType'] == 'world_bloom' else '混活' if (e.get('unit') or 'none') == 'none' else '箱活'
-        rows.append({'s': ymd(g['startAt']), 'e': ymd(g['endAt']), 'id': str(g['id']), 'n': name, 't': t, 'note': note,
+        if et == '箱活' and not u:   # 沒有虛擬歌手的箱活也要能用團體篩選
+            u.append(UNIT_LABEL.get(e.get('unit'), ''))
+        rows.append({'s': ymd(g['startAt']), 'e': ymd(g['endAt']), 'sa': g['startAt'] // 60000, 'ea': g['endAt'] // 60000, 'id': str(g['id']), 'n': name, 't': t, 'note': note,
                      'ch': '全員' if len(ch) >= len(CH_SHORT) else ', '.join(ch), 'u': ', '.join(u), 'eid': str(e['id']) if e else '', 'et': et, 'ech': ech_of(e) if e else ''})
 
     body = json.dumps(rows, ensure_ascii=False, separators=(',', ':'))
     text = (f'/* 由 tools/build-gachas-jp.py 產生,勿手改。日服卡池列表（{since_year}/01/01 起，日本時間），形狀同 data/sekai-data.js 的 GACHAS：\n'
-            '   {s 開始, e 結束, id, n 名稱, t 池型, note 自動備註, ch PU 角色簡稱, u 虛擬歌手副團, eid 同期活動, et 活動類型, ech 活動主角／WL 團} */\n'
+            '   {s 開始, e 結束, sa／ea 開始與結束的時刻（epoch 分鐘）, id, n 名稱, t 池型, note 自動備註, ch PU 角色簡稱, u 虛擬歌手副團, eid 同期活動, et 活動類型, ech 活動主角／WL 團} */\n'
             f'export const GACHAS={body};\n')
     if OUT.exists() and OUT.read_text(encoding='utf-8') == text:
         print(f'內容無變化,不更新 {OUT.name}（{len(rows)} 池）')

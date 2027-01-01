@@ -1,9 +1,11 @@
 /* ---------- 播放守門員：js/amp.js 掛上播放器時載入（在 js/offline.js 之後，包裝才會在最外層） ----------
    目標：音樂不會莫名其妙停住、卡住、跳歌，手機（iPhone Safari、Android Chrome）背景與鎖定畫面也一樣。
+   每個引擎各裝一份（本站播放器、AI 小窗的聊天音樂可能在同一頁；以前只顧第一個，另一個載不到下一首就永遠沒聲音）。
    引擎（js/app.js）本身不改，這裡跟 prefetch.js／offline.js 一樣「包一層、呼叫原本的」：
    · 卡住看門狗：在播（不是暫停、不是淡出中、引擎沒在 _recover）但 currentTime 一直不動 ——
        緩衝見底（readyState < 3）8 秒、或資料夠卻不走（解碼卡住；只在前景判斷，背景多半是來電之類的系統中斷）15 秒，
        就在同一個 audio 上重載、從剛才的秒數接著播（iPhone 背景只能沿用同一個元素，換 src 不換元素），電腦／Android 從 0 音量淡入。
+       從頭到尾一點資料都沒收到（來源掛住）的，3.5 秒就先換鏡像一次，不用等 8 秒。
        第 1、3 次重載原網址，第 2、4 次換下一個鏡像（_cands，跟 _altSrc 同一份）；同一首第 5 次就停下來、出一張說明卡（js/errmsg.js）。
        順利播了 30 秒就把次數減 1；全站 5 分鐘內重載超過 10 次也直接停（不要在壞網路上一直重載）。短暫緩衝（8 秒內）完全不動，畫面也不閃。
        計時只算「醒著的時間」：每拍最多算 1.5 秒（背景 10 秒），頁面被凍結、計時器被延後時不會誤判；回到前景時用實際時間補判一次。
@@ -22,10 +24,14 @@
    · 統計：卡住、重載、放棄、重複前進、背景被擋重試都送匿名統計碼（teleErr，管理頁「流量與錯誤」看得到），同一則一分鐘一次。
    · 安全閥：localStorage 'sekai-pg' = '0' 時整個不裝。 */
 
-import { notice } from '/js/errmsg.js?v=b1623a0061';
+import { notice } from '/js/errmsg.min.js?v=ea1659a194';
 
-const TICK = 1000, STALL = 8000, FROZEN = 15000, MAX_TRY = 4, WAIT = 8000, HOLD = 30000, CALM = 30000, BF_MAX = 30 * 60000, DBL = 2500;
-let A = null, H = {}, iv = 0, hold = null, bf = null, bgBlk = null, userAct = 0;
+const TICK = 1000, DEAD = 3500, STALL = 8000, FROZEN = 15000, MAX_TRY = 4, WAIT = 8000, HOLD = 30000, CALM = 30000, BF_MAX = 30 * 60000, DBL = 2500;
+const all = [];   // 已裝的引擎
+let last = null;   // 最後在播的那個：鎖定畫面的按鍵交給它
+
+function make(A, H) {
+let iv = 0, hold = null, bf = null, bgBlk = null, userAct = 0;
 let userPauseAt = 0, extPauseAt = 0, devAt = 0, inputAt = 0, lastAdv = { at: 0, tok: 0 }, recent = [];
 let W = { a: null, tok: 0, t: -1, acc: 0, wall: 0, prog: 0 };
 const st = { stall: 0, reload: 0, mirror: 0, giveup: 0, net: 0, dbl: 0, bg: 0, bf: 0, fix: 0, held: 0 };
@@ -44,13 +50,9 @@ const msPos = a => { try { if (cur(a)) A._msPos(a); } catch (e) {} };
 const user = () => userAct > 0 || now() - inputAt < 1000;   // 使用者剛點過、按過鍵（舊版播放列的下一首也算）
 const setPlay = a => { try { if (cur(a) && !playing()) A.setState({ playAbn: a._abn }); A._msSoon(); } catch (e) {} };
 
-export function init(app, h) {
-  if (A || !app || typeof app._newAudio !== 'function' || typeof app._wire !== 'function') return;
-  try { if (localStorage.getItem('sekai-pg') === '0') return; } catch (e) {}
-  A = app; H = h || {};
+function start() {
   hook();
   if (A._audio) watch(A._audio);   // 重新整理後接回的那首（_snapRestore）在這支載入前就接好了
-  ms();
   iv = setInterval(tick, TICK);
   addEventListener('offline', () => { const a = A._audio; if (a && playing() && !a.paused) holdNet(a); });
   addEventListener('online', () => setTimeout(netBack, 800));
@@ -63,10 +65,6 @@ export function init(app, h) {
   addEventListener('pageshow', e => { if (e.persisted) setTimeout(back, 300); });
   document.addEventListener('resume', () => setTimeout(back, 300));
 }
-/* 測試與除錯用 */
-export function stats() { return Object.assign({ hold: !!hold, userPauseAt, extPauseAt }, st); }
-export const _dbg = () => ({ A, W, hold });
-
 /* ---- 引擎包裝 ---- */
 function hook() {
   const wire = A._wire.bind(A);
@@ -82,9 +80,9 @@ function hook() {
   /* 使用者的播放／暫停／上下首（迷你播放器、全螢幕、空白鍵、待機畫面都走 _plCtl） */
   const pc = A._plCtl.bind(A);
   A._plCtl = function (act, ...x) {
-    if (act === 'toggle') {
-      if (playing()) userPauseAt = now();
-      else if (revive()) return;
+    if (act !== 'next' && act !== 'prev') {
+      if (act === 'pause' || (act !== 'play' && playing())) userPauseAt = now();
+      else if (!playing() && revive()) return;
     }
     userAct++;
     try { return pc(act, ...x); } finally { userAct--; }
@@ -160,12 +158,12 @@ function watch(a) {
     extPauseAt = now();   // 系統暫停（拔耳機、藍牙斷線、來電、其他 App 搶走聲音）：之後不自動接
   });
   a.addEventListener('error', () => { if (cur(a) && a._pgBusy && a.error && a.error.code !== 1) { a._pgBusy = 0; a._switching = false; } });   // 重載失敗：交給引擎的 _recover
-  a.addEventListener('playing', () => { if (!cur(a)) return; a._pgBusy = 0; a._pgGave = 0; if (bgBlk && bgBlk.a === a) bgBlk = null; });
+  a.addEventListener('playing', () => { if (!cur(a)) return; last = A; a._pgBusy = 0; a._pgGave = 0; if (bgBlk && bgBlk.a === a) bgBlk = null; });
   a.addEventListener('seeked', () => {
     if (!cur(a)) return;
     msPos(a);
     if (a._fo && !ios() && isFinite(a.duration)) {   // 淡出途中往回拖：把音量拉回來、取消淡出後的停止
-      const c = A._AC, full = A.state.plFull || a._full, end = full ? a.duration : Math.min(a._st + c.clip, a.duration);
+      const c = A._AC, end = A._endOf ? A._endOf(a) : A.state.plFull || a._full ? a.duration : Math.min(a._st + c.clip, a.duration);   // 聊天頁的引擎（js/himusic.js）沒有 _endOf
       if (a.currentTime < end - c.fout - 0.5) { a._fo = false; A._fadeTo(a, c.vol, .25); }
     }
   });
@@ -183,7 +181,7 @@ function tick() {
   if (!a || !playing() || a.paused || a.ended || a._fo || a._rec || !(a.currentSrc || a.src)) { W.a = null; return; }
   if (hold && hold.a === a) return;   // 斷網扣著：等 online 再接
   if (a._pgBusy) {   // 重載後等它出聲；等太久算這次失敗、直接進下一步（換鏡像／放棄）
-    if (t - a._pgBusy < WAIT) return;
+    if (t - a._pgBusy < (t - (a._dl || 0) < 3000 ? 25000 : WAIT)) return;
     a._pgBusy = 0;
     if (online()) stall(a, 'retry'); else holdNet(a);
     return;
@@ -196,6 +194,11 @@ function tick() {
   }
   W.acc += dt;
   const starving = a.readyState < 3;
+  const dl = t - (a._dl || 0) < 3000;   // 這 3 秒內還有收到資料
+  if (!a.readyState && !a._live && !dl && a._pgQ !== a._tok && W.acc >= DEAD && online()) {   // 完全沒回應：直接換鏡像（一首只快換一次）
+    a._pgQ = a._tok; const u = alt(a); if (u) { st.mirror++; tele('audio-stall ' + os() + ' dead ' + host(a)); W.a = null; reload(a, u, posOf(a), 'dead'); return; }
+  }
+  if (starving && dl && W.acc < 25000) return;   // 網路慢但有在進資料：重載會把載到的丟掉，再等
   if (starving ? W.acc < STALL : (W.acc < FROZEN || document.hidden)) return;
   if (!online()) { holdNet(a); return; }
   stall(a, starving ? 'buf' : 'frz');
@@ -306,28 +309,37 @@ function back() {
   const p = a.play(); if (p && p.then) p.then(() => setPlay(a), () => { try { A.setState({ playAbn: '' }); A._msSoon(); } catch (e) {} });
 }
 
-/* ---- Media Session：重新註冊，記下使用者意圖；iPhone 鎖定畫面顯示上一首／下一首 ---- */
+return { A, start, playing, revive, msPos, ios, stats: () => Object.assign({ hold: !!hold, userPauseAt, extPauseAt }, st), dbg: () => ({ A, W, hold }) };
+}
+
+export function init(app, h) {
+  if (!app || app.__pgOn || typeof app._newAudio !== 'function' || typeof app._wire !== 'function') return;
+  try { if (localStorage.getItem('sekai-pg') === '0') return; } catch (e) {}
+  app.__pgOn = 1;
+  const g = make(app, h || {}); all.push(g);
+  g.start(); ms();
+}
+/* 測試與除錯用（不給參數就是第一個裝上的） */
+const of = app => all.find(g => g.A === app) || (app ? null : all[0]);
+export function stats(app) { const g = of(app); return g ? g.stats() : {}; }
+export const _dbg = app => { const g = of(app); return g ? g.dbg() : { A: null }; };
+
+/* ---- Media Session：重新註冊，交給正在播（或最後在播）的引擎；iPhone 鎖定畫面顯示上一首／下一首 ---- */
 function ms() {
   const m = navigator.mediaSession; if (!m) return;
   const set = (k, fn) => { try { m.setActionHandler(k, fn); } catch (e) {} };
-  const byUser = fn => (...x) => { userAct++; try { fn(...x); } finally { userAct--; } };
-  set('play', () => {
-    const a = A._audio;
-    if (revive()) return;
-    if (!a) return;
-    const p = a.play(); if (p && p.catch) p.catch(() => {});
-    try { A.setState({ playAbn: a._abn || A.state.playAbn }); A._msSoon(); } catch (e) {}
-  });
-  set('pause', () => { userPauseAt = now(); const a = A._audio; if (!a) return; a.pause(); try { A.setState({ playAbn: '' }); A._msSoon(); } catch (e) {} });
-  set('stop', () => { userPauseAt = now(); A._playerStop(); });
-  set('nexttrack', byUser(() => { if (A._queue && A._queue.length) A._onEnded(); }));
-  set('previoustrack', byUser(() => { A._plCtl('prev'); msPos(A._audio); }));
+  const act = () => all.find(g => g.playing()) || (last && all.find(g => g.A === last)) || all[0];
+  set('play', () => { const g = act(); if (!g.playing()) g.A._plCtl(g.A._skip ? 'play' : 'toggle'); else if (g.A._audio && g.A._audio.paused && !g.revive()) g.A._audio.play().catch(() => {}); });
+  set('pause', () => { const g = act(); if (g.playing()) g.A._plCtl(g.A._skip ? 'pause' : 'toggle'); });
+  set('stop', () => { act().A._playerStop(); });
+  set('nexttrack', () => { act().A._plCtl('next'); });
+  set('previoustrack', () => { const g = act(); g.A._plCtl('prev'); g.msPos(g.A._audio); });
   set('seekto', d => {
-    const a = A._audio, t = d && +d.seekTime; if (!a || !isFinite(t)) return;
+    const g = act(), a = g.A._audio, t = d && +d.seekTime; if (!a || !isFinite(t)) return;
     if (!(a.duration > 0) || a.readyState < 1) { a._resume = Math.max(0, t); return; }   // 還沒載到長度：記著，onloadedmetadata 會跳過去
     const x = Math.max(0, Math.min(a.duration - 0.5, t));
     try { if (d.fastSeek && a.fastSeek) a.fastSeek(x); else a.currentTime = x; } catch (e) {}
-    msPos(a);
+    g.msPos(a);
   });
-  if (ios()) { set('seekbackward', null); set('seekforward', null); }
+  if (all[0].ios()) { set('seekbackward', null); set('seekforward', null); }
 }

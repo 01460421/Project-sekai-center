@@ -56,12 +56,11 @@ const CSS = `
 .kr-sub .kp-s span{display:inline-flex;align-items:center;gap:4px}
 .kr-sub .kp-s i{width:9px;height:9px;border-radius:50%;background:var(--c)}
 .kr-sub.kp-other .o,.kr-sub.kp-other .r{opacity:.45}
-/* 手機：分部面板精簡（角色自動換行、不用左右滑）＋一行說明，歌詞框才不會被擠到第一個畫面外面；編輯分部時照常展開 */
+/* 手機：分部面板精簡（角色自動換行、不用左右滑），放在歌詞框下面（karaoke.js）；說明平常只寫來源，按「編輯分部」才展開 */
 @media (max-width:860px){
   .kp-box{gap:6px;padding:8px 10px}
   .kp-box>.kp-row:first-child{flex-wrap:wrap;gap:6px}
   .kp-box>.kp-row:first-child>*{flex:none}
-  .kp-box>.kp-info{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }`;
 
 export function createParts(o) {
@@ -95,6 +94,7 @@ export function createParts(o) {
     const n = cx.lines.length, mk = cx.lines.filter((l, i) => l.text && Object.prototype.hasOwnProperty.call(man, lk(i))).length;
     const known = cx.lines.filter((l, i) => l.text && solo(partOf(i))).length;
     let s;
+    if (!edit) return esc(spP ? tr('分部：Sekaipedia') : ai ? tr('分部：AI 推測') : mk ? tr('分部：自己標的') : tr('還沒有分部資料'));
     if (spP) s = tr('分部：Sekaipedia 的標註；有錯可以按「編輯分部」改') + (mk ? '・' + tr('你自己改了 {0} 句').replace('{0}', mk) : '');
     else if (ai && mk) s = tr('分部：AI 推測，加上你自己改的 {0} 句').replace('{0}', mk);
     else if (ai) s = tr('分部：AI 聽歌推測，可能有誤；有錯可以按「編輯分部」改');

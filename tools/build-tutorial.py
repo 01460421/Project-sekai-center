@@ -78,6 +78,7 @@ def clean(frag):
             return f'<a href="{url}" target="_blank" rel="noopener">'
         return f'<{name}>'
     frag = re.sub(r'<(/?)(\w+)((?:\s[^>]*)?)>', tag, frag)
+    frag = re.sub(r'\[[a-z]\]|_{3,}', '', frag)   # Google 文件的註腳記號 [a]、[b]… 與未填的底線
     frag = re.sub(r'<p>\s*</p>', '', frag)
     frag = re.sub(r'\s{2,}', ' ', frag)
     return frag.strip()
@@ -90,8 +91,12 @@ def write_out(cats, qa):
     out = ROOT / 'data' / 'tutorial-data.js'
     body = ('// 教學大全：由 tools/build-tutorial.py 從教學原檔產生，勿手改（站上的編修在 tools/tutorial_site.py）\n'
             f'export const TUT_CATS = {json.dumps(cats, ensure_ascii=False)};\n'
-            f'export const TUT_QA = {json.dumps(qa, ensure_ascii=False)};\n')
+            f'export const TUT_QA = {json.dumps(qa, ensure_ascii=False)};\n'
+            f'export const TUT_DOC = {json.dumps(tutorial_site.DOC)};\n'
+            '// 併掉的重複條目：舊「分類::題目」→ 保留的那則（「看完了」的紀錄照這個搬）\n'
+            f'export const TUT_MOVED = {json.dumps(tutorial_site.moved(qa), ensure_ascii=False)};\n')
     out.write_text(body, encoding='utf-8')
+    fix_page(tutorial_site)
     pairs = tutorial_site.pairs()
     for i, lang in ((1, 'en'), (2, 'ja')):
         f = ROOT / 'tools' / 'i18n' / f'{lang}.json'
@@ -105,6 +110,19 @@ def write_out(cats, qa):
             f.write_text('{\n' + ',\n'.join(json.dumps(k, ensure_ascii=False) + ': ' + json.dumps(v, ensure_ascii=False) for k, v in d.items()) + '\n}\n', encoding='utf-8')
             print(f'  {lang}.json 補 {n} 條')
     return out, qa
+
+
+def fix_page(tutorial_site):
+    """舊版獨立頁 tutorial.html 內嵌的 QA 也套同一份刪除與更正"""
+    f = ROOT / 'tutorial.html'
+    t = f.read_text(encoding='utf-8')
+    m = re.search(r'const QA = (\[.*?\]);\n', t, re.S)
+    if not m:
+        return
+    new = json.dumps(tutorial_site.fix(json.loads(m.group(1))), ensure_ascii=False)
+    if new != m.group(1):
+        f.write_text(t[:m.start(1)] + new + t[m.end(1):], encoding='utf-8')
+        print('  tutorial.html 已套用更正')
 
 
 def site_only():

@@ -16,7 +16,7 @@ import { signToken, verifyToken, currentUser, issueSession } from './auth.js';
 import { hashPassword, verifyPassword, USERNAME_RE, normUsername, validPassword } from './passwords.js';
 import {
   getUser, passwordByUsername, passwordOfUser, insertPassword, updatePasswordHash,
-  failCount, addFail, clearFails, markGoodIp, createQQCode, qqCodeByKey, burnQQKey, deleteQQCode, useResetToken,
+  failCount, addFail, clearFails, markGoodIp, createQQCode, qqCodeByKey, burnQQKey, deleteQQCode, useResetToken, SIGNUP_IP_MAX,
 } from './db.js';
 
 const WIN = 15 * 60;              // 限流視窗
@@ -200,6 +200,8 @@ export async function handleAccounts(req, env, url) {
         if (!USERNAME_RE.test(username)) return out({ error: '帳號名需為 3～20 個小寫英文、數字或底線' }, 400);
         if (!validPassword(body.password)) return out({ error: '密碼需為 8～64 個字' }, 400);
         if (await passwordByUsername(env.DB, username)) return out({ error: '這個帳號名已經有人使用' }, 409);
+        // 真正的上限在 createQQUser；這裡先擋，免得走完 QQ 兩步才說不行
+        if ((await failCount(env.DB, 'signup', ip, 86400)) >= SIGNUP_IP_MAX) return out({ error: FAIL_MSG.signup_limit }, 429);
         payload = { username, hash: await hashPassword(body.password) };
       } else if (purpose === 'link') {
         const me = await currentUser(req, env);
@@ -233,6 +235,7 @@ const FAIL_MSG = {
   username_taken: '這個帳號名剛剛被別人註冊了，請換一個帳號名。',
   not_linked: '送出驗證碼的 QQ 沒有綁定這個帳號，無法重設密碼。',
   contested: '有其他 QQ 也送出了同一組驗證碼，為了安全這組碼已作廢。請重新取得，並注意不要讓別人看到後搶先送出。',
+  signup_limit: '這個網路今天建立的新帳號太多，請明天再試或換一個網路。',
   no_user: '找不到要綁定的網站帳號，請重新登入後再試。',
   error: '網站暫時出錯，請重新取得驗證碼再試一次。',
 };

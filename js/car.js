@@ -434,6 +434,18 @@ export function carMembers() {
     this.carABulkEnd(r, r && who + '：' + (sum('done') ? (act === 'cancel' ? '已取消 ' : '已報 ') + sum('done') + ' 個時段' : '沒有任何時段成功') + (sum('skip') ? '（跳過 ' + sum('skip') + '：沒開班' + (act === 'cancel' ? '或沒有他的報班' : '') + '）' : ''), no, x.rg.groups[0].date, r && !sum('done'));
   },
 
+  /* 按「「二車」有開」切車後那顆按鈕會消失：焦點接到報班按鈕（不接輸入框，手機才不會跳出鍵盤） */
+  _carAltFocus() {
+    let n = 0;
+    const go = () => {
+      const a = document.activeElement, b = document.querySelector('[data-car-guide="self"] .car-mini.pri');
+      if (a && a !== document.body && !a.closest('.car-alts')) return;   // 使用者已經移到別處
+      if (b && !document.querySelector('.car-alts button')) { try { b.focus({ preventScroll: true }); } catch (e) {} return; }
+      if (++n < 40) setTimeout(go, 50);
+    };
+    setTimeout(go, 0);
+  },
+
   async carASelf(act) {
     const s = this.state, st = this.carAState(), no = this.carNo(); if (!st) return;
     const x = this.carAInput(st); if (!x) return;
@@ -443,8 +455,14 @@ export function carMembers() {
     const sum = k => r ? r.out.reduce((n, d) => n + (Array.isArray(d[k]) ? d[k].length : 0), 0) : 0;
     /* 報班限制／取消期限擋下的原因（機器人回 why）優先顯示，比「沒開班或已鎖班」準 */
     const why = r ? r.out.reduce((a, d) => a.concat(Array.isArray(d && d.why) ? d.why : []), []).map(t => this.carFTxt(t)).filter((t, i, a) => t && a.indexOf(t) === i).join('；') : '';
-    this.carABulkEnd(r, r && (sum('done') ? (act === 'cancel' ? '已取消 ' : '已報班 ') + sum('done') + ' 個時段' : '沒有任何時段成功')
-      + (sum('skip') ? '（跳過 ' + sum('skip') + '：' + (why || (act === 'cancel' ? '這些時段沒有你的報班' : '沒開班或已鎖班')) + '）' : ''), no, x.rg.groups[0].date, r && !sum('done'));
+    /* 訊息一律帶車名（各車的班分開）；全部沒成功時寫原因，別台車同時段都有開就給一顆切換 */
+    const cars = this.carCars(this.carGuild()), hit = '「' + ((cars.find(c => c.no === no) || {}).name || '') + '」';
+    const rowsOf = n => { const cs = (this.state.carStates || {})[n]; return [].concat.apply([], x.rg.groups.map(g => g.hours.map(h => { const dd = cs && (cs.days || []).find(d => d.date === g.date && !d.xday); return dd && (dd.rows || []).find(q => q.hour === h); }))); };
+    const none = r && !r.fail && !sum('done'), my = none ? rowsOf(no) : [];
+    this.setState({ carAAlt: none && act !== 'cancel' ? cars.map(c => c.no).filter(n => n !== no && rowsOf(n).every(q => q && !q.locked)) : [] });
+    const rsn = why || (act === 'cancel' ? '這些時段沒有你的報班' : none && my.every(q => !q) ? '沒開班' : none && my.every(q => q && q.locked) ? '已鎖班' : '沒開班或已鎖班');
+    this.carABulkEnd(r, r && hit + (none ? x.rg.txt + ' ' + rsn : (act === 'cancel' ? '已取消 ' : '已報班 ') + sum('done') + ' 個時段' + (sum('skip') ? '（跳過 ' + sum('skip') + '：' + rsn + '）' : '')),
+      no, x.rg.groups[0].date, none);
   },
 
   async carACopy(withPeople) {
@@ -1064,7 +1082,7 @@ export function carMembers() {
         const pw = +m.power > 0 ? (+m.power / 10000).toFixed(1) + ' 萬' : '—';
         const uid = m.uid != null ? String(m.uid) : '';
         const mt = this.carMbMultiTxt(m);
-        return { uid, canEdit: admin && !!uid, name: String(m.name || '') || '（未命名）', id, hasId: !!id, mt, hasMt: !!mt,
+        return { uid, canEdit: admin && !!uid, name: String(m.name || '') || this.tl('（未命名）'), id, hasId: !!id, mt, hasMt: !!mt,
           bonus: fmt(m.bonus), s6: fmt(m.s6_bonus), s6Fg: +m.s6_bonus > 0 ? 'var(--car-s6)' : 'var(--text-3)', power: pw,
           al: al.length ? al.join('、') : '—', hasAl: al.length > 0, alTxt: '別名：' + al.join('、'),
           line: '倍率 ' + fmt(m.bonus) + ' · S6 ' + fmt(m.s6_bonus) + (mt ? ' · ' + mt : '') + (admin ? ' · 綜合 ' + pw : '') };
@@ -1123,7 +1141,7 @@ export function carMembers() {
       const rows = planned && Array.isArray(dd.onduty) ? dd.onduty.map(x => {
         x = x && typeof x === 'object' ? x : {};
         const has = !!x.name, v = has ? (x.voice ? OK : WARN) : NEU, k = has ? (x.checked ? OK : BAD) : NEU;
-        return { pos: String(x.pos || ''), has, name: has ? String(x.name) : '空', nameFg: has ? 'var(--ink)' : 'var(--text-3)', s6: has && x.role === 's6', runner: has && x.role === 'runner',
+        return { pos: String(x.pos || ''), has, name: has ? String(x.name) : this.tl('空'), nameFg: has ? 'var(--ink)' : 'var(--text-3)', s6: has && x.role === 's6', runner: has && x.role === 'runner',
           vShow: isDc && has, vTxt: has ? (x.voice ? '#' + String(x.voice) : '未進語音') : '', vBg: v.bg, vFg: v.fg,
           cShow: has, cTxt: has ? (x.checked ? '已簽到' : '未簽到') : '', cBg: k.bg, cFg: k.fg };
       }) : [];
@@ -2557,7 +2575,7 @@ export function carMembers() {
         return { g, k, label, val, ph, pick, raw: !pick, opts, dirty: val.trim() !== cur };
       });
       const dirty = fields.some(f => f.dirty);
-      return { g, name: String(p.name || '（未命名）'), anchor: !!p.anchor, me: !!p.me, fields,
+      return { g, name: String(p.name || this.tl('（未命名）')), anchor: !!p.anchor, me: !!p.me, fields,
         sbg: dirty ? 'var(--cta)' : 'var(--card)', sfg: dirty ? '#fff' : 'var(--text-2)', sbd: dirty ? 'transparent' : 'var(--border)' };
     }) : [];
     const setUi = (patch) => this.carBrUi(patch);
@@ -2578,7 +2596,7 @@ export function carMembers() {
       carBrMemberNote: !!d && !on && !adm,
       carBrMemberOnNote: on && !adm,
       carBrJoinVal: String(ui.join || ''),
-      carBrPeers: peers.map((p, i) => ({ name: String(p.name || '（未命名）'), anchor: !!p.anchor, me: !!p.me,
+      carBrPeers: peers.map((p, i) => ({ name: String(p.name || this.tl('（未命名）')), anchor: !!p.anchor, me: !!p.me,
         side: (p.anchor ? '跑者方' : '推手方') + ' · ' + (p.kind === 'qq' ? 'QQ 群' : 'Discord'),
         bt: i ? 'var(--border)' : 'transparent', bg: p.me ? 'color-mix(in oklab,var(--accent) 7%,var(--card))' : 'transparent' })),
       carBrIsAnchor: on && !!d.is_anchor,
@@ -3849,8 +3867,8 @@ export function carMembers() {
     { t: '遊戲情報推播', adm: 1, full: 1, b: '這項只在 Discord 設定，網頁設定分頁沒有對應區塊：在 Discord 打 /公告 遊戲情報，機器人會自動推播遊戲公告、Virtual Live、活動與卡池，並附一個通知身份組面板讓成員自己領。Live 走私訊、附「看過了」按鈕；「操作:排期」可以先預覽接下來的排程。' },
     { t: '班表圖與插畫背景', sel: '[data-sec="__bgimg"]', tab: 'settings', adm: 1, full: 1, b: '機器人貼的清單風班表圖可以換背景：在這裡上傳插畫到圖庫（會自動輪換），Discord 也能用 /班表 背景 切換。色段監控的門檻等參數不在這裡，在統計分頁的「色段監控」調，改了會即時預覽。' },
     { t: 'Google 試算表同步', sel: '[data-sec="__sheet"]', tab: 'settings', adm: 1, full: 1, b: '綁一張試算表之後，網頁、機器人、試算表三邊的改動會合併同步；可以在這裡檢查連線、看變更紀錄、選同步方向。' },
-    { t: '設定告一段落', sel: '[data-car-guide="btn"]', b: '之後想再看一次，按工具列的這顆按鈕；不想每次自動跳出來，按「不再顯示」。', adm: 1 },
-    { t: '就這些', sel: '[data-car-guide="btn"]', b: '之後想再看一次，按工具列的這顆按鈕；不想每次自動跳出來，按「不再顯示」。', mem: 1 },
+    { t: '設定告一段落', sel: '[data-car-guide="btn"]', prep: () => ({ carMoreOpen: true }), b: '之後想再看一次，按工具列的這顆按鈕；不想每次自動跳出來，按「不再顯示」。', adm: 1 },
+    { t: '就這些', sel: '[data-car-guide="btn"]', prep: () => ({ carMoreOpen: true }), b: '之後想再看一次，按工具列的這顆按鈕；不想每次自動跳出來，按「不再顯示」。', mem: 1 },
   ],
   /* 能改設定的管理員（排班身份組不算）：決定有沒有設定分頁、引導走不走設定類步驟、工具列按鈕叫什麼 */
   carGuideFull() { const gd = this.carGuild(), st = this.carAState(); return !!(st && st.role === 'admin') || !!(gd && gd.role === 'admin'); },
@@ -3988,7 +4006,7 @@ export function carMembers() {
   carPageVals(s, out) {
     const lk = this._carLinkOn, me = lk ? { qq: [1] } : s.me, api = this.GAMES_API;   // QQ 個人連結：當成已用 QQ 身分登入
     const segOn = on => on ? { bg: 'var(--card)', fg: 'var(--ink)', sh: 'var(--sh-xs)' } : { bg: 'transparent', fg: 'var(--text-2)', sh: 'none' };
-    const pill = on => on ? { bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
+    const pill = on => on ? { on: true, bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { on: false, bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
     const q = s.lgQQ;
     const qLeft = q ? Math.max(0, Math.ceil((q.exp - (q.now || Date.now())) / 1000)) : 0;
     out.carCodeOk = true;   // 模板以此判斷車隊程式已載入（app.js 的 lgVals 在沒載入時改給 carCodeWait／carCodeErr）
@@ -4035,7 +4053,7 @@ export function carMembers() {
         });
         return {
           pos, P: pos.toUpperCase(), h: r.hour, d: day.date, has, empty: !has,
-          name: String(se.name || ''), nm: String(se.name || ''), s6: se.role === 's6', runner: se.role === 'runner', bonus: hold ? '佔位' : fmt(se.bonus),
+          name: hold ? this.tl(String(se.name)) : String(se.name || ''), nm: String(se.name || ''), s6: se.role === 's6', runner: se.role === 'runner', bonus: hold ? '佔位' : fmt(se.bonus),
           tags: tags.slice(0, 3), hasMore: tags.length > 3, tagMore: '+' + Math.max(0, tags.length - 3),
           canTag: admin && has && !!se.fp,
           drag: admin && has && !xd ? 'true' : 'false',
@@ -4067,7 +4085,7 @@ export function carMembers() {
       // 報了但還沒上位也不在候補＝等管理員確認（車隊沒開自動確認時，網頁報班都是這個狀態）
       const myTxt = my ? (my.seat ? '我在 ' + my.seat.toUpperCase() : my.waitlist ? '我在候補' : '我已報班 · 待確認') : '';
       return {
-        hour: r.hour, d: day.date, slot: this.carSlot(r.hour), runner: rp ? String(rp.name) : String((st && st.p1) || '跑者'), ctype: String(r.car_type || ''),
+        hour: r.hour, d: day.date, slot: this.carSlot(r.hour), runner: rp ? String(rp.name) : String((st && st.p1) || this.tl('跑者')), ctype: String(r.car_type || ''),
         rCustom, rC: rCustom ? '1' : '', rBonus, rSub: [String(r.car_type || ''), rBonus].filter(Boolean).join(' · '),
         rFg: rCustom ? 'var(--accent-deep)' : 'var(--ink)', rFg2: rCustom ? 'var(--accent-deep)' : 'var(--text-3)',
         rEdit: runEdit, rRo: !runEdit, rCur: runEdit ? 'pointer' : 'default', rTitle: '點一下指定這個時段的跑者',
@@ -4088,13 +4106,13 @@ export function carMembers() {
     const open = admin && st && st.settings ? !!st.settings.schedule_open : null;
     const allLocked = rows.length > 0 && rows.every(r => r.locked);
 
-    /* 車分頁（車數不限，太多時橫向捲動）：每車顯示同一天「滿員時段／總時段」 */
+    /* 車分頁（車數不限，太多時橫向捲動）：每車顯示同一天「空位數」，跟班表標題的「缺」同一個算法 */
     const carTabs = cars.map(c => {
       const cs = sts[c.no], cd = cs && day ? ((cs.days || []).find(x => x.date === day.date && !!x.xday === !!day.xday)) : null;
       const n = cd ? (cd.rows || []).length : 0;
-      const full = cd ? (cd.rows || []).filter(r => (r.seats || []).filter(x => x && x.name).length >= 4).length : 0;
+      const lack = cd ? (cd.rows || []).reduce((a, r) => a + 4 - ['p2', 'p3', 'p4', 'p5'].filter(p => ((r.seats || []).find(x => x && x.pos === p) || {}).name).length, 0) : 0;
       const on = c.no === carNo;
-      return Object.assign({ v: String(c.no), n: c.name, sel: String(on), cnt: cs ? (n ? full + '/' + n : '—') : ((s.carStErr || {})[c.no] ? '!' : '…'), cntFg: on ? 'var(--accent-deep)' : 'var(--text-3)' }, segOn(on));
+      return Object.assign({ v: String(c.no), n: c.name, sel: String(on), cnt: cs ? (n ? (lack ? '缺 ' + lack : '滿') : '未開') : ((s.carStErr || {})[c.no] ? '!' : '…'), cntFg: on ? 'var(--accent-deep)' : 'var(--text-3)' }, segOn(on));
     });
     const dates = ((st && st.days) || []).map(d => Object.assign({ v: d.date, x: d.xday ? '1' : '', n: this.carDayLabel(d.date, today, d.xday), sel: String(!!day && d.date === day.date && !!d.xday === !!day.xday) }, pill(day && d.date === day.date && !!d.xday === !!day.xday)));
 
@@ -4186,7 +4204,7 @@ export function carMembers() {
         carPick: s.carPick || '', carPickRole: s.carPickRole || '',
         carMemOpts: mem.slice(0, 300).map(m => ({ v: m.name, n: m.name + (m.bonus ? ' · ' + fmt(m.bonus) : '') + (m.s6 ? ' · S6 ' + fmt(m.s6) : '') })),
         carPlaceBtn: s.carActBusy ? '處理中…' : (p.kind === 'empty' ? '排入' : '換人'),
-        carTagChips: palChips.map(x => Object.assign({}, x, { bd: s.carTagSel === x.id ? 'var(--ink)' : 'transparent' })),
+        carTagChips: palChips.map(x => Object.assign({}, x, { on: s.carTagSel === x.id, bd: s.carTagSel === x.id ? 'var(--ink)' : 'transparent' })),
         carTagScopeChips: [['shift', '只這一班'], ['member', '這個人長期']].map(([v, n]) => Object.assign({ v, n }, pill((s.carTagScope || 'shift') === v))),
         carTagIsMember: s.carTagScope === 'member',
         carTagDetail: s.carTagDetail || '', carTagUntil: s.carTagUntil || '', carTagMin: today,
@@ -4201,7 +4219,7 @@ export function carMembers() {
       carTmForm: !!s.carTmForm, carTmIsEdit: !!s.carTmId,
       carTmLabel: s.carTmLabel || '', carTmColor: this.CAR_HEX.test(String(s.carTmColor || '')) ? s.carTmColor : '#8b90b5',
       carTmDetail: s.carTmDetail || '', carTmVis: s.carTmVis === 'admin' ? 'admin' : 'all',
-      carTmColors: ((s.carTags && s.carTags.colors) || []).map(c => ({ v: c, bd: String(s.carTmColor).toLowerCase() === String(c).toLowerCase() ? 'var(--ink)' : 'transparent' })),
+      carTmColors: ((s.carTags && s.carTags.colors) || []).map(c => ({ v: c, on: String(s.carTmColor).toLowerCase() === String(c).toLowerCase(), bd: String(s.carTmColor).toLowerCase() === String(c).toLowerCase() ? 'var(--ink)' : 'transparent' })),
       carTmPrevBg: this.carTagStyle(s.carTmColor).bg, carTmPrevFg: this.carTagStyle(s.carTmColor).fg,
       carTmPrev: String(s.carTmLabel || '').trim() || '預覽',
       carTmSaveBtn: s.carActBusy ? '處理中…' : (s.carTmId ? '儲存變更' : '新增標籤'),
@@ -4267,7 +4285,9 @@ export function carMembers() {
       carGNameSaveTxt: s.carGNameBusy ? '儲存中…' : '儲存',
       carGNameErr: s.carGNameErr || '',
       carGuildOpen: guilds.length > 1 && !!s.carGuildOpen, carGuildArrow: s.carGuildOpen ? '▴' : '▾', carMultiGuild: guilds.length > 1,
-      carCarTabs: carTabs, carMultiCar: cars.length > 1,
+      carCarTabs: carTabs, carCurNm: curCar.name || '',
+      carAAlts: s.carAMsg && s.carAMsgBad ? (s.carAAlt || []).map(n => ({ v: String(n), n: '「' + ((cars.find(c => c.no === n) || {}).name || '') + '」有開' })) : [],
+      carMoreOpen: s.carMoreOpen ? 'true' : 'false', carMoreOpen1: s.carMoreOpen ? '1' : '', carMultiCar: cars.length > 1,
       carViewTabs: [['table', '表格'], ['board', '看板']].map(([v, n]) => Object.assign({ v, n, sel: String((s.carView || 'table') === v) }, segOn((s.carView || 'table') === v))),
       carIsTable: (s.carView || 'table') !== 'board', carIsBoard: s.carView === 'board',
       carIsAdmin: admin,

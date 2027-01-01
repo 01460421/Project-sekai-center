@@ -11,10 +11,12 @@
 預測時間已經過了 30 天以上還沒上的（多半是台服不會實裝的合作曲、或順序被調過），前端另外列「預測日已過」。
 
 輸出（epoch 毫秒）：
-  TW_PENDING = { built, songs, cards, events }
-    songs  [id, 曲名（日服）, 作曲, 日服公開, 預測台服, 來源, 曲繪素材名]
-    cards  [id, 角色, 稀有度（1–4，生日 9）, 屬性, 卡名（日服）, 素材名, 日服釋出, 預測台服, 來源]
-    events [id, 活動名（日服）, 類型, 團, 日服開始, 預測台服, 來源, 素材名]
+  TW_PENDING = { built, songs, cards, events, noCard }
+    songs  [id, 曲名, 作曲, 日服公開, 預測台服, 來源, 曲繪素材名, 日文名?]
+    cards  [id, 角色, 稀有度（1–4，生日 9）, 屬性, 卡名, 素材名, 日服釋出, 預測台服, 來源, 日文名?]
+    events [id, 活動名, 類型, 團, 日服開始, 預測台服, 來源, 素材名, 日文名?]
+    noCard [卡片 id]：data/cards-index-jp.js 還沒收（或素材還沒上架）的卡，卡片圖鑑開不了詳情，前端不給連結
+  名稱：台服 master 已經有這個 id（已排定）就用台服的，跟日文不同時把日文名附在最後一欄；台服還沒有的用日文名。
 內容沒變就不寫檔（built 不算）。
 
 用法：
@@ -71,6 +73,16 @@ def forecast():
     return ev, ga, evc
 
 
+def indexed_cards():
+    """卡片圖鑑開得了詳情的卡（日服索引，第 10 欄 0＝素材還沒上架，圖鑑不列）；讀不到索引回 None"""
+    p = ROOT / 'data' / 'cards-index-jp.js'
+    if not p.exists():
+        return None
+    s = p.read_text(encoding='utf-8')
+    rows = [json.loads(x) for x in re.findall(r'^(\[\d+,.*\]),?$', s, re.M)]
+    return {r[0] for r in rows if not (len(r) > 9 and r[9] == 0)} or None
+
+
 def main():
     now = int(time.time() * 1000)
     try:
@@ -90,6 +102,14 @@ def main():
         t = tw_row.get(key) or 0
         return t if t > now else None
 
+    def named(row, i, tw_row, key):
+        """台服已有正式名稱：第 i 欄換成台服的，日文名附在最後（搜尋兩種都要找得到）"""
+        n = ((tw_row or {}).get(key) or '').strip()
+        if n and n != row[i]:
+            row.append(row[i])
+            row[i] = n
+        return row
+
     songs = []
     for m in jm:
         pub = m.get('publishedAt') or 0
@@ -99,7 +119,7 @@ def main():
         if t is None:
             continue
         pred, src = (t, 'tw') if t else (plus_year(pub), 'rule')
-        songs.append([m['id'], m.get('title') or '', (m.get('composer') or '').strip(), pub, pred, src, m.get('assetbundleName') or ''])
+        songs.append(named([m['id'], m.get('title') or '', (m.get('composer') or '').strip(), pub, pred, src, m.get('assetbundleName') or ''], 1, tm.get(m['id']), 'title'))
 
     cards = []
     for c in jc:
@@ -117,7 +137,7 @@ def main():
             pred, src = fevc[c['id']], 'ev'
         else:
             pred, src = plus_year(rel), 'rule'
-        cards.append([c['id'], c.get('characterId') or 0, RAR[c['cardRarityType']], c.get('attr') or '', c.get('prefix') or '', c.get('assetbundleName') or '', rel, pred, src])
+        cards.append(named([c['id'], c.get('characterId') or 0, RAR[c['cardRarityType']], c.get('attr') or '', c.get('prefix') or '', c.get('assetbundleName') or '', rel, pred, src], 4, tcards.get(c['id']), 'prefix'))
 
     events = []
     for e in je:
@@ -133,14 +153,16 @@ def main():
             pred, src = fev[e['id']], 'ev'
         else:
             pred, src = plus_year(st), 'rule'
-        events.append([e['id'], e.get('name') or '', e.get('eventType') or '', e.get('unit') or '', st, pred, src, e.get('assetbundleName') or ''])
+        events.append(named([e['id'], e.get('name') or '', e.get('eventType') or '', e.get('unit') or '', st, pred, src, e.get('assetbundleName') or ''], 1, tev.get(e['id']), 'name'))
 
     for L, k in ((songs, 4), (cards, 7), (events, 5)):
         L.sort(key=lambda r: (r[k], r[0]))
     if len(events) < 3 or len(cards) < 10:
         print(f'對到的太少（活動 {len(events)}、卡片 {len(cards)}），資料不對，不覆寫')
         return 0
-    body = {'songs': songs, 'cards': cards, 'events': events}
+    idx = indexed_cards()
+    no_card = sorted(c[0] for c in cards if idx is not None and c[0] not in idx)
+    body = {'songs': songs, 'cards': cards, 'events': events, 'noCard': no_card}
     head = '/* 由 tools/build-tw-pending.py 產生，勿手改。「台服尚未實裝」總覽：日服有、台服還沒有的歌曲、卡片、活動與預測的台服上線時間。 */\n'
     text = json.dumps(body, ensure_ascii=False, separators=(',', ':'))
     if OUT.exists():

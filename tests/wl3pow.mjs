@@ -96,6 +96,7 @@ ok(okVs && noVs && wpSupport(D, e202, ch1, { own: { [okVs[0]]: [5, 4] } }).use.l
   '支援本章團的 VS 卡可以放後排，支援別團的不行');
 const finEv = D.events.find(e => e[6]), ft = finEv[9][0];
 const R12 = finEv[12];
+ok(finEv[9].length > 1 && finEv[9].every(t => wpMain(D, finEv, t, [5, 5, 5, 5, 5], 0, true).main === 520), '終章每一組候選隊都是五個團體的滿配加成 520%');
 ok(R12 && R12.limMax == null && Object.keys(R12.ec).length === 26 && Object.values(R12.ec).every(v => v === 25) && R12.lead === 20 && R12.title === 50,
   '終章規則照 master：26 張 WL3 限定卡各 25%、沒有張數上限（eventCardBonusLimits 只有 WL2 終章的 4 張）、隊長 20、主稱號 50');
 ok(R12.shuffle['3'] === 10 && R12.shuffle['4'] === 30 && R12.shuffle['5'] === 50 && !Object.keys(D.events.find(e => e[0] === 202)[12].shuffle).length,

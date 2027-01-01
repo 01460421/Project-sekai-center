@@ -56,10 +56,12 @@ export function pgEvxMembers() {
       const cs = []; for (let i = 1; i <= 26; i++) cs.push({ v: String(i), n: this.charName(i) || '#' + i });
       out.egCharOpts = [{ v: '', n: '全部角色' }].concat(cs);
       out.egChar = fc ? String(fc) : ''; out.egYear = fy; out.egUnit = fu;
-      out.egTypes = [['', '全部類型'], ['marathon', '一般'], ['cheerful_carnival', '嘉年華'], ['world_bloom', 'WL']].map(([v, n]) => Object.assign({ v, n, on: v === ft ? 'true' : 'false' }, chip(v === ft)));
+      out.egTypes = [['', '全部類型'], ['marathon', '馬拉松'], ['cheerful_carnival', '嘉年華'], ['world_bloom', 'World Link']].map(([v, n]) => Object.assign({ v, n, on: v === ft ? 'true' : 'false' }, chip(v === ft)));
       const hit = rows.filter(e => (!ft || e.type === ft) && (!fy || yr(e.s) === fy)
         && (!fu || (fu === 'mix' ? !e.unit && e.type !== 'world_bloom' : e.unit === fu))
         && (!fc || this.evxCids(e)[fc])).slice().reverse();
+      // 本期排第一張：未來的期數有十幾張，新到舊排下來本期會落在很後面
+      { const cur = this.eiAuto(rows), i = hit.indexOf(cur); if (i > 0) { hit.splice(i, 1); hit.unshift(cur); } }
       const pages = Math.max(1, Math.ceil(hit.length / PER)), p = Math.min(+s.egP || 0, pages - 1);
       out.egCount = '符合 ' + hit.length + ' 期';
       out.egEmpty = !hit.length;
@@ -70,7 +72,7 @@ export function pgEvxMembers() {
         const st = this.evxStat(e, now), t = T[e.type] || [e.type, '#8b93ac'];
         return { id: e.id, n: e.name, no: '第 ' + e.id + ' 期', img: e.abn ? this.ASSET + '/home/banner/' + e.abn + '/' + e.abn + '.webp' : '',
           date: this.ymd(e.s, 1) + '～' + this.ymd(e.a, 1), t: t[0], tBg: t[1], tFg: this.fgOn(t[1]),
-          u: e.unit && this.UNITS[e.unit] ? this.UNITS[e.unit].n : (e.type === 'world_bloom' ? 'World Link' : '混活'),
+          u: e.unit && this.UNITS[e.unit] ? this.UNITS[e.unit].n : (e.type === 'world_bloom' ? '' : '混活'),
           st: st ? st[0] : '', stBg: st ? st[1] : '', cur: e.id === +s.eiId ? 'var(--accent)' : 'var(--border)' };
       });
       return out;

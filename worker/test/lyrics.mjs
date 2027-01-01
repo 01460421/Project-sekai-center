@@ -220,7 +220,7 @@ ok((await callL('id=102&abn=0018_01', { env: Object.assign({}, envA, { GEMINI_AP
   ok(timeWindows(100).map(w => w.start + '-' + w.end).join() === '0-36,28-64,56-92,84-100', '時間區段切法');
   let calls = 0, saw429 = false; const offs = [];
   const fy = async (u, opt) => { u = String(u);
-    if (u.endsWith('/data/karaoke-yt.js')) return new Response('export const YT = {\n18:{"m":["XogSflwXgpw",100]}\n};\n', { status: 200 });
+    if (u.includes('/data/karaoke-yt.js')) return new Response('export const YT = {\n18:{"m":["XogSflwXgpw",100]}\n};\n', { status: 200 });
     if (u.includes('/v1beta/models?')) return new Response(JSON.stringify({ models: [{ name: 'models/gemini-9-flash', supportedGenerationMethods: ['generateContent'] }] }), { status: 200 });
     if (u.includes(':generateContent')) { calls++;
       const part = JSON.parse(opt.body).contents[0].parts[0], st = parseInt(part.video_metadata.start_offset);

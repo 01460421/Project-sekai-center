@@ -10,6 +10,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "support.min.js",
+      "use": "@vercel/static"
+    },
+    {
       "src": "js/**",
       "use": "@vercel/static"
     },
@@ -188,6 +192,217 @@
       }
     },
     {
+      "src": "/prosekai",
+      "dest": "/hi.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow, noai, noimageai"
+      }
+    },
+    {
+      "src": "/prosekai/keys",
+      "dest": "/api-keys.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow, noai, noimageai"
+      }
+    },
+    {
+      "src": "/hi",
+      "status": 308,
+      "headers": {
+        "Location": "/prosekai"
+      }
+    },
+    {
+      "src": "/helper",
+      "dest": "/helper.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow, noai, noimageai"
+      }
+    },
+    {
+      "src": "/qq",
+      "dest": "/qq.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow, noai, noimageai"
+      }
+    },
+    {
+      "src": "/pig",
+      "dest": "/pig.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow, noai, noimageai"
+      }
+    },
+    {
+      "src": "/sch",
+      "dest": "/sch.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow, noai, noimageai"
+      }
+    },
+    {
+      "src": "/starmap",
+      "dest": "/starmap.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noai, noimageai"
+      }
+    },
+    {
+      "src": "/theater",
+      "dest": "/theater.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noai, noimageai"
+      }
+    },
+    {
+      "src": "/soundprint",
+      "dest": "/soundprint.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noai, noimageai"
+      }
+    },
+    {
+      "src": "/echoes",
+      "dest": "/echoes.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noai, noimageai"
+      }
+    },
+    {
+      "src": "/assets",
+      "dest": "/assets.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noai, noimageai"
+      }
+    },
+    {
+      "src": "/live2d",
+      "dest": "/live2d.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noai, noimageai"
+      }
+    },
+    {
+      "src": "/botdemo",
+      "dest": "/botdemo.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noai, noimageai"
+      }
+    },
+    {
+      "src": "/pick",
+      "dest": "/pick.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noai, noimageai"
+      }
+    },
+    {
+      "src": "/manual",
+      "dest": "/manual.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noai, noimageai"
+      }
+    },
+    {
+      "src": "/classic",
+      "dest": "/index.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noai, noimageai"
+      }
+    },
+    {
+      "src": "/app",
+      "dest": "/app.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noai, noimageai"
+      }
+    },
+    {
       "src": "/event/schedule/distrib",
       "has": [
         {
@@ -796,6 +1011,50 @@
         }
       ],
       "dest": "/share/teampower.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/tool/make/sharezone",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:[Dd]iscordbot|[Tt]witterbot|[Ff]acebookexternalhit|line-poker|[Tt]elegram[Bb]ot|[Ll]inked[Ii]n[Bb]ot|[Ss]lackbot-[Ll]ink[Ee]xpanding|[Ww]hats[Aa]pp|[Bb]luesky [Cc]ardyb).*"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        }
+      ],
+      "dest": "/share/sharezone.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/tool/make/sharezone",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/sharezone.html",
       "check": true,
       "headers": {
         "cache-control": "private, no-store",
@@ -3797,31 +4056,7 @@
       }
     },
     {
-      "src": "/starmap",
-      "dest": "/starmap.html",
-      "headers": {
-        "cache-control": "public, max-age=0, must-revalidate",
-        "x-content-type-options": "nosniff",
-        "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
-        "x-frame-options": "SAMEORIGIN",
-        "x-robots-tag": "noai, noimageai"
-      }
-    },
-    {
       "src": "/theater.html",
-      "dest": "/theater.html",
-      "headers": {
-        "cache-control": "public, max-age=0, must-revalidate",
-        "x-content-type-options": "nosniff",
-        "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
-        "x-frame-options": "SAMEORIGIN",
-        "x-robots-tag": "noai, noimageai"
-      }
-    },
-    {
-      "src": "/theater",
       "dest": "/theater.html",
       "headers": {
         "cache-control": "public, max-age=0, must-revalidate",
@@ -3845,31 +4080,7 @@
       }
     },
     {
-      "src": "/soundprint",
-      "dest": "/soundprint.html",
-      "headers": {
-        "cache-control": "public, max-age=0, must-revalidate",
-        "x-content-type-options": "nosniff",
-        "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
-        "x-frame-options": "SAMEORIGIN",
-        "x-robots-tag": "noai, noimageai"
-      }
-    },
-    {
       "src": "/echoes.html",
-      "dest": "/echoes.html",
-      "headers": {
-        "cache-control": "public, max-age=0, must-revalidate",
-        "x-content-type-options": "nosniff",
-        "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
-        "x-frame-options": "SAMEORIGIN",
-        "x-robots-tag": "noai, noimageai"
-      }
-    },
-    {
-      "src": "/echoes",
       "dest": "/echoes.html",
       "headers": {
         "cache-control": "public, max-age=0, must-revalidate",
@@ -4013,31 +4224,7 @@
       }
     },
     {
-      "src": "/assets",
-      "dest": "/assets.html",
-      "headers": {
-        "cache-control": "public, max-age=0, must-revalidate",
-        "x-content-type-options": "nosniff",
-        "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
-        "x-frame-options": "SAMEORIGIN",
-        "x-robots-tag": "noai, noimageai"
-      }
-    },
-    {
       "src": "/live2d.html",
-      "dest": "/live2d.html",
-      "headers": {
-        "cache-control": "public, max-age=0, must-revalidate",
-        "x-content-type-options": "nosniff",
-        "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
-        "x-frame-options": "SAMEORIGIN",
-        "x-robots-tag": "noai, noimageai"
-      }
-    },
-    {
-      "src": "/live2d",
       "dest": "/live2d.html",
       "headers": {
         "cache-control": "public, max-age=0, must-revalidate",
@@ -4101,18 +4288,6 @@
       }
     },
     {
-      "src": "/botdemo",
-      "dest": "/botdemo.html",
-      "headers": {
-        "cache-control": "public, max-age=0, must-revalidate",
-        "x-content-type-options": "nosniff",
-        "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
-        "x-frame-options": "SAMEORIGIN",
-        "x-robots-tag": "noai, noimageai"
-      }
-    },
-    {
       "src": "/pick.html",
       "dest": "/pick.html",
       "headers": {
@@ -4125,20 +4300,20 @@
       }
     },
     {
-      "src": "/pick",
-      "dest": "/pick.html",
+      "src": "/hi.html",
+      "dest": "/hi.html",
       "headers": {
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
-        "referrer-policy": "strict-origin-when-cross-origin",
+        "referrer-policy": "no-referrer",
         "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
-        "x-robots-tag": "noai, noimageai"
+        "x-robots-tag": "noindex, nofollow, noai, noimageai"
       }
     },
     {
-      "src": "/sch.html",
-      "dest": "/sch.html",
+      "src": "/helper.html",
+      "dest": "/helper.html",
       "headers": {
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
@@ -4149,7 +4324,31 @@
       }
     },
     {
-      "src": "/sch",
+      "src": "/qq.html",
+      "dest": "/qq.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow, noai, noimageai"
+      }
+    },
+    {
+      "src": "/pig.html",
+      "dest": "/pig.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noindex, nofollow, noai, noimageai"
+      }
+    },
+    {
+      "src": "/sch.html",
       "dest": "/sch.html",
       "headers": {
         "cache-control": "public, max-age=0, must-revalidate",
@@ -4173,18 +4372,6 @@
       }
     },
     {
-      "src": "/manual",
-      "dest": "/manual.html",
-      "headers": {
-        "cache-control": "public, max-age=0, must-revalidate",
-        "x-content-type-options": "nosniff",
-        "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
-        "x-frame-options": "SAMEORIGIN",
-        "x-robots-tag": "noai, noimageai"
-      }
-    },
-    {
       "src": "/manual/([A-Za-z0-9_-]+\\.pdf)",
       "dest": "/manual/$1",
       "headers": {
@@ -4194,32 +4381,8 @@
       }
     },
     {
-      "src": "/classic",
-      "dest": "/index.html",
-      "headers": {
-        "cache-control": "public, max-age=0, must-revalidate",
-        "x-content-type-options": "nosniff",
-        "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
-        "x-frame-options": "SAMEORIGIN",
-        "x-robots-tag": "noai, noimageai"
-      }
-    },
-    {
       "src": "/index.html",
       "dest": "/index.html",
-      "headers": {
-        "cache-control": "public, max-age=0, must-revalidate",
-        "x-content-type-options": "nosniff",
-        "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
-        "x-frame-options": "SAMEORIGIN",
-        "x-robots-tag": "noai, noimageai"
-      }
-    },
-    {
-      "src": "/app",
-      "dest": "/app.html",
       "headers": {
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
@@ -4256,7 +4419,7 @@
       }
     },
     {
-      "src": "/data/((?:billing|billing-jp|b30-consts|borders-db|borders-db-jp|stamps)\\.js|border-model\\.json|border-accuracy\\.json)",
+      "src": "/data/((?:billing|billing-jp|b30-consts|borders-db|borders-db-jp|stamps)\\.js|border-model\\.json|border-accuracy\\.json|billing-check\\.json)",
       "dest": "/data/$1",
       "headers": {
         "cache-control": "public, max-age=0, must-revalidate"
@@ -4334,6 +4497,13 @@
     {
       "src": "/support.js",
       "dest": "/support.js",
+      "headers": {
+        "cache-control": "public, max-age=31536000, immutable"
+      }
+    },
+    {
+      "src": "/support.min.js",
+      "dest": "/support.min.js",
       "headers": {
         "cache-control": "public, max-age=31536000, immutable"
       }
@@ -4883,6 +5053,13 @@
       }
     },
     {
+      "src": "/sharezone",
+      "status": 308,
+      "headers": {
+        "Location": "/tool/make/sharezone"
+      }
+    },
+    {
       "src": "/shop",
       "status": 308,
       "headers": {
@@ -5071,7 +5248,7 @@
       }
     },
     {
-      "src": "/tool(?:/(?:make(?:/(?:wallpaper|chartsim|mystudio|namecard|songcard|stickers|chart))?|play(?:/(?:guessjacket|guessmusic))?|calc(?:/(?:teampower|deckpro))?|gacha(?:/(?:plan|shop))?))?",
+      "src": "/tool(?:/(?:make(?:/(?:sharezone|wallpaper|chartsim|mystudio|namecard|songcard|stickers|chart))?|play(?:/(?:guessjacket|guessmusic))?|calc(?:/(?:teampower|deckpro))?|gacha(?:/(?:plan|shop))?))?",
       "dest": "/app.html",
       "headers": {
         "cache-control": "public, max-age=0, must-revalidate",

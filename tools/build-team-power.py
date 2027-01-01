@@ -8,7 +8,7 @@
     built, srv,
     rank:    [Lv1 的 %, Lv2 的 %, …]          角色等級加成（26 位都一樣；封頂後不再列，Lv50 起固定 5%）
     rankMax: 角色等級上限（master 有到幾級）
-    gates:   [[大門 id, 團體, 名稱, [Lv1 的 %, …]], …]   MySekai 大門（有等級表的才列；VS 卡吃五扇裡最高的那扇）
+    gates:   [[大門 id, 團體, 名稱, [Lv1 的 %, …]], …]   MySekai 大門（有等級表的才列；VS 卡看支援團體，沒有的取最高的一扇）
     doll:    [S, M, L]                         一隻玩偶給那位角色多少 %（mysekaiFixtureGameCharacterGroupPerformanceBonuses ÷ 10）
     area:    [[id, 名稱, 區域, 種類, 目標, [每級 %], [全隊同團／同色時每級 %], [混團時另加的每級 %], 日服原名, 日服區域名, 道具圖名], …]
                種類 char／unit／vs／attr／tree，跟 data/wl3-power.js 同一個形狀（js/teampow.js 的 tpItemPct 照這個算）

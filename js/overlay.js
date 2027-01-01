@@ -281,6 +281,7 @@ const FL = [
   ['mini', '.amp-mini:not(.disc)', 'fix'],
   ['fab', '.hp-fab'],
   ['tip', '.hp-tip', '', 'fab'],
+  ['vo', '.vo-pin'],
   ['rl', '#appReloadFab', 'left'],
   ['top', '#appToTop'],
   ['lh', '.lang-hint', 'left'],
@@ -306,10 +307,16 @@ const CSS = `
 .pet{margin-bottom:var(--ov-pet,0px)}
 `;
 // toast 沒有 class：找固定在畫面上的 role=status（排除語言提示、小幫手泡泡、各模組內部的）
+/* 看過、確定不是 toast 的元素記在 notToast，下一格直接跳過：頁面上不是 fixed 的 role=status（各區塊的讀取狀態）永遠不會被標記，
+   以前 DOM 每動一下（開站時每一格）就全部重問一次 getComputedStyle，逼瀏覽器同步重算樣式（2026/12 量到開站頭 9 秒約 0.1～0.2 秒）。
+   新插入的元素不在集合裡，照常檢查一次；事後才變成 fixed 的由每秒那次輪詢與 <html> class 變動時整批重看（toastRecheck）。 */
+let notToast = new WeakSet();
+function toastRecheck() { notToast = new WeakSet(); }
 function markToast() {
   for (const el of document.querySelectorAll('[role="status"]:not([data-ov])')) {
-    if (el.matches('.lang-hint,.hp-tip') || el.closest('.pet,.amp-full,.oshi,.sv,.hp-panel,.modal')) continue;
-    if (getComputedStyle(el).position === 'fixed') el.setAttribute('data-ov', 'toast');
+    if (notToast.has(el)) continue;
+    if (el.matches('.lang-hint,.hp-tip') || el.closest('.pet,.amp-full,.oshi,.sv,.hp-panel,.modal') || getComputedStyle(el).position !== 'fixed') { notToast.add(el); continue; }
+    el.setAttribute('data-ov', 'toast');
   }
 }
 /* fade＝true：淡出中（opacity 0、visibility hidden）也照樣量，而且扣掉 transform 的位移（淡入淡出時的滑動）。用在
@@ -402,17 +409,13 @@ function pressBind() {
    第一步選了另一服：按「下一步」時才切（會重新載入），主程式記下 sekai-guide-at，載入後這裡從第 2 步接著開。 */
 const coarse = () => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } };
 function guideSteps() {
-  const m = !!(A.state && A.state.mobile), secs = A.NAV_SECTIONS || [];
-  const fams = secs.reduce((n, x) => n + x[1].length, 0);
+  const m = !!(A.state && A.state.mobile);
   return [
     { t: '歡迎來到 SEKAI 資源中心', b: '你玩哪一服？台服與日服的活動、卡池和榜線都不一樣；日服的進度大約領先台服一年（日服現在的活動，台服大概一年後才開）。之後可以在頁首的「台服／日服」切換。', k: '', pick: 'srv' },
     { t: '挑一個喜歡的顯示版本', b: '整個網站的外觀，之後可在設定更換。', k: '', pick: 'skin' },
     { t: '搜尋什麼都從這裡開始', k: coarse() ? '' : '⌘ K',
-      b: (coarse() ? '點首頁上方的搜尋列' : '點首頁上方的搜尋列，或按 ⌘K（Windows 用 Ctrl K）、鍵盤上的「/」')
-        + '：功能、歌曲、角色、活動期數都搜得到，也能直接問「怎麼變強」「該抽哪個」。'
-        + '全站分成 ' + secs.length + ' 個空間（' + secs.map(x => x[0]).join('、') + '）、共 ' + fams + ' 個入口，'
-        + (m ? '底部欄切換空間，「更多」裡是全部入口。' : '側欄照這幾個空間排列。')
-        + '搜尋列旁的齒輪「自訂首頁」可以調整首頁區塊；主題、語言、伺服器與備份都在「我的」裡的「帳號與設定」。' },
+      b: m ? '點右上角放大鏡，功能、歌曲、角色都能搜。底部欄切換分類，「更多」裡有全部功能。'
+        : (coarse() ? '點首頁上方的搜尋列' : '點首頁上方的搜尋列，或按 ⌘K（Windows 用 Ctrl K）') + '，功能、歌曲、角色都能搜。側欄切換分類，搜尋列旁的齒輪可以自訂首頁。' },
   ];
 }
 let lastIn = 0;   // 最後一次使用者操作（performance.now）：引導只在使用者停手時才出來
@@ -454,14 +457,14 @@ export function mount(app) {
   guideBoot();
   try { app._overlay = api; window.sekaiOverlay = api; } catch (e) {}
   new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
-  new MutationObserver(soon).observe(root, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => { toastRecheck(); soon(); }).observe(root, { attributes: true, attributeFilter: ['class'] });
   addEventListener('resize', soon);
   addEventListener('orientationchange', () => setTimeout(soon, 400));
   addEventListener('scroll', () => { soon(); clearTimeout(idleT); idleT = setTimeout(soon, 380); }, { passive: true });   // 回頂鈕捲動時淡入淡出
   document.addEventListener('transitionend', soon, true);
   document.addEventListener('focusout', () => setTimeout(soon, 400));   // 收鍵盤
   if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { clearTimeout(idleT); idleT = setTimeout(soon, 200); });
-  setInterval(() => { if (!document.hidden) tick(); }, 1000);   // 桌寵每 1.5 秒自己挪位置、播放列收合：慢慢對齊就好
+  setInterval(() => { if (!document.hidden) { toastRecheck(); tick(); } }, 1000);   // 桌寵每 1.5 秒自己挪位置、播放列收合：慢慢對齊就好
   pressBind();
   tick();
   pump();

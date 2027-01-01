@@ -17,8 +17,36 @@ jobs:
         run: node tools/validate-data.mjs
       - name: 效能預算（首屏檔案 gzip 大小不能超過 tests/budget.mjs 的上限）
         run: node tests/budget.mjs
+      - name: 載入速度守門（壓縮版模組只有一個網址、去註解的樣式、省流量模式不預載、首頁賀圖與數字字型大小）
+        run: node tests/dyn-import.mjs && node tests/perf-guard.mjs
+      - name: 榜線預測的次序、走勢圖的預測虛線與區間、近 3 小時平均時速
+        run: node tests/border-order.mjs
+      - name: 正式站巡查修掉的項目（分享專區頭像與佔位字、譜面預覽貼圖來源、排名頁備援說明位置、模板 403 的說法）
+        run: node tests/live-fixes.mjs
       - name: 英日翻譯缺漏不能變多（基準在 tests/i18n-gap.mjs；要先裝 acorn，--missing 自己會裝）
         run: node tests/i18n-gap.mjs
+      - name: 小幫手設定頁（helper.html）的設定表、衝突與句子檢查、對比、noindex、舊 iPad 相容
+        run: node tests/helper.mjs && node tests/helper-link.mjs && node tests/helper-look.mjs && node tests/helper-pig.mjs
+      - name: QQ 新版成員網頁（qq.html）的配色對比、周回計算、缺字、舊 iPad 相容、noindex
+        run: node tests/qq-page.mjs
+      - name: 名片＋我的小豬（pig.html）的純函式、底色對比、接飼料計分、錯誤句子、舊 iPad 相容、noindex
+        run: node tests/pig-page.mjs
+      - name: hi 聊天頁的 Markdown 渲染（惡意輸入不能變成標籤或連結）與頁面的 CSP
+        run: node tests/himd.mjs
+      - name: hi 的工具與頁面對照（js/hitools.js）跟頁面表、網址參數、js/ai.js 的工具、Worker 的資料表對帳
+        run: node tests/hitools.mjs
+      - name: PRO SEK"AI" 的 26 位角色色（對比、css/hichar.css 與 js/hichar.js 一致）
+        run: node tests/hichar.mjs
+      - name: 自備 API 金鑰的供應商資料、金鑰檢查與教學頁 CSP
+        run: node tests/hikeys.mjs
+      - name: PRO SEK"AI" 播歌的曲目比對（別名、合唱、未上線、找不到）
+        run: node tests/himusic.mjs && node tests/bgm.mjs && node tests/hichart.mjs && node tests/hidraw.mjs
+      - name: PRO SEK"AI" 讀車隊（只送 GET、去識別碼、權限與錯誤說明；車隊後端是假的）
+        run: node tests/hicar.mjs
+      - name: 活動分布「角色」檢視的天數與次數（js/charlast.js：固定算例＋兩服資料）
+        run: node tests/charlast.mjs
+      - name: 天井期望（50%／75%／90%／天井）與存石規劃「已抽」的算例
+        run: node tests/gcmath.mjs
       - name: Worker 的 Haruki 轉換與路由
         run: node worker/test/haruki.mjs
       - name: Worker 的 Haruki 授權橋接（給菜根機器人；D1 用 node:sqlite 模擬）
@@ -30,8 +58,49 @@ jobs:
       - name: Worker 累積流量測試
         run: node worker/test/traffic.mjs
       - name: Worker 累積流量（Vercel 來源）測試
-        run: node worker/test/vercel.mjs
+        run: node worker/test/vercel.mjs && node worker/test/fresh.mjs
       - name: Worker 的車隊個人連結（/car/link：QQ /sch 專屬網址的 token 驗證與轉送；機器人用假 fetch）
         run: node worker/test/carlink.mjs
       - name: Worker 的車隊頁代理接受 QQ 個人連結（/car/api 帶 X-Car-Link：QQ 身分、拿掉 as、過期 401、沒標頭不變；機器人用假 fetch）
         run: node worker/test/carlinkproxy.mjs
+      - name: Worker 的設定頁助手（/nekoai：角色、額度、只收認得的代號；Claude 與機器人都是假的）
+        run: node worker/test/nekoai.mjs
+      - name: Worker 的語音（/hi/voice、/hi/stt、/hi/chats/<id>/say：額度、快取、擁有權、金鑰不外洩；Google 與語音辨識都是假的）
+        run: node worker/test/voice.mjs
+      - name: Worker 的即時對話（/hi/live：每天與每月上限、多分頁、跨日跨月、上游不回應、確認卡、金鑰不外洩；Google 是假的）
+        run: node worker/test/live.mjs
+  helper-pages:   # 要瀏覽器的測試另外一個 job，不拖慢上面
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: 裝瀏覽器
+        run: |
+          npm i --no-save --silent playwright@1.48.2
+          npx playwright install --with-deps chromium
+      - name: 小幫手設定頁的操作流程（入口選平台、原本的、QQ、豬圈；假的機器人，不連正式站）
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 1
+          ORIGIN=http://127.0.0.1:8765 node tests/helper-gate.mjs && node tests/helper-page.mjs && node tests/helper-pig-page.mjs && node tests/helper-errors.mjs
+      - name: 名片＋我的小豬（pig.html）的操作流程（連結、惡意暱稱、每種錯誤、換底色、養成、小遊戲、三種寬度、示範不連網；假的機器人，不連正式站）
+        run: node tests/pig-page.mjs --web
+      - name: 音樂播放器（接歌、慢速與壞來源、暫停意圖、睡眠定時、佇列復原、小手機版面、__player 指令；假音檔，不連正式站）
+        run: node tests/player.mjs
+      - name: 播放器接歌（跳過空白、對拍、單曲循環、登記介面）
+        run: node tests/ampmix.mjs
+      - name: 播放器的版本對切、段落循環與速度
+        run: node tests/ampver.mjs && node tests/amploop.mjs
+      - name: 聆聽紀錄與回顧、智慧清單、電台（速度、延伸、播完接相似的歌；假音檔，不連外）
+        run: node tests/ampsmart.mjs
+      - name: 播放清單匯入匯出、QR 碼、音量拉平（真的曲目、假音檔）
+        run: node tests/ampio.mjs
+      - name: 播放器各功能同時開著、選單與返回鍵（單曲循環、睡眠、段落循環、變速、對拍、換版本、音效、電台）
+        run: node tests/ampall.mjs
+      - name: 用說的操作播放器（指令解析、直接執行不送 AI、小窗操作站上播放器、整頁聊天的循環與睡眠；假後端與假音檔）
+        run: node tests/playcmd.mjs && node tests/aplay.mjs
+      - name: 語音助手與聊天頁的語音（開關、彩球、長按、喚醒詞、朗讀、確認卡、錯誤說明；語音服務與後端是假的）
+        run: node tests/voice.mjs
+      - name: 即時對話（選了才載、連線與結束、打斷、確認卡、剩餘時間、用完改回一問一答、彩球讓開；後端是假的）
+        run: node tests/live.mjs
