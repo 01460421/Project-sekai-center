@@ -355,7 +355,7 @@ export function aiMembers() {
             character_rank: { type: 'integer', description: '該卡角色的角色等級；預設用外層值' } },
             required: ['card_id'] } },
         character_rank: { type: 'integer', description: '全隊共用角色等級 1～200，預設 50' },
-        area_item_level: { type: 'integer', description: '區域道具等級 1～20，三類道具同一級。省略時用台服現況：角色道具 Lv17、團體與屬性道具 Lv15' },
+        area_item_level: { type: 'integer', description: '區域道具等級 1～20，三類道具同一級。省略時用台服目前常見的等級：角色道具 Lv17、團體與屬性道具 Lv15（上限都是 20，卡在夢想水晶球的數量）' },
         mysekai_pct: { type: 'number', description: '豆森加成 % 0～12，預設 8（大門 4＋玩偶 4）。畫布不算在這裡，一定會計入' } },
         required: ['cards'] } },
     { name: 'estimate_score',
@@ -376,7 +376,7 @@ export function aiMembers() {
         difficulty: { type: 'string', enum: ['E','N','H','X','M','A'], description: '難度 E/N/H/X/M/A；有帶 song_id 時預設 M' },
         energy: { type: 'integer', description: '吃幾火 0～10，預設沿用共用設定；只縮放活動P，不改隊伍' },
         only_my_cards: { type: 'boolean', description: '只用使用者在收集率頁勾選持有的卡，預設 false＝理論最強隊' },
-        area_item_level: { type: 'integer', description: '區域道具等級 1～20，三類道具同一級。省略時用台服現況：角色道具 Lv17、團體與屬性道具 Lv15' },
+        area_item_level: { type: 'integer', description: '區域道具等級 1～20，三類道具同一級。省略時用台服目前常見的等級：角色道具 Lv17、團體與屬性道具 Lv15（上限都是 20，卡在夢想水晶球的數量）' },
         character_rank: { type: 'integer', description: '角色等級，預設 100；只影響角色等級技能檔位' } } } },
     { name: 'wl_support_bonus',
       description: 'World Link 支援隊伍加成：依章節主角掃全卡池，算每張卡的支援加成％、貢獻最高的卡片清單、支援隊填滿後的加成總計。使用者問「WL 支援隊放誰」「支援加成有多少」時用。wl_team_advice 只做主隊同團＋湊五色，不算支援加成。當期不是 WL 會退回最近一期並在 resolved_from 標明。',
@@ -3502,7 +3502,7 @@ export function aiMembers() {
 
         /* 角色等級 50 是經典版 pwCharRank 的預設值,沿用以免同一站兩個地方算出不同數字 */
         const gRank = a.character_rank != null ? int(a.character_rank, 1, 200) : 50;
-        /* PE.areaMaxLv 是 master 裡的最高等級(目前 20)。沒指定時用台服現況 PE.AREA_DEF：只有角色道具升得到 Lv17，
+        /* PE.areaMaxLv 是 master 裡的最高等級(目前 20)。沒指定時用台服現況 PE.AREA_DEF：夢想水晶球有限，多半只有角色道具升到 Lv17，
            團體與屬性道具還是 Lv15。指定 area_item_level 就三類同一級。一定要在回傳裡講清楚用了幾級。 */
         const areaLv = a.area_item_level != null ? int(a.area_item_level, 1, PE.areaMaxLv) : PE.areaSpec();
         const areaMax = typeof areaLv === 'number' ? areaLv : Math.max(areaLv.char, areaLv.unit, areaLv.attr);
@@ -3542,7 +3542,7 @@ export function aiMembers() {
         const cids = members.map(m => m.card.characterId);
         const warn = [];
         if (cids.some((x, i) => cids.indexOf(x) !== i)) warn.push('隊伍裡有重複角色，遊戲內不允許這樣編組，數字只能當 what-if 參考。');
-        if (areaMax > 17) warn.push('area_item_level=Lv' + areaLv + ' 超過台服目前最高的 Lv17（master 已有 Lv18-20，但台服還升不到），數字只能當 what-if 參考。');
+        if (areaMax > 17) warn.push('area_item_level=Lv' + areaLv + ' 高於台服目前常見的 Lv17（上限是 Lv20，但 Lv16 起要夢想水晶球、數量有限，很少人升得到），請當成試算。');
 
         return {
           total_power: total,

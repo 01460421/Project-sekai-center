@@ -183,7 +183,7 @@ console.log('拒答、換模型、到上限');
   ok(mx.done.state === 'max' && mx.done.note && c2.done.state === 'done' && !api.violations.length, '到輸出上限：state max、可以繼續', [mx.done, api.violations]);
   seq({ blocks: [{ search: 'x' }], stop: 'pause_turn' });
   const n0 = api.calls.length, lp = await send(id, '沒完沒了');
-  ok(lp.done.state === 'max' && api.calls.length - n0 === 12, '一直 pause_turn 最多 12 次就停', api.calls.length - n0);
+  ok(lp.done.state === 'max' && api.calls.length - n0 === 200, '一直 pause_turn 不會無止境地繞（200 次才停）', api.calls.length - n0);
 }
 
 console.log('失敗與重試');
