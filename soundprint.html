@@ -280,7 +280,7 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 }
 </style>
 <script src="./js/sb-fallback.js?v=4f13342548"></script>
-<link rel="stylesheet" href="./css/polish.min.css?v=93c5d8b61a">
+<link rel="stylesheet" href="./css/polish.min.css?v=46577e0391">
 </head>
 <body>
 <canvas id="stage" tabindex="0" aria-label="聲紋肖像：時間繞成一圈、頻率由內而外；點環上任一處可聽那一刻"></canvas>
@@ -350,12 +350,12 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
       <li><b>分析卡</b>：從頻譜推算調性（Krumhansl 音級輪廓比對）、速度（擊點強度的自相關，與官方 BPM 對照）、亮度（頻譜重心）、動態（響度的第 95 與第 10 百分位差）、低中高頻的能量分配、節奏密度與段落。</li>
     </ul>
     <div class="kbd"><kbd>Space</kbd><span>播放／暫停</span><kbd>R</kbd><span>隨機一首</span><kbd>1 2 3</kbd><span>肖像／頻譜／結構</span><kbd>/</kbd><span>搜尋</span><kbd>E</kbd><span>輸出海報</span><kbd>Esc</kbd><span>關閉</span></div>
-    <div class="src">分析參數：單聲道 22.05 kHz、Hann 窗 2048 點、跳距 512 點、128 個對數頻帶（38 Hz 至 10.8 kHz）；全部在你的瀏覽器裡算，音源不經本站伺服器。推算的調性與速度是「耳朵的讀法」，以遊戲內與官方資料為準。音源與封面：sekai.best 資產鏡像。</div>
+    <div class="src">分析參數：單聲道 22.05 kHz、Hann 窗 2048 點、跳距 512 點、128 個對數頻帶（38 Hz 至 10.8 kHz）；全部在你的瀏覽器裡算，音源不經本站伺服器。推算的調性與速度是「耳朵的讀法」，以遊戲內與官方資料為準。音源與封面：sekai.best 資產鏡像。Master 的定數：<span id="cSrc">プロセカAP難易度表（製作：腐食；AP 基準，非官方）</span>。</div>
   </div>
 </div>
 <div class="ogtitle"><small>Fourier Portraits</small><b>SEKAI 聲紋</b><i></i><span>每一首歌的傅立葉肖像</span></div>
 
-<script src="./data/b30-consts.js?v=e0baac1ef4"></script>
+<script src="./data/b30-consts.js?v=8e563cf8fd"></script>
 <script type="module">
 import { EP_SONGS } from './data/ep-songs.js?v=9af9c758d7';
 import { SONG_BPM } from './data/song-bpm.js?v=168569b89d';
@@ -404,6 +404,17 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.ad
 /* ========== 曲庫 ========== */
 const CONST = {};
 ((window.B30_CONSTS && window.B30_CONSTS.charts) || []).forEach(c => { (CONST[c.id] = CONST[c.id] || {})[c.d] = c.c; });
+/* 定數給人看的寫法：難易度表作者的寫法（l 欄，官方 n+ 等級的「32+ Ⅶ♯」）；沒有 l 就是一位小數加細分記號（marks 欄：♯／𝄪）。
+   𝄪（U+1D12A）這台裝置畫不出來（寬度跟沒指派的碼位一樣＝缺字方塊）就改寫成兩個 ♯。CSRC＝出處（表名、連結、製作者） */
+const CLAB = {}, CSRC = window.B30_CONSTS || {};
+(() => {
+  const M = CSRC.marks || ['+', '++']; let ok = true;
+  try { const x = document.createElement('canvas').getContext('2d'); x.font = '700 16px sans-serif'; const w = t => x.measureText(t).width, a = w('\uD834\uDD2A'), b = w('\uD834\uDDFF'); ok = !(a === b && b === w('\uD834\uDEFF')); } catch (e) {}
+  (CSRC.charts || []).forEach(c => { if (!c.l && !c.p) return; const t = c.l || c.c.toFixed(1) + (M[c.p - 1] || ''); (CLAB[c.id] = CLAB[c.id] || {})[c.d] = ok ? t : t.replace(/\uD834\uDD2A/g, M[0] + M[0]); });
+})();
+/* 出處那一行：表名＋連結＋製作者（作者要求參照時三樣都標） */
+const cSrcHtml = () => { const e = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])), n = e(CSRC.source || 'プロセカAP難易度表'), ok = /^https:\/\/docs\.google\.com\//.test(CSRC.url || ''); return (ok ? '<a href="' + e(CSRC.url) + '" target="_blank" rel="noopener" lang="ja">' + n + '</a>' : '<span lang="ja">' + n + '</span>') + '（製作：' + e(CSRC.author || '腐食') + '；AP 基準，非官方）'; };
+{ const el = document.getElementById('cSrc'); if (el && CSRC.source) el.innerHTML = cSrcHtml(); }
 const FUTURE = Date.now() + 3 * 365 * 86400e3;
 const songs = EP_SONGS.map(s => {
   const b = SONG_BPM[s.id] || [0, 0, 0, 0], m = SONG_META[s.id] || ['', '', '', '', '', '', '', 0, '', '', '', ''];
@@ -414,7 +425,7 @@ const songs = EP_SONGS.map(s => {
     id: s.id, t: s.t, tc: m[0], units, u: units.find(u => u !== 'vs') || units[0], bpm: +b[0] || 0, len: b[3] || Math.round(s.time) || 0,
     date: ts ? m[2] : '', composer: m[3], lyricist: m[4], arranger: m[5], creator: m[9], jp: m[6].includes('j'),
     jkt: m[8] || ('jacket_s_' + String(s.id).padStart(3, '0')), abnV: m[10] || '', abnS: m[11] || '',
-    lvM: s.d.M ? s.d.M[0] : null, cM: cc.master != null ? cc.master : null,
+    lvM: s.d.M ? s.d.M[0] : null, cM: cc.master != null ? cc.master : null, clM: (CLAB[s.id] || {}).master || '',
     key: norm([s.t, m[0], m[3], m[4], m[5], m[9]].filter(Boolean).join(' '))
   };
 });
@@ -994,7 +1005,7 @@ function renderPanel(e) {
       <div><small>官方 BPM</small><b>${s.bpm || '—'}</b></div>
       <div><small>曲長</small><b>${fmtTime(r.duration)}</b></div>
       <div><small>發行</small><b class="zh">${s.date ? s.date.slice(0, 4) + '.' + s.date.slice(5, 7) : '—'}</b></div>
-      <div><small>Master</small><b>${s.cM != null ? s.cM.toFixed(1) : (s.lvM != null ? s.lvM : '—')}</b></div>
+      <div><small>Master</small><b>${s.cM != null ? esc(s.clM || s.cM.toFixed(1)) : (s.lvM != null ? s.lvM : '—')}</b></div>
     </div>
     <div class="ttl">頻譜解讀</div>
     <div class="an">

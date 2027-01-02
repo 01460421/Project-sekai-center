@@ -13,8 +13,10 @@ jobs:
       - name: 語法檢查
         run: |
           for f in js/*.js sw.js support.js data/syslog.js data/aliases.js worker/src/*.js; do node --check "$f"; done   # 以前漏了 intro／i18n／border-model／sw 與 import().catch 載入的 syslog／aliases：語法錯了只會靜靜變空
-      - name: 資料檔結構驗證（戳記、歌曲、卡片、活動、榜線、模型、準確度、歷史、更新紀錄、翻譯、日服）
+      - name: 資料檔結構驗證（戳記、歌曲、卡片、活動、榜線、模型、準確度、歷史、更新紀錄、翻譯、日服、定數）
         run: node tools/validate-data.mjs
+      - name: 定數表解析（tools/build-b30.py：定數欄的讀法、新舊版面的欄位偵測；不連網路）
+        run: python3 tests/b30-parse.py && node tests/b30-consts.mjs
       - name: 效能預算（首屏檔案 gzip 大小不能超過 tests/budget.mjs 的上限）
         run: node tests/budget.mjs
       - name: 載入速度守門（壓縮版模組只有一個網址、去註解的樣式、省流量模式不預載、首頁賀圖與數字字型大小）

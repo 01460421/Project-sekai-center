@@ -2,7 +2,7 @@
 // 為什麼：榜線模型曾因 WL 終章的 character: null 靜靜壞掉五週，卡面指紋停在 #1271 幾個月——
 // 建置腳本「跑完」不代表「產出對」。這裡只檢查形狀與基本數量（不是內容對不對），壞了就非零結束。
 // 用法：node tools/validate-data.mjs            全部檢查
-//       node tools/validate-data.mjs history   只檢查某一組（stamps／songs／cards／events／borders／model／accuracy／history／syslog／changelog／i18n／jp）
+//       node tools/validate-data.mjs history   只檢查某一組（stamps／songs／cards／events／borders／model／accuracy／history／syslog／changelog／i18n／jp／consts）
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -24,6 +24,33 @@ if (want('stamps')) {
   ok(!missing.length, 'stamps：每個 data/*.js 都有戳記', missing);
   ok(Object.values(V).every(v => /^[0-9a-f]{10}$/.test(v)), 'stamps：戳記是 10 碼十六進位');
   ok(files.every(f => /^\d{4}-\d\d-\d\d$/.test(AT[f] || '')), 'stamps：每個檔都有最近變動日（SC_DATA_AT）', files.filter(f => !AT[f]));
+}
+if (want('consts')) {
+  // 定數表（tools/build-b30.py）：試算表改版、欄位搬家時解析會靜靜讀成空的或讀錯欄（v36 的定數欄搬到 G、變成陣列公式就發生過）。
+  // 這裡擋「張數掉太多、定數不像定數、作者的寫法跟數值對不上、沒有出處」；內容對不對不在這裡看
+  const B = globalJs('data/b30-consts.js', 'B30_CONSTS'), C = B.charts || [], tbl = C.filter(c => (c.d === 'master' || c.d === 'append') && !c.e);
+  const nM = tbl.filter(c => c.d === 'master').length, nA = tbl.length - nM, nE = C.filter(c => c.e).length;
+  ok(C.length >= 850 && nM >= 650 && nA >= 120, 'b30-consts：至少 850 張譜；難易度表收錄的 MASTER 至少 650 張、APPEND 至少 120 張（分開算：APPEND 分頁讀不到時 MASTER 再多也不能過）', C.length + ' / ' + nM + ' / ' + nA);
+  ok(nE <= 60, 'b30-consts：表上沒有、以等級 .0 推估的譜面不超過 60 張（暴增＝某個分頁或某種寫法整批沒讀到）', nE);
+  ok(!/V\d+\+\s/.test(B.source || '') && /EMERALD\S*\s*[vV]\d+|PENTATONIC/.test(B.source || ''), 'b30-consts：表名帶版號，而且不是「V33+」這種讀不到標題時的退回寫法', B.source);
+  ok(typeof B.source === 'string' && /難易度表/.test(B.source) && /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\/$/.test(B.url || '') && typeof B.author === 'string' && B.author, 'b30-consts：有表名、連結、製作者（作者要求參照時標示）', [B.source, B.url, B.author]);
+  ok(Array.isArray(B.marks) && B.marks.length === 2 && B.marks.every(x => typeof x === 'string' && x), 'b30-consts：marks 是兩個細分記號', JSON.stringify(B.marks));
+  const badC = C.filter(c => !(typeof c.c === 'number' && c.c >= 15 && c.c <= 45 && Math.abs(c.c * 10 - Math.round(c.c * 10)) < 1e-6 && [undefined, 1, 2].includes(c.p) && Number.isInteger(c.lv) && ['master', 'append', 'expert'].includes(c.d)));
+  ok(!badC.length, 'b30-consts：定數是 15～45 的一位小數、p 是 1 或 2、lv 是整數', badC.slice(0, 3).map(c => JSON.stringify(c)));
+  const seen = new Set(), dup = C.filter(c => seen.has(c.id + c.d) || !seen.add(c.id + c.d));
+  ok(!dup.length, 'b30-consts：同一張譜只有一列', dup.slice(0, 3).map(c => c.id + c.d));
+  // l＝作者的寫法（官方 n+ 等級的「32+ Ⅶ♯」）：羅馬數字 N ＝ .N、Ⅹ ＝ 下一個整數的 .0；♯ 一個、𝄪 兩個。數值要跟 c／p 對得上
+  const RM = 'ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ', badL = C.filter(c => c.l != null).filter(c => { const m = /^(\d{1,2})\+ ([Ⅰ-Ⅹ])(♯|𝄪)?$/u.exec(c.l); return !m || Math.abs(+m[1] + (RM.indexOf(m[2]) + 1) / 10 - c.c) > 1e-6 || (m[3] === '♯' ? 1 : m[3] ? 2 : 0) !== (c.p || 0); });
+  ok(!badL.length, 'b30-consts：l（作者的寫法）是「32+ Ⅶ♯」這種形式，而且換算後等於 c、p', badL.slice(0, 3).map(c => c.l + ' ≠ ' + c.c + '/' + (c.p || 0)));
+  if (existsSync(path.join(ROOT, 'data/ap-notes.js'))) {
+    const N = (await mod('data/ap-notes.js')).AP_NOTES || {}, ks = Object.keys(N.n || {}), has = new Set(C.map(c => c.id + ':' + c.d));
+    ok(ks.length >= 700, 'ap-notes：至少 700 張譜', ks.length);
+    ok(N.source === B.source && N.url === B.url && N.author === B.author, 'ap-notes：出處跟 b30-consts 同一張表', [N.source, N.url, N.author]);
+    ok(['master', 'append'].every(d => Array.isArray((N.P || {})[d]) && N.P[d].length === 6 && N.P[d].every(p => typeof p[0] === 'string' && p[0].length === 1 && p[1] > 0)), 'ap-notes：MASTER／APPEND 各六項參數（名稱＋滿分）', JSON.stringify(N.P));
+    const badN = ks.filter(k => { const o = N.n[k]; return !has.has(k) || !Array.isArray(o.r) || o.r.length !== 6 || o.r.some(v => !(typeof v === 'number' || /^\d+/.test(v))) || (o.m != null && ![1, -1, 2, -2].includes(o.m)) || (o.k != null && typeof o.k !== 'string'); });
+    ok(!badN.length, 'ap-notes：每列對得到 b30-consts 的譜面、六個參數開頭是數字、升降註記是 ±1／±2', badN.slice(0, 3).map(k => k + ' ' + JSON.stringify(N.n[k]).slice(0, 80)));
+    ok(ks.filter(k => N.n[k].k).length >= ks.length * 0.9, 'ap-notes：九成以上有短評', ks.filter(k => N.n[k].k).length);
+  }
 }
 if (want('sekaipedia') && existsSync(path.join(ROOT, 'data/sp-index.js'))) {
   // 練歌房的 Sekaipedia 歌詞（tools/build-sekaipedia.py）：索引的每一首都要有檔、雜湊對得上、格式對、有出處

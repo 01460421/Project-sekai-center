@@ -58,6 +58,23 @@
       </div>
     </sc-for>
   </div>
+  <!-- AP 難易度表的逐譜評價（data/ap-notes.js，js/pg-songs.js 的 sgApVals；MASTER／APPEND 才有，沒有資料就不顯示）：
+       定數的寫法與升降、六項參數、ギミック、BPM／演奏時間、作者短評（日文原文），最後一行是出處（表名＋連結＋製作者） -->
+  <sc-if value="{{ sgAp }}">
+    <div class="sg-ap" data-mts="sum">
+      <h4>AP 難易度表的評價</h4>
+      <sc-for list="{{ sgAp.rows }}" as="r" hint-placeholder-count="2">
+        <div class="sg-ap-c" style="--c:{{ r.c }}">
+          <div class="sg-ap-h"><b>{{ r.n }}</b><strong translate="no">{{ r.lab }}</strong><sc-if value="{{ r.mv }}"><em data-d="{{ r.dir }}">{{ r.mv }}</em></sc-if><sc-if value="{{ r.sub }}"><span>{{ r.sub }}</span></sc-if></div>
+          <sc-if value="{{ r.hasPs }}"><div class="sg-ap-p" role="img" aria-label="{{ r.psTip }}"><sc-for list="{{ r.ps }}" as="p" hint-placeholder-count="6"><div title="{{ p.tip }}" data-o="{{ p.o }}"><span lang="ja" translate="no">{{ p.n }}</span><i><u style="width:{{ p.w }}"></u></i><em>{{ p.v }}</em></div></sc-for></div></sc-if>
+          <sc-if value="{{ r.hasGm }}"><div class="sg-ap-g"><sc-for list="{{ r.gm }}" as="g" hint-placeholder-count="3"><span title="{{ g.tip }}" lang="ja" translate="no">{{ g.n }}</span></sc-for></div></sc-if>
+          <sc-if value="{{ r.meta }}"><div class="sg-ap-m">{{ r.meta }}</div></sc-if>
+          <sc-if value="{{ r.k }}"><p class="sg-ap-k" lang="ja" translate="no">{{ r.k }}</p></sc-if>
+        </div>
+      </sc-for>
+      <p class="sg-ap-s">{{ sgAp.note }} 出處：<sc-if value="{{ sgAp.url }}"><a href="{{ sgAp.url }}" target="_blank" rel="noopener" lang="ja" translate="no">{{ sgAp.src }}</a></sc-if><sc-if value="{{ !sgAp.url }}"><span lang="ja" translate="no">{{ sgAp.src }}</span></sc-if><span>{{ sgAp.by }}</span></p>
+    </div>
+  </sc-if>
   <!-- 音符組成：各難度一般／關鍵／滑鍵／軌跡／長條的比例（data/note-types.js，js/pg-songs.js 的 sgNtVals；沒有資料就不顯示） -->
   <sc-if value="{{ sgNt }}">
     <div class="sg-nt" data-mts="sum">
@@ -75,7 +92,7 @@
   </sc-if>
   <sc-if value="{{ olvTg }}"><div class="ol-row" data-mts="sum"><button type="button" class="ol-tg" onClick="{{ onOlv }}" aria-pressed="{{ olvOn }}" title="改顯示日服新制的官方等級（含 +）；跟定數（小數）不同">官方等級（含 +，日服新制）</button></div></sc-if>
   <sc-if value="{{ olvNote }}"><p class="ol-note" data-mts="sum">{{ olvNote }}</p></sc-if>
-  <sc-if value="{{ songDetailData.cstSrc }}"><p class="sg-src" data-mts="sum">{{ songDetailData.cstSrc }} <span lang="ja">{{ songDetailData.cstName }}</span><button type="button" onClick="{{ onDbRelated }}" data-p="b30" data-patch="{}" aria-label="定數說明（B30 產生器）">?</button></p></sc-if>
+  <sc-if value="{{ songDetailData.cstSrc }}"><p class="sg-src" data-mts="sum">{{ songDetailData.cstSrc }} <sc-if value="{{ songDetailData.cstUrl }}"><a href="{{ songDetailData.cstUrl }}" target="_blank" rel="noopener" lang="ja" translate="no">{{ songDetailData.cstName }}</a></sc-if><sc-if value="{{ !songDetailData.cstUrl }}"><span lang="ja" translate="no">{{ songDetailData.cstName }}</span></sc-if><sc-if value="{{ songDetailData.cstBy }}"><span>{{ songDetailData.cstBy }}</span></sc-if><button type="button" onClick="{{ onDbRelated }}" data-p="b30" data-patch="{}" aria-label="定數說明（B30 產生器）">?</button></p></sc-if>
   <button type="button" onClick="{{ onPlaySong }}" data-abn="{{ songDetailData.abn }}" class="sg-play" data-mts="sum"><svg viewBox="0 0 24 24" width="15" height="15" fill="#fff"><path d="M8 5v14l11-7z"></path></svg>播放</button>
   <button type="button" onClick="{{ onQueueAdd }}" data-id="{{ songDetailData.id }}" class="sg-q" data-mts="sum">＋ 加入播放清單</button>
   <div data-mts="more"><sc-tpl src="templates/song-more.html?v=0019bdfd40"></sc-tpl></div>

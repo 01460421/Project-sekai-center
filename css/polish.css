@@ -1155,6 +1155,29 @@ rar-s:not(.a) img.rar-i{width:1.2em!important;height:1.167em!important;margin-ri
 .sg-nt-n em{font-style:normal;margin-right:3px}
 .sg-nt-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--text-3)}
 .sg-nt-x{margin:4px 0 0;font-size:11px;color:var(--text-3)}
+/* 歌曲詳情「AP 難易度表的評價」（data/ap-notes.js）：MASTER／APPEND 各一張小卡；參數長條用 flex＋固定寬，不用 gap 以外的新語法，窄螢幕自動折成三欄 */
+.sg-ap{margin:12px 0 6px}
+.sg-ap h4{margin:0 0 6px;font-size:13px;font-weight:800;color:var(--ink)}
+.sg-ap-c{margin:0 0 8px;padding:9px 10px;border:1px solid var(--border);border-left:3px solid var(--c,var(--border));border-radius:var(--r-md);background:var(--card-2);min-width:0}
+.sg-ap-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0}
+.sg-ap-h b{font-size:11px;font-weight:800;letter-spacing:.3px;color:var(--ink)}
+.sg-ap-h strong{font-size:16px;font-weight:800;color:var(--ink);font-family:var(--font-num);white-space:nowrap}
+.sg-ap-h em{font-style:normal;font-size:11px;font-weight:800;padding:0 6px;border-radius:var(--r-pill);border:1px solid var(--border);color:var(--text-2);white-space:nowrap}
+.sg-ap-h span{font-size:11px;color:var(--text-3);min-width:0;overflow-wrap:anywhere}
+.sg-ap-p{display:flex;flex-wrap:wrap;margin:7px -4px 0}
+.sg-ap-p>div{display:flex;align-items:center;flex:1 1 30%;min-width:84px;box-sizing:border-box;padding:2px 4px;font-size:11px;color:var(--text-2)}
+.sg-ap-p span{flex:none;width:1.2em;font-weight:800;color:var(--ink)}
+.sg-ap-p i{flex:1 1 auto;min-width:0;height:6px;margin:0 5px;border-radius:3px;background:var(--border);overflow:hidden}
+.sg-ap-p u{display:block;height:100%;border-radius:3px;background:var(--c,var(--accent));text-decoration:none}
+.sg-ap-p em{flex:none;min-width:2.1em;font-style:normal;font-family:var(--font-num);font-weight:700;text-align:right}
+.sg-ap-p div[data-o="1"] i{box-shadow:0 0 0 1.5px var(--c,var(--accent))}
+.sg-ap-p div[data-o="1"] em{color:var(--ink);font-weight:800}
+.sg-ap-g{display:flex;flex-wrap:wrap;margin:6px -2px 0}
+.sg-ap-g span{margin:2px;padding:0 7px;border:1px solid var(--border);border-radius:var(--r-pill);font-size:11px;font-weight:800;line-height:1.7;color:var(--text-2);background:var(--card)}
+.sg-ap-m{margin-top:6px;font-size:11px;line-height:1.6;color:var(--text-3);font-family:var(--font-num);overflow-wrap:anywhere}
+.sg-ap-k{margin:6px 0 0;font-size:12px;line-height:1.65;color:var(--text-2);overflow-wrap:anywhere}
+.sg-ap-s{margin:0 0 4px;font-size:11px;line-height:1.6;color:var(--text-3);overflow-wrap:anywhere}
+.sg-ap-s a,.sg-src a{color:var(--accent-deep)}
 /* 詳情彈窗底部的上一筆／下一筆小卡（歌曲、卡片、角色、活動資料頁）：縮圖＋名稱，上一筆靠左、下一筆靠右 */
 .pn-nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:16px}
 .pn-card{display:flex;align-items:center;gap:9px;min-width:0;min-height:56px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,transform .2s}

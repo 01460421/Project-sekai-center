@@ -1055,6 +1055,8 @@ body.embed-distribution .container > section#distribution > h2{ display:none !im
         .b30-row.st1 .b30-st{ color:#d6336c; }
         .b30-row.st2 .b30-st{ color:#0b8d80; }
         .b30-const.est{ color:var(--text-light); }
+        /* 官方 n+ 等級的定數照難易度表的寫法（32+ Ⅶ♯）：比 34.9♯ 長，縮一點字才放得進 66px */
+        .b30-const.rn{ font-size:.8em; white-space:nowrap; letter-spacing:-.01em; }
         .b30-const.est i{ display:block; font-style:normal; font-size:11px; font-weight:700; color:var(--paid-text); line-height:1.1; }
         .b30-const.x39 i{ display:block; font-style:normal; font-size:11px; font-weight:700; color:var(--text-light); line-height:1.1; }
         .b30-jp{ flex:none; padding:1px 7px; border-radius:var(--r-pill); font-size:11px; font-weight:800; color:#fff; background:#3f7fd6; }

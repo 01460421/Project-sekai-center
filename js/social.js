@@ -169,7 +169,7 @@ export function socialMembers() {
       }
       const D = window.B30_CONSTS; if (!D || !(D.charts || []).length) return null;
       const marks = lsJson('sekai-b30-marks', {}) || {};
-      /* 跟 js/core.js 的 B30Maker、js/ai.js 的 get_b30 同一套：+ 記號 +0.05／+0.0999…，AP＝定數、FC＝定數−1，分母固定 30；EXPERT 選 39s 定數表時用 x 欄 */
+      /* 跟 js/core.js 的 B30Maker、js/ai.js 的 get_b30 同一套：細分記號（♯／𝄪，舊資料 +／++；p 欄）+0.05／+0.0999…，AP＝定數、FC＝定數−1，分母固定 30；EXPERT 選 39s 定數表時用 x 欄 */
       const x39 = (() => { try { return localStorage.getItem('sekai-b30-ex') === '39s'; } catch (e) { return false; } })(), xon = c => x39 && c.d === 'expert' && c.x != null;
       const PLUS = [0, 0.05, 0.09999999], cval = c => (xon(c) ? c.x : c.c + PLUS[c.p || 0]);
       const list = [];
