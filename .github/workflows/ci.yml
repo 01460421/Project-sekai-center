@@ -26,7 +26,7 @@ jobs:
       - name: 英日翻譯缺漏不能變多（基準在 tests/i18n-gap.mjs；要先裝 acorn，--missing 自己會裝）
         run: node tests/i18n-gap.mjs
       - name: 小幫手設定頁（helper.html）的設定表、衝突與句子檢查、對比、noindex、舊 iPad 相容
-        run: node tests/helper.mjs && node tests/helper-link.mjs && node tests/helper-look.mjs && node tests/helper-pig.mjs
+        run: node tests/helper.mjs && node tests/helper-link.mjs && node tests/helper-look.mjs && node tests/helper-pig.mjs && node tests/helper-board.mjs
       - name: QQ 新版成員網頁（qq.html）的配色對比、周回計算、缺字、舊 iPad 相容、noindex
         run: node tests/qq-page.mjs
       - name: 名片＋我的小豬（pig.html）的純函式、底色對比、接飼料計分、錯誤句子、舊 iPad 相容、noindex
@@ -83,7 +83,7 @@ jobs:
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1
-          ORIGIN=http://127.0.0.1:8765 node tests/helper-gate.mjs && node tests/helper-page.mjs && node tests/helper-pig-page.mjs && node tests/helper-errors.mjs && node tests/helper-more-page.mjs
+          ORIGIN=http://127.0.0.1:8765 node tests/helper-gate.mjs && node tests/helper-page.mjs && node tests/helper-pig-page.mjs && node tests/helper-errors.mjs && node tests/helper-more-page.mjs && node tests/helper-shift-page.mjs
       - name: 名片＋我的小豬（pig.html）的操作流程（連結、惡意暱稱、每種錯誤、換底色、養成、小遊戲、三種寬度、示範不連網；假的機器人，不連正式站）
         run: node tests/pig-page.mjs --web
       - name: 音樂播放器（接歌、慢速與壞來源、暫停意圖、睡眠定時、佇列復原、小手機版面、__player 指令；假音檔，不連正式站）

@@ -24798,5 +24798,15 @@
 "報班那一頁多了「時數加權」，可以設 S6 的倍率，還有幾點到幾點的時數多算幾倍，最多 8 段": "The sign-up page has a new “Hour weighting” card: set the S6 multiplier and make hours in chosen time ranges count for more, up to 8 ranges",
 "豬圈負責的伺服器多了「功能開關」一頁，關掉的功能，指令就不會出現": "Servers run by the Pigpen bot get a new “Feature switches” page; commands for a switched-off feature no longer appear",
 "這三樣都要機器人更新到新版才會出現，沒更新的照舊": "All three only appear once the bot has been updated; bots that have not been updated work as before",
-"沒有連結的人可以在示範模式先看": "If you do not have a link, you can try them in demo mode first"
+"沒有連結的人可以在示範模式先看": "If you do not have a link, you can try them in demo mode first",
+"機器人設定頁：可以直接排班、看時數": "Bot settings page: schedule shifts and check hours right on the page",
+"設定頁多了「班表」和「時數」兩頁": "The settings page has two new pages: Schedule and Hours",
+"班表可以選日期看每個時段的跑者、P2 到 P5、候補、還沒確認的報名、有沒有鎖、缺幾位；管理員和排班身分可以開班、砍班、把人排進位子、兩格對調、換人、移除、幫成員報班、鎖班與解鎖、確認報名": "On Schedule, pick a date to see each slot’s runner, P2 to P5, waitlist, unconfirmed sign-ups, whether it is locked, and how many seats are open; admins and schedulers can open or close slots, seat a member, swap two seats, replace or remove someone, sign a member up, lock or unlock a slot, and confirm sign-ups",
+"每個動作都會先問一次，排位、鎖班、確認報名做完可以復原（QQ 群的沒有復原）": "Every action asks for confirmation first; seating, locking and confirming sign-ups can be undone afterwards (there is no undo for QQ groups)",
+"成員只能看；接了對方的班表時這裡也只能看，要到對方的班表改": "Members can only view; when another team’s schedule sheet is connected this page is also view-only, and changes are made in that sheet",
+"時數可以看每個人的推車、S6、開車和加權合計，分已完成與含預計，可以選日期、排序、點名字看他的班；成員只看得到自己的": "On Hours, see each member’s pushing, S6 and running hours and the weighted total, either completed only or including planned shifts; pick a date range, sort, and tap a name to see that member’s shifts. Members only see their own",
+"首頁會提醒哪幾個時段缺人、有幾筆報名還沒排上，點了直接到那個時段": "The home page shows which slots are short and how many sign-ups are still unseated; tap a notice to jump to that slot",
+"開了兩台車以上的車隊，班表頁可以選要看、要排哪一台車（QQ 群目前只顯示第 1 車）": "Teams running two or more cars can choose which car to view and schedule on the Schedule page (QQ groups only show car 1 for now)",
+"「基本」多了班表隱藏名字的開關": "Basics has a new switch for hiding names on the schedule",
+"這些要機器人更新到新版才會出現，沒更新的照舊": "These only appear once the bot has been updated; bots that have not been updated work as before"
 }
