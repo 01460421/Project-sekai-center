@@ -86,6 +86,7 @@ if (on('sub')) { // 分頁自己的讀取失敗要有「再試一次」；按鈕
   for (const [r, sel] of [['log', '.lg'], ['attend', '.at-tag, .none b, .tail']]) {
     const s = await open(), { p } = s; await p.waitForSelector('.tile'); s.hook = () => [500, { error: MIX }]; await p.evaluate(h => { location.hash = '#/' + h; }, r);
     const seen = await wait(p, () => Array.prototype.some.call(document.querySelectorAll('.main button'), x => x.innerText === '再試一次')), t = await p.$eval('.main', e => e.innerText); ok(seen && /機器人的程式出錯了/.test(t) && /AttributeError neko_hub\.PIG 500/.test(t), '#/' + r + ' 讀取失敗 → 原因、代碼、再試一次', t); await shot(p, 'sub-' + r);
+    for (let q = -1; q !== s.n;) { q = s.n; await p.waitForTimeout(700); } // 等開頁時的背景讀取都回來：晚到的重畫會自己重抓一次，那時 hook 已拿掉就抓成功、按鈕不見
     s.hook = null; const n0 = s.n; await p.click('.main button:has-text("再試一次")'); ok(await wait(p, () => !/機器人的程式出錯了/.test(document.querySelector('.main').innerText) && !/載入中/.test(document.querySelector('.main').innerText)) && s.n > n0 && !!await p.$(sel), '#/' + r + ' 按再試一次 → 重抓、畫出來', await p.$eval('.main', e => e.innerText.slice(0, 200))); ok(!s.errs.length, '#/' + r + ' 沒有程式錯誤', s.errs); await s.ctx.close();
   }
   { const s = await open(), { p } = s; await p.waitForSelector('.tile'); await p.evaluate(() => { location.hash = '#/sheet'; }); await p.waitForSelector('button:has-text("檢查")'); s.hook = b => b ? [500, { error: 'x', code: 'part_failed' }] : undefined; await p.click('button:has-text("檢查")'); await wait(p, () => !document.getElementById('toast').hidden);
