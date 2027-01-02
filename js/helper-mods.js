@@ -223,12 +223,14 @@
     { id: 'admin', sec: 'perm', name: '排班身分', say: '這個身分組可以排班，不能改設定', sw: 'scheduler_role_on', f: [
       f('role', 'scheduler_role', '身分組'), f('ch', 'admin_notify_channel', '管理通知發在哪')], sum: function (v, L) { return on(v.scheduler_role_on) ? (L && L.role(v.scheduler_role) || '還沒選') : '只有管理員'; } },
     { id: 'board', sec: 'base', name: '自動更新的班表', say: '頻道裡放一張會自己更新的班表', f: [
-      f('ch', 'board_channel', '放在哪個頻道')], sum: function (v, L) { return L && L.ch(v.board_channel) || '沒有放'; } }
+      f('ch', 'board_channel', '放在哪個頻道')], sum: function (v, L) { return L && L.ch(v.board_channel) || '沒有放'; } },
+    { id: 'hide', sec: 'base', name: '班表隱藏名字', say: '成員看班表時，要不要看到別人的名字', f: [
+      p('schedule_hidden_mode', '成員看班表時', [['off', '看得到每個人'], ['full', '只看得到自己']], '隱藏時別人顯示成「已報名」；管理員和排班身分照樣看得到')], sum: function (v) { return v.schedule_hidden_mode === 'full' ? '只看得到自己' : '看得到每個人'; } }
   ];
 
   /* 首頁與側欄：[分組, [[代號, 名稱, 圖示底色（a 珊瑚 b 奶黃 c 冰藍 d 芋泥 e 薄荷）]…]] */
   var NAV = [
-    ['每天會用', [['sign', '報班', 'a'], ['call', '喊班', 'b'], ['room', '房號', 'c'], ['rate', '倍率', 'e'], ['attend', '出勤', 'a'], ['sheet', '試算表', 'c']]],
+    ['每天會用', [['shift', '班表', 'c'], ['hours', '時數', 'e'], ['sign', '報班', 'a'], ['call', '喊班', 'b'], ['room', '房號', 'c'], ['rate', '倍率', 'e'], ['attend', '出勤', 'a'], ['sheet', '試算表', 'c']]],
     ['排班規則', [['runner', '跑者', 'c'], ['seat', '排班', 'd'], ['lock', '鎖班', 'b']]],
     ['外觀與管理', [['look', '圖片', 'd'], ['text', '文字', 'a'], ['perm', '權限', 'e'], ['base', '基本', 'b'], ['mods', '功能開關', 'e'], ['log', '紀錄', 'c'], ['me', '我的', 'd']]]
   ];
@@ -241,7 +243,7 @@
     runner: [['跑者', ['runners', 'rhour', 'rself']], ['兩位以上的時候', ['rsame', 'p2open']]],
     seat: [['細節', ['maxrun', 'wait', 'night', 'manual']], ['更多', ['orig', 'tie', 'regular', 's6', 'chain', 'multi', 'relax', 'type', 'when']]],
     lock: [['什麼時候鎖', ['auto', 'full', 'scope']], ['鎖了以後', ['move', 'gap', 'lsheet', 'tell']]],
-    perm: [['排班身分', ['admin']]], base: [['機器人', ['ver', 'gname', 'use', 'cars', 'board']]]
+    perm: [['排班身分', ['admin']]], base: [['機器人', ['ver', 'gname', 'use', 'cars', 'board', 'hide']]]
   };
 
   var ALSO = { rate: ['gate'] };   // 同一塊在兩頁都看得到：門檻在「報班」也在「倍率」
@@ -251,6 +253,7 @@
 
   /* 每一塊的預設值（恢復預設用；機器人有給 defaults 就用機器人的） */
   var DEF = {
+    schedule_hidden_mode: 'off',
     'rules.runners_n': '2', 'rules.runners': [], 'rules.runner_hours': '', runner_self_signup: true, runner_same_slot: 'same', 'rules.p2_open': true, 'rules.cross_join': true,
     schedule_open: true, schedule_auto_confirm: true, signup_admin_only: false, signup_days_ahead: '', signup_channels: [], 'rules.day_start': 0, 'rules.cross_show': true,
     signup_close_hours: '1', signup_close_s6_hours: '2', cancel_lock_hours: '', max_consecutive_hours: '', max_hours_per_day: '', 'rules.term_max': 0, 'rules.rest_hours': 0,
