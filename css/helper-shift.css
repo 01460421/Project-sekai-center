@@ -29,6 +29,7 @@
 .sf-c{display:flex;align-items:center;flex:1 1 40%;min-width:0;min-height:48px;margin:3px;padding:5px 10px;border-radius:14px;background:var(--soft);border:1.5px solid var(--line2);text-align:left;font-size:18px;color:var(--ink)}
 .sf-c:first-child{flex-basis:100%;min-height:40px}
 button.sf-c{background:#fff;box-shadow:0 2px 0 var(--edge)}
+button.sf-c:first-child{min-height:44px}
 button.sf-c:active{transform:translateY(1px);box-shadow:none}
 .sf-c.emp{border-style:dashed}
 .sf-c.run,.sf-c:first-child{background:var(--tan);border-color:transparent}
@@ -68,8 +69,43 @@ button.sf-c:active{transform:translateY(1px);box-shadow:none}
 .hr-s span{flex:1 1 auto;color:var(--ink2)}
 .hr-s em{font-style:normal;font-size:15px;color:var(--ink2)}
 .hr-s em.ok{color:var(--ok)}
+/* 「成員」頁與指定跑者（js/helper-roster.js） */
+.ro-t{padding:2px 12px}
+.ro-r{display:block;width:100%;padding:10px 0;border-top:1px solid var(--line);text-align:left;color:var(--ink);min-height:56px}
+.ro-r:first-child{border-top:0}
+.ro-n{display:flex;flex-wrap:wrap;align-items:center}
+.ro-n .b{flex:0 1 auto;min-width:0;max-width:100%;font-size:21px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:8px}
+.ro-n em{flex:0 0 auto;font-style:normal;font-size:14px;padding:1px 9px;margin-right:6px;border-radius:99px;background:var(--acc-bg);color:var(--acc)}
+.ro-n em.m{background:var(--tan);color:var(--ink)}
+button.ro-r .ro-n:after{content:'改';margin-left:auto;font-size:15px;color:var(--acc)}
+.ro-v{display:flex;flex-wrap:wrap;margin-top:4px}
+.ro-v span{flex:1 0 25%;min-width:0;font-size:18px;line-height:1.25;padding:2px 0;white-space:nowrap}
+.ro-v i{display:block;font-style:normal;font-size:14px;color:var(--ink2)}
+.ro-a{display:block;margin-top:2px;font-size:15px;color:var(--ink2);overflow-wrap:anywhere}
+.ro-a i{font-style:normal;margin-right:6px}
+.ro-a span{margin-right:8px}
+.ro-al{display:flex;flex-wrap:wrap;align-items:center;margin:0 -4px}
+.ro-al .chip{max-width:100%}
+.ro-al .chip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ro-al .chip b{margin-left:8px}
+.ro-ad{display:flex;margin-top:4px}
+.ro-ad .in{flex:1 1 auto}
+.ro-ad .btn{flex:0 0 auto;margin-left:8px}
+.ro-e{color:var(--bad)}
+.ro-e:empty{display:none}
+.dlg .ro-ft{flex-wrap:wrap}
+.ro-ft .ro-e{flex:1 0 100%;margin:0 0 6px;font-size:18px;overflow-wrap:anywhere}
+.ro-ft .btn{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}
+.ro-ft .btn:first-of-type{margin-left:0}
+.sf-f small{display:block;font-size:14px;color:var(--ink2);margin:2px}
+.ro-m{padding:12px 14px;margin-bottom:12px;background:var(--warn-bg)}
+.ro-m>b{display:block;font-size:19px;color:var(--warn)}
+.ro-mi{display:flex;flex-wrap:wrap;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.ro-mi>span{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}
+.ro-mi .b{display:block;font-size:19px;font-weight:700}
+.ro-mi small{display:block;font-size:14px;color:var(--ink2)}
 @media (min-width:700px){
-  .sf-c,.sf-c:first-child{flex:1 1 0;min-height:56px;flex-wrap:wrap}
+  .sf-c,.sf-c:first-child,button.sf-c:first-child{flex:1 1 0;min-height:56px;flex-wrap:wrap}
   .sf-c i{flex-basis:100%;margin:0}
   .hr-so{display:none}
   .hr-r.hr-h{display:flex;border-top:0}
@@ -79,4 +115,11 @@ button.sf-c:active{transform:translateY(1px);box-shadow:none}
   .hr-r>span[data-l]:before{display:none}
   .hr-r.hr-h button{min-height:44px;width:100%;text-align:inherit;font-size:17px;color:var(--ink2)}
   .hr-r .nm button:after{margin-left:8px}
+  .ro-r{display:flex;align-items:center;flex-wrap:wrap}
+  .ro-n{flex:0 0 26%;min-width:0;padding-right:8px}
+  .ro-v{flex:1 1 0;margin:0}
+  .ro-v span{flex:1 1 0;padding-right:6px}
+  .ro-v span:nth-last-child(2){flex-grow:1.5}
+  .ro-a{flex:1 1 100%}
+  button.ro-r .ro-n:after{display:none}
 }

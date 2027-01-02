@@ -226,7 +226,7 @@
     if (s === 'room') return has('main_car_channel') && !v.main_car_channel ? '還沒選頻道' : '先問再換';
     if (s === 'rate') return +v.min_bonus_pusher ? '門檻 ' + (+v.min_bonus_pusher).toFixed(2) : '沒有門檻';
     if (s === 'attend') return st.attend ? st.attend + ' 筆待確認' : '到班紀錄';
-    if (s === 'mods') return MORE.modsSum(); if (s === 'shift' || s === 'hours') return SH.sum(s);
+    if (s === 'mods') return MORE.modsSum(); if (/^(shift|hours|roster)$/.test(s)) return SH.sum(s);
     if (s === 'sheet') return MORE.sheetSum();
     if (s === 'runner') return M.NUM[M.runs(v)] + '位';
     if (s === 'seat') { l = presetOf(); return l ? M.PRE[l].name : '自己調的'; }
@@ -276,7 +276,7 @@
   function drawPill() {
     var p = document.getElementById('pill'); if (!p) return;
     var n = count(); p.className = 'pill' + (S.err ? ' bad' : n || S.saving ? ' dirty' : ''); p.textContent = S.saving ? '儲存中…' : S.err ? '沒存好' : n ? '還沒儲存' : '已儲存';
-    if (!S.saving && !S.err && !n) { var w = S.route ? 0 : issues().length; if (!S.route) p.textContent = w ? w + ' 件事要看' : '都正常'; if (w) p.className = 'pill dirty'; if (/^(attend|sheet|log|mods|shift|hours)/.test(S.route)) p.textContent = S.route === 'log' ? '自動記錄' : '馬上生效'; }
+    if (!S.saving && !S.err && !n) { var w = S.route ? 0 : issues().length; if (!S.route) p.textContent = w ? w + ' 件事要看' : '都正常'; if (w) p.className = 'pill dirty'; if (/^(attend|sheet|log|mods|shift|hours|roster)/.test(S.route)) p.textContent = S.route === 'log' ? '自動記錄' : '馬上生效'; }
   }
   function staleText() {   // 「我的」那一頁沒有存草稿，不能說幫你留著
     var kept = S.d && S.d.role === 'admin' && dirtyV().length + dirtyT().length + (styDirty() ? 1 : 0) > 0; return (kept ? '連結過期了，改的東西先幫你留著' + (meDirty() ? '（「我的」那一頁要重新選一次）' : '') : '連結過期了，這一頁改的要重新選一次') + '。' + HOW; }
@@ -856,7 +856,7 @@
   var AT = window.HelperAttend({ h: h, btn: btn, sw: sw, seg: seg, sg: sg, numBox: numBox, S: S, h5: h5, none: none, api: api, get: getPart, draw: draw, toast: toast, busy: busy, dlg: dlg, ask: ask, errText: errText, save: saveFile, attendCount: function (n) { if (S.d && S.d.main && n != null) { S.d.main.stats = S.d.main.stats || {}; S.d.main.stats.attend = n; } } });
   var MORE = window.HelperMore({ h: h, btn: btn, sw: sw, S: S, api: api, get: getPart, draw: draw, toast: toast, ask: ask, busy: busy, set: set, errText: errText, errLine: function (e) { return errLine(errOf(e)); } });   // 試算表、時段加權、功能開關
   var SH = window.HelperShift({ h: h, btn: btn, sg: sg, S: S, api: api, get: getPart, car: car, draw: draw, go: go, toast: toast, ask: ask, dlg: dlg, busy: busy, none: none, errText: errText, qq: function () { return QQ; }, redo: function () { if (S.d) { S.route = location.hash.replace(/^#\/?/, ''); draw(); } } });   // 班表、時數
-  var VIEW = { attend: function (el) { AT.view(el); }, text: textView, look: lookView, sheet: MORE.sheetView, mods: MORE.modsView, log: logView, me: meView, shift: function (el) { SH.view(el); }, hours: function (el) { SH.hoursView(el); } };
+  var VIEW = { attend: function (el) { AT.view(el); }, text: textView, look: lookView, sheet: MORE.sheetView, mods: MORE.modsView, log: logView, me: meView, shift: function (el) { SH.view(el); }, hours: function (el) { SH.hoursView(el); }, roster: SH.rosterView };
 
   /* ---------- 開始 ---------- */
   function gateView(t, s, retry, note, again) {

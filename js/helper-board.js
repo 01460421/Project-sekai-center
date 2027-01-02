@@ -23,10 +23,10 @@
     var rows = b.rows.map(function (r) {
       var n = +r.hour || 0, w = r.wait || [];
       return { date: r.date, hour: n, key: hm(n), car: r.car_type || '', locked: !!r.locked, need: num(r.need), past: !!r.past,
-        seats: POS.map(function (p, i) { var c = (r.cells || [])[i], o = c && (i || c.uid || c.name !== 'P1') ? person(c) : { empty: true }; o.pos = p; return o; }),   // 還沒指定跑者時機器人的 P1 是名字「P1」、沒有 uid
+        seats: POS.map(function (p, i) { var c = (r.cells || [])[i], o = c && (i || c.uid || c.name !== 'P1') ? person(c) : { empty: true }; o.pos = p; if (!i && !o.empty && !o.uid) o.dflt = true; return o; }),   // 還沒指定跑者時機器人的 P1 是名字「P1」、沒有 uid
         wait: w.filter(function (x) { return !x.pending; }).map(person), pend: w.filter(function (x) { return x.pending; }).map(person), pendN: w.filter(function (x) { return x.pending; }).length };
     });
-    return { src: 'neko', date: b.date, today: b.today || '', two: !!b.two, edit: !!b.can_edit, hidden: !!b.hidden, pendWord: b.pend_word || '待確認', seatApi: !!b.seat_api, car: num(b.car) || 1, cars: (b.cars || []).map(function (c) { return { no: num(c.no), name: String(c.name || c.no) }; }),
+    return { src: 'neko', date: b.date, today: b.today || '', two: !!b.two, edit: !!b.can_edit, hidden: !!b.hidden, pendWord: b.pend_word || '待確認', seatApi: !!b.seat_api, runners: num(b.runners) || 1, car: num(b.car) || 1, cars: (b.cars || []).map(function (c) { return { no: num(c.no), name: String(c.name || c.no) }; }),
       days: (b.days || []).map(function (d) { return { date: d.date, open: num(d.open), miss: num(d.miss), gap: num(d.gap), pending: num(d.pending) }; }),
       rows: rows, members: (b.members || []).map(function (m) { return { uid: String(m.uid), name: String(m.name || '') }; }), undo: b.undo || [] };
   }
@@ -34,7 +34,7 @@
   /* ---- QQ 群：班表 API 的一列 → 頁面形狀。applicants 只有人數（含已經排上的），還沒排上的＝人數－坐著的－候補 ---- */
   function qqRow(date, r, past) {
     var n = parseInt(r.hour, 10) || 0, seats = [], sat = 0, need = 0, p1 = r.p1 || {}, W = r.waitlist || [];
-    seats.push(p1.name ? { pos: 'p1', uid: '', name: String(p1.name), role: 'runner', bonus: p1.bonus == null ? null : p1.bonus } : { pos: 'p1', empty: true });
+    seats.push(p1.name && (p1.custom || p1.name !== 'P1') ? { pos: 'p1', uid: '', name: String(p1.name), role: 'runner', bonus: p1.bonus == null ? null : p1.bonus, dflt: !p1.custom, mine: !!p1.mine } : { pos: 'p1', empty: true });   // dflt＝沒有另外指定，顯示的是車隊預設的跑者
     (r.seats || []).forEach(function (s) {
       if (!s || POS.indexOf(s.pos) < 1) return;
       if (s.name) { seats.push({ pos: s.pos, uid: '', name: String(s.name), role: s.hold ? 'hold' : s.role || 'pusher', bonus: s.bonus == null ? null : s.bonus }); if (s.role !== 'runner' && !s.hold) sat++; }
@@ -55,7 +55,7 @@
     if (!D && hist && hist.date === date) D = hist;
     var days = st.days.filter(function (d) { return d && d.date >= today && (d.rows || []).length; }).map(function (d) { return qqDay(d, today); });
     if (!days.some(function (d) { return d.date === today; })) days.unshift({ date: today, open: 0, miss: 0, gap: 0, pending: 0 });
-    return { src: 'qq', date: date, today: today, two: false, edit: !!edit, hidden: false, pendWord: '還沒排上', seatApi: true, car: 1, cars: (st.cars || []).map(function (c) { return { no: num(c.no), name: String(c.name || c.no) }; }), days: days,
+    return { src: 'qq', date: date, today: today, two: false, edit: !!edit, hidden: false, pendWord: '還沒排上', seatApi: true, runners: 1, selfRun: !!st.runner_self_signup, meRunner: !!st.me_runner, car: 1, cars: (st.cars || []).map(function (c) { return { no: num(c.no), name: String(c.name || c.no) }; }), days: days,
       rows: (D && D.rows || []).map(function (r) { return qqRow(date, r, past); }), members: [], undo: [] };
   }
 
@@ -76,6 +76,8 @@
       if (act === 'put' || act === 'swap') return [{ post: { action: 'seat_put', date: a.date, hour: a.hour, pos: a.pos, uid: a.uid } }];   // 已經坐在別格的人排過來＝兩格對調
       if (act === 'change') return [{ post: { action: 'seat_swap', date: a.date, hour: a.hour, old: a.old, uid: a.uid } }];
       if (act === 'confirm') { var c = { action: 'seat_ok', date: a.date }; if (a.hour) c.hours = [a.hour]; return [{ post: c }]; }
+      if (act === 'runner' || act === 'runadd') { var r = { action: 'runner_put', date: a.date, hours: hs, uid: a.uid || '' }; if (act === 'runadd') r.add = true; return [{ post: r }]; }   // uid 空的＝取消跑者（恢復成沒有指定）
+      if (act === 'runme') { var m = { action: 'runner_me', date: a.date, hours: hs, on: a.on !== false }; if (a.mode) m.mode = a.mode; return [{ post: m }]; }
       return [];
     }
     function q(path, b) { b.date = a.date; return { path: path, body: b }; }
@@ -85,6 +87,8 @@
     if (act === 'put' || act === 'change') return [q('/swap', { hour: a.hour, pos: a.pos, 'new': a.name })];
     if (act === 'swap') return [q('/swap', { hour: a.hour, pos: a.pos, 'new': a.name, swap_from: a.from })];
     if (act === 'bench') return [q('/swap', { hour: a.hour, pos: a.pos, 'new': '' })];
+    if (act === 'runner') return [q('/runner', { hours: hs, runner: a.uid || '' })];
+    if (act === 'runme') { var o = { hours: hs, action: a.on === false ? 'cancel' : 'open' }; if (a.mode) o.mode = a.mode; return [q('/runself', o)]; }
     if (act === 'confirm') { var m = /^\d{4}-(\d\d)-(\d\d)$/.exec(a.date) || []; return [q('/cmd', { cmd: '/确认 ' + (+m[1]) + '/' + (+m[2]) })]; }   // QQ 群沒有確認的接口，走管理指令
     return [];
   }
@@ -93,7 +97,7 @@
     var o = { ok: 0, bad: [], undo: '', all: L.length };
     L.forEach(function (r) {
       if (!r || r.err) { var e = r && r.err || '沒有成功'; if (o.bad.indexOf(e) < 0) o.bad.push(e); return; }   // 同一句原因只說一次
-      (r.skip || []).forEach(function (s) { var t = String(s.slot || '').replace(/^\d{4}-\d\d-\d\d /, ''); o.bad.push((t ? t + ' ' : '') + (s.why || '沒有成功')); });
+      (r.skip || []).forEach(function (s) { if (typeof s === 'string') s = { slot: s, why: '還沒開班' }; var t = String(s.slot || '').replace(/^\d{4}-\d\d-\d\d /, ''); o.bad.push((t ? t + ' ' : '') + (s.why || '沒有成功')); });   // QQ 群指定跑者時跳過的只給時段
       if (r.ok === false && !(r.skip || []).length) { o.bad.push(r.msg || r.error || '沒有成功'); return; }
       if (r.ok !== false || (r.done || []).length) o.ok++;
       if (r.undo && typeof r.undo === 'string') o.undo = r.undo;

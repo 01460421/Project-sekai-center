@@ -2,7 +2,7 @@
    班表：選日期看每個時段（跑者、P2–P5、候補、還沒排上的報名、鎖班、缺幾人）；管理員與排班身分可以開班、砍班、排位、對調、換人、移除、代報、鎖班、確認報名。
    每個會改到班表的動作都先問一次；做完馬上重讀，機器人給了復原代號就附「復原」。成員只能看；接了對方的班表（兩表模式）也只能看。
    時數：每個人的推車、S6、開車、加權合計，已完成與含預計，可以選日期、排序、點開看他的班。成員只拿得到自己那一列（機器人決定）。
-   機器人還沒更新（回應裡沒有這兩塊）就不顯示這兩頁。相容舊 iPad Safari。 */
+   機器人還沒更新（回應裡沒有這兩塊）就不顯示這兩頁。相容舊 iPad Safari。成員頁與跑者：js/helper-roster.js */
 (function (root) {
   'use strict';
   var ART = root.HelperArt, SVG = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
@@ -41,10 +41,12 @@
       P = null; ST = null; MEM = null; V.key = null; H.key = null; hasH = false; TWO = false; CAR = 1;
       var a = readBoard('').then(function (b) { P = b; fresh = true; if (b.src === 'neko') hasH = true; }, function () { P = null; });
       var c = qq() ? X.get('hourlist', { from: '9999-01-01', to: '9999-01-01' }).then(function (d) { hasH = !!(d && d.hourlist); TWO = !!(hasH && d.hourlist.two); }, function () {}) : null;
+      if (RO) RO.boot();
       return Promise.all([a, c]).then(function () { if (P || hasH) X.redo(); });
     }
-    function on(s) { return s === 'shift' ? !!P : s === 'hours' ? hasH : false; }
+    function on(s) { return s === 'shift' ? !!P : s === 'hours' ? hasH : s === 'roster' && !!RO && RO.on(); }
     function sum(s) {
+      if (s === 'roster') return RO.sum();
       if (s === 'hours') return '推車、S6、開車';
       var t = HB.todo(P); return t.miss ? '還缺 ' + t.miss + ' 位' : P && P.days.some(function (d) { return d.open; }) ? '都排滿了' : '還沒開班';
     }
@@ -56,7 +58,7 @@
     }
     /* 不是管理員的人沒有首頁：在最上面放幾顆切換 */
     function tabs(rt) {
-      var L = [['me', '我的']]; if (on('shift')) L.push(['shift', '班表']); if (on('hours')) L.push(['hours', '時數']); if (L.length < 2) return null;
+      var L = [['me', '我的']]; if (on('shift')) L.push(['shift', '班表']); if (on('hours')) L.push(['hours', '時數']); if (on('roster')) L.push(['roster', '成員']); if (L.length < 2) return null;
       return h('div', { cls: 'sg sf-tabs', role: 'group', 'aria-label': '切換頁面' }, L.map(function (x) { return h('button', { type: 'button', text: x[1], 'aria-pressed': rt === x[0] ? 'true' : 'false', 'data-fk': 'tab' + x[0], on: { click: function () { X.go(x[0]); } } }); }));
     }
 
@@ -72,7 +74,7 @@
     function report(t, done) {
       var bad = t.bad.join('；');
       if (t.ok && !t.bad.length) X.toast(done, t.undo ? '復原' : '', function () { undo(t.undo); });
-      else X.toast(t.ok ? done + '。有 ' + t.bad.length + ' 個沒有成功：' + bad : '沒有成功：' + bad, '知道了', function () {});
+      else X.toast(t.ok ? done + '。有 ' + t.bad.length + ' 個沒有成功：' + bad : '沒有成功：' + bad, t.ok && t.undo ? '復原' : '知道了', function () { if (t.ok && t.undo) undo(t.undo); });   // 只成功一部分也能復原已經改掉的
     }
     /* 照順序送（QQ 群一格一次）；連結過期就停，其餘的失敗記下原因繼續 */
     function run(act, a, done) {
@@ -175,6 +177,8 @@
     /* ---------- 班表頁 ---------- */
     function cell(row, s, can) {
       var lab = s.pos.toUpperCase(), kids = [h('i', { text: lab }), s.empty ? h('span', { cls: 'e', text: s.pos === 'p1' ? '沒有跑者' : '空位' }) : raw(s.name, 'n'), !s.empty && ROLE[s.role] ? h('small', { text: ROLE[s.role] }) : null];
+      var run = RO && RO.cell(row, s, can);
+      if (run) return h('button', { cls: 'sf-c' + (s.empty ? ' emp' : ' run'), type: 'button', 'aria-label': lab + ' 跑者 ' + (s.empty ? '沒有跑者' : s.name), 'data-fk': 'c' + rid(row) + s.pos, on: { click: run } }, kids);
       var fixed = s.pos === 'p1' || s.role === 'runner' || s.role === 'hold' || (!s.empty && !s.uid && V.b.src === 'neko');
       if (!can || fixed || (!seatOk && V.b.src === 'neko')) return h('div', { cls: 'sf-c' + (s.empty ? ' emp' : '') + (s.role === 'runner' ? ' run' : '') }, kids);
       return h('button', { cls: 'sf-c' + (s.empty ? ' emp' : ''), type: 'button', 'aria-label': lab + ' ' + (s.empty ? '空位，排人進來' : s.name), 'data-fk': 'c' + rid(row) + s.pos, on: { click: function () { seatDlg(row, s); } } }, kids);
@@ -205,7 +209,7 @@
       }
       var ro = two(), ed = b.edit || (ro && editor()), days = b.days.slice();
       if (!days.some(function (x) { return x.date === b.date; })) { days.push({ date: b.date, open: b.rows.length, miss: 0, gap: 0, pending: 0 }); days.sort(function (x, y) { return x.date < y.date ? -1 : 1; }); }
-      if (ro) el.appendChild(h('p', { cls: 'note', id: 'sf-two', text: '接了對方的班表，這裡只能看。要開班、排位、換人，請到對方的班表改' }));
+      if (ro) el.appendChild(h('p', { cls: 'note', id: 'sf-two', text: '接了對方的班表，這裡只能看。要開班、排位、換人、指定跑者，請到對方的班表改' }));
       else if (!ed) el.appendChild(h('p', { cls: 'tail', id: 'sf-ro', text: '這一頁只能看。要排班請找管理員或排班身分' + (b.hidden ? '。班表設定成隱藏名字，別人會顯示成「已報名」' : '') }));
       el.appendChild(h('div', { cls: 'sf-d', role: 'group', 'aria-label': '選日期', 'data-sc': 'days' }, days.map(function (x) {
         return h('button', { type: 'button', 'aria-pressed': x.date === b.date ? 'true' : 'false', 'data-fk': 'd' + x.date, on: { click: function () { X.go(x.date === b.today ? 'shift' : 'shift/' + x.date); } } }, [h('b', { text: HB.day(x.date, b.today) }), h('small', { cls: x.miss ? 'warn' : '', text: x.date < b.today ? '已經過了' : !x.open ? '沒開班' : x.miss ? '缺 ' + x.miss + ' 位' : '滿了' })]);
@@ -214,11 +218,11 @@
       var other = h('input', { cls: 'in', type: 'date', value: b.date, 'aria-label': '看其他日期', 'data-fk': 'dx', on: { change: function () { if (HB.dateOf(this.value)) X.go('shift/' + this.value); } } });
       el.appendChild(h('div', { cls: 'sf-bar' }, [h('label', { cls: 'sf-f' }, [h('span', { text: '其他日期' }), other]),
         ed ? btn('開班', function () { rangeDlg(true); }, 'pri', { disabled: ro, id: 'sf-open' }) : null, ed ? btn('砍班', function () { rangeDlg(false); }, '', { disabled: ro, id: 'sf-close' }) : null,
-        btn('重新整理', function (e) { X.busy(e.target, reload()); }, '', { id: 'sf-re' })]));
+        RO ? RO.bar(b) : null, btn('重新整理', function (e) { X.busy(e.target, reload()); }, '', { id: 'sf-re' })]));
       if (ed && !ro && !seatOk && b.src === 'neko') el.appendChild(h('p', { cls: 'tail', text: '機器人還沒更新，這裡還不能排位；開班、代報、鎖班可以用' }));
       if (!b.rows.length) el.appendChild(X.none(b.date < b.today ? '這一天沒有班表紀錄' : '這一天還沒有開班', ed && !ro && !(b.date < b.today) ? '按上面的「開班」選時段' : ''));
       b.rows.forEach(function (r) { el.appendChild(rowCard(r)); });
-      if (b.rows.length && ed && !ro) el.appendChild(h('p', { cls: 'tail', text: '點位子可以排人、對調、換人或移除；點候補的名字可以排進空位。' + (b.src === 'qq' ? 'QQ 群的動作沒有復原，做之前會再問一次' : '排位、鎖班、確認報名做完可以復原') }));
+      if (b.rows.length && ed && !ro) el.appendChild(h('p', { cls: 'tail', text: '點位子可以排人、對調、換人或移除；點候補的名字可以排進空位。' + (RO ? RO.tip() : '') + (b.src === 'qq' ? 'QQ 群的動作沒有復原，做之前會再問一次' : '排位、鎖班、確認報名做完可以復原') }));
       if (a[2] && V.seen !== S.route) {
         V.seen = S.route; var n = a[2] === 'gap' || a[2] === 'pend' ? HB.firstOf(b, a[2]) : +a[2];
         setTimeout(function () { var t = document.getElementById('sf-' + n); if (!t) return; t.className += ' hit'; try { t.scrollIntoView({ block: 'center' }); } catch (e) { t.scrollIntoView(); } }, 60);
@@ -271,6 +275,7 @@
       el.appendChild(t);
     }
     root.addEventListener('hashchange', function () { var r = String(location.hash).replace(/^#\/?/, '').split('/')[0]; if (r !== 'shift') { V.key = null; V.seen = ''; } if (r !== 'hours') H.key = null; });   // 離開再回來就重讀一次
-    return { boot: boot, on: on, sum: sum, issues: issues, tabs: tabs, view: view, hoursView: hoursView };
+    var RO = root.HelperRoster ? root.HelperRoster(X, { b: function () { return V.b; }, two: two, when: at, arg: arg, sure: sure, run: run, list: list, opt: opt, seated: seated, reload: reload, twoOn: function () { TWO = true; }, stale: function () { V.key = null; ST = null; MEM = null; fresh = false; readBoard('').then(function (b) { P = b; }, function () {}); } }) : null;
+    return { boot: boot, on: on, sum: sum, issues: issues, tabs: tabs, view: view, hoursView: hoursView, rosterView: RO && RO.view };
   };
 })(window);
