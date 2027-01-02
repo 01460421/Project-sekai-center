@@ -184,7 +184,7 @@
     (function () {
       var F = RUN2 ? ['p3', 'p4', 'p5'] : ['p3', 'p4', 'p5', 'p6'], i;
       for (i = -3; i < 0; i++) BD[dAdd(i)] = { 20: slot(F), 21: slot(F), 22: slot(F.slice(0, i === -1 ? 2 : 4)), 23: slot(['p3', 'p7']) };
-      BD[TD] = { 20: slot(F, ['p7']), 21: slot(F.slice(0, F.length - 1)), 22: slot(['p3', 'p7'], [], ['p6']), 23: slot(['', 'p4']) };
+      BD[TD] = { 20: slot(F, ['p7']), 21: slot(F.slice(0, F.length - 1)), 22: slot(['p3', 'p7'], [], ['p6']), 23: slot(['', 'p4']) }; BD[TD][23].run = '';   // 23 點還沒有跑者：示範「指定跑者」「我來跑」
       BD[dAdd(1)] = { 20: slot(F.slice(0, F.length - 1), ['p7']), 21: slot(['p3', 'p4']), 22: slot([], [], ['p5']) };
     })();
     function btwo() { return !!(sheet.two && sheet.adopted); }
@@ -192,16 +192,16 @@
     function bhas(s, u) { for (var p in s.seats) if (s.seats[p] && s.seats[p].uid === u) return p; return s.wait.indexOf(u) >= 0 ? 'wait' : s.pend.indexOf(u) >= 0 ? 'pend' : ''; }
     function bout(s, u) { for (var p in s.seats) if (s.seats[p] && s.seats[p].uid === u) s.seats[p] = null; s.wait = s.wait.filter(function (x) { return x !== u; }); s.pend = s.pend.filter(function (x) { return x !== u; }); }
     function bsnap(what) { bhist.unshift({ id: 'u' + (++bsid), at: '剛剛', who: '我自己', what: what, bd: cp(BD) }); bhist.length = Math.min(bhist.length, 5); return bhist[0].id; }
-    function bperson(u, role, pending, hide) { return hide && u !== 'p1' ? { uid: '', name: '已報名', bonus: null, role: role === 's6' ? 's6' : 'pusher', pending: false } : { uid: u, name: bname(u), bonus: role === 'runner' ? null : 3.9 - BU.indexOf(u) * 0.02, role: role, pending: !!pending }; }
+    function bperson(u, role, pending, hide) { return hide && u !== 'p1' ? { uid: '', name: '已報名', bonus: null, role: role === 's6' ? 's6' : 'pusher', pending: false } : { uid: u, name: bname(u), bonus: role === 'runner' ? null : RM[u].bonus, role: role, pending: !!pending }; }
     function bday(d) { var o = { date: d, open: 0, miss: 0, gap: 0, pending: 0 }, D = BD[d] || {}; Object.keys(D).forEach(function (h) { o.open++; if (d < TD) return; var n = bneed(D[h]); o.miss += n; if (n) o.gap++; o.pending += D[h].pend.length; }); return o; }
     function bdays(n) { return Object.keys(BD).filter(function (d) { return d >= TD && d <= dAdd(n) && Object.keys(BD[d]).length; }).sort(); }
     function board(q) {
       var d = q && q.date || TD, D = BD[d] || {}, hide = mem && values.schedule_hidden_mode === 'full', ds = bdays(14); if (ds.indexOf(TD) < 0) ds.unshift(TD);
       var o = { date: d, today: TD, two: btwo(), can_edit: !mem && !btwo(), hidden: hide, pend_word: btwo() ? '等排班' : '待確認', runners: RUN2 ? 2 : 1, seat_api: 1, days: ds.map(bday),
         rows: Object.keys(D).map(Number).sort(function (a, b) { return a - b; }).map(function (h) { var s = D[h]; return { date: d, hour: h, span: z2(h) + '-' + z2(h + 1), car_type: s.car, locked: s.locked, need: d < TD ? 0 : bneed(s), past: d < TD, p2: 'open',
-          cells: [bperson('p1', 'runner')].concat(['p2', 'p3', 'p4', 'p5'].map(function (p) { return s.seats[p] ? bperson(s.seats[p].uid, s.seats[p].role, false, hide && s.seats[p].role !== 'runner') : null; })),
+          cells: [s.run === '' ? { uid: '', name: 'P1', bonus: null, role: 'runner', pending: false } : bperson(s.run || 'p1', 'runner')].concat(['p2', 'p3', 'p4', 'p5'].map(function (p) { return s.seats[p] ? bperson(s.seats[p].uid, s.seats[p].role, false, hide && s.seats[p].role !== 'runner') : null; })),
           wait: s.wait.map(function (u) { return bperson(u, 'pusher', false, hide); }).concat(s.pend.map(function (u) { return bperson(u, 'pusher', !hide, hide); })) }; }) };
-      if (!mem) { o.members = BU.map(function (u) { return { uid: u, name: bname(u) }; }); o.undo = bhist.map(function (x) { return { id: x.id, at: x.at, who: x.who, what: x.what }; }); }
+      if (!mem) { o.members = live().map(function (u) { return { uid: u, name: bname(u) }; }); o.undo = bhist.map(function (x) { return { id: x.id, at: x.at, who: x.who, what: x.what }; }); }
       return o;
     }
     function bslot(d, h, need) { var s = (BD[d] || {})[parseInt(h, 10)]; if (!s && need) err(400, '這個時段還沒有開班', { code: 'no_run' }); if (s && need && d < TD) err(400, '這一班已經結束了', { code: 'past' }); return s; }
@@ -224,18 +224,79 @@
       var w = +values['rules.hours_s6_weight'] || 2, SW = values['rules.hours_slot_weights'] || [], R = {}, sh = [], ds = Object.keys(BD).sort();
       function unit(h) { for (var i = 0; i < SW.length; i++) { var a = +SW[i].from, b = +SW[i].to; if (b > a ? h >= a && h < b : h >= a || h < b) return +SW[i].w || 1; } return 1; }
       function add(u, k, d, h, seat) { var r = R[u] = R[u] || { uid: u, name: bname(u), push: 0, s6: 0, run: 0, weighted: 0, plan_push: 0, plan_s6: 0, plan_run: 0, plan_weighted: 0 }, done = d < TD, v = k === 'run' ? 0 : unit(h) * (k === 's6' ? w : 1); r['plan_' + k]++; r.plan_weighted += v; if (done) { r[k]++; r.weighted += v; } if (q.uid === u) sh.push({ date: d, hour: h, seat: seat, kind: k, done: done }); }
-      ds.forEach(function (d) { if ((q.from && d < q.from) || (q.to && d > q.to)) return; Object.keys(BD[d]).map(Number).sort(function (a, b) { return a - b; }).forEach(function (h) { var s = BD[d][h]; add('p1', 'run', d, h, 'P1'); for (var p in s.seats) if (s.seats[p]) add(s.seats[p].uid, s.seats[p].role === 'runner' ? 'run' : p === 'p2' ? 's6' : 'push', d, h, p.toUpperCase()); }); });
+      ds.forEach(function (d) { if ((q.from && d < q.from) || (q.to && d > q.to)) return; Object.keys(BD[d]).map(Number).sort(function (a, b) { return a - b; }).forEach(function (h) { var s = BD[d][h]; if (s.run !== '') add(s.run || 'p1', 'run', d, h, 'P1'); for (var p in s.seats) if (s.seats[p]) add(s.seats[p].uid, s.seats[p].role === 'runner' ? 'run' : p === 'p2' ? 's6' : 'push', d, h, p.toUpperCase()); }); });
       var rows = Object.keys(R).map(function (u) { return R[u]; }).filter(function (r) { return !mem || r.uid === 'p1'; }).sort(function (a, b) { return b.weighted - a.weighted || b.plan_weighted - a.plan_weighted; });
       var o = { from: q.from || '', to: q.to || '', weight: 'S6 ×' + w + SW.map(function (x) { return '｜' + z2(+x.from) + '–' + z2(+x.to) + ' ×' + x.w; }).join(''), all: !mem, first: ds[0] || '', last: ds[ds.length - 1] || '', rows: rows };
       if (q.uid) { o.uid = q.uid; o.shifts = sh; } return o;
     }
+    /* 成員名冊與指定跑者的示範：形狀同機器人的 part=roster 與 roster_set、roster_del、runner_put、runner_me。s.run＝這一班指定的跑者（沒寫＝預設的那一位，空字串＝沒有跑者） */
+    var RM = {}; BU.forEach(function (u, i) { RM[u] = { bonus: Math.round((3.9 - i * 0.02) * 100) / 100, s6: i % 2 ? 0 : 3.2, b2: i === 2 ? 3 : 0, b3: 0, multi: i === 2 ? '雙開' : '單開', run: u === 'p1' ? 3.4 : u === 'p2' ? 3.3 : u === 'p7' ? 3.1 : 0, power: i === 3 ? 0 : 250000 + i * 8000, manual: i === 1, aliases: i === 2 ? ['Hoshi'] : [], at: dAdd(-i) + 'T20:00:00' }; });
+    function live() { return BU.filter(function (u) { return !RM[u].gone; }); }
+    function selfRun() { return values.runner_self_signup !== false; }
+    function rrow(u) { var m = RM[u]; return { uid: u, name: bname(u), bonus: m.bonus, s6: m.s6, b2: m.b2, b3: m.b3, multi: m.multi, run: m.run, power: m.power, power_manual: m.manual, runner: m.run > 0, aliases: m.aliases.slice(), at: m.at }; }
+    function roster() { var L = mem ? ['p1'] : live(); return { api: 1, all: !mem, can_edit: !mem, two: btwo(), self_run: selfRun(), mode: 'ask', runners: RUN2 ? 2 : 1, total: L.length, rows: L.map(rrow), miss: btwo() && !mem ? [(new Date().getMonth() + 1) + '/' + new Date().getDate() + ' 20:00 P4：Hoshino (3.1)', (new Date().getMonth() + 1) + '/' + new Date().getDate() + ' 21:00 P4：Hoshino (3.1)'] : [] }; }
+    function rdays(u) { var n = 0, k = 0; Object.keys(BD).forEach(function (d) { if (d < TD) return; var hit = 0; Object.keys(BD[d]).forEach(function (h) { if (bhas(BD[d][h], u)) hit++; }); if (hit) n++; k += hit; }); return [n, k]; }
+    A.roster_set = function (b) {
+      var m = RM[b.uid], F = { bonus: 'bonus', s6_bonus: 's6', bonus_2: 'b2', bonus_3: 'b3' }, prev = {}, ch = [], k, v, i = BU.indexOf(b.uid); if (!m || m.gone) err(404, '找不到這位成員');
+      for (k in F) if (b[k] !== undefined) { v = +b[k]; if (!(v === 0 || (v >= 1.18 && v <= 3.88))) err(400, '倍率須為 0 或 1.18~3.88'); }
+      if (b.runner_bonus !== undefined && !(+b.runner_bonus >= 1.18 && +b.runner_bonus <= 3.88)) err(400, '跑者倍率要 1.18 到 3.88');
+      if (b.name !== undefined) { v = String(b.name).trim(); if (!v || v.length > 24) err(400, '名字要 1 到 24 個字'); if (live().some(function (u) { return u !== b.uid && bname(u) === v; })) err(400, '已經有人叫這個名字了，換一個', { code: 'dup' }); }
+      if (b.power !== undefined && !(+b.power === 0 || (+b.power >= 10000 && +b.power <= 999999))) err(400, '綜合力須為 10000~999999');
+      if (b.aliases !== undefined && (b.aliases.length > 10 || b.aliases.some(function (a) { return !a || String(a).length > 30; }))) err(400, '別名最多 10 個，每個最多 30 字');
+      for (k in F) if (b[k] !== undefined) { prev[k] = m[F[k]]; m[F[k]] = +b[k]; ch.push(k); }
+      if (b.multi !== undefined) { prev.multi = m.multi; m.multi = b.multi; } if (b.power !== undefined) { prev.power = m.manual ? m.power : 0; m.power = +b.power || 250000; m.manual = +b.power > 0 && !b.power_auto; }
+      if (b.aliases !== undefined) { prev.aliases = m.aliases; m.aliases = b.aliases.map(String); } if (b.runner_bonus !== undefined) { if (m.run) prev.runner_bonus = m.run; m.run = +b.runner_bonus; }
+      if (b.name !== undefined) { prev.name = BN[i]; BN[i] = String(b.name).trim(); } else m.at = dAdd(0) + 'T12:00:00';
+      return { ok: true, name: BN[i], changed: '改好了', synced_days: ch.length || b.name !== undefined ? rdays(b.uid)[0] : 0, prev: prev, row: rrow(b.uid) };
+    };
+    A.roster_del = function (b) {
+      var m = RM[b.uid], n, runs = 0, o; if (!m || m.gone) err(404, '找不到這位成員'); if (b.uid === 'p1') err(400, '示範模式不能刪掉自己');
+      n = rdays(b.uid); Object.keys(BD).forEach(function (d) { if (d >= TD) Object.keys(BD[d]).forEach(function (h) { if (BD[d][h].run === b.uid) runs++; }); });
+      o = { ok: true, name: bname(b.uid), days: n[0], slots: n[1], runs: runs }; if (b.dry) { o.dry = true; return o; }
+      Object.keys(BD).forEach(function (d) { if (d >= TD) Object.keys(BD[d]).forEach(function (h) { bout(BD[d][h], b.uid); }); }); m.gone = true; return o;
+    };
+    A.runner_put = function (b) {
+      btwoNo(); var u = b.uid || '', done = [], skip = [], id, sn = cp(BD); if (u && (!RM[u] || RM[u].gone)) err(400, '這個人還沒有登記倍率，先請他登記', { code: 'no_member' });
+      if (b.add && !RM[u].run) err(400, '他還沒有登記跑者倍率，先登記才能當跑者', { code: 'no_bonus' });
+      (b.hours || []).forEach(function (h) {
+        var s = (BD[b.date] || {})[parseInt(h, 10)], sl = b.date + ' ' + h, cur, p; function no(w) { skip.push({ slot: sl, why: w }); }
+        if (b.date < TD) return no('這一班已經結束了'); if (!s) return no('這個時段還沒有開班，先開班再指定跑者'); cur = s.run === undefined ? 'p1' : s.run;
+        if (b.add) { p = ['p2', 'p3', 'p4', 'p5'].filter(function (x) { return !s.seats[x]; })[0]; if (bhas(s, u) || cur === u) return no('他已經在這一班的位子上或報名名單裡，先把他移開'); if (!p) return no('這一班沒有空位了'); s.seats[p] = { uid: u, role: 'runner' }; done.push(sl); return; }
+        if (cur === u) return no(u ? '本來就是他' : '本來就沒有另外指定跑者'); if (u && bhas(s, u)) return no('他已經在這一班的位子上或報名名單裡，先把他移開'); s.run = u; done.push(sl);
+      });
+      if (!done.length) return { ok: false, done: [], skip: skip };
+      bhist.unshift({ id: 'u' + (++bsid), at: '剛剛', who: '我自己', what: (u ? '指定跑者 ' : '取消跑者 ') + b.date.slice(5), bd: sn }); id = bhist[0].id;
+      return b.add ? { ok: true, done: done, skip: skip, name: bname(u), msg: '他是第二跑者（佔一個 P 位，班表上有「跑」標記）', undo: id } : { ok: true, done: done, skip: skip, name: u ? bname(u) : 'P1', custom: !!u, undo: id };
+    };
+    A.runner_me = function (b) {
+      btwoNo(); var done = [], skip = [], choose = false, cleared = 0; if (!RM.p1.run) err(403, '還沒有登記跑者倍率，先登記才能當跑者', { code: 'no_bonus' }); if (mem && !selfRun()) err(403, '這裡沒有開放跑者自己報跑，請找管理員或排班的人指定', { code: 'runner_off' });
+      (b.hours || []).forEach(function (h) {
+        var n = parseInt(h, 10), s = (BD[b.date] || {})[n], sl = b.date + ' ' + h, cur = s ? (s.run === undefined ? 'p1' : s.run) : '', p, co; function no(w) { skip.push({ slot: sl, why: w }); }
+        if (b.date < TD) return no('這一班已經結束了');
+        if (b.on === false) {
+          if (!s || (cur !== 'p1' && !(bhas(s, 'p1') && s.seats[bhas(s, 'p1')] && s.seats[bhas(s, 'p1')].role === 'runner'))) return no('本來就沒有');
+          if (cur !== 'p1') { bout(s, 'p1'); done.push(sl); return; }
+          co = ['p2', 'p3', 'p4', 'p5'].filter(function (x) { return s.seats[x] && s.seats[x].role === 'runner'; })[0];
+          if (co) { s.run = s.seats[co].uid; s.seats[co] = null; } else { for (p in s.seats) if (s.seats[p]) cleared++; delete BD[b.date][n]; } done.push(sl); return;
+        }
+        if (!s) { BD[b.date] = BD[b.date] || {}; BD[b.date][n] = slot([]); BD[b.date][n].seats.p2 = null; BD[b.date][n].run = 'p1'; done.push(sl); return; }
+        if (cur === 'p1' || bhas(s, 'p1')) return no('你已經在這一班了'); if (!cur) { s.run = 'p1'; done.push(sl); return; }
+        if (b.mode === 'same') { p = ['p2', 'p3', 'p4', 'p5'].filter(function (x) { return !s.seats[x]; })[0]; if (!p) return no('這一班沒有空位了'); s.seats[p] = { uid: 'p1', role: 'runner' }; done.push(sl); return; }
+        if (b.mode === 'multi') return no('示範模式只有一台車，不能另開');
+        choose = true; skip.push({ slot: '', why: h.slice(0, 2) + ' 點已經有跑者 ' + bname(cur) + '，沒有動' });
+      });
+      return b.on === false ? { ok: !!done.length, done: done, skip: skip, cleared: cleared } : { ok: !!done.length, done: done, skip: skip, msg: '', choose: choose };
+    };
     /* QQ 群的班表 API（/state、/history、/members、/run、/swap、/signup、/batch、/action）：同一份假班表 */
-    function qrows(d) { var D = BD[d] || {}; return Object.keys(D).map(Number).sort(function (a, b) { return a - b; }).map(function (h) { var s = D[h], n = 0; return { hour: z2(h) + ':00', car_type: s.car, locked: s.locked, manual: false, seats: ['p2', 'p3', 'p4', 'p5'].map(function (p) { var x = s.seats[p]; if (x) n++; return { pos: p, name: x ? bname(x.uid) : null, role: x ? x.role : null, bonus: x ? 3.8 : null, tags: [] }; }), applicants: n + s.wait.length + s.pend.length, waitlist: s.wait.map(bname), p1: { name: bname('p1'), custom: false, bonus: null } }; }); }
+    function qrows(d) { var D = BD[d] || {}; return Object.keys(D).map(Number).sort(function (a, b) { return a - b; }).map(function (h) { var s = D[h], n = 0; return { hour: z2(h) + ':00', car_type: s.car, locked: s.locked, manual: false, seats: ['p2', 'p3', 'p4', 'p5'].map(function (p) { var x = s.seats[p]; if (x) n++; return { pos: p, name: x ? bname(x.uid) : null, role: x ? x.role : null, bonus: x ? 3.8 : null, tags: [] }; }), applicants: n + s.wait.length + s.pend.length, waitlist: s.wait.map(bname), p1: s.run === '' ? { name: 'P1', custom: false, bonus: null } : { name: bname(s.run || 'p1'), custom: !!s.run, bonus: RM[s.run || 'p1'].run || null, mine: s.run === 'p1' || undefined } }; }); }
     function quid(name) { var i = BN.indexOf(name); if (i < 0) err(400, '找不到這個成員'); return BU[i]; }
     function qapi(path, b, q) {
       var m = /date=([\d-]+)/.exec(q || ''), s, u;
-      if (!b) { if (path === '/state') return { guild: '', today: TD, role: mem ? 'member' : 'admin', days: bdays(6).map(function (d) { return { date: d, rows: qrows(d) }; }), car: 1 }; if (path === '/history') return { date: m ? m[1] : TD, rows: qrows(m ? m[1] : TD) }; if (path === '/members') return { members: BU.map(function (x) { return { name: bname(x), uid: x }; }), total: BU.length }; err(404, ''); }
+      if (!b) { if (path === '/state') return { guild: '', today: TD, role: mem ? 'member' : 'admin', days: bdays(6).map(function (d) { return { date: d, rows: qrows(d) }; }), car: 1, team_mode: true, runner_self_signup: selfRun(), me_runner: RM.p1.run > 0 }; if (path === '/history') return { date: m ? m[1] : TD, rows: qrows(m ? m[1] : TD) }; if (path === '/members') return { members: live().map(function (x) { var m = RM[x], o = { name: bname(x), bonus: m.bonus, s6_bonus: m.s6, multi: m.multi, bonus_2: m.b2, bonus_3: m.b3, identity: m.run ? 'runner' : '', aliases: m.aliases.slice() }; if (!mem) { o.uid = x; o.power = m.power; } return o; }), total: live().length }; err(404, ''); }
+      if (path === '/runself') { u = A.runner_me({ date: b.date, hours: b.hours, on: b.action !== 'cancel', mode: b.mode }); u.done = u.done.map(function (x) { return x.slice(11); }); return u; }
       if (mem) err(403, '這個功能只有管理員能用');
+      if (path === '/member') { if (b.name !== undefined || b.runner_bonus !== undefined) err(400, '沒有可更新的欄位'); u = A.roster_set(b); return { ok: true, name: u.name, changed: u.changed, multi: u.row.multi, bonus_2: u.row.b2, bonus_3: u.row.b3, synced_days: u.synced_days }; }
+      if (path === '/runner') { u = A.runner_put({ date: b.date, hours: b.hours, uid: b.runner }); if (!u.ok) err(400, '這些時段都還沒開班，先開班再指定跑者', { skip: u.skip.map(function (x) { return x.slot.slice(11); }) }); return { ok: true, done: u.done.map(function (x) { return x.slice(11); }), skip: [], name: u.name, custom: u.custom }; }
       if (path === '/run') { if (b.action === 'mark') { if (b.date < TD) err(400, '這一天已經過了'); BD[b.date] = BD[b.date] || {}; if (BD[b.date][parseInt(b.hour, 10)]) err(400, '這個時段已經開了'); BD[b.date][parseInt(b.hour, 10)] = slot([]); } else { if (!bslot(b.date, b.hour)) err(400, '這個時段沒有開班'); delete BD[b.date][parseInt(b.hour, 10)]; } return { ok: true }; }
       if (path === '/swap') { s = bslot(b.date, b.hour, true); if (!b['new']) { u = s.seats[b.pos]; if (u) { s.seats[b.pos] = null; s.wait.push(u.uid); } return { ok: true, cleared: true }; } u = quid(b['new']); bput(s, b.pos, u); return { ok: true, name: b['new'], swapped: !!b.swap_from }; }
       if (path === '/signup') { var r = (b.action === 'add' ? A.shift_add : A.shift_cancel)({ by_date: (function () { var o = {}; o[b.date] = b.hours; return o; })(), uid: b.uid, role: b.role }); return { ok: r.ok, done: r.done.map(function (x) { return x.slice(11); }), skip: r.skip, name: bname(b.uid) }; }
@@ -254,7 +315,7 @@
     function face(r) { var o = pigged(r, bot.want === 'pig'); if (r && r.bot) o.bot = cp(r.bot); if (r && r.items && r.items.length && r.items[0].at) o.items.forEach(function (x, i) { if (/^改由/.test(r.items[i].what)) x.what = r.items[i].what; }); return o; }
     return function (body) {
       return new Promise(function (ok, no) {
-        var yes = ok; if (PIG) ok = function (r) { yes(face(r)); }; setTimeout(function () { try { if (body && mem && body.action && !/^(me|attend_appeal)$/.test(body.action) && !(body.action === 'chunk' && body.slot === 'avatar')) err(403, '只有管理員能改'); if (body && body.path) { ok(qapi(body.path, body.body, body.q)); return; } if (body && body.get) { if (body.get === 'board' && !QQ) { ok({ ok: true, role: mem ? 'member' : 'admin', uid: 'p1', board: board(body.q) }); return; } if (body.get === 'hourlist') { ok({ ok: true, role: mem ? 'member' : 'admin', uid: 'p1', hourlist: hourlist(body.q) }); return; } if (body.get === 'attend') { ok(attend(body.q)); return; } if (body.get === 'sheet' && !mem) { ok({ ok: true, sheet: cp(sheet) }); return; } err(404, ''); } if (body && !A[body.action]) err(400, '不認得的動作', { error: 'bad_action' }); ok(body ? A[body.action](body) : get()); } catch (e) { no(e && e.msg ? e : { status: 0, code: '', msg: String(e && e.message || e) }); } }, 120);
+        var yes = ok; if (PIG) ok = function (r) { yes(face(r)); }; setTimeout(function () { try { if (body && mem && body.action && !/^(me|attend_appeal|runner_me)$/.test(body.action) && !(body.action === 'chunk' && body.slot === 'avatar')) err(403, '只有管理員能改'); if (body && body.path) { ok(qapi(body.path, body.body, body.q)); return; } if (body && body.get) { if (body.get === 'board' && !QQ) { ok({ ok: true, role: mem ? 'member' : 'admin', uid: 'p1', board: board(body.q) }); return; } if (body.get === 'roster' && !QQ) { ok({ ok: true, role: mem ? 'member' : 'admin', uid: 'p1', roster: roster() }); return; } if (body.get === 'hourlist') { ok({ ok: true, role: mem ? 'member' : 'admin', uid: 'p1', hourlist: hourlist(body.q) }); return; } if (body.get === 'attend') { ok(attend(body.q)); return; } if (body.get === 'sheet' && !mem) { ok({ ok: true, sheet: cp(sheet) }); return; } err(404, ''); } if (body && !A[body.action]) err(400, '不認得的動作', { error: 'bad_action' }); ok(body ? A[body.action](body) : get()); } catch (e) { no(e && e.msg ? e : { status: 0, code: '', msg: String(e && e.message || e) }); } }, 120);
       });
     };
   };

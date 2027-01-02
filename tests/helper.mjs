@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 let fail = 0; const ok = (c, n, x) => { if (!c) fail++; if (!c || process.env.V) console.log((c ? 'ok   ' : 'FAIL ') + n + (c ? '' : '  ' + JSON.stringify(x === undefined ? '' : x).slice(0, 400))); };
 const rd = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const JS = ['js/helper-art.js', 'js/helper-mods.js', 'js/helper-sample.js', 'js/helper-pic.js', 'js/helper-demo-texts.js', 'js/helper-demo.js', 'js/helper-attend.js', 'js/helper-more.js', 'js/helper-link.js', 'js/helper.js', 'js/helper-boot.js'];
+const JS = ['js/helper-art.js', 'js/helper-mods.js', 'js/helper-sample.js', 'js/helper-pic.js', 'js/helper-demo-texts.js', 'js/helper-demo.js', 'js/helper-attend.js', 'js/helper-more.js', 'js/helper-link.js', 'js/helper.js', 'js/helper-boot.js', 'js/helper-board.js', 'js/helper-shift.js', 'js/helper-roster.js'];
 for (const f of JS.slice(0, 6)) vm.runInThisContext(rd(f), { filename: f });
 const M = globalThis.HelperMods, S = x => JSON.stringify(x), base = () => JSON.parse(S(M.DEF));
 

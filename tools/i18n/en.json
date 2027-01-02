@@ -24808,5 +24808,17 @@
 "首頁會提醒哪幾個時段缺人、有幾筆報名還沒排上，點了直接到那個時段": "The home page shows which slots are short and how many sign-ups are still unseated; tap a notice to jump to that slot",
 "開了兩台車以上的車隊，班表頁可以選要看、要排哪一台車（QQ 群目前只顯示第 1 車）": "Teams running two or more cars can choose which car to view and schedule on the Schedule page (QQ groups only show car 1 for now)",
 "「基本」多了班表隱藏名字的開關": "Basics has a new switch for hiding names on the schedule",
-"這些要機器人更新到新版才會出現，沒更新的照舊": "These only appear once the bot has been updated; bots that have not been updated work as before"
+"這些要機器人更新到新版才會出現，沒更新的照舊": "These only appear once the bot has been updated; bots that have not been updated work as before",
+"機器人設定頁：可以管理成員名冊、指定跑者": "Bot settings page: manage the member roster and assign runners",
+"設定頁多了「成員」頁": "The settings page has a new Members page",
+"列出每位登記過的成員：推手、S6、二開、三開和跑者的倍率、綜合力、別名、最後更新時間、是不是跑者，可以找名字、排序": "It lists every registered member with their pusher, S6, second-account, third-account and runner multipliers, team power, aliases, last update and whether they are a runner; you can search by name and sort",
+"管理員可以改倍率、多開、綜合力、別名，Discord 的還可以改名、填跑者倍率、刪除成員": "Admins can edit multipliers, multi-account mode, team power and aliases; on Discord they can also rename a member, set a runner multiplier and delete a member",
+"改了倍率，今天以後班表上他的倍率會跟著換並重排，過去的班表不變": "After a multiplier changes, that member’s multiplier on today’s and later schedules is updated and the seats are re-arranged; past schedules stay as they were",
+"改完可以復原；刪除會先告訴你影響幾個時段、再問一次，刪了不能復原": "Edits can be undone; deleting first tells you how many slots are affected and asks again, and cannot be undone",
+"排班身分只能看這一頁，成員看不到": "Schedulers can only view this page; members cannot see it",
+"接了對方的班表時，表上對不到名字的人會列在這一頁，可以直接補成某位成員的別名": "When another team’s schedule sheet is connected, names on that sheet that match no member are listed here, and you can add each one as an alias of a member",
+"班表頁的 P1 現在可以點：管理員和排班身分可以指定、換、取消跑者，一次可以指定好幾個時段，也可以再加一位同車的跑者（QQ 群沒有這一項）": "P1 on the Schedule page can now be tapped: admins and schedulers can assign, change or clear the runner, assign several slots at once, and add a second runner to the same car (not available for QQ groups)",
+"登記過跑者倍率的成員，在車隊開放自己報跑時會看到「我來跑」，也可以取消自己的報跑": "Members who have registered a runner multiplier see an “I’ll run” button when the team allows runners to sign up themselves, and can cancel their own run",
+"接了對方的班表時跑者以對方的表為準，這些會停用": "When another team’s schedule sheet is connected the runners follow that sheet, so these actions are disabled",
+"示範模式也可以試": "You can try all of this in demo mode too"
 }

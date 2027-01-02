@@ -147,7 +147,7 @@ if (on('ro')) { // 唯讀：成員、隱藏名字、接了對方的班表
   { const s = await open({ who: 'member', sel: '.sf-tabs, .main' }), { p } = s; await p.waitForSelector('.sf-tabs');
     ok(S(await p.$$eval('.sf-tabs button', L => L.map(e => e.innerText))) === S(['我的', '班表', '時數']) && await p.$eval('.sf-tabs [aria-pressed=true]', e => e.innerText) === '我的', '成員：最上面有「我的／班表／時數」', await s.txt('.sf-tabs'));
     await p.click('[data-fk=tabshift]'); await p.waitForSelector('.sf-d'); const t = await s.txt('.main');
-    ok(/這一頁只能看/.test(await s.txt('#sf-ro')) && !await p.$('#sf-open') && !await p.$('#sf-close') && !await p.$('button.sf-c') && !await p.$('.sf-m') && !await p.$('.sf-w button') && (await p.$$('.sf-r')).length === 4 && /小海/.test(t), '成員：看得到班表，沒有任何會改到班表的按鈕', t);
+    ok(/這一頁只能看/.test(await s.txt('#sf-ro')) && !await p.$('#sf-open') && !await p.$('#sf-close') && !await p.$('button.sf-c:not(.run):not(:first-child)') && !await p.$('.sf-m') && !await p.$('.sf-w button') && (await p.$$('.sf-r')).length === 4 && /小海/.test(t), '成員：看得到班表，沒有開班、排位、更多這些按鈕（他登記過跑者倍率，P1 的「我來跑」另外在 tests/helper-roster-page.mjs 測）', t);
     ok(await over(p) <= 0 && !(await low(p, TAP)).length, '成員 390：不溢出、可以點的至少 44', [await over(p), await low(p, TAP)]); await shot(p, 'shift-member-390');
     await p.click('[data-fk=tabhours]'); await p.waitForSelector('.hr-t');
     ok((await p.$$('.hr-r:not(.hr-h)')).length === 1 && /小海/.test(await s.txt('.hr-t')) && /成員只看得到自己的時數/.test(await s.txt('#hr-w')), '成員：時數只有自己那一列，也寫明', await s.txt('.main')); await shot(p, 'hours-member-390');
@@ -165,7 +165,7 @@ if (on('old')) { // 舊版機器人：沒有這兩塊就不顯示；只缺排位
     ok(!await p.$('[data-sec=shift]') && !await p.$('[data-sec=hours]') && !(await p.$$eval('button.note', L => L.map(e => e.innerText))).some(t => /缺人|還沒排上/.test(t)) && !!await p.$('[data-sec=sign]'), '舊版機器人：沒有班表、時數兩張卡，其他照常', await s.txt('.main'));
     await s.sec('shift'); ok(!await p.$('.sf-d') && !!await p.$('.tile'), '舊版機器人：直接打網址也只會回到首頁'); await s.sec('hours'); ok(!await p.$('.hr-t') && !!await p.$('.tile') && !s.errs.length, '舊版機器人：時數也一樣、沒有錯誤', s.errs); await s.ctx.close(); }
   { const s = await open({ hook: b => b && /^seat_/.test(b.action) ? [400, { error: 'bad_action' }] : undefined }), { p } = s; await s.shift(); await p.click('[data-fk=c21p5]'); await p.waitForSelector('.dlg input[type=search]'); await s.opt('白川'); await s.yes();
-    ok(await s.toast(/機器人還沒更新，還不能在這裡排位/) && await wait(p, () => !document.querySelector('button.sf-c')) && /這裡還不能排位；開班、代報、鎖班可以用/.test(await s.txt('.main')) && !!await p.$('#sf-open') && !!await p.$('.sf-m'), '機器人不認得排位：收起排位，開班、代報、鎖班留著', [await s.txt('#toast'), await s.txt('.main')]); await shot(p, 'shift-noseat-390'); await s.ctx.close(); }
+    ok(await s.toast(/機器人還沒更新，還不能在這裡排位/) && await wait(p, () => !document.querySelector('button.sf-c:not(.run):not(:first-child)')) && /這裡還不能排位；開班、代報、鎖班可以用/.test(await s.txt('.main')) && !!await p.$('#sf-open') && !!await p.$('.sf-m'), '機器人不認得排位：收起排位，開班、代報、鎖班留著', [await s.txt('#toast'), await s.txt('.main')]); await shot(p, 'shift-noseat-390'); await s.ctx.close(); }
 }
 
 if (on('hours')) { // 時數：欄位、排序、已完成與含預計、日期範圍、點成員看他的班、空的、錯誤
@@ -226,7 +226,7 @@ if (on('demo')) { // 示範模式：三種都看得到班表與時數，能操�
     await p.click('[data-fk=c21p5]'); await p.waitForSelector('.dlg input[type=search]'); await s.opt(who); await s.yes(); const a = await s.toast(new RegExp(word)) && await wait(p, n => new RegExp(n).test(document.getElementById('sf-21').innerText), who);
     await s.sec('hours'); await p.waitForSelector('.hr-t'); ok(a && (await p.$$('.hr-r:not(.hr-h)')).length >= 5 && !s.net.length && !s.errs.length && await over(p) <= 0, '示範（' + q + '）：班表排得動、時數看得到、不連網、沒有錯誤', [a, s.net, s.errs]); if (q !== '1') await shot(p, 'hours-demo-' + q + '-390'); await s.ctx.close();
   }
-  { const s = await open({ path: '/helper.html?demo=member', who: 'member', sel: '.sf-tabs' }), { p } = s; await p.click('[data-fk=tabshift]'); await p.waitForSelector('.sf-r'); ok(!await p.$('button.sf-c') && !await p.$('#sf-open') && !s.net.length && !s.errs.length, '示範（成員）：班表只能看、不連網', [s.net, s.errs]); await s.ctx.close(); }
+  { const s = await open({ path: '/helper.html?demo=member', who: 'member', sel: '.sf-tabs' }), { p } = s; await p.click('[data-fk=tabshift]'); await p.waitForSelector('.sf-r'); ok(!await p.$('button.sf-c:not(.run):not(:first-child)') && !await p.$('#sf-open') && !s.net.length && !s.errs.length, '示範（成員）：班表只能看、不連網', [s.net, s.errs]); await s.ctx.close(); }
 }
 
 if (on('wide')) { // 360 與 1280、名字只當成字
