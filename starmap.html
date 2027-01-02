@@ -336,7 +336,7 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 <script src="./js/sb-fallback.js?v=4f13342548"></script>
-<link rel="stylesheet" href="./css/polish.min.css?v=93c5d8b61a">
+<link rel="stylesheet" href="./css/polish.min.css?v=46577e0391">
 </head>
 <body>
 <canvas id="sky" tabindex="0" aria-label="歌曲星圖：每一顆星是一首歌，用搜尋框或星表鍵盤操作"></canvas>
@@ -418,7 +418,7 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
     </ul>
     <p><span class="kb-only">滾輪或雙指縮放，拖曳平移，雙擊回到全景。</span><span class="touch-only">雙指縮放、單指拖曳平移，點兩下空白處回到全景；星星太密時點一下會先放大。</span>點一顆星看詳情；再按「同作曲者」，同一位作曲者的歌會依發行順序連成一座<b>星座</b>。搜尋會讓符合的星亮起、其餘退到背景；網址會記住你看的那顆星，複製就能分享。</p>
     <p>詳情裡的「試聽」會播放全曲版的第 10 秒起 60 秒，淡入淡出各 3 秒，正在播放的星會隨著節拍呼吸；頂欄的<b>星空電台</b>則在看得見的星之間隨機漫遊，一首接一首，鏡頭跟著飛過去。<span class="kb-only">空白鍵可暫停與繼續。</span><span class="touch-only">點下方播放列的按鈕可暫停與繼續。</span></p>
-    <div class="src">定數：pentatonic プロセカ難易度表（AP 基準，非官方）・BPM 與曲長：社長 bot（t-wy）公開資料・曲目、團體、作曲與發行日：Sekai-World master 資料。星圖只是另一種看曲庫的方式，數值以遊戲內為準。</div>
+    <div class="src">定數：<span id="cSrc">プロセカAP難易度表（製作：腐食；AP 基準，非官方）</span>・BPM 與曲長：社長 bot（t-wy）公開資料・曲目、團體、作曲與發行日：Sekai-World master 資料。星圖只是另一種看曲庫的方式，數值以遊戲內為準。</div>
   </div>
 </div>
 <div class="np" id="np" aria-live="polite">
@@ -434,7 +434,7 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 <div class="opening" id="opening" hidden><div><small>Songscape · Celestial Atlas</small><b>SEKAI 星圖</b><i></i><span id="openSub">七百三十二首歌，每一首是一顆星</span></div></div>
 <div class="ogtitle"><small>Songscape · Celestial Atlas</small><b>SEKAI 星圖</b><i></i><span>七百多首歌，每一首是一顆星</span></div>
 
-<script src="./data/b30-consts.js?v=e0baac1ef4"></script>
+<script src="./data/b30-consts.js?v=8e563cf8fd"></script>
 <script type="module">
 import { EP_SONGS } from './data/ep-songs.js?v=9af9c758d7';
 import { SONG_BPM } from './data/song-bpm.js?v=168569b89d';
@@ -469,6 +469,17 @@ const rgba = (c, a) => { const [r, g, b] = hex2rgb(c); return `rgba(${r},${g},${
 /* ========== 建星 ========== */
 const CONST = {};
 ((window.B30_CONSTS && window.B30_CONSTS.charts) || []).forEach(c => { (CONST[c.id] = CONST[c.id] || {})[c.d] = c.c; });
+/* 定數給人看的寫法：難易度表作者的寫法（l 欄，官方 n+ 等級的「32+ Ⅶ♯」）；沒有 l 就是一位小數加細分記號（marks 欄：♯／𝄪）。
+   𝄪（U+1D12A）這台裝置畫不出來（寬度跟沒指派的碼位一樣＝缺字方塊）就改寫成兩個 ♯。CSRC＝出處（表名、連結、製作者） */
+const CLAB = {}, CSRC = window.B30_CONSTS || {};
+(() => {
+  const M = CSRC.marks || ['+', '++']; let ok = true;
+  try { const x = document.createElement('canvas').getContext('2d'); x.font = '700 16px sans-serif'; const w = t => x.measureText(t).width, a = w('\uD834\uDD2A'), b = w('\uD834\uDDFF'); ok = !(a === b && b === w('\uD834\uDEFF')); } catch (e) {}
+  (CSRC.charts || []).forEach(c => { if (!c.l && !c.p) return; const t = c.l || c.c.toFixed(1) + (M[c.p - 1] || ''); (CLAB[c.id] = CLAB[c.id] || {})[c.d] = ok ? t : t.replace(/\uD834\uDD2A/g, M[0] + M[0]); });
+})();
+/* 出處那一行：表名＋連結＋製作者（作者要求參照時三樣都標） */
+const cSrcHtml = () => { const e = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])), n = e(CSRC.source || 'プロセカAP難易度表'), ok = /^https:\/\/docs\.google\.com\//.test(CSRC.url || ''); return (ok ? '<a href="' + e(CSRC.url) + '" target="_blank" rel="noopener" lang="ja">' + n + '</a>' : '<span lang="ja">' + n + '</span>') + '（製作：' + e(CSRC.author || '腐食') + '；AP 基準，非官方）'; };
+{ const el = document.getElementById('cSrc'); if (el && CSRC.source) el.innerHTML = cSrcHtml(); }
 const FUTURE = Date.now() + 3 * 365 * 86400e3;   // master 帶著未來幾個月的排程，那是預定發行日照畫；只有幾年後的佔位日期才當未定
 let seed = 7;
 const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -487,6 +498,7 @@ const stars = EP_SONGS.map((s, i) => {
     jkt: m[8] || ('jacket_s_' + String(s.id).padStart(3, '0')), creator: m[9], abnV: m[10] || '', abnS: m[11] || '', rate: s.rate, lv, notes,
     c: { M: cc.master != null ? cc.master : (lv.M != null ? lv.M : null), A: cc.append != null ? cc.append : (lv.A != null ? lv.A : null) },
     hasC: { M: cc.master != null, A: cc.append != null },
+    cl: { M: (CLAB[s.id] || {}).master || '', A: (CLAB[s.id] || {}).append || '' },   // 定數照難易度表的寫法（帶 ♯ 或「32+ Ⅶ」的才有）
     key: norm([s.t, m[0], m[3], m[4], m[5], m[9]].filter(Boolean).join(' ')),
     px: .5, py: .5, cx: .5, cy: .5, ca: 0, ta: 1, r: 2, ph: rnd() * 6.283, tw: .45 + rnd() * .9, warm: rnd(), delay: 0
   };
@@ -856,7 +868,7 @@ const tip = $('#tip');
 function showTip(s, x, y, moveOnly) {
   if (mobile()) return;
   if (!moveOnly || !tip.classList.contains('on')) { const y0 = yOf(s), xv = xOf(s);
-  tip.innerHTML = `<span class="dot" style="--c:${colors[s.u]}"></span>${esc(s.tc || s.t)}<small>${S.proj === 'dens' ? fmtTime(xv) + ' · ' + y0.toFixed(2) + ' 音符／秒' : (S.proj === 'era' ? (s.date ? (s.future ? '預定 ' : '') + s.date : '未定') : s.bpm + ' BPM') + ' · ' + DIFF_NAME[S.diff] + ' ' + (olOn() ? 'Lv.' + olFmt(y0) : s.hasC[S.diff] ? y0.toFixed(1) : 'Lv.' + y0)}</small>`;
+  tip.innerHTML = `<span class="dot" style="--c:${colors[s.u]}"></span>${esc(s.tc || s.t)}<small>${S.proj === 'dens' ? fmtTime(xv) + ' · ' + y0.toFixed(2) + ' 音符／秒' : (S.proj === 'era' ? (s.date ? (s.future ? '預定 ' : '') + s.date : '未定') : s.bpm + ' BPM') + ' · ' + DIFF_NAME[S.diff] + ' ' + (olOn() ? 'Lv.' + olFmt(y0) : s.hasC[S.diff] ? esc(s.cl[S.diff] || y0.toFixed(1)) : 'Lv.' + y0)}</small>`;
   tip.classList.add('on'); }
   const w = tip.offsetWidth, h = tip.offsetHeight; let L = x + 18, T = y + 18;
   if (L + w > W - 10) L = x - w - 14; if (T + h > H - 10) T = y - h - 14;
@@ -876,7 +888,7 @@ function renderPanel(s) {
   const c = colors[s.u];
   const by = [s.creator && s.creator !== s.composer ? `<b>創作</b>${esc(s.creator)}` : '', s.composer ? `<b>作曲</b>${esc(s.composer)}` : '', s.lyricist && s.lyricist !== s.composer ? `<b>作詞</b>${esc(s.lyricist)}` : '', s.arranger && s.arranger !== s.composer ? `<b>編曲</b>${esc(s.arranger)}` : ''].filter(Boolean).join('　');
   const tags = s.units.map(u => `<span class="tag" style="--c:${colors[u]}">${esc(UNIT_NAME[u])}</span>`).join('') + (s.jp ? '<span class="tag zh jp">台服未實裝</span>' : '') + (s.nw ? '<span class="tag zh" style="--c:var(--wxs)">書き下ろし</span>' : '') + (s.mv === 3 ? '<span class="tag mono">3D MV</span>' : s.mv === 2 ? '<span class="tag mono">2D MV</span>' : '');
-  const lvs = DIFFS.map(d => { const lv = s.lv[d]; if (lv == null) return `<div class="lv none" style="--d:${diffColor(d)}"><i>${d}</i><b>–</b><small>&nbsp;</small></div>`; const ol = S.ol && OL ? olStr(s, d) : null, cc = ol != null ? (ol !== String(lv) ? '原 ' + lv : '&nbsp;') : (d === 'M' || d === 'A') && s.hasC[d] ? s.c[d].toFixed(1) : '&nbsp;'; return `<div class="lv${(d === S.diff) ? ' on' : ''}" style="--d:${diffColor(d)}" title="${DIFF_NAME[d]}${s.notes[d] ? '・' + s.notes[d] + ' 音符' : ''}${ol != null ? '・官方等級（日服新制）' + ol : ''}"><i>${d}</i><b>${ol != null ? ol : lv}</b><small>${cc}</small></div>`; }).join('');
+  const lvs = DIFFS.map(d => { const lv = s.lv[d]; if (lv == null) return `<div class="lv none" style="--d:${diffColor(d)}"><i>${d}</i><b>–</b><small>&nbsp;</small></div>`; const ol = S.ol && OL ? olStr(s, d) : null, cc = ol != null ? (ol !== String(lv) ? '原 ' + lv : '&nbsp;') : (d === 'M' || d === 'A') && s.hasC[d] ? esc(s.cl[d] || s.c[d].toFixed(1)) : '&nbsp;'; return `<div class="lv${(d === S.diff) ? ' on' : ''}" style="--d:${diffColor(d)}" title="${DIFF_NAME[d]}${s.notes[d] ? '・' + s.notes[d] + ' 音符' : ''}${ol != null ? '・官方等級（日服新制）' + ol : ''}"><i>${d}</i><b>${ol != null ? ol : lv}</b><small>${cc}</small></div>`; }).join('');
   const n = own(composers, s.composer) ? composers[s.composer].length : 0;
   const dens = s.notes[S.diff] && s.len ? (s.notes[S.diff] / s.len).toFixed(2) : '–';
   panel.innerHTML = `
@@ -900,7 +912,7 @@ function renderPanel(s) {
       <a class="btn" href="./app.html?page=chart&song=${s.id}&diff=${S.diff === 'A' && s.lv.A != null ? 'append' : 'master'}"><svg viewBox="0 0 24 24"><path d="M6 3v18M12 3v18M18 3v18M4 8h4M10 14h4M16 6h4"/></svg>看譜面</a>
       <button class="btn" type="button" id="pShare"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1.5 1.5M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1.5-1.5"/></svg>複製連結</button>${(s.abnV || s.abnS) ? `<a class="btn" href="./soundprint.html?s=${s.id}" title="這首歌的傅立葉肖像"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3"/></svg>聲紋</a>` : ''}
     </div>
-    <div class="pf">${S.proj === 'dens' ? '縱軸是每秒音符數：' + DIFF_NAME[S.diff] + ' 的音符數除以曲長。' : olOn() ? '縱軸是日服 v7.2.0 新制的官方等級（含 +，名單外的譜照遊戲等級）；跟定數（社群難易度表的小數，AP 基準）不同。' : s.hasC[S.diff] ? '定數來自 ' + esc((window.B30_CONSTS && window.B30_CONSTS.source) || '非官方難易度表') + '（AP 基準，非官方）。' : '這張譜還沒有定數，暫以等級代替。'}</div>`;
+    <div class="pf">${S.proj === 'dens' ? '縱軸是每秒音符數：' + DIFF_NAME[S.diff] + ' 的音符數除以曲長。' : olOn() ? '縱軸是日服 v7.2.0 新制的官方等級（含 +，名單外的譜照遊戲等級）；跟定數（社群難易度表的小數，AP 基準）不同。' : s.hasC[S.diff] ? '定數來自 ' + cSrcHtml() + '。' : '這張譜還沒有定數，暫以等級代替。'}</div>`;
   const img = $('#pJk'); img.onload = () => img.classList.add('ok'); img.onerror = () => { if (img.dataset.alt) { img.src = img.dataset.alt; img.dataset.alt = ''; } else img.remove(); };
   $('#pX').onclick = () => select(null);
   const pc = $('#pCons'); if (pc) pc.onclick = () => { S.cons = S.cons === s.composer ? null : s.composer; pc.setAttribute('aria-pressed', S.cons === s.composer); if (S.cons && view.gk > 1.6) resetView(); dirty = true; kick(); };
@@ -1117,7 +1129,7 @@ function renderCatalog() {
   const yKey = s => S.proj !== 'dens' && !olOn() && !s.hasC[S.diff] ? yOf(s) - .55 : yOf(s);
   list.sort((a, b) => m === 't' ? (a.tc || a.t).localeCompare(b.tc || b.t, 'zh-Hant') : m === 'new' ? (b.ts || 0) - (a.ts || 0) : m === 'x' ? xOf(b) - xOf(a) : yKey(b) - yKey(a));
   $('#catN').textContent = list.length + ' 首';
-  catList.innerHTML = list.map(s => { const y = yOf(s), x = xOf(s); return `<li data-id="${s.id}" tabindex="0" role="button" class="${S.sel === s ? 'on' : ''}"><span class="dot" style="--c:${colors[s.u]}"></span><span class="t">${esc(s.tc || s.t)}${s.jp ? '<small title="台服未實裝（日服曲）" aria-label="台服未實裝">日</small>' : ''}${s.nw ? '<small title="書き下ろし" aria-label="書き下ろし">書</small>' : ''}</span><span class="v">${S.proj === 'dens' ? y.toFixed(2) + '<small>' + fmtTime(x) + '</small>' : (olOn() ? 'Lv.' + olFmt(y) : s.hasC[S.diff] ? y.toFixed(1) : '<span title="沒有定數，以等級代替">' + y + '<em>*</em></span>') + '<small>' + (S.proj === 'era' ? (s.date ? (s.future ? '預定 ' : '') + s.date : '未定') : s.bpm + ' BPM') + '</small>'}</span></li>`; }).join('');
+  catList.innerHTML = list.map(s => { const y = yOf(s), x = xOf(s); return `<li data-id="${s.id}" tabindex="0" role="button" class="${S.sel === s ? 'on' : ''}"><span class="dot" style="--c:${colors[s.u]}"></span><span class="t">${esc(s.tc || s.t)}${s.jp ? '<small title="台服未實裝（日服曲）" aria-label="台服未實裝">日</small>' : ''}${s.nw ? '<small title="書き下ろし" aria-label="書き下ろし">書</small>' : ''}</span><span class="v">${S.proj === 'dens' ? y.toFixed(2) + '<small>' + fmtTime(x) + '</small>' : (olOn() ? 'Lv.' + olFmt(y) : s.hasC[S.diff] ? esc(s.cl[S.diff] || y.toFixed(1)) : '<span title="沒有定數，以等級代替">' + y + '<em>*</em></span>') + '<small>' + (S.proj === 'era' ? (s.date ? (s.future ? '預定 ' : '') + s.date : '未定') : s.bpm + ' BPM') + '</small>'}</span></li>`; }).join('');
 }
 catList.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-id]')) { e.preventDefault(); e.target.closest('[data-id]').click(); } });
 catList.addEventListener('click', e => { const li = e.target.closest('[data-id]'); if (!li) return; select(byId[+li.dataset.id], true); if (mobile()) { S.catOn = false; catalog.classList.remove('on'); $('#catBtn').setAttribute('aria-pressed', 'false'); } });

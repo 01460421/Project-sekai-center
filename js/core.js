@@ -6429,7 +6429,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
         })();
 
         // ========== 二十五:B30 產生器(Unibot 版面高還原+PNG 匯出) ==========
-        // 定數:pentatonic 難易度表(AP 基準,tools/build-b30.py 產生 data/b30-consts.js;版號跟著資料的 source 欄走)
+        // 定數:腐食氏「プロセカAP難易度表」(EMERALD;v32 以前叫 pentatonic。AP 基準,tools/build-b30.py 產生 data/b30-consts.js;表名、版號、連結、製作者跟著資料的 source／url／author 欄走)
         // 実効值:AP=定數;FC=定數−1(本站採用,取代 Unibot 的 −1.5/−1 分段) — 非官方
         // 台服公開 API 沒有逐曲成績(只有各難度 AP/FC 總數),所以譜面成績採手動勾選
         const B30Maker = {
@@ -6442,9 +6442,12 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             ex: 'lv',
             ASSET: 'https://storage.sekai.best/sekai-jp-assets',
             COLOR: { master: '#BB33EE', append: '#000000', expert: '#EE4466' },
-            // 定數「+」記號的兩種用法(使用者指定):plus=保留符號、num=數值化計算
-            // + = +0.05;++ = +0.09999999(緊貼下一帶但嚴格小於——顯示四捨五入成下一帶值,
-            // 排序永遠保持在真正下一帶譜面「後面」,如 34.9++ 顯示 35.00 但排在 35.0 之後)
+            // 定數細分記號的兩種用法(使用者指定):plus=保留作者的寫法、num=數值化計算
+            // 記號跟著資料的 marks 欄走:v35 起是 ♯／𝄪,v34 以前是 +／++(c.p ＝ 記號數)
+            // ♯ = +0.05;𝄪 = +0.09999999(緊貼下一帶但嚴格小於——顯示四捨五入成下一帶值,
+            // 排序永遠保持在真正下一帶譜面「後面」,如 34.9𝄪 顯示 35.00 但排在 35.0 之後)
+            // v36 起官方 n+ 等級的譜面,作者寫成「32+ Ⅶ♯」(資料的 l 欄):符號模式照這個寫法顯示,
+            // 計算用的數值是 c(羅馬數字 N ＝ .N:32+ Ⅶ ＝ 32.7、32+ Ⅹ ＝ 33.0)
             fmt: 'plus',
             // 小數位數(使用者可調 0~4)。套用到 B30 実効值/理論值,以及「數值計算」模式下的定數與実効值。
             // 符號模式(34.9+)結構上綁死 1 位小數,不受這個設定影響——否則 0 位會變成「35+」而跟真正的 35.0 撞號。
@@ -6457,11 +6460,29 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             /* 台服 master 已收錄、還沒到上線時間（at，tools/build-b30.py 寫的）：當成台服玩不到，時間到了自動算已上線 */
             wait(c) { return c.at > Date.now(); },
             cval(c) { return this.xon(c) ? c.x : c.c + this.PLUS_ADD[c.p || 0]; },
-            cTxt(c) { if (this.xon(c)) return c.x.toFixed(this.fmt === 'num' ? this.dec : 1); return this.fmt === 'num' ? this.cval(c).toFixed(this.dec) : c.c.toFixed(1) + '+'.repeat(c.p || 0); },
+            /* 細分記號的寫法（資料的 marks 欄；沒有＝舊資料的 +／++）。𝄪（U+1D12A）不少裝置的字型沒有這個字，畫不出來就改寫成兩個 ♯ */
+            mk(p) {
+                if (!p) return '';
+                const M = (this.D() || {}).marks || ['+', '++'], t = M[p - 1] || '';
+                return t === '\uD834\uDD2A' && !this.dsOk() ? M[0] + M[0] : t;
+            },
+            dsOk() {
+                if (this._dsOk == null) {
+                    try {
+                        const x = document.createElement('canvas').getContext('2d'); x.font = '800 16px "M PLUS Rounded 1c","Huninn","Noto Sans TC",sans-serif';
+                        const w = t => x.measureText(t).width, a = w('\uD834\uDD2A'), b = w('\uD834\uDDFF'), c = w('\uD834\uDEFF');   // 後兩個是沒有指派的碼位：寬度都一樣＝缺字方塊
+                        this._dsOk = !(a === b && b === c);
+                    } catch (e) { this._dsOk = true; }
+                }
+                return this._dsOk;
+            },
+            /* 給人看的定數：作者的寫法（l 欄，例「32+ Ⅶ♯」）；沒有 l 就是 c 一位小數加記號（34.9♯） */
+            lab(c) { return c.l ? (this.dsOk() ? c.l : c.l.replace(/\uD834\uDD2A/g, this.mk(2))) : c.c.toFixed(1) + this.mk(c.p || 0); },
+            cTxt(c) { if (this.xon(c)) return c.x.toFixed(this.fmt === 'num' ? this.dec : 1); return this.fmt === 'num' ? this.cval(c).toFixed(this.dec) : this.lab(c); },
             vTxt(v, c) {
                 if (this.fmt === 'num') return v.toFixed(this.dec);
                 const p = (c && c.p && !this.xon(c)) ? c.p : 0;
-                return (v - this.PLUS_ADD[p]).toFixed(1) + '+'.repeat(p);
+                return (v - this.PLUS_ADD[p]).toFixed(1) + this.mk(p);
             },
             bTxt(v) { return v.toFixed(this.dec); },
             setFmt(v) {
@@ -6851,7 +6872,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             // 每列第二行小字:另一種曲名(顯示譯名時是日文原名,顯示原名時是譯名),兩頁、兩種語言都對得上
             sub(c) { return c.tc ? (this.name(c) === c.t ? c.tc : c.t) : ''; },
             /* 官方等級（含「+」，日服 v7.2.0 新制；js/offlv.js，跟歌曲清單共用 sekai-olv）：只改「MAS 29+」這格與圖卡的難度圓，
-               定數（左邊的小數、圖上的膠囊）照舊是難易度表；定數的「+」格式是難易度表自己的記號，跟官方「+」無關 */
+               定數（左邊的小數、圖上的膠囊）照舊是難易度表；定數的「♯」是難易度表自己的細分記號，跟官方「+」無關（表上「32+ Ⅶ」的「32+」才是日服官方等級） */
             olv: false, _ol: null,
             olvSaved() { try { return localStorage.getItem('sekai-olv') === '1'; } catch (e) { return false; } },
             lvT(c) { return this.olv && this._ol ? this._ol.get(c.id, c.d, c.lv) : c.lv; },
@@ -6913,12 +6934,12 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                                 <option value="0"${!this.olv ? ' selected' : ''}>遊戲內等級（整數）</option>
                                 <option value="1"${this.olv ? ' selected' : ''}>官方等級（含 +，日服新制）</option>
                             </select></div>
-                            <div style="font-size:.8em;opacity:.72;margin:-2px 0 8px;line-height:1.6">官方等級是遊戲顯示的等級：日服 v7.2.0 起 MASTER／APPEND 可帶「+」（29 < 29+ < 30）並調整部分譜面，台服尚未套用。只改難度旁的等級，B30 照舊用定數（難易度表的小數）計算；下面的定數「+」是難易度表自己的記號，跟官方「+」無關。</div>
-                            <div class="calc-row"><label>定數「+」格式</label><select id="b30Fmt" onchange="B30Maker.setFmt(this.value)">
-                                <option value="plus"${this.fmt !== 'num' ? ' selected' : ''}>符號表示（34.9+、34.9++）</option>
-                                <option value="num"${this.fmt === 'num' ? ' selected' : ''}>數值計算（+=+0.05、++≈+0.1）</option>
+                            <div style="font-size:.8em;opacity:.72;margin:-2px 0 8px;line-height:1.6">官方等級是遊戲顯示的等級：日服 v7.2.0 起 MASTER／APPEND 可帶「+」（29 < 29+ < 30）並調整部分譜面，台服尚未套用。只改難度旁的等級，B30 照舊用定數（難易度表的小數）計算；下面定數的「${this.mk(1)}」是難易度表自己的細分記號，跟官方「+」無關。</div>
+                            <div class="calc-row"><label>定數記號格式</label><select id="b30Fmt" onchange="B30Maker.setFmt(this.value)">
+                                <option value="plus"${this.fmt !== 'num' ? ' selected' : ''}>照難易度表的寫法（34.9${this.mk(1)}、34.9${this.mk(2)}）</option>
+                                <option value="num"${this.fmt === 'num' ? ' selected' : ''}>數值計算（${this.mk(1)}＝+0.05、${this.mk(2)}≈+0.1）</option>
                             </select></div>
-                            <div style="font-size:.8em;opacity:.72;margin:-2px 0 8px;line-height:1.6">難易度表新表記會自動換算：官方加入「XX+」等級後，表上的細分記號「+」改寫成「#」，XX+羅馬數字 N＝XX.(N−1)。例：32+VI#＝32.5+、32+VI＝32.5、32+X##＝32.9++。</div>
+                            <div style="font-size:.8em;opacity:.72;margin:-2px 0 8px;line-height:1.6">${this.mk(1) === '+' ? '定數後面的「+」「++」是難易度表的細分記號：同一個 0.1 裡更難一點。' : '難易度表 v35 起，細分記號從「+」「++」改寫成「♯」「' + this.mk(2) + '」（同一個 0.1 裡更難一點），因為「+」被官方等級用掉了。日服官方 n+ 等級的譜面，表上寫成「32+ Ⅶ」這種羅馬數字：計算時 Ⅶ 當 .7（32+ Ⅶ＝32.7、32+ Ⅹ＝33.0），畫面照表上的寫法顯示。n+ 譜面的數值是本站照羅馬數字換算的，跟表上的難度排序不完全一致：參數合計相同時，n+ 換算出來會比 n 級的譜面低一些。'}</div>
                             <div class="calc-row"><label>小數位數</label><select id="b30Dec" onchange="B30Maker.setDec(this.value)">
                                 <option value="0"${this.dec === 0 ? ' selected' : ''}>0 位（35）</option>
                                 <option value="1"${this.dec === 1 ? ' selected' : ''}>1 位（35.1）</option>
@@ -6970,7 +6991,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     </div>`;
                 }
                 const src = document.getElementById('b30Src'), sd = this.D();
-                if (src && sd.source && /^https:\/\/docs\.google\.com\//.test(sd.url || '')) { src.href = sd.url; src.textContent = '腐食氏「' + sd.source + '」'; }
+                if (src && sd.source && /^https:\/\/docs\.google\.com\//.test(sd.url || '')) { src.href = sd.url; src.textContent = (sd.author || '腐食') + '氏「' + sd.source + '」'; }
                 this.renderFilters(); this.renderStats(); this.renderList(); this.renderShot();
                 this.goWant();
                 // 推薦下一首、從 Haruki 帶入 FC／AP、練習清單（js/b30plus.js，第一次畫完才載）
@@ -6998,7 +7019,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const el = document.getElementById('b30Filters'); if (!el) return;
                 const F = this.F;
                 const chip = (k, v, txt) => `<button type="button" class="sa-chip${F[k] === v ? ' on' : ''}" onclick="B30Maker.setF('${k}','${v}')">${txt}</button>`;
-                const bands = ['all', '37', '36', '35', '34', '33', '32', '31', '30', '29', '低'];
+                /* 定數帶跟著資料走：以前寫死到 37，38 帶（38.1、38.0、37+ Ⅹ）只能在「全部」裡找到 */
+                const top = Math.max(37, Math.min(45, Math.floor(this.D().charts.reduce((m, c) => Math.max(m, this.cval(c) || 0), 0)))), bands = ['all'];
+                for (let b = top; b >= 29; b--) bands.push(String(b));
+                bands.push('低');
                 const row = (n, h) => `<div class="b30-fl" role="group" aria-label="${n}"><b>${n}</b>${h}</div>`;
                 el.innerHTML = `<input type="search" class="sa-q b30-q" aria-label="搜尋曲名" placeholder="搜尋曲名…" value="${F.q.replace(/"/g, '&quot;')}" oninput="B30Maker.F.q=this.value.trim();B30Maker.shown=80;B30Maker.renderList()">
                     ${row('難度', chip('d', 'all', '全部') + chip('d', 'master', 'MASTER') + chip('d', 'append', 'APPEND') + chip('d', 'expert', 'EXPERT'))}
@@ -7067,7 +7091,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 // 讀螢幕軟體要知道目前狀態與點了會怎樣（以前只有右邊的「—／FC／AP」字跟底色）
                 const lbl = (String(c.tc || c.t || '') + ' ' + ({ master: 'MASTER', append: 'APPEND', expert: 'EXPERT' }[c.d] || c.d) + ' ' + this.lvT(c) + '，目前 ' + (m === 2 ? 'AP' : m === 1 ? 'FC' : '未標記') + '，點一下切換').replace(/"/g, '&quot;');
                 return `<button type="button" class="b30-row st${m}${c.id === this.want ? ' hl' : ''}" id="b30r_${k}" aria-label="${lbl}" onclick="B30Maker.cycle('${k}')">
-                    <span class="b30-const${c.e ? ' est' : this.xon(c) ? ' x39' : ''}"${c.e ? ' title="難易度表未收錄，以遊戲內等級（.0）推估"' : this.xon(c) ? ' title="39s 定數表的紅譜定數（非官方）；關掉開關就以遊戲等級 .0 計"' : ''}>${this.cTxt(c)}${c.e ? '<i>推估</i>' : this.xon(c) ? '<i>39s</i>' : ''}</span>
+                    <span class="b30-const${c.e ? ' est' : this.xon(c) ? ' x39' : ''}${c.l && this.fmt !== 'num' ? ' rn' : ''}"${c.e ? ' title="難易度表未收錄，以遊戲內等級（.0）推估"' : this.xon(c) ? ' title="39s 定數表的紅譜定數（非官方）；關掉開關就以遊戲等級 .0 計"' : c.l ? (this.fmt !== 'num' ? ' title="難易度表的寫法；計算用 ' + this.cval(c).toFixed(2) + '"' : ' title="換算後的數值；難易度表寫成 ' + this.lab(c).replace(/"/g, '&quot;') + '"') : ''}>${this.cTxt(c)}${c.e ? '<i>推估</i>' : this.xon(c) ? '<i>39s</i>' : ''}</span>
                     <span class="b30-diff ${c.d}"${this.olv && this._ol && this._ol.prev(c.id, c.d) != null ? ` title="日服新制，原 ${this._ol.prev(c.id, c.d)}"` : ''}>${{ master: 'MAS', append: 'APD', expert: 'EXP' }[c.d] || c.d} ${this.lvT(c)}</span>
                     ${c.jp ? '<span class="b30-jp" title="日服限定，台服未實裝">日服</span>' : this.wait(c) ? `<span class="b30-jp" title="台服 ${new Date(c.at).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' })} 上線">未上線</span>` : ''}
                     <span class="b30-title" title="${_escH((c.tc ? c.tc + ' / ' : '') + c.t)}">${_escH(this.name(c))}${this.sub(c) ? `<small${this.name(c) === c.t ? '' : ' lang="ja"'}>${_escH(this.sub(c))}</small>` : ''}</span>
@@ -7463,7 +7487,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 ctx.restore();
                 ctx.fillStyle = '#8b93ac'; ctx.font = '600 14px ' + FB;
                 ctx.fillText(`計入 ${t30.length}/30 · 理論值 ${this.bTxt(this.theory())}`, CX, 210);
-                ctx.fillText(this.fmt === 'num' ? '定數+=+0.05、++≈+0.1(排序居次);FC=定數−1' : '実効值=AP:定數/FC:定數−1', CX, 234);
+                ctx.fillText(this.fmt === 'num' ? '定數' + this.mk(1) + '=+0.05、' + this.mk(2) + '≈+0.1(排序居次);FC=定數−1' : '実効值=AP:定數/FC:定數−1', CX, 234);
                 ctx.textAlign = 'left';
 
                 // ---- 30 張卡(遊戲配色:MAS 紫/APD 粉紫藍漸層,白圈難度標,排名角標) ----
@@ -7506,11 +7530,11 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const lvt = String(this.lvT(c));   // 官方等級開著可能是「29+」：縮小字才塞得進圓
                     ctx.fillStyle = '#fff'; ctx.font = '800 ' + (lvt.length > 2 ? 12.5 : 16) + 'px ' + FB; ctx.textAlign = 'center';
                     ctx.fillText(lvt, x0 + 17.5, y0 + 18.5);
-                    // 定數膠囊(16..38,中心 27) → 実効值;寬 64 容納「34.9++」「34.99」
+                    // 定數膠囊(16..38,中心 27) → 実効值;寬 64 容納「34.9𝄪」「34.99」「32+ Ⅶ♯」(最後一個參數限寬,字再寬也不會凸出膠囊)
                     const ct = this.cTxt(c) + (c.e ? '*' : '');   // *=難易度表未收錄的推估值
                     ctx.fillStyle = col; this._rr(ctx, x0 + 121, y0 + 16, 64, 22, 11); ctx.fill();
                     ctx.fillStyle = '#fff'; ctx.font = '800 ' + (ct.length >= 8 ? 12 : ct.length >= 7 ? 13 : ct.length >= 6 ? 14.5 : 16.5) + 'px ' + FB;
-                    ctx.fillText(ct, x0 + 153, y0 + 28);
+                    ctx.fillText(ct, x0 + 153, y0 + 28, 58);
                     ctx.textAlign = 'left';
                     ctx.fillStyle = '#252e4d'; ctx.font = '800 17px ' + FB;
                     ctx.fillText('→ ' + this.vTxt(it.v, c), x0 + 192, y0 + 28, 112);
@@ -7536,15 +7560,15 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 };
                 // builtAt 是 unix 毫秒(例:1787888107618),不是日期字串,要轉過再截
                 const built = (() => { try { const b = this.D() && this.D().builtAt; if (!b) return ''; const d = new Date(typeof b === 'number' ? b : +b); return isFinite(+d) ? d.toISOString().slice(0, 10) : ''; } catch (e) { return ''; } })();
-                // 表名與版號都寫在 data 的 source 欄(例:'EMERALD V33 プロセカAP難易度表';v32 以前是 'pentatonic V32 プロセカ難易度表'),別寫死在這裡:
+                // 表名與版號都寫在 data 的 source 欄(例:'EMERALD♯ v36β プロセカAP難易度表'、'EMERALD V33 プロセカAP難易度表';v32 以前是 'pentatonic V32 プロセカ難易度表'),別寫死在這裡:
                 // 難易度表改版、改名時只有 build 腳本知道,圖上的署名跟著資料走才不會過期
-                const tbl = (() => { try { const src = String((this.D() || {}).source || ''); const m = /^\s*(\S+)\s+(v\d+\+?)/i.exec(src); if (m) return m[1] + ' ' + m[2]; const v = /\bv\d+\+?/i.exec(src); return (src.split(/\s+/)[0] || 'EMERALD') + ' ' + (v ? v[0] : '最新版'); } catch (e) { return 'EMERALD'; } })();
+                const tbl = (() => { try { const src = String((this.D() || {}).source || ''); const m = /^\s*(\S+)\s+(v\d+[+\u03B2]?)/i.exec(src); if (m) return m[1] + ' ' + m[2]; const v = /\bv\d+[+\u03B2]?/i.exec(src); return (src.split(/\s+/)[0] || 'EMERALD') + ' ' + (v ? v[0] : '最新版'); } catch (e) { return 'EMERALD'; } })();
 
                 ctx.fillStyle = '#8b93ac'; ctx.font = '600 12.5px ' + FB;
                 // 紅譜開關開著才多一行署名(第五行 y=1810,畫布高 1900 放得下);關著時 EXPERT 是本站的「等級 .0」規則,不另外署名
                 const xline = this.ex === '39s' && (this.D() || {}).xsource ? ['EXPERT 定數:' + this.D().xsource + '(英語圈社群表,Unibot／pjskb30 系 B30 採用,非官方)'] : [];
                 foot([
-                    '定數:腐食氏「プロセカAP難易度表」' + tbl + '(非官方,可能變動)' + (built ? ' · 取得於 ' + built : ''),
+                    '定數:' + ((this.D() || {}).author || '腐食') + '氏「プロセカAP難易度表」' + tbl + '(非官方,可能變動)' + (built ? ' · 取得於 ' + built : ''),
                     '曲目/譜面:Sekai-World sekai-master-db-diff(日)、Team-Haruki haruki-sekai-tc-master(台);中文譯名:Sekai Viewer 社群 i18n',
                     '封面/頭像:storage.sekai.best · 版面還原自 Unibot(MIT / Watagashi_uni)',
                     '実効值:AP=定數、FC=定數−1,分母固定 30。非官方算法,僅供參考娛樂。'

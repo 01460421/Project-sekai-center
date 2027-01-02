@@ -12,6 +12,12 @@ const DEF = { sq: '', su: 'all', sv: 'all', ssort: 'id', sdf: 'all', slv0: '', s
 /* 歌曲屬性（data/song-attr.js，tools/build-songs-index.py 產生）：第 1 碼 MV 位元（1 3D、2 2D、4 原曲 MV、8 靜態圖）、第 2 碼書き下ろし、第 3 碼解鎖方式、其後演唱角色 a–z。
    音符組成（data/note-types.js，tools/build-note-types.mjs 產生）："一般.關鍵.滑鍵.軌跡.長條|…"，依 easy…append。兩份都是第一次用到才載 */
 const AT = { v: null, p: null }, NT = { v: null, p: null };
+/* AP 難易度表的逐譜評價（data/ap-notes.js，tools/build-b30.py 產生；開歌曲詳情才載）。
+   ギミック標記與六項參數的說明照表上「ギミックパラメータ表記詳細」分頁的定義寫成中文；短評（ひとこと）是作者原文，不翻譯 */
+const AP = { v: null, p: null };
+const AP_G = { 'ソ': 'ソフラン：譜面中途捲動速度會變（含擬似停止）', '敷': '長條按著的部分上面疊著其他音符', '交': '有需要雙手交叉、沒有引導的換手配置', '多': '同時出現很多個要判定的音符', '終': '有長條終點（APPEND 才標）' };
+const AP_P = { '地': '地力：單手負擔大的 Tap 配置有多少', '鍵': '鍵盤地力（數字後的 \' 是最多 5 鍵、* 是 6 鍵）', '密': '密度', '瞬': '瞬間火力：局部難度與需要的手速、耐力', '究': '研究：很難看到就照按，要熟悉配置或節奏', '終': '終點：長條終點的多寡與難纏程度', '拘': '拘束：鍵盤配置裡長條與拘束配置有多少', '技': '技術：Flick、瞄準、長條中繼點與不規則節奏' };
+const AP_MV = { 1: ['up', '↑ 上調'], '-1': ['down', '↓ 下調'], 2: ['up', '↑ 等級上移'], '-2': ['down', '↓ 等級下移'] };
 const MV_F = [['3d', '3D MV', 1], ['2d', '2D MV', 2], ['orig', '原曲 MV', 4], ['none', '無 MV', 0]];
 const OR_F = [['w', '原創新曲'], ['c', '翻唱既有曲']];
 const UL_F = [['i', '初始'], ['s', '唱片行交換'], ['g', '領取禮物'], ['t', '主線劇情'], ['x', '無法取得']];
@@ -95,6 +101,29 @@ export function pgSongsMembers() {
       if (!rows.length) return null;
       const lvs = x.lv || {}, miss = NT_D.some((d, i) => lvs[d[0]] != null && !(parts[i] || ''));
       return { rows, lg: NT_T.map(t => ({ n: t[0], c: t[1] })), miss: miss ? '部分難度還沒有音符組成資料' : '' };
+    },
+    /* 歌曲詳情「AP 難易度表的評價」：MASTER／APPEND 各一張小卡，定數（作者的寫法）、比上一版升降、六項參數長條、ギミック、BPM／演奏時間、短評；
+       最後一行是出處（表名＋連結＋製作者，作者要求參照時三樣都標）。資料沒載到或這首沒收錄就整塊不顯示 */
+    sgApVals(s) {
+      const x = s.songId && (s.songs || []).find(y => y.id === s.songId); if (!x) return null;
+      const N = this.sgData(AP, 'ap-notes.js', 'AP_NOTES'); if (!N || !N.n) return null;
+      const DC = this.DIFF_COLOR || {}, CM = s.constsMeta || {}, rows = [], en = s.lang === 'en';
+      /* 副標與提示先各自翻好再接起來：值裡有 ♯、+ 時整行比對會對不上詞典（「上一版 32.9♯ · 表上等級 32+」英日文介面整行留中文） */
+      [['master', 'MASTER', 'M'], ['append', 'APPEND', 'A']].forEach(d => {
+        const k = x.id + ':' + d[0], o = N.n[k]; if (!o) return;
+        const cv = s.consts && s.consts[k], lab = (CM.lab || {})[k] || (cv != null ? this.cst1(cv) : ''), P = (N.P || {})[d[0]] || [];
+        const ps = (o.r || []).map((v, i) => { const pn = P[i] || ['', 5], num = parseFloat(v) || 0; const over = num > pn[1];   // 瞬、技偶爾比一般上限多給一級（6 / 5）：長條加框、提示寫明，不寫成「6 / 5」
+          const bits = [over ? this.fmt(this.tl('{0}，超過一般上限 {1}'), v, pn[1]) : v + ' / ' + pn[1], /↑/.test(v) ? this.tl('這一版上調') : /↓/.test(v) ? this.tl('這一版下調') : ''].filter(Boolean);
+          return { n: pn[0], v: String(v), o: over ? '1' : '', w: Math.max(0, Math.min(100, num / (pn[1] || 5) * 100)).toFixed(0) + '%', tip: this.tl(AP_P[pn[0]] || pn[0]) + (en ? ' (' : '（') + bits.join(en ? ', ' : '，') + (en ? ')' : '）') }; });
+        const mv = AP_MV[o.m] || null, lg = /^~v\d+/.test(o.a || '');
+        rows.push({ n: d[1], c: DC[d[2]] || 'var(--border)', lab, mv: mv ? mv[1] : '', dir: mv ? mv[0] : '',
+          sub: [o.o && (o.m || o.o !== lab) ? this.fmt(this.tl('上一版 {0}'), this.apDs() ? o.o : o.o.replace(/\uD834\uDD2A/g, '♯♯')) : '', o.ol ? this.fmt(this.tl('表上等級 {0}'), o.ol) : '', lg ? this.fmt(this.tl('Legacy：定數是 {0} 時的值'), o.a.slice(1)) : o.a || ''].filter(Boolean).join(s.lang === 'ja' ? '・' : ' · '),
+          ps, hasPs: ps.length > 0, psTip: ps.map(q => q.n + ' ' + q.v).join('、') + (o.s != null ? '，合計 ' + o.s : ''),
+          gm: String(o.g || '').split('').map(g => ({ n: g, tip: AP_G[g] || g })), hasGm: !!o.g,
+          meta: [o.s != null ? '參數合計 ' + o.s : '', o.b ? 'BPM ' + o.b : '', o.h ? '跳拍 ' + o.h : '', o.t ? '演奏時間 ' + o.t : ''].filter(Boolean).join(' · '), k: o.k || '' });
+      });
+      if (!rows.length) return null;
+      return { rows, src: N.source || '', url: /^https:\/\/docs\.google\.com\//.test(N.url || '') ? N.url : '', by: (en ? ' ' : '') + this.fmt(this.tl('（製作：{0}）'), N.author || '腐食').trim(), note: '參數是同一個等級裡的相對評價，短評是製作者的原文。' };
     },
     sgPresetList() { return ld(PK, []).filter(p => p && p.f && typeof p.n === 'string').slice(0, MAX_PRE); },
     /* 練習清單：['m123', 'a45', …]（B30、星圖共用 localStorage sekai-practice） */
@@ -196,7 +225,7 @@ export function pgSongsMembers() {
           if (!s.spr && !this.sgPracList().length) { this._toast && this._toast('練習清單是空的：在歌曲詳情、B30 推薦或星圖框選加入想練的譜面', 3200); return; }
           this._fsKey = null; this.setState({ spr: !s.spr, sp: 1 });
         },
-        sgMore: this.sgMoreVals(s), sgAv: this.sgAvVals(s), sgNt: s.songId ? this.sgNtVals(s) : null, ...(s.page === 'songs' ? this.sgFxVals(s) : {}),
+        sgMore: this.sgMoreVals(s), sgAv: this.sgAvVals(s), sgNt: s.songId ? this.sgNtVals(s) : null, sgAp: s.songId ? this.sgApVals(s) : null, ...(s.page === 'songs' ? this.sgFxVals(s) : {}),
         onSgPracSong: e => { const on = this.sgPracToggle('m' + e.currentTarget.dataset.id); this._toast && this._toast(on ? '已把 MASTER 譜加入練習清單' : '已從練習清單移除', 2000); },
       };
     },

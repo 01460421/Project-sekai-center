@@ -556,16 +556,16 @@ class Component extends DCLogic {
     gachasim: ['./js/pg-gachasim.min.js?v=783191a6f1', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
     quiz: ['./js/pg-quiz.min.js?v=90fa981040', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket', 'guessmusic']],
     teampower: ['./js/pg-teampower.min.js?v=e66a743109', 'pgTeampowerMembers', ['teampower'], ['teampower']],
-    sharezone: ['./js/pg-sharezone.min.js?v=251a134c99', 'pgSharezoneMembers', ['sharezone'], ['sharezone']],   // 分享專區：圖表清單與下載；計算與畫法在 js/sharecharts.js
+    sharezone: ['./js/pg-sharezone.min.js?v=c6bc52d83f', 'pgSharezoneMembers', ['sharezone'], ['sharezone']],   // 分享專區：圖表清單與下載；計算與畫法在 js/sharecharts.js
     wallpaper: ['./js/pg-wallpaper.min.js?v=d7a701357a', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
-    songs: ['./js/pg-songs.min.js?v=7b88a39ce2', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
+    songs: ['./js/pg-songs.min.js?v=771ae90b38', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
     twpend: ['./js/pg-twpend.min.js?v=7062b16a44', 'pgTwpendMembers', ['twpend'], ['twpend']],
     story: ['./js/pg-story.min.js?v=eaac22c3a4', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
     story2: ['./js/pg-story2.min.js?v=e9646397b7', 'pgStory2Members', [], ['story']],   // 劇情閱讀器：全站台詞搜尋、閱讀設定、書籤與閱讀進度、劇中時序、歌名連結
     chartsim: ['./js/pg-chartsim.min.js?v=1257f4b6c4', 'pgChartsimMembers', ['chartsim'], ['chartsim']],
-    profile: ['./js/pg-profile.min.js?v=bcd3268d33', 'pgProfileMembers', ['profile'], ['profile']],   // 帳號分析（以前是 iframe 內嵌的 profile.html）：查詢、各分頁、比較、個人檔案卡（js/pcard.js 切到那一頁才載）   // 全模擬譜面預覽：掛載與站上資料的交接；引擎 js/chartsim.js 進頁後再載
+    profile: ['./js/pg-profile.min.js?v=7bf05cbe43', 'pgProfileMembers', ['profile'], ['profile']],   // 帳號分析（以前是 iframe 內嵌的 profile.html）：查詢、各分頁、比較、個人檔案卡（js/pcard.js 切到那一頁才載）   // 全模擬譜面預覽：掛載與站上資料的交接；引擎 js/chartsim.js 進頁後再載
     evx: ['./js/pg-evx.min.js?v=043c4f9d07', 'pgEvxMembers', [], ['evinfo', 'chars']],   // 活動資料頁的「全部活動」格子、角色詳情的登場活動時間軸（不擋模板）
-    ratecalc: ['./js/pg-ratecalc.min.js?v=65af4dfaa9', 'pgRatecalcMembers', [], ['b30']],   // B30 頁的「單曲評分計算」分頁（定數＋準確率修正值；不擋 B30 模板）
+    ratecalc: ['./js/pg-ratecalc.min.js?v=e9392b74e2', 'pgRatecalcMembers', [], ['b30']],   // B30 頁的「單曲評分計算」分頁（定數＋準確率修正值；不擋 B30 模板）
   };
   get PM_TPL() { if (!this._pmT) { const T = this._pmT = {}; for (const k in this.PM) for (const t of this.PM[k][2]) (T[t] = T[t] || []).push(k); } return this._pmT; }
   pmOf(p) { return Object.keys(this.PM).filter(k => this.PM[k][3].includes(p)); }
@@ -4044,7 +4044,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=e1c84e7a04';
+      el.src = './js/core.js?v=50f45841e1';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -4314,7 +4314,7 @@ class Component extends DCLogic {
   async loadAi() {
     if (!this._aiReady) {
       this.loadSyslog(); this.loadAliases(); this.loadChangelog();   // 助手的「找功能／更新記錄」會搜尋 SYSLOG、ALIASES 與 CHANGELOG
-      this._aiReady = import('./js/ai.min.js?v=0dfd773839').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
+      this._aiReady = import('./js/ai.min.js?v=e8138e1f43').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
         .catch(e => { this._aiReady = null; this._toast('AI 模組載入失敗，請重新整理'); throw e; });
     }
     return this._aiReady;
@@ -5656,7 +5656,7 @@ class Component extends DCLogic {
   /* 「我的帳號」的 Email 通知設定在 js/mailset.js（進頁才載，同 admhealth.js）；載好就抓 /api/mail */
   /* 設定跨裝置自動同步、公開個人頁、年度回顧（js/social.js）：登入後或進「我的帳號」時才載 */
   loadSocial() {
-    return this._socMod || (this._socMod = import('./js/social.min.js?v=39f231b5e5').then(m => { Object.assign(this, m.socialMembers()); this.setState({ socV: Date.now() }); return this; })
+    return this._socMod || (this._socMod = import('./js/social.min.js?v=7deb4aa458').then(m => { Object.assign(this, m.socialMembers()); this.setState({ socV: Date.now() }); return this; })
       .catch(e => { this._socMod = null; throw e; }));
   }
   loadMailSet(force) {
@@ -6925,6 +6925,19 @@ class Component extends DCLogic {
   olvOn() { const s = this.state, w = !!(s.olv || this.SRV === 'jp' || /[+＋]/.test((s.sq || '') + s.slv0 + s.slv1)); if (w && !this._olv) this.olvMod(); return w && !!this._olv; }
   /* 定數的顯示：一律無條件進位到小數一位（表上偶有兩位小數的值，四捨五入會把 32.45 顯示成比實際低的 32.4／32.5 不一致） */
   cst1(v) { return (Math.ceil(+v * 10 - 1e-6) / 10).toFixed(1); }
+  /* 難易度表定數給人看的寫法：作者的寫法（l 欄，官方 n+ 等級的「32+ Ⅶ♯」）；沒有 l 就是一位小數加細分記號（34.9♯）。
+     記號跟著資料的 marks 欄（v35 起 ♯／𝄪，之前 +／++）。𝄪（U+1D12A）不少裝置的字型沒有，畫不出來就改寫成兩個 ♯ */
+  apDs() {
+    if (this._apDs == null) {
+      try { const x = document.createElement('canvas').getContext('2d'); x.font = '700 16px sans-serif'; const w = t => x.measureText(t).width, a = w('\uD834\uDD2A'), b = w('\uD834\uDDFF'), c = w('\uD834\uDEFF'); this._apDs = !(a === b && b === c); }   // 後兩個是沒有指派的碼位：寬度都一樣＝缺字方塊
+      catch (e) { this._apDs = true; }
+    }
+    return this._apDs;
+  }
+  apLab(c, M) {
+    M = M || ['+', '++']; const p = c.p || 0, t = c.l || this.cst1(c.c) + (p ? M[p - 1] || '' : '');
+    return t.indexOf('\uD834\uDD2A') >= 0 && !this.apDs() ? t.replace(/\uD834\uDD2A/g, M[0] + M[0]) : t;
+  }
   /* B30 定數表（data/b30-consts.js 是 window 全域腳本，不是 module）：歌曲詳情各難度顯示定數 */
   loadConsts() {
     /* 以前失敗就把 consts 設成 {}（上面的判斷當成載好了），而且沒看 r.ok：一次斷線或 404 頁之後，定數與中文譯名整個工作階段都不會再載。
@@ -6933,10 +6946,11 @@ class Component extends DCLogic {
     this._constsP = this.fetchT(scData('b30-consts.js'), {}, 20000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(txt => {
       const m = /B30_CONSTS\s*=\s*(\{[\s\S]*\})\s*;?\s*$/.exec(txt.trim()); const o = m ? JSON.parse(m[1]) : null; const map = {};
       if (!o || !Array.isArray(o.charts)) throw new Error('format');
-      // 順便記下：推估的定數（e=1，同 B30 的「推估」標籤）、中文譯名（tc，已轉繁體；歌曲清單切「中文譯名」時用）、資料來源
-      const est = {}, tc = {};
-      o.charts.forEach(c => { if (!c) return; map[c.id + ':' + c.d] = c.c; if (c.e) est[c.id + ':' + c.d] = 1; if (c.tc) tc[c.id] = c.tc; });
-      this.setState({ consts: map, constsMeta: { est, tc, src: o.source || '' } });
+      // 順便記下：推估的定數（e=1，同 B30 的「推估」標籤）、中文譯名（tc，已轉繁體；歌曲清單切「中文譯名」時用）、
+      // 給人看的寫法（lab：帶細分記號或作者的 n+ 寫法的才記，其餘照 cst1）、資料來源（表名、連結、製作者：作者要求三樣都標）
+      const est = {}, tc = {}, lab = {};
+      o.charts.forEach(c => { if (!c) return; const k = c.id + ':' + c.d; map[k] = c.c; if (c.e) est[k] = 1; if (c.tc) tc[c.id] = c.tc; if (c.l || c.p) lab[k] = this.apLab(c, o.marks); });
+      this.setState({ consts: map, constsMeta: { est, tc, lab, src: o.source || '', url: /^https:\/\/docs\.google\.com\//.test(o.url || '') ? o.url : '', by: o.author || '' } });
     }).catch(() => { this._constsP = null; this._constsBad = Date.now(); });
   }
   /* 日曆的「全部／卡池／活動」：回傳要關掉的類型；calPresetOf＝目前的開關跟哪一段一樣（都不一樣＝自訂，回空字串） */
@@ -10576,10 +10590,10 @@ class Component extends DCLogic {
       const lenTxt = bi && bi[3] ? Math.floor(bi[3] / 60) + ':' + String(bi[3] % 60).padStart(2, '0') : '';
       // 上線日：日服模式一律顯示日服上線日；台服模式依「最新加入」排序時顯示台服上線日
       const pub = this.SRV === 'jp' ? (x.jp ? x.published : x.jpp) : (s.ssort === 'new' || x.published > Date.now() ? x.published : 0);   // 台服還沒上線的（台服獨佔新曲已進 master）一律標「台服預定」
-      const tn = this.songName(x), cd = s.sdf !== 'all' ? s.sdf : 'master', cv = (/^mc/.test(s.ssort) || s.sc0 || s.sc1) && s.consts ? s.consts[x.id + ':' + cd] : null;   // 依定數排序或篩選時，列上直接看得到定數
+      const tn = this.songName(x), cd = s.sdf !== 'all' ? s.sdf : 'master', cv = (/^mc/.test(s.ssort) || s.sc0 || s.sc1) && s.consts ? s.consts[x.id + ':' + cd] : null, cl = cv != null && ((s.constsMeta || {}).lab || {})[x.id + ':' + cd];   // 依定數排序或篩選時，列上直接看得到定數（照難易度表的寫法）
       return {
         id: x.id, title: tn, jpSub: tn !== x.title ? x.title : '', composer: x.composer || '—', abn: ab, en: this.sgEn ? this.sgEn(x) : null,   // 英文介面：官方英文名或羅馬拼音（js/pg-songs.js）
-        meta: [cv != null ? '定數 ' + dAb[cd] + ' ' + this.cst1(cv) : '', bpmTxt, lenTxt, pub ? (this.SRV === 'jp' ? '日服' : '台服') + (pub > Date.now() ? '預定 ' : '上線 ') + this.ymd(pub, 1) : ''].filter(Boolean).join(' · '),
+        meta: [cv != null ? '定數 ' + dAb[cd] + ' ' + (cl || this.cst1(cv)) : '', bpmTxt, lenTxt, pub ? (this.SRV === 'jp' ? '日服' : '台服') + (pub > Date.now() ? '預定 ' : '上線 ') + this.ymd(pub, 1) : ''].filter(Boolean).join(' · '),
         jpTag: !!x.jp, playIcon: on ? '❚❚' : '▶︎', playPath: on ? 'M6 5h4v14H6z M14 5h4v14h-4z' : 'M8 5v14l11-7z',
         jacket: x.jkt ? (/^(https?:|data:)/.test(x.jkt) ? x.jkt : this.ASSET + '/thumbnail/music_jacket/' + x.jkt + '.webp') : '', playing: on,   // 原聲帶的封面已經是完整網址   // 縮圖版(約10–27KB),清單一次30張才不會爆流量
         cardBd: on ? 'var(--accent)' : 'var(--border)', gBtnBg: on ? 'var(--cta)' : 'rgba(15,20,40,.58)',
@@ -11636,10 +11650,10 @@ class Component extends DCLogic {
           chartD: x.lv.master != null ? 'master' : DF.filter(([k]) => x.lv[k] != null).map(([k]) => k).pop() || 'master',
           related: [{ n: '模擬播放譜面', p: 'chartsim', patch: { csSong: x.id, csDiff: x.lv.master != null ? 'master' : '' }, patchJson: JSON.stringify({ csSong: x.id, csDiff: x.lv.master != null ? 'master' : '' }) }, { n: '到練歌房唱這首', p: 'karaoke', patch: { krSong: x.id }, patchJson: JSON.stringify({ krSong: x.id }) }, { n: '虛擬 Live 場次', p: 'lives', patch: { dbq: x.title, liveType: '', liveStat: '' }, patchJson: JSON.stringify({ dbq: x.title, liveType: '', liveStat: '' }) }, { n: 'B30 產生器', p: 'b30', patch: { b30Song: x.id }, patchJson: JSON.stringify({ b30Song: x.id }) }],
           // 定數的來源與收錄範圍：MASTER／APPEND 來自難易度表，EXPERT 只算 Lv28–32 且＝等級；表上沒有的寫「定數未收錄」
-          cstSrc: s.consts ? '定數來自非官方難易度表（AP 基準）。EXPERT 只收 Lv28–32，以等級計；「推估」＝難易度表未收錄，暫以等級計（.0）。定數是社群的主觀評估，每個人體感不同。「??.?」＝還沒評定。' : '', cstName: CM.src || '',
+          cstSrc: s.consts ? '定數來自非官方難易度表（AP 基準）。EXPERT 只收 Lv28–32，以等級計；「推估」＝難易度表未收錄，暫以等級計（.0）。定數是社群的主觀評估，每個人體感不同。「??.?」＝還沒評定。' : '', cstName: CM.src || '', cstUrl: CM.url || '', cstBy: CM.by ? (s.lang === 'en' ? ' ' : '') + this.fmt(this.tl('（製作：{0}）'), CM.by).trim() : '',   // 英文的「(by …)」前面要空一格（詞典的值頭尾空白會被去掉）
           diffCols: s.mobile ? 'repeat(3,minmax(0,1fr))' : 'repeat(' + Math.max(1, DF.filter(([k]) => x.lv[k]).length) + ',minmax(0,1fr))',   // 桌機一排放完（以前 APPEND 會獨自掉到第二行）
           diffs: DF.filter(([k]) => x.lv[k]).map(([k, n, c]) => { const ck = x.id + ':' + k, cv = s.consts && s.consts[ck], hi = /^(expert|master|append)$/.test(k), OL = this.olvOn() ? this._olv : null, op = OL && OL.prev(x.id, k);
-            return { k, n, c, fg: this.fgOn(c), lv: OL ? OL.get(x.id, k, x.lv[k]) : x.lv[k], olTag: op != null ? '原 ' + op : OL && /\+$/.test(OL.get(x.id, k, x.lv[k])) ? '日服新制' : '', notes: (x.nt && x.nt[k]) ? this.n(x.nt[k]) + ' notes' : '', cst: cv != null ? '定數 ' + this.cst1(cv) : (s.consts && hi ? '定數 ??.?' : ''),
+            return { k, n, c, fg: this.fgOn(c), lv: OL ? OL.get(x.id, k, x.lv[k]) : x.lv[k], olTag: op != null ? '原 ' + op : OL && /\+$/.test(OL.get(x.id, k, x.lv[k])) ? '日服新制' : '', notes: (x.nt && x.nt[k]) ? this.n(x.nt[k]) + ' notes' : '', cst: cv != null ? this.fmt(this.tl('定數 {0}'), ((CM.lab || {})[ck] || this.cst1(cv)).replace(/ /g, '\u00A0')) : (s.consts && hi ? '定數 ??.?' : ''),   // 先翻好再代入（標籤帶 ♯、+ 時整行比對對不上詞典）；「33+ Ⅴ」中間用不斷行空白，窄格不會把羅馬數字單獨掉到下一行
               cTag: cv == null ? (s.consts && hi ? '未評定' : '') : (CM.est || {})[ck] ? '推估' : k === 'expert' ? '＝等級' : '', cMiss: String(cv == null), tip: '看 ' + n + ' 譜面' }; })
         };
       })(),

@@ -53,10 +53,10 @@ export function pgRatecalcMembers() {
         const rows = o.charts.filter(c => c && DN[c.d]).map(c => {
           const xs = c.d === 'expert' && c.x != null, v = xs ? c.x : c.c + PLUS[c.p || 0];
           return { k: c.d[0] + c.id, id: c.id, d: c.d, t: c.t || '', tc: c.tc || '', jkt: c.jkt || '', v,
-            ct: xs ? ceil1(c.x) : ceil1(c.c) + '+'.repeat(c.p || 0), lvOnly: c.d === 'expert' && !xs, est: !!c.e, n: (nt[c.id] || {})[c.d] || 0,
+            ct: xs ? ceil1(c.x) : this.apLab(c, o.marks), lvOnly: c.d === 'expert' && !xs, est: !!c.e, n: (nt[c.id] || {})[c.d] || 0,
             s: norm(c.t) + '|' + norm(c.tc) };
         });
-        this._rc = { rows, by: new Map(rows.map(r => [r.k, r])), src: o.source || '', xsrc: o.xsource || '' };
+        this._rc = { rows, by: new Map(rows.map(r => [r.k, r])), src: o.source || '', xsrc: o.xsource || '', url: /^https:\/\/docs\.google\.com\//.test(o.url || '') ? o.url : '', au: o.author || '腐食' };
         this.setState({ rcErr: '', rcV: (this.state.rcV || 0) + 1 });
       }).catch(e => { this._rcP = null; this.setState({ rcErr: '定數資料載入失敗（' + ((e && e.message) || '原因不明') + '），點此重試' }); });
       return this._rcP;
@@ -110,7 +110,7 @@ export function pgRatecalcMembers() {
         rcJ: JK.map(([k, l]) => ({ k, l, v: k === 'p' && rc.auto ? (res ? String(j.p) : '') : rc.j[k], ro: k === 'p' && rc.auto })),
         rcBad: bad && (rc.j.g + rc.j.gd + rc.j.b + rc.j.m + rc.j.p + rc.n) !== '' ? bad : '',
         rcOut: out, rcHasOut: !!out, rcTiers: tiers,
-        rcSrcA: D.src || 'EMERALD', rcSrcB: D.xsrc || '39s Chart Constants',
+        rcSrcA: D.src || 'EMERALD', rcSrcUrl: D.url || '', rcSrcBy: D.au || '', rcSrcB: D.xsrc || '39s Chart Constants',
       };
     },
     pgRatecalcVals(s) {

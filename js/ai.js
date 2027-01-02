@@ -447,13 +447,13 @@ export function aiMembers() {
         window_hours: { type: 'number', description: '「近期時速」的窗口小時數，預設 6、上限 72；跨距不足半小時會自動退回整段' } },
         required: ['tier'] } },
     { name: 'get_chart_consts',
-      description: '查譜面「定數」（非官方難易度表 EMERALD V34（v32 以前叫 pentatonic），AP 基準，MASTER／APPEND／EXPERT 共 936 張譜、743 首曲；難易度表的新表記會換算成舊寫法：官方加入 XX+ 等級後，表上原本的細分記號「+」改寫成「#」，XX+羅馬數字N＝XX.(N−1)，例如 32+VI#＝32.5+、32+X##＝32.9++；EXPERT 的定數照本站規則＝遊戲等級 .0，另附 const_39s＝英語圈「39s Chart Constants」表的紅譜定數，B30 產生器可自選採用）。定數不是遊戲內等級：level 是遊戲給的整數 Lv，const_value／const_label 是社群把同一 Lv 再細分到小數的難度排名（如 32.9+），兩者不可互相當成對方講。使用者問「某某歌定數多少」「32.5 有哪些譜面」「33 以上的 APPEND」「台服最硬的譜面」時用。只查定數表本身、不看使用者成績；算他自己的 B30 或「下一張該打哪首」用 get_b30。',
+      description: '查譜面「定數」（非官方的 AP 難易度表：腐食氏製作的 EMERALD 系列，v32 以前叫 pentatonic；版本、連結、製作者與張數看回傳的 data_source／data_url／data_author／chart_count。AP 基準，只有 MASTER／APPEND／EXPERT。表上的寫法：細分記號 v35 起是「♯」「𝄪」（同一個 0.1 裡更難一點；舊版寫成「+」「++」）；日服官方 n+ 等級的譜面寫成「32+ Ⅶ♯」這種羅馬數字，換算成數值時 N＝.N（32+ Ⅶ＝32.7、32+ Ⅹ＝33.0）。const_label 是表上的寫法、const_value 是換算後參與計算的數值；EXPERT 的定數照本站規則＝遊戲等級 .0，另附 const_39s＝英語圈「39s Chart Constants」表的紅譜定數，B30 產生器可自選採用）。定數不是遊戲內等級：level 是遊戲給的整數 Lv，const_value／const_label 是社群把難度細分到小數的排名（如 32.9♯），而且定數跟著日服改定後的官方等級走、台服的 level 還是舊制，兩者的整數部分不一定相同，不可互相當成對方講。使用者問「某某歌定數多少」「32.5 有哪些譜面」「33 以上的 APPEND」「台服最硬的譜面」時用。只查定數表本身、不看使用者成績；算他自己的 B30 或「下一張該打哪首」用 get_b30。',
       input_schema: { type: 'object', properties: {
         q: { type: 'string', description: '曲名關鍵字，用日文原名（ヒバナ）或中文譯名（火花），羅馬拼音查不到。一首歌會回它的各難度列' },
         song_id: { type: 'integer', description: '曲目 id（同 get_songs），比曲名精準' },
         difficulty: { type: 'string', enum: ['master','append','expert'], description: '只看某難度；難易度表只收這三種，其他會回錯誤' },
-        const_eq: { type: 'string', description: '指定定數，字串。「31.5」＝整帶（含 31.5+／31.5++）；「31.5+」「32.9++」＝只要那一種。區間請用 const_min／const_max' },
-        const_min: { type: 'number', description: '定數下限（含）；比的是含「+」的實際值，31.5+ 算 31.55' },
+        const_eq: { type: 'string', description: '指定定數，字串。「31.5」＝整帶（含 31.5♯／31.5𝄪，以及表上寫成「31+ Ⅴ」的）；「31.5♯」「32.9𝄪」＝只要那一種記號（舊寫法「31.5+」「32.9++」「31.5#」也收）；「32+ Ⅶ」「32+VII♯」＝只要日服官方 n+ 等級那種寫法的。區間請用 const_min／const_max' },
+        const_min: { type: 'number', description: '定數下限（含）；比的是含細分記號的實際值，31.5♯ 算 31.55' },
         const_max: { type: 'number', description: '定數上限（含）' },
         level: { type: 'integer', description: '遊戲內等級（整數 Lv，範圍 24～38），不是定數；「定數 32」要用 const_eq' },
         level_min: { type: 'integer', description: '遊戲內等級下限（含）' },
@@ -1522,14 +1522,16 @@ export function aiMembers() {
         try { marks = JSON.parse(localStorage.getItem('sekai-b30-marks') || '{}') || {}; } catch (e) { marks = {}; }
 
         /* 以下四個常數／算式必須跟 js/core.js 的 B30Maker 完全一致，否則兩邊會報不同的 B30：
-           「+」記號一律計入運算（+ = +0.05、++ = +0.09999999，貼著下一帶但嚴格小於），
+           細分記號（♯／𝄪，舊資料是 +／++；資料的 p 欄）一律計入運算（♯ = +0.05、𝄪 = +0.09999999，貼著下一帶但嚴格小於），
            実効值 AP=定數、FC=定數−1，B30 分母固定 30（不足 30 張也除以 30）。 */
         const PLUS = [0, 0.05, 0.09999999];
         // EXPERT 定數來源跟 B30 頁的設定走（sekai-b30-ex＝39s 時用 x 欄）；wait＝台服還沒上線
         const x39 = (() => { try { return localStorage.getItem('sekai-b30-ex') === '39s'; } catch (e) { return false; } })(), xon = c => x39 && c.d === 'expert' && c.x != null;
         const wait = c => c.at > Date.now();
         const cval = c => (xon(c) ? c.x : c.c + PLUS[c.p || 0]);
-        const clab = c => (xon(c) ? c.x.toFixed(1) : c.c.toFixed(1) + '+'.repeat(c.p || 0));
+        // 表上的寫法：作者的寫法（l 欄，官方 n+ 等級的「32+ Ⅶ♯」），否則一位小數加細分記號（資料的 marks 欄：♯／𝄪，舊資料 +／++）
+        const MK = D.marks || ['+', '++'];
+        const clab = c => (xon(c) ? c.x.toFixed(1) : c.l || c.c.toFixed(1) + (c.p ? MK[c.p - 1] || '' : ''));
         const key = c => c.d[0] + c.id;                       // 'm329' / 'a487' / 'e162'
         const eff = (c, m) => (m === 2 ? cval(c) : m === 1 ? cval(c) - 1 : 0);
         const DN = { master: 'MASTER', append: 'APPEND', expert: 'EXPERT' };
@@ -1640,11 +1642,11 @@ export function aiMembers() {
             pool, target: want,
             candidates_total: cands.length,
           },
-          data_source: D.source, chart_count: D.charts.length,
+          data_source: D.source, data_author: D.author || '腐食', data_url: D.url || null, chart_count: D.charts.length,
           updated: D.builtAt ? new Date(D.builtAt).toISOString().slice(0, 10) : null,
           note: '実効值：AP＝定數、FC＝定數−1；B30＝前 30 名実効值總和 ÷ 30（分母固定 30，不足 30 張會被稀釋）。'
-            + '定數是非官方難易度表（' + D.source + '，AP 基準），「+」計入運算（+＝+0.05、++≈+0.1），'
-            + 'const_label 是表上的寫法、const_value 是實際參與計算的數值。'
+            + '定數是非官方難易度表（' + D.source + '，製作：' + (D.author || '腐食') + '，AP 基準），細分記號計入運算（' + MK[0] + '＝+0.05、' + MK[1] + '≈+0.1），'
+            + 'const_label 是表上的寫法（「32+ Ⅶ」是日服官方 n+ 等級譜面的寫法，換算時羅馬數字 N＝.N）、const_value 是實際參與計算的數值，唸給使用者聽請用 const_label。'
             + 'suggestions 是把全曲庫 ' + D.charts.length + ' 張譜面都算過、依 b30_gain 由高到低排序的完整結果的前 '
             + Math.min(sLim, cands.length) + ' 名（共 ' + cands.length + ' 個可行目標），不是取樣，也不需要分批再撈。'
             + (hardCap != null
@@ -5339,14 +5341,15 @@ export function aiMembers() {
         if (!D || !(D.charts || []).length) return { error: '定數資料（data/b30-consts.js）載入失敗，請重新整理後再試一次。' };
 
         /* cval／clab 必須跟 get_b30 與 core.js 的 B30Maker 完全一致：
-           「+」是定數的一部分（+＝+0.05、++＝+0.09999999，貼著下一帶但嚴格小於），
-           區間篩選與排序都得用含「+」的值，否則 31.5++ 會被當成 31.5 排在 31.5+ 前面。 */
+           細分記號（♯／𝄪，舊資料 +／++；p 欄）是定數的一部分（♯＝+0.05、𝄪＝+0.09999999，貼著下一帶但嚴格小於），
+           區間篩選與排序都得用含記號的值，否則 31.5𝄪 會被當成 31.5 排在 31.5♯ 前面。 */
         const PLUS = [0, 0.05, 0.09999999];
         // EXPERT 定數來源跟 B30 頁的設定走（sekai-b30-ex＝39s 時用 x 欄）；wait＝台服還沒上線
         const x39 = (() => { try { return localStorage.getItem('sekai-b30-ex') === '39s'; } catch (e) { return false; } })(), xon = c => x39 && c.d === 'expert' && c.x != null;
         const wait = c => c.at > Date.now();
         const cval = c => (xon(c) ? c.x : c.c + PLUS[c.p || 0]);
-        const clab = c => (xon(c) ? c.x.toFixed(1) : c.c.toFixed(1) + '+'.repeat(c.p || 0));
+        const MK = D.marks || ['+', '++'];
+        const clab = c => (xon(c) ? c.x.toFixed(1) : c.l || c.c.toFixed(1) + (c.p ? MK[c.p - 1] || '' : ''));
         const DN = { master: 'MASTER', append: 'APPEND', expert: 'EXPERT' };
         const r2 = v => +v.toFixed(2);
         // 模型很愛把沒用到的參數塞 null，而 +null===0 會變成「篩 0」，所以不能只用 Number.isFinite
@@ -5360,14 +5363,21 @@ export function aiMembers() {
           if (!diff) return { error: 'difficulty 只能是 master／append／expert。難易度表只收這三個難度，EASY／NORMAL／HARD 沒有定數。' };
         }
 
-        /* 表上的「31.5」其實是 31.5／31.5+／31.5++ 三種列，使用者說「31.5 的譜面」通常指整帶，
-           所以不寫「+」就整帶都給；明確寫 "31.5+" 才只挑那一種。 */
-        let eqBase = null, eqPlus = null;
+        /* 表上的「31.5」其實是 31.5／31.5♯／31.5𝄪 三種列，使用者說「31.5 的譜面」通常指整帶，
+           所以不寫記號就整帶都給；明確寫 "31.5♯" 才只挑那一種。記號新舊寫法都收：♯＝+＝#（一個）、𝄪＝++＝##（兩個）。
+           「32+ Ⅶ」「32+VII♯」是表上日服官方 n+ 等級譜面的寫法（羅馬數字 N＝.N，Ⅹ＝下一個整數的 .0）：只挑那種寫法的列。
+           NFKC 會把全形數字、＋、＃與 Ⅶ 這種羅馬數字字元轉成半形。 */
+        let eqBase = null, eqPlus = null, eqRoman = false;
         if (a.const_eq != null && String(a.const_eq).trim()) {
-          const m = String(a.const_eq).trim().match(/^(\d+(?:\.\d+)?)(\++)?$/);
-          if (!m) return { error: 'const_eq 格式錯誤，要寫成 "31.5"（含 31.5+／31.5++）或 "31.5+"、"32.9++"（只要那一種）。' };
-          eqBase = +m[1]; eqPlus = m[2] ? m[2].length : null;
-          if (eqPlus > 2) return { error: 'const_eq 最多兩個「+」，表上只有 + 與 ++。' };
+          let t = String(a.const_eq); try { t = t.normalize('NFKC'); } catch (e) {}
+          t = t.replace(/[\s'"`\u2018\u2019\u201C\u201D]/g, '');
+          const MKS = '((?:[#+\u266F]|\uD834\uDD2A)*)', cnt = x => x.replace(/\uD834\uDD2A/g, '##').length;
+          const RM = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 };
+          const mr = t.match(new RegExp('^(\\d{1,2})\\+?([IVX]+)' + MKS + '$', 'i')), m = mr ? null : t.match(new RegExp('^(\\d+(?:\\.\\d+)?)' + MKS + '$'));
+          if (mr && RM[mr[2].toUpperCase()]) { eqBase = Math.round((+mr[1] + RM[mr[2].toUpperCase()] / 10) * 10) / 10; eqPlus = mr[3] ? cnt(mr[3]) : null; eqRoman = true; }
+          else if (m && !(m[2] && /^\++$/.test(m[2]) && m[1].indexOf('.') < 0)) { eqBase = +m[1]; eqPlus = m[2] ? cnt(m[2]) : null; }   // 「32+」是官方等級不是定數：不猜成 32.0+；「33♯」「33𝄪」「33#」不會跟官方等級混淆，照 33.0♯ 讀
+          else return { error: 'const_eq 格式錯誤，要寫成 "31.5"（整帶，含 31.5♯／31.5𝄪）、"31.5♯"／"32.9𝄪"（只要那一種；舊寫法 "31.5+"／"32.9++" 也可以），或表上的 "32+ Ⅶ"（日服官方 n+ 等級的寫法）。只寫 "32+" 是官方等級、不是定數，請改用 level 或 const_min／const_max。' };
+          if (eqPlus > 2) return { error: 'const_eq 最多兩個細分記號，表上只有 ♯ 與 𝄪（舊寫法 + 與 ++）。' };
         }
 
         // 曲名比對去空白：英文曲名使用者常打成「tellyourworld」，日文原名不受影響
@@ -5386,6 +5396,7 @@ export function aiMembers() {
           if (eqBase != null) {
             if (Math.abs((xon(c) ? c.x : c.c) - eqBase) > 1e-9) return false;
             if (eqPlus != null && (xon(c) ? 0 : c.p || 0) !== eqPlus) return false;
+            if (eqRoman && !(c.l && /^\d+\+/.test(c.l) && !xon(c))) return false;
           }
           const v = cval(c);
           if (cMin != null && v < cMin - 1e-9) return false;
@@ -5402,7 +5413,7 @@ export function aiMembers() {
           return { total: 0, charts: [],
             note: '沒有符合條件的譜面（不是資料壞掉）。曲名請用日文原曲名（例如「ヒバナ」而不是 Hibana）或社群中文譯名；'
               + '難易度表只收 MASTER／APPEND／EXPERT 共 ' + D.charts.length + ' 張譜面（涵蓋 '
-              + new Set(D.charts.map(c => c.id)).size + ' 首曲子）、定數 24.9～38.0，'
+              + new Set(D.charts.map(c => c.id)).size + ' 首曲子）、定數 ' + Math.min.apply(null, D.charts.map(c => c.c)).toFixed(1) + '～' + Math.max.apply(null, D.charts.map(c => c.c)).toFixed(1) + '，'
               + '條件超出這個範圍（例如 const_min 39、只有 EXPERT 的冷門曲）就會是空的。' };
         }
 
@@ -5436,22 +5447,23 @@ export function aiMembers() {
             song_id: c.id, title: c.t, title_tc: c.tc || null,
             difficulty: DN[c.d] || c.d,
             level: c.lv,                       // 遊戲內等級（整數 Lv）
-            const_label: clab(c),              // 表上的寫法，例如 "31.5+"
+            const_label: clab(c),              // 表上的寫法，例如 "31.5♯"、"32+ Ⅶ"
             const_value: r2(cval(c)),          // 實際參與計算的數值，例如 31.55
             ...(c.d === 'expert' && c.x != null ? { const_39s: c.x } : {}),   // 紅譜另附 39s 表定數（B30 產生器可自選採用）
             jp_only: !!c.jp, tw_unreleased: wait(c), estimated_const: !!c.e,
           })),
-          data_source: D.source, chart_count: D.charts.length,
+          data_source: D.source, data_author: D.author || '腐食', data_url: D.url || null, chart_count: D.charts.length,
           updated: D.builtAt ? new Date(D.builtAt).toISOString().slice(0, 10) : null,
-          note: 'const_label／const_value 是「非官方難易度表」（' + D.source + '，AP 基準）的定數，不是遊戲內等級：'
-            + 'level 才是遊戲裡顯示的 Lv（整數，同一個 Lv 內實際難度可以差很多）；'
-            + '定數是社群把同一個 Lv 再細分到小數的難度排名值（通常落在該 Lv 的 x.0～x.9），兩者不相等也不該互相換算，'
-            + '講給使用者聽時要說「難易度表定數」而不是「等級」。'
-            + '「+」是定數的一部分且計入運算：+＝+0.05、++＝+0.09999999（幾乎貼齊下一帶但嚴格小於），'
-            + '所以 ++ 的 const_value 四捨五入後會顯示成下一個整數（34.9++ → 35），要唸出來請以 const_label 為準。'
-            + 'difficulty 只有 MASTER／APPEND／EXPERT——難易度表沒收 EASY／NORMAL／HARD，也不是每首曲子都有 EXPERT 列（全表只有 36 張），'
+          note: 'const_label／const_value 是「非官方難易度表」（' + D.source + '，製作：' + (D.author || '腐食') + '，AP 基準）的定數，不是遊戲內等級：'
+            + 'level 才是台服遊戲裡顯示的 Lv（整數，同一個 Lv 內實際難度可以差很多）；'
+            + '定數是社群把難度細分到小數的排名值，跟著日服改定後的官方等級走（台服的 level 還是舊制，所以定數的整數部分可能跟 level 不同），兩者不相等也不該互相換算，'
+            + '講給使用者聽時要說「難易度表定數」而不是「等級」，提到出處時表名與製作者（' + (D.author || '腐食') + '）要一起講。'
+            + '細分記號「' + MK[0] + '」「' + MK[1] + '」是定數的一部分且計入運算：' + MK[0] + '＝+0.05、' + MK[1] + '＝+0.09999999（幾乎貼齊下一帶但嚴格小於），'
+            + '所以 ' + MK[1] + ' 的 const_value 四捨五入後會顯示成下一個整數（34.9' + MK[1] + ' → 35），要唸出來請以 const_label 為準。'
+            + 'const_label 寫成「32+ Ⅶ」這種羅馬數字的是日服官方 n+ 等級的譜面（表上的寫法），const_value 用羅馬數字 N＝.N 換算（32+ Ⅶ＝32.7、32+ Ⅹ＝33.0）；不要把它唸成 32.7，照 const_label 唸。'
+            + 'difficulty 只有 MASTER／APPEND／EXPERT——難易度表沒收 EASY／NORMAL／HARD，也不是每首曲子都有 EXPERT 列（全表只有 ' + D.charts.filter(c => c.d === 'expert').length + ' 張），'
             + '查不到不等於那張譜面不存在，只是表沒收。'
-            + 'jp_only=true 是日服限定曲、台服點不到；tw_unreleased=true 是台服尚未上線、目前玩不到；estimated_const=true 是難易度表未收錄、由等級推估的定數（全表 7 張，要註明是估的）。'
+            + 'jp_only=true 是日服限定曲、台服點不到；tw_unreleased=true 是台服尚未上線、目前玩不到；estimated_const=true 是難易度表未收錄、由等級推估的定數（全表 ' + D.charts.filter(c => c.e).length + ' 張，要註明是估的）。'
             + 'charts 是全部 ' + hit.length + ' 筆符合條件的譜面依 ' + sort + ' 完整排序後的第 '
             + (off + 1) + '～' + (off + page.length) + ' 筆，不是取樣；要更多就調 limit（最多 100）／offset，不要用多次小批次拼湊。'
             + 'song_id 可直接餵給 get_songs 查作曲者／音符數／曲長；要算使用者自己的 B30 或「下一張打哪首最划算」請用 get_b30。',
