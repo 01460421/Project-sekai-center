@@ -1,0 +1,54 @@
+=== pjsk_6.8.1_assets
+other:10000000aa91968b bonds_honor/word/honorname_2123_01_02 9128 
+other:10000000aa91968b live/voice/cutin/system_commoncp_031_first_2 27898 
+other:10000000aa91968b stamp/stamp_vbs_01_0014 10643 
+other:10000000aa91968b stamp/stamp0937 22408 
+other:10000000aa91968b sound/gacha/get_voice/res019_no034 17527 
+other:10000000aa91968b bonds_honor/word/honorname_0619_default_1906_01 4118 
+other:10000000aa91968b event_story/event_revival_2021/scenario 64045 
+other:10000000aa91968b bonds_honor/word/honorname_1619_01_03 4107 
+other:10000000aa91968b live/voice/cutin/system_bondscp_016_055_second_2 24929 
+other:10000000aa91968b sound/gacha/get_voice/res017_no022 30582 
+other:10000000aa91968b live/voice/cutin/system_bondscp_007_033_second_2 28278 
+other:10000000aa91968b live/voice/cutin/system_bondscp_012_014_second_1 27582 
+other:10000000aa91968b music/music_score/0672_01 16526 
+other:10000000aa91968b honor/honor_top_001000_event_wl_2nd_idol_cp4 8600 
+other:10000000aa91968b stamp/stamp0492 22745 
+other:10000000aa91968b character/member_gacha/res019_no042 193260 
+other:10000000aa91968b bonds_honor/word/honorname_1116_03_01 4435 
+other:10000000aa91968b live/voice/cutin/system_bondscp_015_013_first_4 21619 
+other:10000000aa91968b bonds_honor/word/honorname_0212_03_02 8582 
+other:10000000aa91968b stamp/stamp_lon_vbs_10_0002 13672 
+other:10000000aa91968b honor/honor_top_005000_event_wl_2nd_street_cp2 5099 
+other:10000000aa91968b live/voice/cutin/system_bondscp_004_019_second_1 24845 
+other:10000000aa91968b live_pv/model/characterv2/head_optional/2228/a05 126920 
+other:10000000aa91968b sound/gacha/get_voice/res018_no023 28492 
+other:10000000aa91968b sound/gacha/get_voice/res022_no014 27656 
+Counter({'other:10000000aa91968b': 25})
+=== pjsk_2.8.0_assets
+other:10000000aa91968b home/banner/banner_gacha87 42191 
+other:10000000aa91968b virtual_live/mc/scenario/mc_ev_band_02_1 8463 
+other:10000000aa91968b character/member_cutout/res026_no020 116227 
+other:10000000aa91968b live/voice/cutin/system_bondscp_055_016_first_2 26240 
+other:10000000aa91968b gacha/ab_gacha_242/logo 70991 
+other:10000000aa91968b stamp/stamp_lon_1st_08_0007 8002 
+other:10000000aa91968b sound/actionset/voice/areatalk_ev_wonder_02_014 28739 
+other:10000000aa91968b sound/system/voice/24luka 229498 
+other:10000000aa91968b live_pv/timeline/0300/light 16549 
+other:10000000aa91968b live/voice/cutin/system_bondscp_013_004_first_2 21415 
+other:10000000aa91968b character/member_small/res018_no016 212462 
+other:10000000aa91968b stamp/stamp0542 23883 
+other:10000000aa91968b bonds_honor/word/honorname_1012_01_01 6165 
+other:10000000aa91968b music/jacket/jacket_s_239 232823 
+other:10000000aa91968b sound/actionset/voice/areatalk02_312 102593 
+other:10000000aa91968b areaitem/areaitem1103 41335 
+other:10000000aa91968b sound/actionset/voice/areatalk_ev_shuffle_03_032 11023 
+other:10000000aa91968b live_pv/model/character/color_variation/body/99/0010/mens/01 142326 
+other:10000000aa91968b live/voice/cutin/system_bondscp_020_012_first_2 17336 
+other:10000000aa91968b virtual_live/select/banner/vlentrance_00052_v2 65019 
+other:10000000aa91968b event/event_parade_2021/logo 58477 
+other:10000000aa91968b live_pv/model/character/color_variation/head_optional/0075/a 74491 
+other:10000000aa91968b bonds_honor/word/honorname_1121_02_01 7949 
+other:10000000aa91968b bonds_honor/word/honorname_0626_01_02 4229 
+other:10000000aa91968b bonds_honor/word/honorname_0820_01_02 4611 
+Counter({'other:10000000aa91968b': 25})

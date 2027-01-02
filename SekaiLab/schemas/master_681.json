@@ -1,0 +1,10038 @@
+{
+ "actionSetLotteryConditions": {
+  "kind": "array",
+  "rows": 38,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 38
+   },
+   "actionSetId": {
+    "int": 38
+   },
+   "releaseConditionLogicalExpressionId": {
+    "int": 38
+   },
+   "releaseConditionLogicalExpressionFlag": {
+    "bool": 38
+   }
+  }
+ },
+ "actionSets": {
+  "kind": "array",
+  "rows": 2883,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2883
+   },
+   "areaId": {
+    "int": 2883
+   },
+   "isNextGrade": {
+    "bool": 2883
+   },
+   "scriptId": {
+    "str": 2883
+   },
+   "characterIds": {
+    "list": 2883
+   },
+   "archiveDisplayType": {
+    "str": 296
+   },
+   "archivePublishedAt": {
+    "int": 2882
+   },
+   "isExtraLottery": {
+    "bool": 2883
+   },
+   "releaseConditionId": {
+    "int": 2883
+   },
+   "scenarioId": {
+    "str": 2869
+   },
+   "actionSetType": {
+    "str": 2870
+   },
+   "specialSeasonId": {
+    "int": 182
+   }
+  }
+ },
+ "adRewards": {
+  "kind": "array",
+  "rows": 6,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 6
+   },
+   "adRewardPlayType": {
+    "str": 6
+   },
+   "resourceBoxId": {
+    "int": 4
+   },
+   "dailyLimitCount": {
+    "int": 6
+   },
+   "displayFlg": {
+    "bool": 6
+   },
+   "startAt": {
+    "int": 6
+   },
+   "endAt": {
+    "int": 6
+   },
+   "liveBonusCount": {
+    "int": 1
+   }
+  }
+ },
+ "another3dmvCutIns": {
+  "kind": "array",
+  "rows": 52,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 52
+   },
+   "cardId": {
+    "int": 52
+   },
+   "musicId": {
+    "int": 52
+   },
+   "cutInNo": {
+    "int": 52
+   }
+  }
+ },
+ "appeals": {
+  "kind": "array",
+  "rows": 378,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 378
+   },
+   "seq": {
+    "int": 378
+   },
+   "appealTargetType": {
+    "str": 378
+   },
+   "appealType": {
+    "str": 378
+   },
+   "startAt": {
+    "int": 378
+   },
+   "endAt": {
+    "int": 378
+   },
+   "appealReadConditionType": {
+    "str": 378
+   },
+   "text": {
+    "str": 378
+   }
+  }
+ },
+ "areaDecorations": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "areaId": {
+    "int": 1
+   },
+   "spawnPoint": {
+    "str": 1
+   },
+   "assetbundleName": {
+    "str": 1
+   },
+   "releaseConditionId1": {
+    "int": 1
+   },
+   "releaseConditionId2": {
+    "int": 1
+   }
+  }
+ },
+ "areaItemLevels": {
+  "kind": "array",
+  "rows": 1100,
+  "id_unique": false,
+  "fields": {
+   "areaItemId": {
+    "int": 1100
+   },
+   "level": {
+    "int": 1100
+   },
+   "targetUnit": {
+    "str": 1100
+   },
+   "targetCardAttr": {
+    "str": 1100
+   },
+   "targetGameCharacterId": {
+    "int": 600
+   },
+   "power1BonusRate": {
+    "float": 1100
+   },
+   "power1AllMatchBonusRate": {
+    "float": 1100
+   },
+   "power2BonusRate": {
+    "float": 1100
+   },
+   "power2AllMatchBonusRate": {
+    "float": 1100
+   },
+   "power3BonusRate": {
+    "float": 1100
+   },
+   "power3AllMatchBonusRate": {
+    "float": 1100
+   },
+   "sentence": {
+    "str": 1100
+   }
+  }
+ },
+ "areaItems": {
+  "kind": "array",
+  "rows": 55,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 55
+   },
+   "areaId": {
+    "int": 55
+   },
+   "name": {
+    "str": 55
+   },
+   "flavorText": {
+    "str": 55
+   },
+   "spawnPoint": {
+    "str": 55
+   },
+   "assetbundleName": {
+    "str": 55
+   }
+  }
+ },
+ "areaPlaylists": {
+  "kind": "array",
+  "rows": 18,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 18
+   },
+   "areaId": {
+    "int": 18
+   },
+   "musicId": {
+    "int": 18
+   },
+   "assetbundleName": {
+    "str": 18
+   },
+   "bgmName": {
+    "str": 18
+   },
+   "releaseConditionId": {
+    "int": 18
+   },
+   "assetbundleName2": {
+    "str": 1
+   },
+   "bgmName2": {
+    "str": 1
+   }
+  }
+ },
+ "areaSpiritWorldTrees": {
+  "kind": "array",
+  "rows": 38,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 38
+   },
+   "areaId": {
+    "int": 38
+   },
+   "seq": {
+    "int": 38
+   },
+   "worldTreeType": {
+    "str": 38
+   },
+   "displayAssetbundleName": {
+    "str": 38
+   },
+   "releaseConditionId1": {
+    "int": 38
+   },
+   "releaseConditionId2": {
+    "int": 38
+   },
+   "areaSpiritWorldTreeReactionLotteries": {
+    "list": 33
+   }
+  }
+ },
+ "areas": {
+  "kind": "array",
+  "rows": 27,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 27
+   },
+   "assetbundleName": {
+    "str": 27
+   },
+   "groupId": {
+    "int": 27
+   },
+   "isBaseArea": {
+    "bool": 27
+   },
+   "areaType": {
+    "str": 27
+   },
+   "viewType": {
+    "str": 27
+   },
+   "displayTimelineType": {
+    "str": 27
+   },
+   "additionalAreaType": {
+    "str": 27
+   },
+   "name": {
+    "str": 27
+   },
+   "releaseConditionId": {
+    "int": 27
+   },
+   "subName": {
+    "str": 13
+   },
+   "label": {
+    "str": 1
+   },
+   "startAt": {
+    "int": 15
+   },
+   "endAt": {
+    "int": 9
+   },
+   "releaseConditionId2": {
+    "int": 6
+   },
+   "name2": {
+    "str": 1
+   },
+   "evolveReleaseConditionId1": {
+    "int": 1
+   },
+   "evolveReleaseConditionId2": {
+    "int": 1
+   }
+  }
+ },
+ "avatarAccessories": {
+  "kind": "array",
+  "rows": 111,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 111
+   },
+   "seq": {
+    "int": 111
+   },
+   "name": {
+    "str": 111
+   },
+   "part": {
+    "str": 111
+   },
+   "assetbundleName": {
+    "str": 111
+   }
+  }
+ },
+ "avatarCoordinates": {
+  "kind": "array",
+  "rows": 115,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 115
+   },
+   "seq": {
+    "int": 115
+   },
+   "name": {
+    "str": 115
+   },
+   "assetbundleName": {
+    "str": 115
+   },
+   "skinColorCode": {
+    "str": 115
+   },
+   "costumeAssetbundleName": {
+    "str": 115
+   },
+   "accessoryPart": {
+    "str": 115
+   },
+   "accessoryAssetbundleName": {
+    "str": 115
+   }
+  }
+ },
+ "avatarCostumes": {
+  "kind": "array",
+  "rows": 151,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 151
+   },
+   "seq": {
+    "int": 151
+   },
+   "name": {
+    "str": 151
+   },
+   "assetbundleName": {
+    "str": 151
+   }
+  }
+ },
+ "avatarMotions": {
+  "kind": "array",
+  "rows": 44,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 44
+   },
+   "seq": {
+    "int": 44
+   },
+   "name": {
+    "str": 44
+   },
+   "syncMusicFlg": {
+    "bool": 44
+   },
+   "repeatCount": {
+    "int": 44
+   },
+   "assetbundleName": {
+    "str": 44
+   }
+  }
+ },
+ "avatarSkinColors": {
+  "kind": "array",
+  "rows": 14,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 14
+   },
+   "seq": {
+    "int": 14
+   },
+   "name": {
+    "str": 14
+   },
+   "colorCode": {
+    "str": 14
+   }
+  }
+ },
+ "backgroundMusics": {
+  "kind": "array",
+  "rows": 81,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 81
+   },
+   "title": {
+    "str": 81
+   }
+  }
+ },
+ "beginnerLoginBonusSummaries": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "loginBonusId": {
+    "int": 3
+   },
+   "startAt": {
+    "int": 3
+   },
+   "endAt": {
+    "int": 3
+   }
+  }
+ },
+ "beginnerLoginBonuses": {
+  "kind": "array",
+  "rows": 39,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 39
+   },
+   "day": {
+    "int": 39
+   },
+   "resourceBoxId": {
+    "int": 39
+   },
+   "loginBonusId": {
+    "int": 39
+   }
+  }
+ },
+ "beginnerMissionV2s": {
+  "kind": "array",
+  "rows": 22,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 22
+   },
+   "seq": {
+    "int": 22
+   },
+   "sentence": {
+    "str": 22
+   },
+   "beginnerMissionV2Type": {
+    "str": 22
+   },
+   "beginnerMissionV2Category": {
+    "str": 22
+   },
+   "requirement": {
+    "int": 22
+   },
+   "rewards": {
+    "list": 22
+   },
+   "conditionValue": {
+    "int": 6
+   }
+  }
+ },
+ "beginnerMissions": {
+  "kind": "array",
+  "rows": 11,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 11
+   },
+   "seq": {
+    "int": 11
+   },
+   "beginnerMissionType": {
+    "str": 11
+   },
+   "beginnerMissionCategory": {
+    "str": 11
+   },
+   "requirement": {
+    "int": 11
+   },
+   "sentence": {
+    "str": 11
+   },
+   "rewards": {
+    "list": 11
+   }
+  }
+ },
+ "billingProducts": {
+  "kind": "array",
+  "rows": 251,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 251
+   },
+   "groupId": {
+    "int": 251
+   },
+   "platform": {
+    "str": 251
+   },
+   "productId": {
+    "str": 251
+   },
+   "price": {
+    "int": 251
+   },
+   "unitPrice": {
+    "float": 251
+   }
+  }
+ },
+ "billingShopItemExchangeCosts": {
+  "kind": "array",
+  "rows": 577,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 577
+   },
+   "billingShopItemId": {
+    "int": 577
+   },
+   "resourceType": {
+    "str": 577
+   },
+   "resourceId": {
+    "int": 577
+   },
+   "quantity": {
+    "int": 577
+   }
+  }
+ },
+ "billingShopItemGroups": {
+  "kind": "array",
+  "rows": 68,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 68
+   },
+   "name": {
+    "str": 68
+   },
+   "assetbundleName": {
+    "str": 68
+   },
+   "seq": {
+    "int": 68
+   },
+   "billingShopItemType": {
+    "str": 68
+   },
+   "billingShopItemIds": {
+    "list": 68
+   },
+   "mysekaiLiveMissionRewardGameCharacterGroupId": {
+    "int": 8
+   }
+  }
+ },
+ "billingShopItems": {
+  "kind": "array",
+  "rows": 672,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 672
+   },
+   "seq": {
+    "int": 672
+   },
+   "billingShopItemType": {
+    "str": 672
+   },
+   "billingProductGroupId": {
+    "int": 121
+   },
+   "name": {
+    "str": 672
+   },
+   "description": {
+    "str": 343
+   },
+   "billableLimitType": {
+    "str": 672
+   },
+   "billableLimitResetIntervalType": {
+    "str": 672
+   },
+   "assetbundleName": {
+    "str": 341
+   },
+   "resourceBoxId": {
+    "int": 672
+   },
+   "billableLimitValue": {
+    "int": 662
+   },
+   "bonusResourceBoxId": {
+    "int": 156
+   },
+   "label": {
+    "str": 213
+   },
+   "endAt": {
+    "int": 258
+   },
+   "startAt": {
+    "int": 657
+   },
+   "billableLimitResetIntervalValue": {
+    "int": 5
+   },
+   "purchaseOption": {
+    "str": 551
+   },
+   "saleType": {
+    "str": 474
+   }
+  }
+ },
+ "billingShopTabChildren": {
+  "kind": "array",
+  "rows": 8,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 8
+   },
+   "seq": {
+    "int": 8
+   },
+   "billingShopTabParentId": {
+    "int": 8
+   },
+   "billingShopItemType": {
+    "str": 8
+   },
+   "name": {
+    "str": 8
+   }
+  }
+ },
+ "billingShopTabParents": {
+  "kind": "array",
+  "rows": 6,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 6
+   },
+   "seq": {
+    "int": 6
+   },
+   "name": {
+    "str": 6
+   },
+   "startAt": {
+    "int": 1
+   }
+  }
+ },
+ "birthdayParties": {
+  "kind": "array",
+  "rows": 26,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 26
+   },
+   "gameCharacterUnitId": {
+    "int": 26
+   },
+   "startAt": {
+    "int": 26
+   },
+   "birthdayStartAt": {
+    "int": 26
+   },
+   "closedAt": {
+    "int": 26
+   },
+   "deliveryItemMaterialId": {
+    "int": 26
+   },
+   "deliveryRewardMysekaiMaterialId": {
+    "int": 26
+   },
+   "mysekaiSiteHarvestSpawnLimitedRelationGroupId": {
+    "int": 26
+   },
+   "assetbundleName": {
+    "str": 26
+   },
+   "mysekaiSiteHarvestFixtureId": {
+    "int": 26
+   }
+  }
+ },
+ "birthdayPartyDeliveryPointBonuses": {
+  "kind": "array",
+  "rows": 130,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 130
+   },
+   "birthdayPartyId": {
+    "int": 130
+   },
+   "cardId": {
+    "int": 130
+   },
+   "rate": {
+    "int": 130
+   }
+  }
+ },
+ "birthdayPartyDeliveryRewards": {
+  "kind": "array",
+  "rows": 26,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 26
+   },
+   "birthdayPartyId": {
+    "int": 26
+   },
+   "seq": {
+    "int": 26
+   },
+   "requirement": {
+    "int": 26
+   }
+  }
+ },
+ "birthdayPartyDeliveryTotalRewards": {
+  "kind": "array",
+  "rows": 1196,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1196
+   },
+   "birthdayPartyId": {
+    "int": 1196
+   },
+   "requirement": {
+    "int": 1196
+   },
+   "resourceBoxId": {
+    "int": 1196
+   }
+  }
+ },
+ "birthdayPartyMysekaiFixtures": {
+  "kind": "array",
+  "rows": 130,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 130
+   },
+   "birthdayPartyId": {
+    "int": 130
+   },
+   "seq": {
+    "int": 130
+   },
+   "mysekaiFixtureId": {
+    "int": 130
+   }
+  }
+ },
+ "birthdayPartyMysekaiSiteHarvestFixtureRepeatRefreshes": {
+  "kind": "array",
+  "rows": 26,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 26
+   },
+   "birthdayPartyId": {
+    "int": 26
+   },
+   "seq": {
+    "int": 26
+   },
+   "requirement": {
+    "int": 26
+   }
+  }
+ },
+ "birthdayPartyScenarios": {
+  "kind": "array",
+  "rows": 78,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 78
+   },
+   "birthdayPartyId": {
+    "int": 78
+   },
+   "seq": {
+    "int": 78
+   },
+   "lua": {
+    "str": 78
+   }
+  }
+ },
+ "bonds": {
+  "kind": "array",
+  "rows": 890,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 890
+   },
+   "groupId": {
+    "int": 890
+   },
+   "characterId1": {
+    "int": 890
+   },
+   "characterId2": {
+    "int": 890
+   }
+  }
+ },
+ "bondsHonorWords": {
+  "kind": "array",
+  "rows": 1370,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1370
+   },
+   "seq": {
+    "int": 1370
+   },
+   "bondsGroupId": {
+    "int": 1370
+   },
+   "assetbundleName": {
+    "str": 1370
+   },
+   "name": {
+    "str": 1370
+   },
+   "description": {
+    "str": 1370
+   }
+  }
+ },
+ "bondsHonors": {
+  "kind": "array",
+  "rows": 975,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 975
+   },
+   "seq": {
+    "int": 975
+   },
+   "bondsGroupId": {
+    "int": 975
+   },
+   "gameCharacterUnitId1": {
+    "int": 975
+   },
+   "gameCharacterUnitId2": {
+    "int": 975
+   },
+   "honorRarity": {
+    "str": 975
+   },
+   "name": {
+    "str": 975
+   },
+   "pronunciation": {
+    "str": 975
+   },
+   "description": {
+    "str": 975
+   },
+   "levels": {
+    "list": 975
+   },
+   "configurableUnitVirtualSinger": {
+    "bool": 975
+   }
+  }
+ },
+ "bondsLive2ds": {
+  "kind": "array",
+  "rows": 224,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 224
+   },
+   "characterId": {
+    "int": 224
+   },
+   "unit": {
+    "str": 224
+   },
+   "assetbundleName": {
+    "str": 224
+   },
+   "motion": {
+    "str": 224
+   },
+   "expression": {
+    "str": 224
+   },
+   "weight": {
+    "int": 224
+   },
+   "defaultFlg": {
+    "bool": 224
+   }
+  }
+ },
+ "bondsRankUpLive2ds": {
+  "kind": "array",
+  "rows": 166,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 166
+   },
+   "characterId": {
+    "int": 166
+   },
+   "unit": {
+    "str": 166
+   },
+   "assetbundleName": {
+    "str": 166
+   },
+   "motion": {
+    "str": 166
+   },
+   "expression": {
+    "str": 166
+   },
+   "weight": {
+    "int": 166
+   },
+   "defaultFlg": {
+    "bool": 166
+   }
+  }
+ },
+ "bondsRewards": {
+  "kind": "array",
+  "rows": 42097,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 42097
+   },
+   "bondsGroupId": {
+    "int": 42097
+   },
+   "rank": {
+    "int": 42097
+   },
+   "seq": {
+    "int": 42097
+   },
+   "bondsRewardType": {
+    "str": 42097
+   },
+   "resourceBoxId": {
+    "int": 41377
+   },
+   "description": {
+    "str": 42097
+   }
+  }
+ },
+ "boostItems": {
+  "kind": "array",
+  "rows": 29,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 29
+   },
+   "seq": {
+    "int": 29
+   },
+   "name": {
+    "str": 29
+   },
+   "recoveryValue": {
+    "int": 29
+   },
+   "assetBundleName": {
+    "str": 29
+   },
+   "flavorText": {
+    "str": 29
+   }
+  }
+ },
+ "boostPresentCosts": {
+  "kind": "array",
+  "rows": 2,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2
+   },
+   "resourceType": {
+    "str": 2
+   },
+   "resourceQuantity": {
+    "int": 2
+   }
+  }
+ },
+ "boostPresents": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "seq": {
+    "int": 3
+   },
+   "recoveryValue": {
+    "int": 3
+   },
+   "presentLimit": {
+    "int": 1
+   },
+   "assetbundleName": {
+    "str": 3
+   },
+   "isUnlimitedReceive": {
+    "bool": 3
+   },
+   "boostPresentCostId": {
+    "int": 2
+   }
+  }
+ },
+ "boosts": {
+  "kind": "array",
+  "rows": 11,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 11
+   },
+   "costBoost": {
+    "int": 11
+   },
+   "isEventOnly": {
+    "bool": 11
+   },
+   "expRate": {
+    "int": 11
+   },
+   "rewardRate": {
+    "int": 11
+   },
+   "livePointRate": {
+    "int": 11
+   },
+   "eventPointRate": {
+    "int": 11
+   },
+   "bondsExpRate": {
+    "int": 11
+   }
+  }
+ },
+ "cardCostume3ds": {
+  "kind": "array",
+  "rows": 2354,
+  "id_unique": false,
+  "fields": {
+   "cardId": {
+    "int": 2354
+   },
+   "costume3dId": {
+    "int": 2354
+   },
+   "isInitialObtainHair": {
+    "bool": 2354
+   }
+  }
+ },
+ "cardEpisodes": {
+  "kind": "array",
+  "rows": 2778,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2778
+   },
+   "seq": {
+    "int": 2778
+   },
+   "cardId": {
+    "int": 2778
+   },
+   "title": {
+    "str": 2778
+   },
+   "scenarioId": {
+    "str": 2778
+   },
+   "assetbundleName": {
+    "str": 2778
+   },
+   "releaseConditionId": {
+    "int": 2778
+   },
+   "power1BonusFixed": {
+    "int": 2778
+   },
+   "power2BonusFixed": {
+    "int": 2778
+   },
+   "power3BonusFixed": {
+    "int": 2778
+   },
+   "rewardResourceBoxIds": {
+    "list": 2778
+   },
+   "costs": {
+    "list": 2778
+   },
+   "cardEpisodePartType": {
+    "str": 2778
+   }
+  }
+ },
+ "cardExchangeResources": {
+  "kind": "array",
+  "rows": 4,
+  "id_unique": false,
+  "fields": {
+   "cardRarityType": {
+    "str": 4
+   },
+   "seq": {
+    "int": 4
+   },
+   "resourceBoxId": {
+    "int": 4
+   }
+  }
+ },
+ "cardExtras": {
+  "kind": "array",
+  "rows": 14,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 14
+   },
+   "cardId": {
+    "int": 14
+   },
+   "resourceBoxId": {
+    "int": 14
+   }
+  }
+ },
+ "cardMysekaiCanvasBonuses": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 5
+   },
+   "cardRarityType": {
+    "str": 5
+   },
+   "power1BonusFixed": {
+    "int": 5
+   },
+   "power2BonusFixed": {
+    "int": 5
+   },
+   "power3BonusFixed": {
+    "int": 5
+   }
+  }
+ },
+ "cardRarities": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": false,
+  "fields": {
+   "cardRarityType": {
+    "str": 5
+   },
+   "seq": {
+    "int": 5
+   },
+   "maxLevel": {
+    "int": 5
+   },
+   "maxSkillLevel": {
+    "int": 5
+   },
+   "trainingMaxLevel": {
+    "int": 2
+   }
+  }
+ },
+ "cardSkillCosts": {
+  "kind": "array",
+  "rows": 66,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 66
+   },
+   "materialId": {
+    "int": 66
+   },
+   "exp": {
+    "int": 66
+   },
+   "characterId": {
+    "int": 52
+   },
+   "unit": {
+    "str": 12
+   }
+  }
+ },
+ "cardSupplies": {
+  "kind": "array",
+  "rows": 7,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 7
+   },
+   "cardSupplyType": {
+    "str": 7
+   },
+   "assetbundleName": {
+    "str": 5
+   }
+  }
+ },
+ "cardSupplyGroups": {
+  "kind": "array",
+  "rows": 10,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 10
+   },
+   "groupId": {
+    "int": 10
+   },
+   "cardSupplyId": {
+    "int": 10
+   }
+  }
+ },
+ "cards": {
+  "kind": "array",
+  "rows": 1452,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1452
+   },
+   "seq": {
+    "int": 1452
+   },
+   "characterId": {
+    "int": 1452
+   },
+   "cardRarityType": {
+    "str": 1452
+   },
+   "specialTrainingPower1BonusFixed": {
+    "int": 1452
+   },
+   "specialTrainingPower2BonusFixed": {
+    "int": 1452
+   },
+   "specialTrainingPower3BonusFixed": {
+    "int": 1452
+   },
+   "attr": {
+    "str": 1452
+   },
+   "supportUnit": {
+    "str": 1452
+   },
+   "skillId": {
+    "int": 1452
+   },
+   "cardSkillName": {
+    "str": 1452
+   },
+   "prefix": {
+    "str": 1452
+   },
+   "assetbundleName": {
+    "str": 1452
+   },
+   "gachaPhrase": {
+    "str": 1452
+   },
+   "flavorText": {
+    "str": 1452
+   },
+   "releaseAt": {
+    "int": 1452
+   },
+   "archivePublishedAt": {
+    "int": 1452
+   },
+   "cardSupplyId": {
+    "int": 1452
+   },
+   "cardParameters": {
+    "list": 1452
+   },
+   "specialTrainingCosts": {
+    "list": 1452
+   },
+   "masterLessonAchieveResources": {
+    "list": 1452
+   },
+   "initialSpecialTrainingStatus": {
+    "str": 1452
+   },
+   "archiveDisplayType": {
+    "str": 82
+   },
+   "specialTrainingSkillId": {
+    "int": 18
+   },
+   "specialTrainingSkillName": {
+    "str": 18
+   },
+   "specialTrainingRewardResourceBoxId": {
+    "int": 1
+   }
+  }
+ },
+ "challengeLiveCharacters": {
+  "kind": "array",
+  "rows": 26,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 26
+   },
+   "characterId": {
+    "int": 26
+   },
+   "releaseConditionId": {
+    "int": 26
+   },
+   "orReleaseConditionId": {
+    "int": 26
+   }
+  }
+ },
+ "challengeLiveDecks": {
+  "kind": "array",
+  "rows": 104,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 104
+   },
+   "characterId": {
+    "int": 104
+   },
+   "releaseConditionId": {
+    "int": 104
+   },
+   "cardLimit": {
+    "int": 104
+   }
+  }
+ },
+ "challengeLiveHighScoreRewards": {
+  "kind": "array",
+  "rows": 3146,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3146
+   },
+   "characterId": {
+    "int": 3146
+   },
+   "highScore": {
+    "int": 3146
+   },
+   "resourceBoxId": {
+    "int": 3146
+   }
+  }
+ },
+ "challengeLivePlayDayRewardPeriods": {
+  "kind": "array",
+  "rows": 4,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 4
+   },
+   "startAt": {
+    "int": 4
+   },
+   "endAt": {
+    "int": 4
+   },
+   "priority": {
+    "int": 4
+   },
+   "challengeLivePlayDayRewards": {
+    "list": 4
+   }
+  }
+ },
+ "challengeLiveStageExs": {
+  "kind": "array",
+  "rows": 26,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 26
+   },
+   "characterId": {
+    "int": 26
+   },
+   "fromRank": {
+    "int": 26
+   },
+   "toRank": {
+    "int": 26
+   },
+   "name": {
+    "str": 26
+   },
+   "nextStageChallengePoint": {
+    "int": 26
+   },
+   "completeStageResourceBoxId": {
+    "int": 26
+   },
+   "completeStageCharacterExp": {
+    "int": 26
+   }
+  }
+ },
+ "challengeLiveStages": {
+  "kind": "array",
+  "rows": 3900,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3900
+   },
+   "characterId": {
+    "int": 3900
+   },
+   "rank": {
+    "int": 3900
+   },
+   "name": {
+    "str": 3900
+   },
+   "nextStageChallengePoint": {
+    "int": 3900
+   },
+   "completeStageResourceBoxId": {
+    "int": 3900
+   },
+   "completeStageCharacterExp": {
+    "int": 3900
+   }
+  }
+ },
+ "challengeLives": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "playableCount": {
+    "int": 1
+   },
+   "challengeLiveDetails": {
+    "list": 1
+   }
+  }
+ },
+ "character2ds": {
+  "kind": "array",
+  "rows": 579,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 579
+   },
+   "characterType": {
+    "str": 579
+   },
+   "isNextGrade": {
+    "bool": 579
+   },
+   "characterId": {
+    "int": 579
+   },
+   "unit": {
+    "str": 579
+   },
+   "isEnabledFlipDisplay": {
+    "bool": 579
+   },
+   "assetName": {
+    "str": 379
+   },
+   "characterIconAssetbundleName": {
+    "str": 92
+   }
+  }
+ },
+ "character3ds": {
+  "kind": "array",
+  "rows": 2472,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2472
+   },
+   "characterType": {
+    "str": 2472
+   },
+   "characterId": {
+    "int": 2472
+   },
+   "unit": {
+    "str": 2472
+   },
+   "name": {
+    "str": 2472
+   },
+   "headCostume3dId": {
+    "int": 2472
+   },
+   "hairCostume3dId": {
+    "int": 2472
+   },
+   "bodyCostume3dId": {
+    "int": 2472
+   }
+  }
+ },
+ "characterArchiveMysekaiCharacterTalkGroupTags": {
+  "kind": "array",
+  "rows": 0,
+  "id_unique": false,
+  "fields": {}
+ },
+ "characterArchiveMysekaiCharacterTalkGroups": {
+  "kind": "array",
+  "rows": 6738,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 6738
+   },
+   "seq": {
+    "int": 6738
+   },
+   "archiveDisplayType": {
+    "str": 6738
+   }
+  }
+ },
+ "characterArchiveVoiceTags": {
+  "kind": "array",
+  "rows": 6,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 6
+   },
+   "seq": {
+    "int": 6
+   },
+   "characterArchiveVoiceTagType": {
+    "str": 6
+   },
+   "name": {
+    "str": 6
+   }
+  }
+ },
+ "characterArchiveVoices": {
+  "kind": "array",
+  "rows": 13049,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 13049
+   },
+   "groupId": {
+    "int": 13049
+   },
+   "gameCharacterId": {
+    "int": 13049
+   },
+   "characterArchiveVoiceType": {
+    "str": 13049
+   },
+   "displayPhrase": {
+    "str": 6116
+   },
+   "characterArchiveVoiceTagId": {
+    "int": 11293
+   },
+   "assetName": {
+    "str": 630
+   },
+   "displayStartAt": {
+    "int": 13049
+   },
+   "unit": {
+    "str": 4204
+   },
+   "displayPhrase2": {
+    "str": 4852
+   },
+   "externalId": {
+    "int": 12419
+   },
+   "isNextGrade": {
+    "bool": 6250
+   }
+  }
+ },
+ "characterCostumes": {
+  "kind": "array",
+  "rows": 66,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 66
+   },
+   "characterId": {
+    "int": 66
+   },
+   "costumeId": {
+    "int": 66
+   },
+   "sdAssetbundleName": {
+    "str": 66
+   },
+   "live2dAssetbundleName": {
+    "str": 66
+   }
+  }
+ },
+ "characterMissionTypeOrders": {
+  "kind": "array",
+  "rows": 9,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 9
+   },
+   "characterMissionType": {
+    "str": 9
+   },
+   "seq": {
+    "int": 9
+   }
+  }
+ },
+ "characterMissionV2AreaItems": {
+  "kind": "array",
+  "rows": 55,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 55
+   },
+   "characterMissionType": {
+    "str": 55
+   },
+   "areaItemId": {
+    "int": 55
+   },
+   "characterId": {
+    "int": 30
+   },
+   "unit": {
+    "str": 15
+   }
+  }
+ },
+ "characterMissionV2ExJsons": {
+  "kind": "array",
+  "rows": 2,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2
+   },
+   "characterMissionExType": {
+    "str": 2
+   },
+   "characterMissionType": {
+    "str": 2
+   },
+   "resourceType": {
+    "str": 2
+   }
+  }
+ },
+ "characterMissionV2ParameterGroups": {
+  "kind": "array",
+  "rows": 1247,
+  "id_unique": false,
+  "fields": {
+   "id": {
+    "int": 1247
+   },
+   "seq": {
+    "int": 1247
+   },
+   "requirement": {
+    "int": 1247
+   },
+   "exp": {
+    "int": 1247
+   },
+   "quantity": {
+    "int": 1247
+   }
+  }
+ },
+ "characterMissionV2s": {
+  "kind": "array",
+  "rows": 572,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 572
+   },
+   "characterMissionType": {
+    "str": 572
+   },
+   "characterId": {
+    "int": 572
+   },
+   "parameterGroupId": {
+    "int": 572
+   },
+   "sentence": {
+    "str": 572
+   },
+   "progressSentence": {
+    "str": 572
+   },
+   "isAchievementMission": {
+    "bool": 572
+   }
+  }
+ },
+ "characterMissions": {
+  "kind": "array",
+  "rows": 11362,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 11362
+   },
+   "seq": {
+    "int": 11362
+   },
+   "characterId": {
+    "int": 11362
+   },
+   "characterMissionType": {
+    "str": 11362
+   },
+   "requirement": {
+    "int": 11362
+   },
+   "sentence": {
+    "str": 11362
+   }
+  }
+ },
+ "characterProfiles": {
+  "kind": "array",
+  "rows": 26,
+  "id_unique": false,
+  "fields": {
+   "characterId": {
+    "int": 26
+   },
+   "characterVoice": {
+    "str": 20
+   },
+   "birthday": {
+    "str": 26
+   },
+   "height": {
+    "str": 26
+   },
+   "school": {
+    "str": 20
+   },
+   "schoolYear": {
+    "str": 20
+   },
+   "hobby": {
+    "str": 20
+   },
+   "specialSkill": {
+    "str": 20
+   },
+   "favoriteFood": {
+    "str": 20
+   },
+   "hatedFood": {
+    "str": 20
+   },
+   "weak": {
+    "str": 20
+   },
+   "introduction": {
+    "str": 26
+   },
+   "scenarioId": {
+    "str": 26
+   }
+  }
+ },
+ "characterRanks": {
+  "kind": "array",
+  "rows": 4550,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 4550
+   },
+   "characterId": {
+    "int": 4550
+   },
+   "characterRank": {
+    "int": 4550
+   },
+   "power1BonusRate": {
+    "float": 4550
+   },
+   "power2BonusRate": {
+    "float": 4550
+   },
+   "power3BonusRate": {
+    "float": 4550
+   },
+   "rewardResourceBoxIds": {
+    "list": 4550
+   },
+   "characterRankAchieveResources": {
+    "list": 4550
+   }
+  }
+ },
+ "cheerfulCarnivalCharacterPartyNames": {
+  "kind": "array",
+  "rows": 230,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 230
+   },
+   "characterPartyName": {
+    "str": 230
+   },
+   "gameCharacterUnitId": {
+    "int": 230
+   }
+  }
+ },
+ "cheerfulCarnivalLiveTeamPointBonuses": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "teamPointBonusRate": {
+    "int": 3
+   }
+  }
+ },
+ "cheerfulCarnivalPartyNames": {
+  "kind": "array",
+  "rows": 2765,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2765
+   },
+   "partyName": {
+    "str": 2765
+   },
+   "gameCharacterUnitId1": {
+    "int": 2765
+   },
+   "gameCharacterUnitId2": {
+    "int": 2765
+   },
+   "gameCharacterUnitId3": {
+    "int": 2063
+   },
+   "gameCharacterUnitId4": {
+    "int": 1820
+   },
+   "gameCharacterUnitId5": {
+    "int": 1422
+   }
+  }
+ },
+ "cheerfulCarnivalResultRewards": {
+  "kind": "array",
+  "rows": 320,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 320
+   },
+   "eventId": {
+    "int": 320
+   },
+   "cheerfulCarnivalTeamPointTermType": {
+    "str": 320
+   },
+   "cheerfulCarnivalResultType": {
+    "str": 320
+   },
+   "resourceBoxId": {
+    "int": 320
+   }
+  }
+ },
+ "cheerfulCarnivalRewards": {
+  "kind": "array",
+  "rows": 76,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 76
+   },
+   "eventId": {
+    "int": 76
+   },
+   "cheerfulCarnivalTeamId": {
+    "int": 76
+   },
+   "resourceBoxId": {
+    "int": 76
+   }
+  }
+ },
+ "cheerfulCarnivalSummaries": {
+  "kind": "array",
+  "rows": 40,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 40
+   },
+   "eventId": {
+    "int": 40
+   },
+   "theme": {
+    "str": 40
+   },
+   "midtermAnnounce1At": {
+    "int": 40
+   },
+   "midtermAnnounce2At": {
+    "int": 40
+   },
+   "assetbundleName": {
+    "str": 40
+   }
+  }
+ },
+ "cheerfulCarnivalTeams": {
+  "kind": "array",
+  "rows": 80,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 80
+   },
+   "eventId": {
+    "int": 80
+   },
+   "seq": {
+    "int": 80
+   },
+   "teamName": {
+    "str": 80
+   },
+   "assetbundleName": {
+    "str": 80
+   }
+  }
+ },
+ "clientConfigs": {
+  "kind": "array",
+  "rows": 217,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 217
+   },
+   "value": {
+    "str": 217
+   },
+   "type": {
+    "str": 217
+   }
+  }
+ },
+ "collaborationModes": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "assetbundleName": {
+    "str": 1
+   }
+  }
+ },
+ "collectionShopTabs": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "seq": {
+    "int": 1
+   },
+   "collectionShopTabType": {
+    "str": 1
+   },
+   "name": {
+    "str": 1
+   }
+  }
+ },
+ "colorfulPassV2s": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "name": {
+    "str": 3
+   },
+   "colorfulPassTier": {
+    "str": 3
+   },
+   "resourceBoxId": {
+    "int": 3
+   },
+   "presentSentence": {
+    "str": 3
+   },
+   "expireDays": {
+    "int": 3
+   },
+   "challengeLivePointRate": {
+    "int": 3
+   },
+   "livePointRate": {
+    "int": 3
+   },
+   "dailyPaidGachaSpinLimit": {
+    "int": 3
+   },
+   "dailyFreeGachaSpinLimit": {
+    "int": 3
+   },
+   "weeklyColorfulPassGachaSpinLimit": {
+    "int": 3
+   },
+   "isPriorityForOfflineEventEntry": {
+    "bool": 3
+   },
+   "virtualItemRelationGroupId": {
+    "int": 3
+   },
+   "virtualLiveCheerMessageRelationGroupId": {
+    "int": 3
+   },
+   "maxLiveBonusCount": {
+    "int": 2
+   },
+   "maxAutoPlayCount": {
+    "int": 1
+   }
+  }
+ },
+ "colorfulPasses": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "resourceBoxId": {
+    "int": 1
+   },
+   "receivableDays": {
+    "int": 1
+   },
+   "presentSentence": {
+    "str": 1
+   },
+   "expireDays": {
+    "int": 1
+   },
+   "dailyPaidGachaSpinLimit": {
+    "int": 1
+   },
+   "challengeLivePointMultiple": {
+    "int": 1
+   },
+   "livePointMultiple": {
+    "int": 1
+   }
+  }
+ },
+ "configs": {
+  "kind": "array",
+  "rows": 291,
+  "id_unique": false,
+  "fields": {
+   "configKey": {
+    "str": 291
+   },
+   "value": {
+    "str": 291
+   }
+  }
+ },
+ "costume2dGroups": {
+  "kind": "array",
+  "rows": 4,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 4
+   },
+   "name": {
+    "str": 4
+   }
+  }
+ },
+ "costume2ds": {
+  "kind": "array",
+  "rows": 542,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 542
+   },
+   "costume2dGroupId": {
+    "int": 542
+   },
+   "character2dId": {
+    "int": 542
+   },
+   "fromMmddhh": {
+    "str": 542
+   },
+   "toMmddhh": {
+    "str": 542
+   },
+   "live2dAssetbundleName": {
+    "str": 421
+   },
+   "spineAssetbundleName": {
+    "str": 392
+   }
+  }
+ },
+ "costume3dModelAvailablePatterns": {
+  "kind": "array",
+  "rows": 298316,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 298316
+   },
+   "headCostume3dId": {
+    "int": 298316
+   },
+   "hairCostume3dId": {
+    "int": 298316
+   },
+   "unit": {
+    "str": 298316
+   },
+   "isDefault": {
+    "bool": 298316
+   }
+  }
+ },
+ "costume3dModelDefaultHairs": {
+  "kind": "array",
+  "rows": 76229,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 76229
+   },
+   "headCostume3dId": {
+    "int": 76229
+   },
+   "hairCostume3dId": {
+    "int": 76229
+   },
+   "unit": {
+    "str": 76229
+   }
+  }
+ },
+ "costume3dModelNotAvailablePatterns": {
+  "kind": "array",
+  "rows": 29680,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 29680
+   },
+   "headCostume3dId": {
+    "int": 29680
+   },
+   "hairCostume3dId": {
+    "int": 29680
+   },
+   "unit": {
+    "str": 29680
+   }
+  }
+ },
+ "costume3dModelOptionals": {
+  "kind": "array",
+  "rows": 2607,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2607
+   },
+   "costume3dModelId": {
+    "int": 2607
+   },
+   "part": {
+    "str": 2607
+   },
+   "assetbundleName": {
+    "str": 2607
+   }
+  }
+ },
+ "costume3dModels": {
+  "kind": "array",
+  "rows": 151564,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 151564
+   },
+   "costume3dId": {
+    "int": 151564
+   },
+   "unit": {
+    "str": 151564
+   },
+   "headCostume3dAssetbundleType": {
+    "str": 75959
+   },
+   "thumbnailAssetbundleName": {
+    "str": 151564
+   },
+   "assetbundleName": {
+    "str": 151533
+   },
+   "colorAssetbundleName": {
+    "str": 113147
+   },
+   "part": {
+    "str": 72829
+   }
+  }
+ },
+ "costume3dShopItems": {
+  "kind": "array",
+  "rows": 45152,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 45152
+   },
+   "seq": {
+    "int": 45152
+   },
+   "groupId": {
+    "int": 45152
+   },
+   "name": {
+    "str": 45152
+   },
+   "bodyCostume3dId": {
+    "int": 45152
+   },
+   "releaseConditionId": {
+    "int": 45152
+   },
+   "costs": {
+    "list": 45152
+   },
+   "startAt": {
+    "int": 45152
+   },
+   "headCostume3dId": {
+    "int": 43280
+   }
+  }
+ },
+ "costume3ds": {
+  "kind": "array",
+  "rows": 124154,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 124154
+   },
+   "seq": {
+    "int": 124154
+   },
+   "costume3dGroupId": {
+    "int": 124154
+   },
+   "costume3dType": {
+    "str": 124154
+   },
+   "name": {
+    "str": 124154
+   },
+   "partType": {
+    "str": 124154
+   },
+   "colorId": {
+    "int": 124154
+   },
+   "colorName": {
+    "str": 124154
+   },
+   "characterId": {
+    "int": 124154
+   },
+   "costume3dRarity": {
+    "str": 124154
+   },
+   "howToObtain": {
+    "str": 33642
+   },
+   "assetbundleName": {
+    "str": 124154
+   },
+   "designer": {
+    "str": 124154
+   },
+   "archiveDisplayType": {
+    "str": 37
+   },
+   "archivePublishedAt": {
+    "int": 124154
+   },
+   "publishedAt": {
+    "int": 121859
+   }
+  }
+ },
+ "customMusicScoreDifficultyPlayLevels": {
+  "kind": "array",
+  "rows": 6,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 6
+   },
+   "musicDifficultyType": {
+    "str": 6
+   },
+   "minPlayLevel": {
+    "int": 6
+   },
+   "maxPlayLevel": {
+    "int": 6
+   }
+  }
+ },
+ "customMusicScoreOfficialCreatorProfiles": {
+  "kind": "array",
+  "rows": 76,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 76
+   },
+   "name": {
+    "str": 76
+   }
+  }
+ },
+ "customMusicScoreOfficialCreators": {
+  "kind": "array",
+  "rows": 126,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 126
+   },
+   "scoreId": {
+    "str": 126
+   },
+   "customMusicScoreOfficialCreatorProfileId": {
+    "int": 126
+   },
+   "musicId": {
+    "int": 126
+   },
+   "musicDifficultyType": {
+    "str": 126
+   },
+   "playLevel": {
+    "int": 126
+   },
+   "title": {
+    "str": 126
+   },
+   "description": {
+    "str": 126
+   },
+   "tagId1": {
+    "int": 126
+   },
+   "tagId2": {
+    "int": 126
+   },
+   "tagId3": {
+    "int": 124
+   },
+   "isDerivativeAllowed": {
+    "bool": 126
+   },
+   "previewStartTimeSec": {
+    "float": 126
+   },
+   "publishedStartAt": {
+    "int": 126
+   }
+  }
+ },
+ "customMusicScoreTags": {
+  "kind": "array",
+  "rows": 30,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 30
+   },
+   "seq": {
+    "int": 30
+   },
+   "name": {
+    "str": 30
+   },
+   "isOfficialCreatorOnly": {
+    "bool": 30
+   }
+  }
+ },
+ "customProfileCharacterIconResources": {
+  "kind": "array",
+  "rows": 26,
+  "id_unique": true,
+  "fields": {
+   "customProfileResourceType": {
+    "str": 26
+   },
+   "id": {
+    "int": 26
+   },
+   "seq": {
+    "int": 26
+   },
+   "name": {
+    "str": 26
+   },
+   "pronunciation": {
+    "str": 26
+   },
+   "resourceLoadType": {
+    "str": 26
+   },
+   "resourceLoadVal": {
+    "str": 26
+   },
+   "fileName": {
+    "str": 26
+   }
+  }
+ },
+ "customProfileCollectionResourceUnits": {
+  "kind": "array",
+  "rows": 1022,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1022
+   },
+   "customProfileCollectionResourceId": {
+    "int": 1022
+   },
+   "unit": {
+    "str": 1022
+   }
+  }
+ },
+ "customProfileCollectionResources": {
+  "kind": "array",
+  "rows": 1135,
+  "id_unique": true,
+  "fields": {
+   "customProfileResourceType": {
+    "str": 1135
+   },
+   "id": {
+    "int": 1135
+   },
+   "seq": {
+    "int": 1135
+   },
+   "name": {
+    "str": 1135
+   },
+   "pronunciation": {
+    "str": 1135
+   },
+   "resourceLoadType": {
+    "str": 1135
+   },
+   "resourceLoadVal": {
+    "str": 1135
+   },
+   "fileName": {
+    "str": 1135
+   },
+   "customProfileResourceCollectionType": {
+    "str": 806
+   },
+   "groupId": {
+    "int": 5
+   }
+  }
+ },
+ "customProfileEtcResources": {
+  "kind": "array",
+  "rows": 13,
+  "id_unique": true,
+  "fields": {
+   "customProfileResourceType": {
+    "str": 13
+   },
+   "id": {
+    "int": 13
+   },
+   "seq": {
+    "int": 13
+   },
+   "name": {
+    "str": 13
+   },
+   "pronunciation": {
+    "str": 13
+   },
+   "resourceLoadType": {
+    "str": 13
+   },
+   "resourceLoadVal": {
+    "str": 13
+   },
+   "fileName": {
+    "str": 13
+   }
+  }
+ },
+ "customProfileGachaShops": {
+  "kind": "array",
+  "rows": 12,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 12
+   },
+   "seq": {
+    "int": 12
+   },
+   "name": {
+    "str": 12
+   },
+   "assetbundleName": {
+    "str": 12
+   },
+   "customProfileGachaTabParentId": {
+    "int": 12
+   },
+   "releasedYear": {
+    "int": 12
+   },
+   "customProfileGachaShopGameCharacters": {
+    "list": 12
+   }
+  }
+ },
+ "customProfileGachaTabs": {
+  "kind": "array",
+  "rows": 18,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 18
+   },
+   "childCustomProfileGachaIds": {
+    "list": 18
+   },
+   "seq": {
+    "int": 18
+   },
+   "assetbundleName": {
+    "str": 18
+   }
+  }
+ },
+ "customProfileGachas": {
+  "kind": "array",
+  "rows": 82,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 82
+   },
+   "name": {
+    "str": 82
+   },
+   "startAt": {
+    "int": 82
+   },
+   "endAt": {
+    "int": 50
+   },
+   "assetbundleName": {
+    "str": 82
+   },
+   "description": {
+    "str": 82
+   },
+   "notice": {
+    "str": 82
+   },
+   "customProfileGachaCategory": {
+    "str": 82
+   },
+   "customProfileGachaBehaviors": {
+    "list": 82
+   },
+   "customProfileGachaDetails": {
+    "list": 82
+   }
+  }
+ },
+ "customProfileGeneralBackgroundResources": {
+  "kind": "array",
+  "rows": 10,
+  "id_unique": true,
+  "fields": {
+   "customProfileResourceType": {
+    "str": 10
+   },
+   "id": {
+    "int": 10
+   },
+   "seq": {
+    "int": 10
+   },
+   "name": {
+    "str": 10
+   },
+   "pronunciation": {
+    "str": 10
+   },
+   "resourceLoadType": {
+    "str": 10
+   },
+   "resourceLoadVal": {
+    "str": 10
+   },
+   "fileName": {
+    "str": 10
+   }
+  }
+ },
+ "customProfileMaterialResources": {
+  "kind": "array",
+  "rows": 106,
+  "id_unique": true,
+  "fields": {
+   "customProfileResourceType": {
+    "str": 106
+   },
+   "id": {
+    "int": 106
+   },
+   "seq": {
+    "int": 106
+   },
+   "name": {
+    "str": 106
+   },
+   "pronunciation": {
+    "str": 106
+   },
+   "resourceLoadType": {
+    "str": 106
+   },
+   "resourceLoadVal": {
+    "str": 106
+   },
+   "fileName": {
+    "str": 106
+   }
+  }
+ },
+ "customProfileMemberResourceExcludeCards": {
+  "kind": "array",
+  "rows": 0,
+  "id_unique": false,
+  "fields": {}
+ },
+ "customProfileMemberStandingPictureResources": {
+  "kind": "array",
+  "rows": 72,
+  "id_unique": true,
+  "fields": {
+   "customProfileResourceType": {
+    "str": 72
+   },
+   "id": {
+    "int": 72
+   },
+   "seq": {
+    "int": 72
+   },
+   "name": {
+    "str": 72
+   },
+   "resourceLoadType": {
+    "str": 72
+   },
+   "resourceLoadVal": {
+    "str": 72
+   },
+   "fileName": {
+    "str": 72
+   },
+   "characterId": {
+    "int": 72
+   }
+  }
+ },
+ "customProfilePlayerInfoResources": {
+  "kind": "array",
+  "rows": 14,
+  "id_unique": true,
+  "fields": {
+   "customProfileResourceType": {
+    "str": 14
+   },
+   "id": {
+    "int": 14
+   },
+   "seq": {
+    "int": 14
+   },
+   "name": {
+    "str": 14
+   },
+   "pronunciation": {
+    "str": 14
+   },
+   "resourceLoadType": {
+    "str": 14
+   },
+   "resourceLoadVal": {
+    "str": 14
+   },
+   "fileName": {
+    "str": 14
+   },
+   "groupId": {
+    "int": 4
+   }
+  }
+ },
+ "customProfileShapeResources": {
+  "kind": "array",
+  "rows": 11,
+  "id_unique": true,
+  "fields": {
+   "customProfileResourceType": {
+    "str": 11
+   },
+   "id": {
+    "int": 11
+   },
+   "seq": {
+    "int": 11
+   },
+   "name": {
+    "str": 11
+   },
+   "pronunciation": {
+    "str": 11
+   },
+   "resourceLoadType": {
+    "str": 11
+   },
+   "resourceLoadVal": {
+    "str": 11
+   },
+   "fileName": {
+    "str": 11
+   }
+  }
+ },
+ "customProfileStoryBackgroundResources": {
+  "kind": "array",
+  "rows": 46,
+  "id_unique": true,
+  "fields": {
+   "customProfileResourceType": {
+    "str": 46
+   },
+   "id": {
+    "int": 46
+   },
+   "seq": {
+    "int": 46
+   },
+   "name": {
+    "str": 46
+   },
+   "pronunciation": {
+    "str": 46
+   },
+   "resourceLoadType": {
+    "str": 46
+   },
+   "resourceLoadVal": {
+    "str": 46
+   },
+   "fileName": {
+    "str": 46
+   }
+  }
+ },
+ "customProfileTextColors": {
+  "kind": "array",
+  "rows": 33,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 33
+   },
+   "seq": {
+    "int": 33
+   },
+   "colorCode": {
+    "str": 33
+   }
+  }
+ },
+ "customProfileTextFonts": {
+  "kind": "array",
+  "rows": 10,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 10
+   },
+   "name": {
+    "str": 10
+   },
+   "fontName": {
+    "str": 10
+   },
+   "assetbundleName": {
+    "str": 10
+   }
+  }
+ },
+ "customProfileUserInterfaceIconResources": {
+  "kind": "array",
+  "rows": 42,
+  "id_unique": true,
+  "fields": {
+   "customProfileResourceType": {
+    "str": 42
+   },
+   "id": {
+    "int": 42
+   },
+   "seq": {
+    "int": 42
+   },
+   "name": {
+    "str": 42
+   },
+   "pronunciation": {
+    "str": 42
+   },
+   "resourceLoadType": {
+    "str": 42
+   },
+   "resourceLoadVal": {
+    "str": 42
+   },
+   "fileName": {
+    "str": 42
+   }
+  }
+ },
+ "episodeBackgroundMusics": {
+  "kind": "array",
+  "rows": 128,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 128
+   },
+   "storyType": {
+    "str": 128
+   },
+   "episodeId": {
+    "int": 128
+   },
+   "backgroundMusicId": {
+    "int": 128
+   }
+  }
+ },
+ "episodeCharacters": {
+  "kind": "array",
+  "rows": 10118,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 10118
+   },
+   "seq": {
+    "int": 10118
+   },
+   "character2dId": {
+    "int": 10118
+   },
+   "storyType": {
+    "str": 10118
+   },
+   "episodeId": {
+    "int": 10118
+   }
+  }
+ },
+ "episodeMusicVideoCostumes": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 5
+   },
+   "musicVocalId": {
+    "int": 5
+   },
+   "character3dId1": {
+    "int": 5
+   },
+   "character3dId2": {
+    "int": 5
+   },
+   "character3dId3": {
+    "int": 5
+   },
+   "character3dId4": {
+    "int": 5
+   },
+   "character3dId5": {
+    "int": 5
+   }
+  }
+ },
+ "eventBreakTimeMysekaiStaminas": {
+  "kind": "array",
+  "rows": 12,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 12
+   },
+   "eventBreakTimeId": {
+    "int": 12
+   },
+   "eventBreakTimeHarvestFixtureType": {
+    "str": 12
+   },
+   "mysekaiStaminaType": {
+    "str": 12
+   },
+   "breakTimePoint": {
+    "int": 12
+   }
+  }
+ },
+ "eventBreakTimes": {
+  "kind": "array",
+  "rows": 2,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2
+   },
+   "initialPoint": {
+    "int": 2
+   },
+   "maxPoint": {
+    "int": 2
+   },
+   "notificationBorderPoint": {
+    "int": 2
+   },
+   "gaugeDisplayBorderPoint": {
+    "int": 2
+   },
+   "pointsPerMusicSecond": {
+    "int": 2
+   },
+   "musicOffsetSeconds": {
+    "int": 2
+   },
+   "decreaseMinutes": {
+    "int": 2
+   },
+   "decreasePoint": {
+    "int": 2
+   },
+   "requiredIntervalMinutes": {
+    "int": 2
+   }
+  }
+ },
+ "eventCardBonusLimits": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "eventId": {
+    "int": 1
+   },
+   "memberCountLimit": {
+    "int": 1
+   }
+  }
+ },
+ "eventCards": {
+  "kind": "array",
+  "rows": 1141,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1141
+   },
+   "cardId": {
+    "int": 1141
+   },
+   "eventId": {
+    "int": 1141
+   },
+   "bonusRate": {
+    "float": 1141
+   },
+   "leaderBonusRate": {
+    "float": 1141
+   },
+   "isDisplayCardStory": {
+    "bool": 1141
+   }
+  }
+ },
+ "eventDeckBonuses": {
+  "kind": "array",
+  "rows": 3549,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3549
+   },
+   "eventId": {
+    "int": 3549
+   },
+   "gameCharacterUnitId": {
+    "int": 3350
+   },
+   "cardAttr": {
+    "str": 1734
+   },
+   "bonusRate": {
+    "float": 3549
+   }
+  }
+ },
+ "eventExchangeSummaries": {
+  "kind": "array",
+  "rows": 218,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 218
+   },
+   "eventId": {
+    "int": 218
+   },
+   "assetbundleName": {
+    "str": 218
+   },
+   "startAt": {
+    "int": 218
+   },
+   "endAt": {
+    "int": 218
+   },
+   "eventExchanges": {
+    "list": 218
+   }
+  }
+ },
+ "eventHonorBonuses": {
+  "kind": "array",
+  "rows": 312,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 312
+   },
+   "eventId": {
+    "int": 312
+   },
+   "honorId": {
+    "int": 312
+   },
+   "leaderGameCharacterId": {
+    "int": 312
+   },
+   "bonusRate": {
+    "int": 312
+   }
+  }
+ },
+ "eventItems": {
+  "kind": "array",
+  "rows": 296,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 296
+   },
+   "eventId": {
+    "int": 296
+   },
+   "name": {
+    "str": 296
+   },
+   "flavorText": {
+    "str": 296
+   },
+   "assetbundleName": {
+    "str": 263
+   },
+   "gameCharacterId": {
+    "int": 78
+   }
+  }
+ },
+ "eventMissionSelectableRewards": {
+  "kind": "array",
+  "rows": 16,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 16
+   },
+   "groupId": {
+    "int": 16
+   },
+   "resourceBoxId": {
+    "int": 16
+   }
+  }
+ },
+ "eventMissions": {
+  "kind": "array",
+  "rows": 1104,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1104
+   },
+   "eventId": {
+    "int": 1104
+   },
+   "seq": {
+    "int": 1104
+   },
+   "eventMissionType": {
+    "str": 1104
+   },
+   "eventMissionCategory": {
+    "str": 1104
+   },
+   "requirement1": {
+    "int": 1104
+   },
+   "sentence": {
+    "str": 1104
+   },
+   "rewards": {
+    "list": 1104
+   },
+   "requirement2": {
+    "int": 134
+   },
+   "eventMissionSelectableRewardGroupId": {
+    "int": 84
+   }
+  }
+ },
+ "eventMusics": {
+  "kind": "array",
+  "rows": 137,
+  "id_unique": false,
+  "fields": {
+   "eventId": {
+    "int": 137
+   },
+   "musicId": {
+    "int": 137
+   },
+   "seq": {
+    "int": 137
+   },
+   "releaseConditionId": {
+    "int": 137
+   }
+  }
+ },
+ "eventMysekaiFixtureGameCharacterPerformanceBonusLimits": {
+  "kind": "array",
+  "rows": 2,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2
+   },
+   "eventId": {
+    "int": 2
+   },
+   "bonusRateLimit": {
+    "int": 2
+   }
+  }
+ },
+ "eventRarityBonusRates": {
+  "kind": "array",
+  "rows": 30,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 30
+   },
+   "cardRarityType": {
+    "str": 30
+   },
+   "masterRank": {
+    "int": 30
+   },
+   "bonusRate": {
+    "float": 30
+   }
+  }
+ },
+ "eventShuffleUnitBonuses": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "eventId": {
+    "int": 3
+   },
+   "unitCount": {
+    "int": 3
+   },
+   "bonusRate": {
+    "int": 3
+   }
+  }
+ },
+ "eventSkillScoreUpLimits": {
+  "kind": "array",
+  "rows": 2,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2
+   },
+   "eventId": {
+    "int": 2
+   },
+   "scoreUpRateLimit": {
+    "int": 2
+   }
+  }
+ },
+ "eventStories": {
+  "kind": "array",
+  "rows": 216,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 216
+   },
+   "eventId": {
+    "int": 216
+   },
+   "outline": {
+    "str": 216
+   },
+   "bannerGameCharacterUnitId": {
+    "int": 209
+   },
+   "assetbundleName": {
+    "str": 216
+   },
+   "eventStoryEpisodes": {
+    "list": 216
+   }
+  }
+ },
+ "eventStoryUnits": {
+  "kind": "array",
+  "rows": 456,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 456
+   },
+   "seq": {
+    "int": 456
+   },
+   "eventStoryId": {
+    "int": 456
+   },
+   "unit": {
+    "str": 456
+   },
+   "eventStoryUnitRelation": {
+    "str": 456
+   }
+  }
+ },
+ "eventTotalPowerLimits": {
+  "kind": "array",
+  "rows": 6,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 6
+   },
+   "eventId": {
+    "int": 6
+   },
+   "upperTotalPower": {
+    "int": 6
+   }
+  }
+ },
+ "events": {
+  "kind": "array",
+  "rows": 218,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 218
+   },
+   "eventType": {
+    "str": 218
+   },
+   "name": {
+    "str": 218
+   },
+   "assetbundleName": {
+    "str": 218
+   },
+   "bgmAssetbundleName": {
+    "str": 218
+   },
+   "eventOnlyComponentDisplayStartAt": {
+    "int": 218
+   },
+   "startAt": {
+    "int": 218
+   },
+   "aggregateAt": {
+    "int": 218
+   },
+   "rankingAnnounceAt": {
+    "int": 218
+   },
+   "distributionStartAt": {
+    "int": 218
+   },
+   "eventOnlyComponentDisplayEndAt": {
+    "int": 218
+   },
+   "closedAt": {
+    "int": 218
+   },
+   "distributionEndAt": {
+    "int": 218
+   },
+   "virtualLiveId": {
+    "int": 205
+   },
+   "unit": {
+    "str": 218
+   },
+   "isCountLeaderCharacterPlay": {
+    "bool": 218
+   },
+   "eventRankingRewardRanges": {
+    "list": 218
+   },
+   "eventPointAssetbundleName": {
+    "str": 193
+   },
+   "standbyScreenDisplayStartAt": {
+    "int": 2
+   },
+   "eventBreakTimeId": {
+    "int": 22
+   }
+  }
+ },
+ "facilities": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "facilityType": {
+    "str": 3
+   },
+   "releaseConditionId": {
+    "int": 3
+   },
+   "andReleaseConditionId": {
+    "int": 1
+   }
+  }
+ },
+ "friendInvitationCampaigns": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 5
+   },
+   "groupId": {
+    "int": 5
+   },
+   "title": {
+    "str": 5
+   },
+   "assetbundleName": {
+    "str": 5
+   },
+   "startAt": {
+    "int": 5
+   },
+   "progressEndAt": {
+    "int": 5
+   },
+   "receiveRewardEndAt": {
+    "int": 5
+   },
+   "closedAt": {
+    "int": 5
+   },
+   "missions": {
+    "list": 5
+   }
+  }
+ },
+ "gachaBonusItemReceivableRewards": {
+  "kind": "array",
+  "rows": 146,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 146
+   },
+   "groupId": {
+    "int": 146
+   },
+   "gachaBonusBorderPoint": {
+    "int": 146
+   },
+   "gachaBonusRewardType": {
+    "str": 146
+   },
+   "resourceBoxId": {
+    "int": 118
+   },
+   "cardSupplyGroupId": {
+    "int": 28
+   },
+   "description": {
+    "str": 28
+   },
+   "assetbundleName": {
+    "str": 28
+   }
+  }
+ },
+ "gachaBonusPoints": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "resourceType": {
+    "str": 3
+   },
+   "point": {
+    "float": 3
+   }
+  }
+ },
+ "gachaBonusRewardItemGroups": {
+  "kind": "array",
+  "rows": 0,
+  "id_unique": false,
+  "fields": {}
+ },
+ "gachaBonuses": {
+  "kind": "array",
+  "rows": 2,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2
+   },
+   "switchFixedBonusWeight": {
+    "bool": 2
+   }
+  }
+ },
+ "gachaCeilExchangeSummaries": {
+  "kind": "array",
+  "rows": 514,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 514
+   },
+   "seq": {
+    "int": 514
+   },
+   "gachaId": {
+    "int": 514
+   },
+   "assetbundleName": {
+    "str": 514
+   },
+   "startAt": {
+    "int": 514
+   },
+   "endAt": {
+    "int": 514
+   },
+   "gachaCeilExchanges": {
+    "list": 514
+   },
+   "gachaCeilItemId": {
+    "int": 514
+   }
+  }
+ },
+ "gachaCeilItems": {
+  "kind": "array",
+  "rows": 490,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 490
+   },
+   "gachaId": {
+    "int": 490
+   },
+   "name": {
+    "str": 490
+   },
+   "assetbundleName": {
+    "str": 490
+   },
+   "convertStartAt": {
+    "int": 490
+   },
+   "convertResourceBoxId": {
+    "int": 490
+   }
+  }
+ },
+ "gachaExtras": {
+  "kind": "array",
+  "rows": 77,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 77
+   },
+   "resourceBoxId": {
+    "int": 77
+   },
+   "gachaExtraResourceDisplayType": {
+    "str": 77
+   }
+  }
+ },
+ "gachaFreebieGroups": {
+  "kind": "array",
+  "rows": 119,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 119
+   },
+   "groupId": {
+    "int": 119
+   },
+   "seq": {
+    "int": 119
+   },
+   "resourceBoxId": {
+    "int": 119
+   },
+   "rarity": {
+    "int": 119
+   },
+   "weight": {
+    "int": 119
+   }
+  }
+ },
+ "gachaTabs": {
+  "kind": "array",
+  "rows": 149,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 149
+   },
+   "childGachaIds": {
+    "list": 149
+   },
+   "seq": {
+    "int": 149
+   },
+   "assetbundleName": {
+    "str": 149
+   }
+  }
+ },
+ "gachaTickets": {
+  "kind": "array",
+  "rows": 37,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 37
+   },
+   "name": {
+    "str": 37
+   },
+   "assetbundleName": {
+    "str": 37
+   },
+   "gachaDisplayType": {
+    "str": 37
+   }
+  }
+ },
+ "gachas": {
+  "kind": "array",
+  "rows": 1011,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1011
+   },
+   "gachaType": {
+    "str": 1011
+   },
+   "name": {
+    "str": 1011
+   },
+   "seq": {
+    "int": 1011
+   },
+   "assetbundleName": {
+    "str": 1011
+   },
+   "gachaCardRarityRateGroupId": {
+    "int": 1011
+   },
+   "startAt": {
+    "int": 1011
+   },
+   "endAt": {
+    "int": 1011
+   },
+   "isShowPeriod": {
+    "bool": 1011
+   },
+   "gachaCeilItemId": {
+    "int": 761
+   },
+   "wishSelectCount": {
+    "int": 1011
+   },
+   "wishFixedSelectCount": {
+    "int": 1011
+   },
+   "wishLimitedSelectCount": {
+    "int": 1011
+   },
+   "isSelectCharacter": {
+    "bool": 1011
+   },
+   "gachaCardRarityRates": {
+    "list": 1011
+   },
+   "gachaDetails": {
+    "list": 1011
+   },
+   "gachaBehaviors": {
+    "list": 1011
+   },
+   "gachaPickups": {
+    "list": 1011
+   },
+   "gachaPickupCostumes": {
+    "list": 1011
+   },
+   "gachaInformation": {
+    "object": 1011
+   },
+   "drawableGachaHour": {
+    "int": 7
+   },
+   "gachaBonusId": {
+    "int": 111
+   },
+   "spinLimit": {
+    "int": 270
+   },
+   "gachaBonusItemReceivableRewardGroupId": {
+    "int": 11
+   },
+   "gachaFreebieGroupId": {
+    "int": 14
+   },
+   "gachaCharacterBonusGroupId": {
+    "int": 4
+   },
+   "rateChoiceGachaWishGroupId": {
+    "int": 6
+   }
+  }
+ },
+ "gameCharacterUnit3dMotions": {
+  "kind": "array",
+  "rows": 31,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 31
+   },
+   "gameCharacterUnitId": {
+    "int": 31
+   },
+   "motionType": {
+    "str": 31
+   },
+   "assetbundleName": {
+    "str": 31
+   }
+  }
+ },
+ "gameCharacterUnits": {
+  "kind": "array",
+  "rows": 56,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 56
+   },
+   "gameCharacterId": {
+    "int": 56
+   },
+   "unit": {
+    "str": 56
+   },
+   "colorCode": {
+    "str": 56
+   },
+   "skinColorCode": {
+    "str": 56
+   },
+   "skinShadowColorCode1": {
+    "str": 56
+   },
+   "skinShadowColorCode2": {
+    "str": 56
+   }
+  }
+ },
+ "gameCharacters": {
+  "kind": "array",
+  "rows": 26,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 26
+   },
+   "seq": {
+    "int": 26
+   },
+   "resourceId": {
+    "int": 26
+   },
+   "firstName": {
+    "str": 24
+   },
+   "givenName": {
+    "str": 26
+   },
+   "firstNameRuby": {
+    "str": 24
+   },
+   "givenNameRuby": {
+    "str": 26
+   },
+   "firstNameEnglish": {
+    "str": 24
+   },
+   "givenNameEnglish": {
+    "str": 26
+   },
+   "gender": {
+    "str": 26
+   },
+   "height": {
+    "float": 26
+   },
+   "live2dHeightAdjustment": {
+    "float": 26
+   },
+   "figure": {
+    "str": 26
+   },
+   "breastSize": {
+    "str": 26
+   },
+   "modelName": {
+    "str": 26
+   },
+   "unit": {
+    "str": 26
+   },
+   "supportUnitType": {
+    "str": 26
+   }
+  }
+ },
+ "giftGachaExchanges": {
+  "kind": "array",
+  "rows": 145,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 145
+   },
+   "gachaId": {
+    "int": 145
+   },
+   "seq": {
+    "int": 145
+   },
+   "resourceBoxId": {
+    "int": 145
+   }
+  }
+ },
+ "googleAchievements": {
+  "kind": "array",
+  "rows": 10,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "str": 10
+   },
+   "googleAchievementType": {
+    "str": 10
+   },
+   "requirement": {
+    "int": 10
+   }
+  }
+ },
+ "homeExchangeButtons": {
+  "kind": "array",
+  "rows": 6,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 6
+   },
+   "startAt": {
+    "int": 6
+   },
+   "endAt": {
+    "int": 6
+   },
+   "assetbundleName": {
+    "str": 6
+   }
+  }
+ },
+ "honorGroups": {
+  "kind": "array",
+  "rows": 661,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 661
+   },
+   "name": {
+    "str": 661
+   },
+   "pronunciation": {
+    "str": 661
+   },
+   "honorType": {
+    "str": 661
+   },
+   "backgroundAssetbundleName": {
+    "str": 337
+   },
+   "frameName": {
+    "str": 104
+   }
+  }
+ },
+ "honorMissionTypeOrders": {
+  "kind": "array",
+  "rows": 60,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 60
+   },
+   "honorMissionType": {
+    "str": 60
+   },
+   "seq": {
+    "int": 60
+   }
+  }
+ },
+ "honorMissions": {
+  "kind": "array",
+  "rows": 925,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 925
+   },
+   "seq": {
+    "int": 925
+   },
+   "honorMissionType": {
+    "str": 925
+   },
+   "requirement": {
+    "int": 925
+   },
+   "sentence": {
+    "str": 925
+   },
+   "rewards": {
+    "list": 925
+   }
+  }
+ },
+ "honors": {
+  "kind": "array",
+  "rows": 8693,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 8693
+   },
+   "seq": {
+    "int": 8693
+   },
+   "groupId": {
+    "int": 8693
+   },
+   "honorRarity": {
+    "str": 8685
+   },
+   "name": {
+    "str": 8693
+   },
+   "assetbundleName": {
+    "str": 8685
+   },
+   "levels": {
+    "list": 8693
+   },
+   "honorTypeId": {
+    "int": 425
+   },
+   "honorMissionType": {
+    "str": 8
+   }
+  }
+ },
+ "ingameCombos": {
+  "kind": "array",
+  "rows": 11,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 11
+   },
+   "fromCount": {
+    "int": 11
+   },
+   "toCount": {
+    "int": 11
+   },
+   "scoreCoefficient": {
+    "float": 11
+   }
+  }
+ },
+ "ingameCutinCharacters": {
+  "kind": "array",
+  "rows": 16046,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 16046
+   },
+   "ingameCutinCharacterType": {
+    "str": 16046
+   },
+   "priority": {
+    "int": 16046
+   },
+   "gameCharacterUnitId1": {
+    "int": 16046
+   },
+   "gameCharacterUnitId2": {
+    "int": 16046
+   },
+   "assetbundleName1": {
+    "str": 16046
+   },
+   "assetbundleName2": {
+    "str": 16046
+   },
+   "isLotteryTarget": {
+    "bool": 16046
+   },
+   "firstCharacterArchiveVoiceId": {
+    "int": 13620
+   },
+   "secondCharacterArchiveVoiceId": {
+    "int": 13620
+   },
+   "releaseConditionId": {
+    "int": 1441
+   }
+  }
+ },
+ "ingameCutins": {
+  "kind": "array",
+  "rows": 6,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 6
+   },
+   "musicDifficulty": {
+    "str": 6
+   },
+   "combo": {
+    "int": 6
+   }
+  }
+ },
+ "ingameJudgeFrames": {
+  "kind": "array",
+  "rows": 18,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 18
+   },
+   "ingameNoteType": {
+    "str": 18
+   },
+   "perfect": {
+    "float": 10
+   },
+   "great": {
+    "float": 10
+   },
+   "good": {
+    "float": 10
+   },
+   "bad": {
+    "float": 10
+   },
+   "perfectBefore": {
+    "float": 18
+   },
+   "perfectAfter": {
+    "float": 18
+   },
+   "greatBefore": {
+    "float": 18
+   },
+   "greatAfter": {
+    "float": 18
+   },
+   "goodBefore": {
+    "float": 18
+   },
+   "goodAfter": {
+    "float": 18
+   },
+   "badBefore": {
+    "float": 18
+   },
+   "badAfter": {
+    "float": 18
+   }
+  }
+ },
+ "ingameNoteJudgeTechnicalScores": {
+  "kind": "array",
+  "rows": 10,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 10
+   },
+   "liveType": {
+    "str": 10
+   },
+   "ingameNoteJadgeType": {
+    "str": 10
+   },
+   "score": {
+    "int": 10
+   }
+  }
+ },
+ "ingameNoteJudges": {
+  "kind": "array",
+  "rows": 7,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 7
+   },
+   "ingameNoteJadgeType": {
+    "str": 7
+   },
+   "scoreCoefficient": {
+    "float": 7
+   },
+   "damage": {
+    "int": 7
+   }
+  }
+ },
+ "ingameNotes": {
+  "kind": "array",
+  "rows": 15,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 15
+   },
+   "ingameNoteType": {
+    "str": 15
+   },
+   "scoreCoefficient": {
+    "float": 15
+   },
+   "damageBad": {
+    "int": 15
+   },
+   "damageMiss": {
+    "int": 15
+   }
+  }
+ },
+ "ingamePlayLevels": {
+  "kind": "array",
+  "rows": 40,
+  "id_unique": false,
+  "fields": {
+   "playLevel": {
+    "int": 40
+   },
+   "scoreCoefficient": {
+    "float": 40
+   }
+  }
+ },
+ "jewelBehaviors": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "seq": {
+    "int": 1
+   },
+   "jewelBehaviorType": {
+    "str": 1
+   },
+   "jewelBehaviorTypeQuantity": {
+    "int": 1
+   },
+   "amount": {
+    "int": 1
+   }
+  }
+ },
+ "levels": {
+  "kind": "array",
+  "rows": 1300,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1300
+   },
+   "levelType": {
+    "str": 1300
+   },
+   "level": {
+    "int": 1300
+   },
+   "totalExp": {
+    "int": 1300
+   }
+  }
+ },
+ "limitedLoginBonuses": {
+  "kind": "array",
+  "rows": 224,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 224
+   },
+   "seq": {
+    "int": 224
+   },
+   "name": {
+    "str": 224
+   },
+   "startAt": {
+    "int": 224
+   },
+   "endAt": {
+    "int": 224
+   },
+   "assetbundleName": {
+    "str": 224
+   },
+   "closeAt": {
+    "int": 224
+   },
+   "limitedLoginBonusDetails": {
+    "list": 224
+   },
+   "additionalAssetbundleName": {
+    "str": 56
+   }
+  }
+ },
+ "limitedTimeMusics": {
+  "kind": "array",
+  "rows": 7,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 7
+   },
+   "musicId": {
+    "int": 7
+   },
+   "startAt": {
+    "int": 7
+   },
+   "endAt": {
+    "int": 7
+   },
+   "collaborationModeId": {
+    "int": 3
+   }
+  }
+ },
+ "limitedTitleScreens": {
+  "kind": "array",
+  "rows": 10,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 10
+   },
+   "priority": {
+    "int": 10
+   },
+   "downloadStartAt": {
+    "int": 10
+   },
+   "downloadEndAt": {
+    "int": 10
+   },
+   "displayStartAt": {
+    "int": 10
+   },
+   "displayEndAt": {
+    "int": 10
+   },
+   "bgAssetbundleName": {
+    "str": 10
+   },
+   "logoAssetbundleName": {
+    "str": 10
+   },
+   "bgmAssetbundleName": {
+    "str": 10
+   },
+   "startEffectAssetbundleName": {
+    "str": 10
+   }
+  }
+ },
+ "liveClearVoices": {
+  "kind": "array",
+  "rows": 634,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 634
+   },
+   "gameCharacterUnitId": {
+    "int": 634
+   },
+   "isNextGrade": {
+    "bool": 634
+   },
+   "liveClearVoiceType": {
+    "str": 634
+   },
+   "voiceFileName": {
+    "str": 634
+   }
+  }
+ },
+ "liveMissionPasses": {
+  "kind": "array",
+  "rows": 74,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 74
+   },
+   "liveMissionPeriodId": {
+    "int": 74
+   },
+   "costumeName": {
+    "str": 74
+   },
+   "character3dId1": {
+    "int": 74
+   },
+   "character3dId2": {
+    "int": 74
+   },
+   "maleAssetbundleName": {
+    "str": 74
+   },
+   "femaleAssetbundleName": {
+    "str": 74
+   }
+  }
+ },
+ "liveMissionPeriods": {
+  "kind": "array",
+  "rows": 72,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 72
+   },
+   "startAt": {
+    "int": 72
+   },
+   "endAt": {
+    "int": 72
+   },
+   "sentence": {
+    "str": 72
+   }
+  }
+ },
+ "liveMissions": {
+  "kind": "array",
+  "rows": 15578,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 15578
+   },
+   "liveMissionPeriodId": {
+    "int": 15578
+   },
+   "liveMissionType": {
+    "str": 15578
+   },
+   "requirement": {
+    "int": 15578
+   },
+   "rewards": {
+    "list": 15578
+   }
+  }
+ },
+ "liveStages": {
+  "kind": "array",
+  "rows": 2,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2
+   },
+   "name": {
+    "str": 2
+   },
+   "assetbundleName": {
+    "str": 2
+   }
+  }
+ },
+ "liveTalks": {
+  "kind": "array",
+  "rows": 98,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 98
+   },
+   "liveTalkType": {
+    "str": 98
+   },
+   "scenarioId": {
+    "str": 98
+   },
+   "characterId1": {
+    "int": 98
+   },
+   "characterId2": {
+    "int": 42
+   }
+  }
+ },
+ "loginBonusLive2ds": {
+  "kind": "array",
+  "rows": 261,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 261
+   },
+   "characterId": {
+    "int": 261
+   },
+   "unit": {
+    "str": 261
+   },
+   "serif": {
+    "str": 261
+   },
+   "assetbundleName": {
+    "str": 261
+   },
+   "voice": {
+    "str": 261
+   },
+   "motion": {
+    "str": 261
+   },
+   "expression": {
+    "str": 261
+   },
+   "publishedAt": {
+    "int": 261
+   },
+   "closedAt": {
+    "int": 261
+   },
+   "weight": {
+    "int": 261
+   }
+  }
+ },
+ "loginBonuses": {
+  "kind": "array",
+  "rows": 7,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 7
+   },
+   "day": {
+    "int": 7
+   },
+   "resourceBoxId": {
+    "int": 7
+   }
+  }
+ },
+ "masterLessonRewards": {
+  "kind": "array",
+  "rows": 2398,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2398
+   },
+   "cardId": {
+    "int": 2398
+   },
+   "masterRank": {
+    "int": 2398
+   },
+   "seq": {
+    "int": 2398
+   },
+   "resourceBoxId": {
+    "int": 2398
+   },
+   "cardRarity": {
+    "int": 2398
+   }
+  }
+ },
+ "masterLessons": {
+  "kind": "array",
+  "rows": 25,
+  "id_unique": false,
+  "fields": {
+   "cardRarityType": {
+    "str": 25
+   },
+   "masterRank": {
+    "int": 25
+   },
+   "power1BonusFixed": {
+    "int": 25
+   },
+   "power2BonusFixed": {
+    "int": 25
+   },
+   "power3BonusFixed": {
+    "int": 25
+   },
+   "characterRankExp": {
+    "int": 25
+   },
+   "costs": {
+    "list": 25
+   },
+   "rewards": {
+    "list": 25
+   }
+  }
+ },
+ "materialAutoExchangeMusicVocals": {
+  "kind": "array",
+  "rows": 23,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 23
+   },
+   "materialId": {
+    "int": 23
+   },
+   "musicVocalId": {
+    "int": 23
+   },
+   "obtainAt": {
+    "int": 23
+   }
+  }
+ },
+ "materialExchangeSummaries": {
+  "kind": "array",
+  "rows": 63,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 63
+   },
+   "seq": {
+    "int": 63
+   },
+   "exchangeCategory": {
+    "str": 63
+   },
+   "materialExchangeType": {
+    "str": 63
+   },
+   "name": {
+    "str": 63
+   },
+   "assetbundleName": {
+    "str": 63
+   },
+   "startAt": {
+    "int": 63
+   },
+   "materialExchanges": {
+    "list": 63
+   },
+   "materialExchangeDisplayResourceGroups": {
+    "list": 63
+   },
+   "endAt": {
+    "int": 51
+   },
+   "notificationRemainHour": {
+    "int": 41
+   },
+   "materialExchangeDisplayResourceGroupId": {
+    "int": 42
+   },
+   "materialExchangeFreebieGroupJson": {
+    "object": 1
+   },
+   "materialExchangeFreebies": {
+    "list": 1
+   }
+  }
+ },
+ "materialExchanges": {
+  "kind": "array",
+  "rows": 3118,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3118
+   },
+   "materialExchangeSummaryId": {
+    "int": 3118
+   },
+   "seq": {
+    "int": 3118
+   },
+   "isDisplayQuantity": {
+    "bool": 3118
+   },
+   "resourceBoxId": {
+    "int": 3118
+   },
+   "refreshCycle": {
+    "str": 3118
+   },
+   "costs": {
+    "list": 3118
+   },
+   "materialExchangeRelationParents": {
+    "list": 3118
+   },
+   "exchangeLimit": {
+    "int": 316
+   },
+   "startAt": {
+    "int": 1059
+   },
+   "displayName": {
+    "str": 126
+   },
+   "thumbnailAssetbundleName": {
+    "str": 57
+   }
+  }
+ },
+ "materials": {
+  "kind": "array",
+  "rows": 281,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 281
+   },
+   "seq": {
+    "int": 281
+   },
+   "name": {
+    "str": 281
+   },
+   "flavorText": {
+    "str": 281
+   },
+   "canUse": {
+    "bool": 281
+   },
+   "materialType": {
+    "str": 281
+   },
+   "flavorText2": {
+    "str": 26
+   },
+   "changeFlavorTextAt": {
+    "int": 26
+   }
+  }
+ },
+ "mobCharacters": {
+  "kind": "array",
+  "rows": 140,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 140
+   },
+   "seq": {
+    "int": 140
+   },
+   "name": {
+    "str": 140
+   },
+   "gender": {
+    "str": 140
+   }
+  }
+ },
+ "multiLiveLobbies": {
+  "kind": "array",
+  "rows": 4,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 4
+   },
+   "seq": {
+    "int": 4
+   },
+   "name": {
+    "str": 4
+   },
+   "photonLobbyName": {
+    "str": 4
+   },
+   "matchingLogic": {
+    "str": 4
+   },
+   "totalPower": {
+    "int": 4
+   },
+   "assetbundleName": {
+    "str": 4
+   },
+   "multiLiveLobbyType": {
+    "str": 4
+   }
+  }
+ },
+ "musicAchievements": {
+  "kind": "array",
+  "rows": 28,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 28
+   },
+   "musicAchievementType": {
+    "str": 28
+   },
+   "musicAchievementTypeValue": {
+    "str": 28
+   },
+   "resourceBoxId": {
+    "int": 28
+   },
+   "musicDifficultyType": {
+    "str": 24
+   }
+  }
+ },
+ "musicArtists": {
+  "kind": "array",
+  "rows": 334,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 334
+   },
+   "name": {
+    "str": 334
+   },
+   "pronunciation": {
+    "str": 334
+   }
+  }
+ },
+ "musicAssetVariants": {
+  "kind": "array",
+  "rows": 53,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 53
+   },
+   "musicVocalId": {
+    "int": 53
+   },
+   "seq": {
+    "int": 53
+   },
+   "musicAssetType": {
+    "str": 53
+   },
+   "assetbundleName": {
+    "str": 53
+   }
+  }
+ },
+ "musicCategories": {
+  "kind": "array",
+  "rows": 868,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 868
+   },
+   "musicId": {
+    "int": 868
+   },
+   "musicCategoryName": {
+    "str": 868
+   },
+   "musicAssetVariantId": {
+    "int": 6
+   },
+   "publishedAt": {
+    "int": 6
+   }
+  }
+ },
+ "musicCollaborations": {
+  "kind": "array",
+  "rows": 14,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 14
+   },
+   "label": {
+    "str": 14
+   }
+  }
+ },
+ "musicDanceMembers": {
+  "kind": "array",
+  "rows": 45,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 45
+   },
+   "musicId": {
+    "int": 45
+   },
+   "defaultMusicType": {
+    "str": 45
+   },
+   "characterId1": {
+    "int": 45
+   },
+   "unit1": {
+    "str": 45
+   },
+   "characterId2": {
+    "int": 44
+   },
+   "unit2": {
+    "str": 44
+   },
+   "characterId3": {
+    "int": 42
+   },
+   "unit3": {
+    "str": 42
+   },
+   "characterId4": {
+    "int": 33
+   },
+   "unit4": {
+    "str": 33
+   },
+   "characterId5": {
+    "int": 28
+   },
+   "unit5": {
+    "str": 28
+   }
+  }
+ },
+ "musicDifficulties": {
+  "kind": "array",
+  "rows": 3737,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3737
+   },
+   "musicId": {
+    "int": 3737
+   },
+   "musicDifficulty": {
+    "str": 3737
+   },
+   "playLevel": {
+    "int": 3737
+   },
+   "totalNoteCount": {
+    "int": 3737
+   },
+   "releaseConditionId": {
+    "int": 10
+   }
+  }
+ },
+ "musicNewlyWrittenInstrumentals": {
+  "kind": "array",
+  "rows": 0,
+  "id_unique": false,
+  "fields": {}
+ },
+ "musicOriginals": {
+  "kind": "array",
+  "rows": 499,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 499
+   },
+   "musicId": {
+    "int": 499
+   },
+   "videoLink": {
+    "str": 499
+   }
+  }
+ },
+ "musicSoundTrackCategories": {
+  "kind": "array",
+  "rows": 15,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 15
+   },
+   "name": {
+    "str": 15
+   },
+   "assetbundleName": {
+    "str": 15
+   }
+  }
+ },
+ "musicSoundTracks": {
+  "kind": "array",
+  "rows": 203,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 203
+   },
+   "seq": {
+    "int": 203
+   },
+   "title": {
+    "str": 203
+   },
+   "pronunciation": {
+    "str": 203
+   },
+   "musicSoundTrackCategoryId": {
+    "int": 203
+   },
+   "assetbundleName": {
+    "str": 203
+   },
+   "assetbundleFileName": {
+    "str": 203
+   }
+  }
+ },
+ "musicTags": {
+  "kind": "array",
+  "rows": 1691,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1691
+   },
+   "musicId": {
+    "int": 1691
+   },
+   "musicTag": {
+    "str": 1691
+   },
+   "seq": {
+    "int": 1691
+   }
+  }
+ },
+ "musicVideoCharacters": {
+  "kind": "array",
+  "rows": 872,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 872
+   },
+   "musicId": {
+    "int": 872
+   },
+   "defaultMusicType": {
+    "str": 872
+   },
+   "gameCharacterUnitId": {
+    "int": 872
+   },
+   "dancePriority": {
+    "int": 872
+   },
+   "seq": {
+    "int": 872
+   }
+  }
+ },
+ "musicVocals": {
+  "kind": "array",
+  "rows": 1797,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1797
+   },
+   "musicId": {
+    "int": 1797
+   },
+   "musicVocalType": {
+    "str": 1797
+   },
+   "seq": {
+    "int": 1797
+   },
+   "releaseConditionId": {
+    "int": 1797
+   },
+   "caption": {
+    "str": 1797
+   },
+   "characters": {
+    "list": 1797
+   },
+   "assetbundleName": {
+    "str": 1797
+   },
+   "archivePublishedAt": {
+    "int": 1778
+   },
+   "specialSeasonId": {
+    "int": 22
+   },
+   "archiveDisplayType": {
+    "str": 41
+   }
+  }
+ },
+ "musics": {
+  "kind": "array",
+  "rows": 721,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 721
+   },
+   "seq": {
+    "int": 721
+   },
+   "releaseConditionId": {
+    "int": 721
+   },
+   "title": {
+    "str": 721
+   },
+   "pronunciation": {
+    "str": 721
+   },
+   "creatorArtistId": {
+    "int": 721
+   },
+   "lyricist": {
+    "str": 721
+   },
+   "composer": {
+    "str": 721
+   },
+   "arranger": {
+    "str": 721
+   },
+   "dancerCount": {
+    "int": 721
+   },
+   "selfDancerPosition": {
+    "int": 721
+   },
+   "assetbundleName": {
+    "str": 721
+   },
+   "liveTalkBackgroundAssetbundleName": {
+    "str": 721
+   },
+   "publishedAt": {
+    "int": 721
+   },
+   "releasedAt": {
+    "int": 721
+   },
+   "liveStageId": {
+    "int": 721
+   },
+   "secForMusicScoreMaker": {
+    "int": 719
+   },
+   "fillerSec": {
+    "float": 721
+   },
+   "isNewlyWrittenMusic": {
+    "bool": 721
+   },
+   "isFullLength": {
+    "bool": 721
+   },
+   "isAvailableForMusicScoreMaker": {
+    "bool": 719
+   },
+   "musicCollaborationId": {
+    "int": 50
+   },
+   "categories": {
+    "list": 2
+   }
+  }
+ },
+ "mysekaiBlueprintMysekaiCanvasRelations": {
+  "kind": "array",
+  "rows": 30,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 30
+   },
+   "mysekaiBlueprintId": {
+    "int": 30
+   },
+   "cardRarityType": {
+    "str": 30
+   },
+   "quantity": {
+    "int": 30
+   }
+  }
+ },
+ "mysekaiBlueprintMysekaiMaterialCosts": {
+  "kind": "array",
+  "rows": 4335,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 4335
+   },
+   "mysekaiBlueprintId": {
+    "int": 4335
+   },
+   "mysekaiMaterialId": {
+    "int": 4335
+   },
+   "seq": {
+    "int": 4335
+   },
+   "quantity": {
+    "int": 4335
+   }
+  }
+ },
+ "mysekaiBlueprintShops": {
+  "kind": "array",
+  "rows": 2,
+  "id_unique": false,
+  "fields": {
+   "mysekaiBlueprintShopItemLotteryType": {
+    "str": 2
+   },
+   "consumeJewelQuantity": {
+    "int": 2
+   },
+   "purchaseLimit": {
+    "int": 2
+   }
+  }
+ },
+ "mysekaiBlueprintTerms": {
+  "kind": "array",
+  "rows": 130,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 130
+   },
+   "mysekaiBlueprintId": {
+    "int": 130
+   },
+   "startAt": {
+    "int": 130
+   },
+   "endAt": {
+    "int": 130
+   }
+  }
+ },
+ "mysekaiBlueprints": {
+  "kind": "array",
+  "rows": 1516,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1516
+   },
+   "mysekaiCraftType": {
+    "str": 1516
+   },
+   "craftTargetId": {
+    "int": 1516
+   },
+   "isEnableSketch": {
+    "bool": 1516
+   },
+   "isObtainedByConvert": {
+    "bool": 1516
+   },
+   "craftCountLimit": {
+    "int": 85
+   },
+   "isAvailableWithoutPossession": {
+    "bool": 1516
+   }
+  }
+ },
+ "mysekaiCharacterTalkActionPoints": {
+  "kind": "array",
+  "rows": 204,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 204
+   },
+   "gameCharacterUnitId1ActionPoint": {
+    "int": 204
+   },
+   "gameCharacterUnitId2ActionPoint": {
+    "int": 184
+   },
+   "gameCharacterUnitId3ActionPoint": {
+    "int": 12
+   },
+   "gameCharacterUnitId4ActionPoint": {
+    "int": 11
+   }
+  }
+ },
+ "mysekaiCharacterTalkConditionGroups": {
+  "kind": "array",
+  "rows": 1043,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1043
+   },
+   "groupId": {
+    "int": 1043
+   },
+   "mysekaiCharacterTalkConditionId": {
+    "int": 1043
+   }
+  }
+ },
+ "mysekaiCharacterTalkConditions": {
+  "kind": "array",
+  "rows": 1035,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1035
+   },
+   "mysekaiCharacterTalkConditionType": {
+    "str": 1035
+   },
+   "mysekaiCharacterTalkConditionTypeValue": {
+    "int": 1035
+   }
+  }
+ },
+ "mysekaiCharacterTalkFixtureCommonMysekaiFixtureGroups": {
+  "kind": "array",
+  "rows": 5743,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 5743
+   },
+   "groupId": {
+    "int": 5743
+   },
+   "mysekaiFixtureId": {
+    "int": 5743
+   }
+  }
+ },
+ "mysekaiCharacterTalkFixtureCommonTweetGroups": {
+  "kind": "array",
+  "rows": 240,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 240
+   },
+   "groupId": {
+    "int": 240
+   },
+   "mysekaiCharacterTalkTweetId": {
+    "int": 240
+   }
+  }
+ },
+ "mysekaiCharacterTalkFixtureCommons": {
+  "kind": "array",
+  "rows": 60,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 60
+   },
+   "gameCharacterUnitId": {
+    "int": 60
+   },
+   "mysekaiCharacterTalkFixtureCommonType": {
+    "str": 60
+   },
+   "mysekaiCharacterTalkFixtureCommonMysekaiFixtureGroupId": {
+    "int": 60
+   },
+   "mysekaiCharacterTalkFixtureCommonTweetGroupId": {
+    "int": 60
+   }
+  }
+ },
+ "mysekaiCharacterTalkFixtureTimelines": {
+  "kind": "array",
+  "rows": 350,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 350
+   },
+   "groupId": {
+    "int": 350
+   },
+   "mysekaiCharacterTalkActionPointId": {
+    "int": 350
+   },
+   "assetbundleName": {
+    "str": 350
+   }
+  }
+ },
+ "mysekaiCharacterTalkFixtureTogetherCommunications": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 5
+   },
+   "mysekaiCharacterTalkActionPointId": {
+    "int": 5
+   }
+  }
+ },
+ "mysekaiCharacterTalkMotions": {
+  "kind": "array",
+  "rows": 31,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 31
+   },
+   "gameCharacterUnitId": {
+    "int": 31
+   },
+   "walkMotion": {
+    "str": 31
+   },
+   "idleMotion": {
+    "str": 31
+   },
+   "runMotion": {
+    "str": 31
+   },
+   "pauseMilliSeconds": {
+    "int": 31
+   },
+   "changeMotionMilliSeconds": {
+    "int": 31
+   },
+   "walkSpeed": {
+    "float": 31
+   },
+   "runSpeed": {
+    "float": 31
+   },
+   "runOccurRate": {
+    "float": 31
+   }
+  }
+ },
+ "mysekaiCharacterTalkNoTalkMysekaiFixtureActions": {
+  "kind": "array",
+  "rows": 1589,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1589
+   },
+   "gameCharacterUnitId": {
+    "int": 1589
+   },
+   "mysekaiFixtureId": {
+    "int": 1589
+   },
+   "mysekaiCharacterTalkFixtureTimelineGroupId": {
+    "int": 1589
+   }
+  }
+ },
+ "mysekaiCharacterTalkPreActions": {
+  "kind": "array",
+  "rows": 7285,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 7285
+   },
+   "mysekaiCharacterTalkId": {
+    "int": 7285
+   },
+   "mysekaiCharacterTalkTweetId": {
+    "int": 7285
+   },
+   "mysekaiCharacterTalkFixtureTimelineGroupId": {
+    "int": 1571
+   },
+   "mysekaiCharacterTalkFixtureTogetherCommunicationId": {
+    "int": 109
+   }
+  }
+ },
+ "mysekaiCharacterTalkSoloActions": {
+  "kind": "array",
+  "rows": 30,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 30
+   },
+   "gameCharacterUnitId": {
+    "int": 30
+   },
+   "lua": {
+    "str": 30
+   }
+  }
+ },
+ "mysekaiCharacterTalkSomeCharacterTalks": {
+  "kind": "array",
+  "rows": 539,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 539
+   },
+   "mysekaiCharacterTalkId": {
+    "int": 539
+   },
+   "mainGameCharacterUnitId": {
+    "int": 539
+   }
+  }
+ },
+ "mysekaiCharacterTalkTerms": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "startAt": {
+    "int": 1
+   }
+  }
+ },
+ "mysekaiCharacterTalkTogetherCommunications": {
+  "kind": "array",
+  "rows": 30,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 30
+   },
+   "gameCharacterUnitId": {
+    "int": 30
+   },
+   "lua": {
+    "str": 30
+   }
+  }
+ },
+ "mysekaiCharacterTalkTweetAfterEditHousingLayouts": {
+  "kind": "array",
+  "rows": 150,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 150
+   },
+   "mysekaiCharacterTalkTweetWithoutRelatedTalkId": {
+    "int": 150
+   }
+  }
+ },
+ "mysekaiCharacterTalkTweetGreetingConditions": {
+  "kind": "array",
+  "rows": 6,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 6
+   },
+   "mysekaiCharacterTalkTweetGreetingConditionType": {
+    "str": 6
+   },
+   "mysekaiCharacterTalkTweetGreetingConditionValue1": {
+    "int": 6
+   },
+   "mysekaiCharacterTalkTweetGreetingConditionValue2": {
+    "int": 3
+   }
+  }
+ },
+ "mysekaiCharacterTalkTweetGreetings": {
+  "kind": "array",
+  "rows": 180,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 180
+   },
+   "mysekaiCharacterTalkTweetWithoutRelatedTalkId": {
+    "int": 180
+   },
+   "mysekaiCharacterTalkTweetGreetingConditionId": {
+    "int": 180
+   }
+  }
+ },
+ "mysekaiCharacterTalkTweetHousingRoomSiteEntries": {
+  "kind": "array",
+  "rows": 90,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 90
+   },
+   "mysekaiCharacterTalkTweetWithoutRelatedTalkId": {
+    "int": 90
+   }
+  }
+ },
+ "mysekaiCharacterTalkTweetWithoutRelatedTalks": {
+  "kind": "array",
+  "rows": 660,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 660
+   },
+   "gameCharacterUnitId": {
+    "int": 660
+   },
+   "mysekaiCharacterTalkTweetId": {
+    "int": 660
+   }
+  }
+ },
+ "mysekaiCharacterTalkTweets": {
+  "kind": "array",
+  "rows": 7478,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 7478
+   },
+   "motionName": {
+    "str": 7455
+   },
+   "expressionEyeName": {
+    "str": 7478
+   },
+   "expressionMouthName": {
+    "str": 7478
+   },
+   "text": {
+    "str": 7478
+   },
+   "emoticonName": {
+    "str": 226
+   }
+  }
+ },
+ "mysekaiCharacterTalks": {
+  "kind": "array",
+  "rows": 7285,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 7285
+   },
+   "mysekaiGameCharacterUnitGroupId": {
+    "int": 7285
+   },
+   "mysekaiCharacterTalkConditionGroupId": {
+    "int": 7285
+   },
+   "mysekaiSiteGroupId": {
+    "int": 7285
+   },
+   "mysekaiCharacterTalkTermId": {
+    "int": 7285
+   },
+   "characterArchiveMysekaiCharacterTalkGroupId": {
+    "int": 7285
+   },
+   "assetbundleName": {
+    "str": 7285
+   },
+   "lua": {
+    "str": 7285
+   },
+   "isEnabledForMulti": {
+    "bool": 7285
+   }
+  }
+ },
+ "mysekaiColorfulPass": {
+  "kind": "object",
+  "keys": [
+   "expireDays",
+   "id",
+   "mysekaiConvertFixtureConvertMinutesDecreaseRate",
+   "mysekaiSiteHousingPresetSlotExpireDays"
+  ]
+ },
+ "mysekaiConvertFixtureLevelReleases": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "mysekaiConvertFixtureLevel": {
+    "int": 1
+   },
+   "mysekaiConvertFixtureLevelReleaseType": {
+    "str": 1
+   }
+  }
+ },
+ "mysekaiConvertFixtureLevels": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "level": {
+    "int": 3
+   }
+  }
+ },
+ "mysekaiConvertFixtureSlot": {
+  "kind": "object",
+  "keys": [
+   "id",
+   "slotNoLowerLimit",
+   "slotNoUpperLimit",
+   "slotNoUpperLimitForMysekaiColorfulPass"
+  ]
+ },
+ "mysekaiConvertItemObtainMysekaiBlueprintChoices": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 5
+   },
+   "name": {
+    "str": 5
+   },
+   "mysekaiFixtureMainGenreGroupId": {
+    "int": 5
+   }
+  }
+ },
+ "mysekaiConvertItemObtainMysekaiBlueprints": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "mysekaiConvertItemObtainMysekaiBlueprintType": {
+    "str": 3
+   },
+   "quantity": {
+    "int": 3
+   }
+  }
+ },
+ "mysekaiConvertItemObtainMysekaiMusicRecords": {
+  "kind": "array",
+  "rows": 2,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2
+   },
+   "mysekaiConvertItemObtainMysekaiMusicRecordType": {
+    "str": 2
+   },
+   "quantity": {
+    "int": 2
+   }
+  }
+ },
+ "mysekaiConvertItemTabs": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 5
+   },
+   "mysekaiConvertItemTabType": {
+    "str": 5
+   },
+   "seq": {
+    "int": 5
+   },
+   "name": {
+    "str": 5
+   },
+   "assetbundleName": {
+    "str": 5
+   }
+  }
+ },
+ "mysekaiConvertItems": {
+  "kind": "array",
+  "rows": 54,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 54
+   },
+   "mysekaiConvertItemTabId": {
+    "int": 54
+   },
+   "consumeResourceBoxId": {
+    "int": 54
+   },
+   "mysekaiConvertItemObtainType": {
+    "str": 54
+   },
+   "externalId": {
+    "int": 54
+   },
+   "requiredConvertFixtureLevel": {
+    "int": 54
+   },
+   "convertMinutes": {
+    "int": 54
+   },
+   "refreshCycle": {
+    "str": 54
+   },
+   "onceConvertLimit": {
+    "int": 54
+   },
+   "convertLimit": {
+    "int": 4
+   },
+   "startAt": {
+    "int": 5
+   },
+   "endAt": {
+    "int": 5
+   }
+  }
+ },
+ "mysekaiCustomFixtures": {
+  "kind": "array",
+  "rows": 57,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 57
+   },
+   "mysekaiFixtureId": {
+    "int": 57
+   },
+   "mysekaiCustomFixtureType": {
+    "str": 57
+   },
+   "mysekaiCustomFixtureOrnamentType": {
+    "str": 57
+   },
+   "customProfileResourceCollectionType": {
+    "str": 44
+   },
+   "width": {
+    "int": 57
+   },
+   "height": {
+    "int": 57
+   },
+   "depth": {
+    "int": 57
+   },
+   "baseAssetBundleName": {
+    "str": 57
+   },
+   "ornamentAssetBundleName": {
+    "str": 57
+   }
+  }
+ },
+ "mysekaiCutScenes": {
+  "kind": "array",
+  "rows": 96,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 96
+   },
+   "timelineAssetbundleName": {
+    "str": 96
+   },
+   "mysekaiCutSceneConditionType": {
+    "str": 96
+   },
+   "externalId": {
+    "int": 96
+   }
+  }
+ },
+ "mysekaiFixtureCharacter2ds": {
+  "kind": "array",
+  "rows": 4,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 4
+   },
+   "mysekaiFixtureId": {
+    "int": 4
+   },
+   "character2dId": {
+    "int": 4
+   }
+  }
+ },
+ "mysekaiFixtureDisassembleResources": {
+  "kind": "array",
+  "rows": 130,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 130
+   },
+   "mysekaiFixtureId": {
+    "int": 130
+   },
+   "resourceBoxId": {
+    "int": 130
+   }
+  }
+ },
+ "mysekaiFixtureFootsteps": {
+  "kind": "array",
+  "rows": 8,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 8
+   },
+   "walkCue": {
+    "str": 8
+   },
+   "runCue": {
+    "str": 8
+   }
+  }
+ },
+ "mysekaiFixtureGameCharacterGroupPerformanceBonuses": {
+  "kind": "array",
+  "rows": 78,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 78
+   },
+   "mysekaiFixtureGameCharacterGroupId": {
+    "int": 78
+   },
+   "bonusRate": {
+    "int": 78
+   }
+  }
+ },
+ "mysekaiFixtureGameCharacterGroups": {
+  "kind": "array",
+  "rows": 78,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 78
+   },
+   "groupId": {
+    "int": 78
+   },
+   "gameCharacterId": {
+    "int": 78
+   }
+  }
+ },
+ "mysekaiFixtureGameCharacterPerformanceBonusLimit": {
+  "kind": "object",
+  "keys": [
+   "bonusRateLimit",
+   "id"
+  ]
+ },
+ "mysekaiFixtureIdleTimelines": {
+  "kind": "array",
+  "rows": 28,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 28
+   },
+   "mysekaiFixtureId": {
+    "int": 28
+   },
+   "mysekaiFixtureIdleTimelineType": {
+    "str": 28
+   },
+   "assetbundleName": {
+    "str": 28
+   },
+   "lotteryWeight": {
+    "int": 28
+   }
+  }
+ },
+ "mysekaiFixtureLabels": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "mysekaiFixtureLabelType": {
+    "str": 3
+   },
+   "name": {
+    "str": 3
+   }
+  }
+ },
+ "mysekaiFixtureMainGenres": {
+  "kind": "array",
+  "rows": 33,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 33
+   },
+   "name": {
+    "str": 33
+   },
+   "mysekaiFixtureMainGenreType": {
+    "str": 33
+   },
+   "assetbundleName": {
+    "str": 33
+   },
+   "groupId": {
+    "int": 8
+   }
+  }
+ },
+ "mysekaiFixtureMysekaiFixtureLabelRelations": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "mysekaiFixtureId": {
+    "int": 3
+   },
+   "mysekaiFixtureLabelId": {
+    "int": 3
+   }
+  }
+ },
+ "mysekaiFixtureOnlyDisassembleMaterials": {
+  "kind": "array",
+  "rows": 38,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 38
+   },
+   "mysekaiFixtureId": {
+    "int": 38
+   },
+   "mysekaiMaterialId": {
+    "int": 38
+   },
+   "seq": {
+    "int": 38
+   },
+   "quantity": {
+    "int": 38
+   }
+  }
+ },
+ "mysekaiFixturePlants": {
+  "kind": "array",
+  "rows": 19,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 19
+   },
+   "beforeMysekaiFixtureId": {
+    "int": 19
+   },
+   "afterMysekaiFixtureId": {
+    "int": 19
+   },
+   "growthMin": {
+    "int": 19
+   }
+  }
+ },
+ "mysekaiFixturePlayerTimelines": {
+  "kind": "array",
+  "rows": 170,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 170
+   },
+   "mysekaiFixtureId": {
+    "int": 170
+   },
+   "actionPoint": {
+    "int": 170
+   },
+   "assetbundleName": {
+    "str": 170
+   }
+  }
+ },
+ "mysekaiFixturePossessions": {
+  "kind": "array",
+  "rows": 10,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 10
+   },
+   "level": {
+    "int": 10
+   },
+   "possessionLimit": {
+    "int": 10
+   }
+  }
+ },
+ "mysekaiFixturePutLimitLevels": {
+  "kind": "array",
+  "rows": 18,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 18
+   },
+   "level": {
+    "int": 18
+   },
+   "putCostLimit": {
+    "int": 18
+   },
+   "mysekaiSiteCategory": {
+    "str": 18
+   }
+  }
+ },
+ "mysekaiFixturePutSounds": {
+  "kind": "array",
+  "rows": 18,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 18
+   },
+   "assetbundleName": {
+    "str": 18
+   }
+  }
+ },
+ "mysekaiFixtureSubGenres": {
+  "kind": "array",
+  "rows": 36,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 36
+   },
+   "name": {
+    "str": 36
+   },
+   "mysekaiFixtureSubGenreType": {
+    "str": 36
+   },
+   "assetbundleName": {
+    "str": 36
+   }
+  }
+ },
+ "mysekaiFixtureTabViews": {
+  "kind": "array",
+  "rows": 163,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 163
+   },
+   "mysekaiFixtureTabViewType": {
+    "str": 163
+   },
+   "mysekaiFixtureMainGenreId": {
+    "int": 163
+   },
+   "seq": {
+    "int": 163
+   },
+   "mysekaiFixtureSubGenreId": {
+    "int": 90
+   }
+  }
+ },
+ "mysekaiFixtureTags": {
+  "kind": "array",
+  "rows": 1687,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1687
+   },
+   "name": {
+    "str": 1687
+   },
+   "pronunciation": {
+    "str": 1687
+   },
+   "mysekaiFixtureTagType": {
+    "str": 1687
+   },
+   "externalId": {
+    "int": 32
+   }
+  }
+ },
+ "mysekaiFixtures": {
+  "kind": "array",
+  "rows": 1558,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1558
+   },
+   "mysekaiFixtureType": {
+    "str": 1558
+   },
+   "name": {
+    "str": 1558
+   },
+   "pronunciation": {
+    "str": 1558
+   },
+   "flavorText": {
+    "str": 1558
+   },
+   "seq": {
+    "int": 1558
+   },
+   "gridSize": {
+    "object": 1558
+   },
+   "mysekaiFixtureMainGenreId": {
+    "int": 1558
+   },
+   "mysekaiFixtureSubGenreId": {
+    "int": 1542
+   },
+   "mysekaiFixtureHandleType": {
+    "str": 1558
+   },
+   "mysekaiSettableSiteType": {
+    "str": 1558
+   },
+   "mysekaiSettableLayoutType": {
+    "str": 1558
+   },
+   "mysekaiFixturePutType": {
+    "str": 1558
+   },
+   "mysekaiFixtureAnotherColors": {
+    "list": 1558
+   },
+   "mysekaiFixturePutSoundId": {
+    "int": 1558
+   },
+   "mysekaiFixtureFootstepId": {
+    "int": 87
+   },
+   "mysekaiFixtureTagGroup": {
+    "object": 1558
+   },
+   "isAssembled": {
+    "bool": 1558
+   },
+   "isDisassembled": {
+    "bool": 1558
+   },
+   "mysekaiFixturePlayerActionType": {
+    "str": 1558
+   },
+   "isGameCharacterAction": {
+    "bool": 1558
+   },
+   "assetbundleName": {
+    "str": 1558
+   },
+   "firstPutCost": {
+    "int": 1558
+   },
+   "secondPutCost": {
+    "int": 1558
+   },
+   "colorCode": {
+    "str": 477
+   },
+   "mysekaiFixtureGameCharacterGroupPerformanceBonusId": {
+    "int": 546
+   }
+  }
+ },
+ "mysekaiGameCharacterUnitGroups": {
+  "kind": "array",
+  "rows": 3247,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3247
+   },
+   "gameCharacterUnitId1": {
+    "int": 3247
+   },
+   "gameCharacterUnitId2": {
+    "int": 3191
+   },
+   "gameCharacterUnitId3": {
+    "int": 2951
+   },
+   "gameCharacterUnitId4": {
+    "int": 2331
+   },
+   "gameCharacterUnitId5": {
+    "int": 1266
+   }
+  }
+ },
+ "mysekaiGateCharacterLotteries": {
+  "kind": "array",
+  "rows": 30,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 30
+   },
+   "mysekaiGateId": {
+    "int": 30
+   },
+   "gameCharacterUnitId": {
+    "int": 30
+   },
+   "visitableMysekaiGateLevel": {
+    "int": 30
+   }
+  }
+ },
+ "mysekaiGateCharacterVisitCountRates": {
+  "kind": "array",
+  "rows": 40,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 40
+   },
+   "characterCount1SpawnRate": {
+    "float": 40
+   },
+   "characterCount2SpawnRate": {
+    "float": 40
+   },
+   "characterCount3SpawnRate": {
+    "float": 40
+   },
+   "characterCount4SpawnRate": {
+    "float": 40
+   },
+   "characterCount5SpawnRate": {
+    "float": 40
+   }
+  }
+ },
+ "mysekaiGateCommonSkins": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "name": {
+    "str": 3
+   },
+   "assetbundleName": {
+    "str": 3
+   }
+  }
+ },
+ "mysekaiGateLevels": {
+  "kind": "array",
+  "rows": 200,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 200
+   },
+   "mysekaiGateId": {
+    "int": 200
+   },
+   "level": {
+    "int": 200
+   },
+   "mysekaiGateMaterialGroupId": {
+    "int": 200
+   },
+   "mysekaiGateCharacterVisitCountRateId": {
+    "int": 200
+   },
+   "powerBonusRate": {
+    "float": 200
+   }
+  }
+ },
+ "mysekaiGateMaterialGroups": {
+  "kind": "array",
+  "rows": 1000,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1000
+   },
+   "groupId": {
+    "int": 1000
+   },
+   "mysekaiMaterialId": {
+    "int": 1000
+   },
+   "quantity": {
+    "int": 1000
+   }
+  }
+ },
+ "mysekaiGateRefreshSchedules": {
+  "kind": "array",
+  "rows": 2,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2
+   },
+   "fromHour": {
+    "int": 2
+   },
+   "fromMinute": {
+    "int": 2
+   },
+   "toHour": {
+    "int": 2
+   },
+   "toMinute": {
+    "int": 2
+   }
+  }
+ },
+ "mysekaiGateSkins": {
+  "kind": "array",
+  "rows": 9,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 9
+   },
+   "mysekaiGateSkinType": {
+    "str": 9
+   },
+   "mysekaiGateSkinTypeId": {
+    "int": 9
+   },
+   "mysekaiGateMaterialGroupId": {
+    "int": 9
+   }
+  }
+ },
+ "mysekaiGateUnitSkins": {
+  "kind": "array",
+  "rows": 6,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 6
+   },
+   "unit": {
+    "str": 6
+   },
+   "name": {
+    "str": 6
+   },
+   "assetbundleName": {
+    "str": 6
+   }
+  }
+ },
+ "mysekaiGates": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 5
+   },
+   "unit": {
+    "str": 5
+   },
+   "name": {
+    "str": 5
+   },
+   "assetbundleName": {
+    "str": 5
+   }
+  }
+ },
+ "mysekaiHousingCompetitionLotteryHours": {
+  "kind": "array",
+  "rows": 2,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2
+   },
+   "hour": {
+    "int": 2
+   }
+  }
+ },
+ "mysekaiHousingCompetitionReviewRanks": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "rank": {
+    "int": 1
+   }
+  }
+ },
+ "mysekaiHousingCompetitions": {
+  "kind": "array",
+  "rows": 33,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 33
+   },
+   "name": {
+    "str": 33
+   },
+   "description": {
+    "str": 33
+   },
+   "submitStartAt": {
+    "int": 33
+   },
+   "reviewStartAt": {
+    "int": 33
+   },
+   "submitEndAt": {
+    "int": 33
+   },
+   "aggregateAt": {
+    "int": 33
+   },
+   "backgroundImageAssetbundleFileName": {
+    "str": 33
+   },
+   "backNumberAccentColorCode": {
+    "str": 33
+   },
+   "mysekaiHousingCompetitionReviewRankId": {
+    "int": 7
+   }
+  }
+ },
+ "mysekaiHousingExhibitions": {
+  "kind": "array",
+  "rows": 6,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 6
+   },
+   "displayUserName": {
+    "str": 6
+   },
+   "startAt": {
+    "int": 6
+   }
+  }
+ },
+ "mysekaiItemTabs": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "mysekaiItemTypes": {
+    "list": 1
+   },
+   "name": {
+    "str": 1
+   },
+   "assetbundleName": {
+    "str": 1
+   }
+  }
+ },
+ "mysekaiItems": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 5
+   },
+   "seq": {
+    "int": 5
+   },
+   "mysekaiItemType": {
+    "str": 5
+   },
+   "name": {
+    "str": 5
+   },
+   "pronunciation": {
+    "str": 5
+   },
+   "description": {
+    "str": 5
+   },
+   "iconAssetbundleName": {
+    "str": 5
+   }
+  }
+ },
+ "mysekaiLimitedBlueprints": {
+  "kind": "array",
+  "rows": 0,
+  "id_unique": false,
+  "fields": {}
+ },
+ "mysekaiLiveMissionRewardGameCharacters": {
+  "kind": "array",
+  "rows": 156,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 156
+   },
+   "groupId": {
+    "int": 156
+   },
+   "gameCharacterId": {
+    "int": 156
+   },
+   "name": {
+    "str": 156
+   },
+   "mysekaiLiveMissionRewardMysekaiFixtureGroupId": {
+    "int": 156
+   }
+  }
+ },
+ "mysekaiLiveMissionRewardMysekaiFixtures": {
+  "kind": "array",
+  "rows": 416,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 416
+   },
+   "groupId": {
+    "int": 416
+   },
+   "mysekaiFixtureId": {
+    "int": 416
+   }
+  }
+ },
+ "mysekaiMaterialGameCharacterRelations": {
+  "kind": "array",
+  "rows": 26,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 26
+   },
+   "groupId": {
+    "int": 26
+   },
+   "mysekaiMaterialId": {
+    "int": 26
+   },
+   "gameCharacterId": {
+    "int": 26
+   }
+  }
+ },
+ "mysekaiMaterialPossessions": {
+  "kind": "array",
+  "rows": 11,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 11
+   },
+   "level": {
+    "int": 11
+   },
+   "possessionLimit": {
+    "int": 11
+   }
+  }
+ },
+ "mysekaiMaterialTabs": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 5
+   },
+   "mysekaiMaterialType": {
+    "str": 5
+   },
+   "name": {
+    "str": 5
+   },
+   "assetbundleName": {
+    "str": 5
+   }
+  }
+ },
+ "mysekaiMaterials": {
+  "kind": "array",
+  "rows": 89,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 89
+   },
+   "seq": {
+    "int": 89
+   },
+   "mysekaiMaterialType": {
+    "str": 89
+   },
+   "name": {
+    "str": 89
+   },
+   "pronunciation": {
+    "str": 89
+   },
+   "description": {
+    "str": 89
+   },
+   "mysekaiMaterialRarityType": {
+    "str": 89
+   },
+   "iconAssetbundleName": {
+    "str": 89
+   },
+   "modelAssetbundleName": {
+    "str": 63
+   },
+   "mysekaiSiteIds": {
+    "list": 89
+   },
+   "mysekaiPhenomenaGroupId": {
+    "int": 11
+   }
+  }
+ },
+ "mysekaiMissionMysekaiFixtureGroups": {
+  "kind": "array",
+  "rows": 8,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 8
+   },
+   "groupId": {
+    "int": 8
+   },
+   "mysekaiFixtureId": {
+    "int": 8
+   }
+  }
+ },
+ "mysekaiMissionPasses": {
+  "kind": "array",
+  "rows": 21,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 21
+   },
+   "liveMissionPeriodId": {
+    "int": 21
+   },
+   "mysekaiLiveMissionRewardGameCharacterGroupId": {
+    "int": 21
+   },
+   "assetbundleName": {
+    "str": 21
+   }
+  }
+ },
+ "mysekaiMusicRecordCategories": {
+  "kind": "array",
+  "rows": 8,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 8
+   },
+   "name": {
+    "str": 8
+   },
+   "seq": {
+    "int": 8
+   },
+   "mysekaiMusicTrackType": {
+    "str": 8
+   },
+   "unit": {
+    "str": 8
+   }
+  }
+ },
+ "mysekaiMusicRecords": {
+  "kind": "array",
+  "rows": 912,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 912
+   },
+   "mysekaiMusicTrackType": {
+    "str": 912
+   },
+   "externalId": {
+    "int": 912
+   }
+  }
+ },
+ "mysekaiNormalMissionRewardMysekaiRankObtainedExps": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "quantity": {
+    "int": 1
+   }
+  }
+ },
+ "mysekaiNormalMissionRewards": {
+  "kind": "array",
+  "rows": 292,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 292
+   },
+   "mysekaiNormalMissionId": {
+    "int": 292
+   },
+   "seq": {
+    "int": 292
+   },
+   "mysekaiNormalMissionRewardType": {
+    "str": 292
+   },
+   "externalId": {
+    "int": 292
+   }
+  }
+ },
+ "mysekaiNormalMissionSheets": {
+  "kind": "array",
+  "rows": 61,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 61
+   },
+   "seq": {
+    "int": 61
+   },
+   "name": {
+    "str": 61
+   }
+  }
+ },
+ "mysekaiNormalMissions": {
+  "kind": "array",
+  "rows": 219,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 219
+   },
+   "mysekaiNormalMissionSheetId": {
+    "int": 219
+   },
+   "seq": {
+    "int": 219
+   },
+   "sentence": {
+    "str": 219
+   },
+   "mysekaiNormalMissionType": {
+    "str": 219
+   },
+   "mysekaiNormalMissionCategory": {
+    "str": 219
+   },
+   "requirement1": {
+    "int": 219
+   },
+   "conditionValue1": {
+    "int": 99
+   },
+   "conditionValue2": {
+    "int": 10
+   },
+   "requirement2": {
+    "int": 1
+   }
+  }
+ },
+ "mysekaiPhenomenaBackgroundColors": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 5
+   },
+   "baseColor": {
+    "str": 5
+   },
+   "groundColor": {
+    "str": 5
+   },
+   "gradationColor": {
+    "str": 5
+   },
+   "cornerColor": {
+    "str": 5
+   },
+   "groundHighlightColor": {
+    "str": 5
+   }
+  }
+ },
+ "mysekaiPhenomenaBgms": {
+  "kind": "array",
+  "rows": 9,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 9
+   },
+   "mysekaiPhenomenaId": {
+    "int": 9
+   },
+   "assetbundleName": {
+    "str": 9
+   },
+   "cue": {
+    "str": 9
+   }
+  }
+ },
+ "mysekaiPhenomenaGroups": {
+  "kind": "array",
+  "rows": 19,
+  "id_unique": false,
+  "fields": {
+   "groupId": {
+    "int": 19
+   },
+   "mysekaiPhenomenaId": {
+    "int": 19
+   }
+  }
+ },
+ "mysekaiPhenomenaTimePeriodTypeIntValues": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "mysekaiPhenomenaTimePeriodType": {
+    "str": 3
+   }
+  }
+ },
+ "mysekaiPhenomenas": {
+  "kind": "array",
+  "rows": 17,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 17
+   },
+   "mysekaiPhenomenaBrightnessType": {
+    "str": 17
+   },
+   "name": {
+    "str": 17
+   },
+   "englishName": {
+    "str": 17
+   },
+   "description": {
+    "str": 17
+   },
+   "mysekaiPhenomenaTimePeriodType": {
+    "str": 17
+   },
+   "mysekaiPhenomenaBackgroundColorId": {
+    "int": 17
+   },
+   "assetbundleName": {
+    "str": 17
+   },
+   "rampTextureAssetbundleName": {
+    "str": 17
+   },
+   "iconAssetbundleName": {
+    "str": 17
+   }
+  }
+ },
+ "mysekaiPhotoDecorations": {
+  "kind": "array",
+  "rows": 12,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 12
+   },
+   "name": {
+    "str": 12
+   },
+   "seq": {
+    "int": 12
+   },
+   "description": {
+    "str": 12
+   },
+   "assetbundleName": {
+    "str": 12
+   }
+  }
+ },
+ "mysekaiPhotoEffects": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "mysekaiPhotoEffectType": {
+    "str": 3
+   },
+   "assetbundleName": {
+    "str": 3
+   }
+  }
+ },
+ "mysekaiPhotoGameCharacterUnitCalls": {
+  "kind": "array",
+  "rows": 90,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 90
+   },
+   "gameCharacterUnitId": {
+    "int": 90
+   },
+   "seq": {
+    "int": 90
+   },
+   "motionName": {
+    "str": 90
+   },
+   "expressionEyeName": {
+    "str": 90
+   },
+   "expressionMouthName": {
+    "str": 90
+   }
+  }
+ },
+ "mysekaiRankObtainedExps": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "mysekaiRankObtainedExpType": {
+    "str": 1
+   },
+   "quantity": {
+    "int": 1
+   }
+  }
+ },
+ "mysekaiRankReleases": {
+  "kind": "array",
+  "rows": 27,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 27
+   },
+   "mysekaiRank": {
+    "int": 27
+   },
+   "mysekaiRankRelaseType": {
+    "str": 27
+   },
+   "externalId": {
+    "int": 27
+   }
+  }
+ },
+ "mysekaiRanks": {
+  "kind": "array",
+  "rows": 10,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 10
+   },
+   "mysekaiRank": {
+    "int": 10
+   },
+   "totalExp": {
+    "int": 10
+   }
+  }
+ },
+ "mysekaiRecycleResources": {
+  "kind": "array",
+  "rows": 97,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 97
+   },
+   "resourceType": {
+    "str": 97
+   },
+   "resourceId": {
+    "int": 97
+   },
+   "resourceBoxId": {
+    "int": 97
+   }
+  }
+ },
+ "mysekaiRefreshTimePeriods": {
+  "kind": "array",
+  "rows": 2,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2
+   },
+   "startHour": {
+    "int": 2
+   },
+   "endHour": {
+    "int": 2
+   }
+  }
+ },
+ "mysekaiReleaseConditionIcons": {
+  "kind": "array",
+  "rows": 7,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 7
+   },
+   "mysekaiReleaseConditionType": {
+    "str": 7
+   },
+   "assetbundleName": {
+    "str": 7
+   }
+  }
+ },
+ "mysekaiReleaseElements": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "mysekaiReleaseElementType": {
+    "str": 1
+   }
+  }
+ },
+ "mysekaiSiteBgms": {
+  "kind": "array",
+  "rows": 28,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 28
+   },
+   "mysekaiSiteId": {
+    "int": 28
+   },
+   "mysekaiPhenomenaBrightnessType": {
+    "str": 28
+   },
+   "assetbundleName": {
+    "str": 28
+   },
+   "cue": {
+    "str": 28
+   }
+  }
+ },
+ "mysekaiSiteFootsteps": {
+  "kind": "array",
+  "rows": 8,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 8
+   },
+   "red": {
+    "int": 8
+   },
+   "green": {
+    "int": 8
+   },
+   "blue": {
+    "int": 8
+   },
+   "walkCue": {
+    "str": 8
+   },
+   "runCue": {
+    "str": 8
+   }
+  }
+ },
+ "mysekaiSiteGroups": {
+  "kind": "array",
+  "rows": 12,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 12
+   },
+   "groupId": {
+    "int": 12
+   },
+   "mysekaiSiteId": {
+    "int": 12
+   }
+  }
+ },
+ "mysekaiSiteHarvestFixtures": {
+  "kind": "array",
+  "rows": 66,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 66
+   },
+   "mysekaiSiteHarvestFixtureType": {
+    "str": 66
+   },
+   "hp": {
+    "int": 66
+   },
+   "lastAttackStamina": {
+    "int": 66
+   },
+   "mysekaiSiteHarvestFixtureRarityType": {
+    "str": 66
+   },
+   "assetbundleName": {
+    "str": 66
+   }
+  }
+ },
+ "mysekaiSiteHarvestUnavailableSpots": {
+  "kind": "array",
+  "rows": 232,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 232
+   },
+   "mysekaiSiteId": {
+    "int": 232
+   },
+   "seq": {
+    "int": 232
+   },
+   "startX": {
+    "int": 232
+   },
+   "startZ": {
+    "int": 232
+   },
+   "width": {
+    "int": 232
+   },
+   "height": {
+    "int": 232
+   }
+  }
+ },
+ "mysekaiSiteHousingLayoutUnavailableZones": {
+  "kind": "array",
+  "rows": 10,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 10
+   },
+   "mysekaiSiteLayoutId": {
+    "int": 10
+   },
+   "startX": {
+    "int": 10
+   },
+   "startY": {
+    "int": 10
+   },
+   "startZ": {
+    "int": 10
+   },
+   "width": {
+    "int": 10
+   },
+   "height": {
+    "int": 10
+   },
+   "depth": {
+    "int": 10
+   }
+  }
+ },
+ "mysekaiSiteHousingPreset": {
+  "kind": "object",
+  "keys": [
+   "id",
+   "slotNoLowerLimit",
+   "slotNoUpperLimit",
+   "slotNoUpperLimitForMysekaiColorfulPass"
+  ]
+ },
+ "mysekaiSiteHousingPresetGroups": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "name": {
+    "str": 3
+   }
+  }
+ },
+ "mysekaiSiteLayouts": {
+  "kind": "array",
+  "rows": 62,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 62
+   },
+   "mysekaiSiteLevelId": {
+    "int": 62
+   },
+   "mysekaiLayoutType": {
+    "str": 62
+   },
+   "width": {
+    "int": 62
+   },
+   "height": {
+    "int": 62
+   },
+   "depth": {
+    "int": 62
+   }
+  }
+ },
+ "mysekaiSiteLevels": {
+  "kind": "array",
+  "rows": 17,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 17
+   },
+   "mysekaiSiteId": {
+    "int": 17
+   },
+   "level": {
+    "int": 17
+   },
+   "characterEntryMaxNum": {
+    "int": 12
+   }
+  }
+ },
+ "mysekaiSiteMysekaiPhenomenaSounds": {
+  "kind": "array",
+  "rows": 16,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 16
+   },
+   "mysekaiSiteId": {
+    "int": 16
+   },
+   "mysekaiPhenomenaSoundConditionType": {
+    "str": 16
+   },
+   "cue": {
+    "str": 16
+   },
+   "mysekaiPhenomenaId": {
+    "int": 12
+   }
+  }
+ },
+ "mysekaiSites": {
+  "kind": "array",
+  "rows": 9,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 9
+   },
+   "mysekaiSiteType": {
+    "str": 9
+   },
+   "mysekaiSiteCategory": {
+    "str": 9
+   },
+   "assetbundleName": {
+    "str": 9
+   },
+   "name": {
+    "str": 9
+   },
+   "positionX": {
+    "int": 9
+   },
+   "positionY": {
+    "int": 9
+   },
+   "positionZ": {
+    "int": 9
+   },
+   "isBase": {
+    "bool": 9
+   },
+   "isEnabledForMulti": {
+    "bool": 9
+   },
+   "presetGroupId": {
+    "int": 4
+   }
+  }
+ },
+ "mysekaiStaminaRecovery": {
+  "kind": "object",
+  "keys": [
+   "boostQuantity",
+   "id",
+   "recoveryBoostStamina"
+  ]
+ },
+ "mysekaiStaminas": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "mysekaiStaminaType": {
+    "str": 3
+   },
+   "maxStamina": {
+    "int": 3
+   }
+  }
+ },
+ "mysekaiSystemFixtureTypeIcons": {
+  "kind": "array",
+  "rows": 9,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 9
+   },
+   "mysekaiSystemFixtureType": {
+    "str": 9
+   },
+   "assetBundleName": {
+    "str": 9
+   }
+  }
+ },
+ "mysekaiSystemFixtures": {
+  "kind": "array",
+  "rows": 93,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 93
+   },
+   "mysekaiFixtureId": {
+    "int": 93
+   },
+   "mysekaiSystemFixtureType": {
+    "str": 93
+   },
+   "externalId": {
+    "int": 26
+   }
+  }
+ },
+ "mysekaiToolTabs": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "mysekaiToolType": {
+    "str": 3
+   },
+   "name": {
+    "str": 3
+   },
+   "assetbundleName": {
+    "str": 3
+   }
+  }
+ },
+ "mysekaiTools": {
+  "kind": "array",
+  "rows": 8,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 8
+   },
+   "seq": {
+    "int": 8
+   },
+   "mysekaiToolType": {
+    "str": 8
+   },
+   "toolLevel": {
+    "int": 8
+   },
+   "name": {
+    "str": 8
+   },
+   "pronunciation": {
+    "str": 8
+   },
+   "description": {
+    "str": 8
+   },
+   "assetbundleName": {
+    "str": 8
+   },
+   "spriteName": {
+    "str": 8
+   },
+   "attackPower": {
+    "int": 8
+   },
+   "maxDurability": {
+    "int": 8
+   },
+   "coolTimeMicroSeconds": {
+    "float": 8
+   }
+  }
+ },
+ "mysekaiTutorialCutScenes": {
+  "kind": "array",
+  "rows": 20,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 20
+   },
+   "timelineAssetbundleName": {
+    "str": 20
+   }
+  }
+ },
+ "mysekaiTutorialMysekaiCharacterTalkFixtureUniques": {
+  "kind": "array",
+  "rows": 231,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 231
+   },
+   "mysekaiCharacterTalkId": {
+    "int": 231
+   }
+  }
+ },
+ "mysekaiTutorialMysekaiSiteHarvestFixtureGroups": {
+  "kind": "array",
+  "rows": 23,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 23
+   },
+   "groupId": {
+    "int": 23
+   },
+   "mysekaiSiteHarvestFixtureId": {
+    "int": 23
+   }
+  }
+ },
+ "mysekaiTutorialMysekaiStaminaLimits": {
+  "kind": "array",
+  "rows": 36,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 36
+   },
+   "groupId": {
+    "int": 36
+   },
+   "mysekaiTutorialMysekaiSiteHarvestFixtureGroupId": {
+    "int": 36
+   },
+   "staminaLimit": {
+    "int": 36
+   }
+  }
+ },
+ "mysekaiTutorialTalks": {
+  "kind": "array",
+  "rows": 104,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 104
+   },
+   "assetbundleName": {
+    "str": 104
+   },
+   "lua": {
+    "str": 104
+   },
+   "mysekaiCharacterTalkTweetId": {
+    "int": 58
+   }
+  }
+ },
+ "mysekaiTutorialUseResources": {
+  "kind": "array",
+  "rows": 70,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 70
+   },
+   "resourceType": {
+    "str": 70
+   },
+   "resourceId": {
+    "int": 70
+   },
+   "possessionLimit": {
+    "int": 18
+   }
+  }
+ },
+ "ngWords": {
+  "kind": "array",
+  "rows": 15751,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 15751
+   },
+   "word": {
+    "str": 15751
+   }
+  }
+ },
+ "normalMissions": {
+  "kind": "array",
+  "rows": 28,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 28
+   },
+   "seq": {
+    "int": 28
+   },
+   "normalMissionType": {
+    "str": 28
+   },
+   "requirement": {
+    "int": 28
+   },
+   "sentence": {
+    "str": 28
+   },
+   "rewards": {
+    "list": 28
+   }
+  }
+ },
+ "offlineEvents": {
+  "kind": "array",
+  "rows": 7,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 7
+   },
+   "name": {
+    "str": 7
+   },
+   "displayStartAt": {
+    "int": 7
+   },
+   "entryEvaluationStartAt": {
+    "int": 7
+   },
+   "entryStartAt": {
+    "int": 7
+   },
+   "entryEndAt": {
+    "int": 7
+   },
+   "conditionContinuousBuyHighTierCount": {
+    "int": 7
+   },
+   "url": {
+    "str": 7
+   }
+  }
+ },
+ "omikujiCosts": {
+  "kind": "array",
+  "rows": 10,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 10
+   },
+   "omikujiGroupId": {
+    "int": 10
+   },
+   "seq": {
+    "int": 10
+   },
+   "resourceType": {
+    "str": 10
+   },
+   "resourceQuantity": {
+    "int": 10
+   }
+  }
+ },
+ "omikujiGroups": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 5
+   },
+   "name": {
+    "str": 5
+   },
+   "summary": {
+    "str": 5
+   },
+   "description": {
+    "str": 5
+   },
+   "assetbundleName": {
+    "str": 5
+   },
+   "appealAssetbundleName": {
+    "str": 5
+   },
+   "soundAssetbundleName": {
+    "str": 5
+   }
+  }
+ },
+ "omikujiRates": {
+  "kind": "array",
+  "rows": 35,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 35
+   },
+   "omikujiGroupId": {
+    "int": 35
+   },
+   "fortuneType": {
+    "str": 35
+   },
+   "rate": {
+    "float": 35
+   }
+  }
+ },
+ "omikujiRewards": {
+  "kind": "array",
+  "rows": 10,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 10
+   },
+   "omikujiGroupId": {
+    "int": 10
+   },
+   "seq": {
+    "int": 10
+   },
+   "resourceType": {
+    "str": 10
+   },
+   "resourceId": {
+    "int": 10
+   },
+   "resourceQuantity": {
+    "int": 10
+   }
+  }
+ },
+ "omikujis": {
+  "kind": "array",
+  "rows": 210,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 210
+   },
+   "omikujiGroupId": {
+    "int": 210
+   },
+   "unit": {
+    "str": 210
+   },
+   "fortuneType": {
+    "str": 210
+   },
+   "summary": {
+    "str": 210
+   },
+   "title1": {
+    "str": 210
+   },
+   "description1": {
+    "str": 210
+   },
+   "title2": {
+    "str": 210
+   },
+   "description2": {
+    "str": 210
+   },
+   "title3": {
+    "str": 210
+   },
+   "description3": {
+    "str": 210
+   },
+   "unitAssetbundleName": {
+    "str": 210
+   },
+   "fortuneAssetbundleName": {
+    "str": 210
+   },
+   "omikujiCoverAssetbundleName": {
+    "str": 210
+   },
+   "unitFilePath": {
+    "str": 210
+   },
+   "fortuneFilePath": {
+    "str": 210
+   },
+   "omikujiCoverFilePath": {
+    "str": 210
+   }
+  }
+ },
+ "oneTimeBehaviors": {
+  "kind": "array",
+  "rows": 8,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 8
+   },
+   "oneTimeBehaviorType": {
+    "str": 8
+   },
+   "releaseConditionId": {
+    "int": 8
+   },
+   "releaseConditionId2": {
+    "int": 1
+   }
+  }
+ },
+ "outsideCharacters": {
+  "kind": "array",
+  "rows": 43,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 43
+   },
+   "seq": {
+    "int": 43
+   },
+   "name": {
+    "str": 43
+   }
+  }
+ },
+ "paidVirtualLiveShopItemGroups": {
+  "kind": "array",
+  "rows": 2,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2
+   },
+   "seq": {
+    "int": 2
+   },
+   "paidVirtualLiveShopItemIds": {
+    "list": 2
+   },
+   "name": {
+    "str": 2
+   },
+   "assetbundleName": {
+    "str": 2
+   }
+  }
+ },
+ "paidVirtualLiveShopItems": {
+  "kind": "array",
+  "rows": 240,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 240
+   },
+   "seq": {
+    "int": 240
+   },
+   "paidVirtualLiveShopItemGroupId": {
+    "int": 7
+   },
+   "name": {
+    "str": 240
+   },
+   "resourceBoxId": {
+    "int": 240
+   },
+   "paidVirtualLiveShopItemPurchaseType": {
+    "str": 240
+   },
+   "paidVirtualLiveShopCosts": {
+    "list": 240
+   },
+   "assetbundleName": {
+    "str": 214
+   },
+   "description": {
+    "str": 5
+   }
+  }
+ },
+ "paidVirtualLives": {
+  "kind": "array",
+  "rows": 238,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 238
+   },
+   "virtualLiveId": {
+    "int": 238
+   },
+   "virtualLivePart": {
+    "int": 238
+   },
+   "paidVirtualLiveType": {
+    "str": 238
+   },
+   "units": {
+    "list": 238
+   },
+   "iconAssetbundleName": {
+    "str": 212
+   },
+   "backgroundAssetbundleName": {
+    "str": 212
+   },
+   "isTheater": {
+    "bool": 238
+   }
+  }
+ },
+ "panelMissionCampaigns": {
+  "kind": "array",
+  "rows": 16,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 16
+   },
+   "name": {
+    "str": 16
+   },
+   "assetbundleName": {
+    "str": 16
+   },
+   "bgmAssetbundleName": {
+    "str": 16
+   },
+   "selectableLimit": {
+    "int": 16
+   },
+   "startAt": {
+    "int": 16
+   },
+   "progressEndAt": {
+    "int": 16
+   },
+   "closedAt": {
+    "int": 16
+   },
+   "informationId": {
+    "int": 16
+   },
+   "panelMissionSelectionType": {
+    "str": 16
+   },
+   "panelMissionSheetGroups": {
+    "list": 16
+   },
+   "distributionEndAt": {
+    "int": 13
+   }
+  }
+ },
+ "penlightColors": {
+  "kind": "array",
+  "rows": 32,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 32
+   },
+   "seq": {
+    "int": 32
+   },
+   "name": {
+    "str": 32
+   },
+   "description": {
+    "str": 32
+   },
+   "colorCode": {
+    "str": 32
+   },
+   "characterId": {
+    "int": 26
+   },
+   "unit": {
+    "str": 31
+   }
+  }
+ },
+ "penlightUnits": {
+  "kind": "array",
+  "rows": 122,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 122
+   },
+   "penlightId": {
+    "int": 122
+   },
+   "unit": {
+    "str": 122
+   }
+  }
+ },
+ "penlights": {
+  "kind": "array",
+  "rows": 119,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 119
+   },
+   "seq": {
+    "int": 119
+   },
+   "name": {
+    "str": 119
+   },
+   "pronunciation": {
+    "str": 119
+   },
+   "defaultPenlightColorId": {
+    "int": 119
+   },
+   "assetbundleName": {
+    "str": 119
+   }
+  }
+ },
+ "playLevelScores": {
+  "kind": "array",
+  "rows": 280,
+  "id_unique": false,
+  "fields": {
+   "liveType": {
+    "str": 280
+   },
+   "playLevel": {
+    "int": 280
+   },
+   "s": {
+    "int": 280
+   },
+   "a": {
+    "int": 280
+   },
+   "b": {
+    "int": 280
+   },
+   "c": {
+    "int": 280
+   }
+  }
+ },
+ "playerFrameGroups": {
+  "kind": "array",
+  "rows": 2,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2
+   },
+   "seq": {
+    "int": 2
+   },
+   "name": {
+    "str": 2
+   },
+   "assetbundleName": {
+    "str": 2
+   },
+   "playerFrameType": {
+    "str": 2
+   },
+   "editCount": {
+    "int": 2
+   }
+  }
+ },
+ "playerFrameParts": {
+  "kind": "array",
+  "rows": 26,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 26
+   },
+   "seq": {
+    "int": 26
+   },
+   "playerFrameGroupId": {
+    "int": 26
+   },
+   "gameCharacterId": {
+    "int": 26
+   }
+  }
+ },
+ "playerFrames": {
+  "kind": "array",
+  "rows": 54,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 54
+   },
+   "seq": {
+    "int": 54
+   },
+   "playerFrameGroupId": {
+    "int": 54
+   },
+   "description": {
+    "str": 54
+   },
+   "gameCharacterId": {
+    "int": 52
+   },
+   "partsCount": {
+    "int": 54
+   }
+  }
+ },
+ "playerRankRewards": {
+  "kind": "array",
+  "rows": 901,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 901
+   },
+   "playerRank": {
+    "int": 901
+   },
+   "seq": {
+    "int": 901
+   },
+   "resourceBoxId": {
+    "int": 901
+   }
+  }
+ },
+ "practiceTickets": {
+  "kind": "array",
+  "rows": 81,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 81
+   },
+   "name": {
+    "str": 81
+   },
+   "exp": {
+    "int": 81
+   },
+   "flavorText": {
+    "str": 81
+   },
+   "characterId": {
+    "int": 78
+   }
+  }
+ },
+ "preliminaryTournaments": {
+  "kind": "array",
+  "rows": 19,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 19
+   },
+   "preliminaryTournamentType": {
+    "str": 19
+   },
+   "startAt": {
+    "int": 19
+   },
+   "endAt": {
+    "int": 19
+   },
+   "releaseConditionId": {
+    "int": 19
+   },
+   "preliminaryTournamentCards": {
+    "list": 19
+   },
+   "preliminaryTournamentMusics": {
+    "list": 19
+   }
+  }
+ },
+ "rankMatchBonusPointConditions": {
+  "kind": "array",
+  "rows": 4,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 4
+   },
+   "rankMatchBonusPointConditionType": {
+    "str": 4
+   },
+   "groupId": {
+    "int": 4
+   },
+   "priority": {
+    "int": 4
+   },
+   "calcType": {
+    "str": 4
+   },
+   "bonusPoint": {
+    "int": 4
+   }
+  }
+ },
+ "rankMatchClasses": {
+  "kind": "array",
+  "rows": 25,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 25
+   },
+   "name": {
+    "str": 25
+   }
+  }
+ },
+ "rankMatchGrades": {
+  "kind": "array",
+  "rows": 7,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 7
+   },
+   "name": {
+    "str": 7
+   }
+  }
+ },
+ "rankMatchPenalties": {
+  "kind": "array",
+  "rows": 12,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 12
+   },
+   "count": {
+    "int": 12
+   },
+   "rankMatchPenaltyType": {
+    "str": 12
+   },
+   "rankMatchPenaltyTypeValue": {
+    "int": 10
+   }
+  }
+ },
+ "rankMatchPlacements": {
+  "kind": "array",
+  "rows": 4,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 4
+   },
+   "rankMatchPlacementConditionType": {
+    "str": 4
+   },
+   "tierBehaviorType": {
+    "str": 4
+   },
+   "tierBehaviorTypeValue": {
+    "int": 4
+   },
+   "rankMatchPlacementConditionTypeValue": {
+    "int": 2
+   }
+  }
+ },
+ "rankMatchSeasons": {
+  "kind": "array",
+  "rows": 19,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 19
+   },
+   "name": {
+    "str": 19
+   },
+   "startAt": {
+    "int": 19
+   },
+   "aggregatedAt": {
+    "int": 19
+   },
+   "rankingPublishedAt": {
+    "int": 19
+   },
+   "batchExecutionAt": {
+    "int": 19
+   },
+   "distributionStartAt": {
+    "int": 19
+   },
+   "distributionEndAt": {
+    "int": 19
+   },
+   "closedAt": {
+    "int": 19
+   },
+   "assetbundleName": {
+    "str": 19
+   },
+   "isDisplayResult": {
+    "bool": 19
+   },
+   "demotionFlag": {
+    "bool": 19
+   },
+   "rankMatchSeasonPlayableTimes": {
+    "list": 19
+   },
+   "rankMatchSeasonTierMusicPlayLevels": {
+    "list": 19
+   },
+   "rankMatchSeasonTierRewards": {
+    "list": 19
+   }
+  }
+ },
+ "rankMatchTierBonusPoints": {
+  "kind": "array",
+  "rows": 25,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 25
+   },
+   "rankMatchTierId": {
+    "int": 25
+   },
+   "maxBonusPoint": {
+    "int": 25
+   },
+   "rewardPoint": {
+    "int": 25
+   }
+  }
+ },
+ "rankMatchTiers": {
+  "kind": "array",
+  "rows": 25,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 25
+   },
+   "rankMatchGradeId": {
+    "int": 25
+   },
+   "rankMatchClassId": {
+    "int": 25
+   },
+   "tier": {
+    "int": 25
+   },
+   "totalMusicDifficulty": {
+    "int": 20
+   },
+   "point": {
+    "int": 24
+   },
+   "gradeAssetbundleName": {
+    "str": 25
+   },
+   "tierAssetbundleName": {
+    "str": 25
+   }
+  }
+ },
+ "rateChoiceGachaWishes": {
+  "kind": "array",
+  "rows": 2,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2
+   },
+   "groupId": {
+    "int": 2
+   },
+   "seq": {
+    "int": 2
+   },
+   "lotteryType": {
+    "str": 2
+   },
+   "selectCount": {
+    "int": 2
+   }
+  }
+ },
+ "releaseConditionLogicalExpressions": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "enableReleaseConditionId1": {
+    "int": 1
+   },
+   "enableReleaseConditionId2": {
+    "int": 1
+   },
+   "disableReleaseConditionId": {
+    "int": 1
+   }
+  }
+ },
+ "releaseConditions": {
+  "kind": "array",
+  "rows": 8044,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 8044
+   },
+   "sentence": {
+    "str": 8044
+   },
+   "releaseConditionType": {
+    "str": 8044
+   },
+   "releaseConditionTypeLevel": {
+    "int": 5375
+   },
+   "releaseConditionTypeId": {
+    "int": 7992
+   },
+   "releaseConditionTypeQuantity": {
+    "int": 2117
+   },
+   "releaseConditionTypeId2": {
+    "int": 78
+   }
+  }
+ },
+ "resourceBoxes": {
+  "kind": "array",
+  "rows": 37851,
+  "id_unique": false,
+  "fields": {
+   "resourceBoxPurpose": {
+    "str": 37851
+   },
+   "id": {
+    "int": 37851
+   },
+   "resourceBoxType": {
+    "str": 37851
+   },
+   "description": {
+    "str": 16697
+   },
+   "details": {
+    "list": 37851
+   },
+   "name": {
+    "str": 5577
+   },
+   "assetbundleName": {
+    "str": 3019
+   }
+  }
+ },
+ "ruleSlides": {
+  "kind": "array",
+  "rows": 72,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 72
+   },
+   "ruleSlideType": {
+    "str": 72
+   },
+   "assetbundleName": {
+    "str": 72
+   }
+  }
+ },
+ "serialCodeCampaigns": {
+  "kind": "array",
+  "rows": 6,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 6
+   },
+   "serialCodeCampaignType": {
+    "str": 6
+   },
+   "externalId": {
+    "int": 1
+   },
+   "useCountLimit": {
+    "int": 5
+   },
+   "startAt": {
+    "int": 6
+   },
+   "closedAt": {
+    "int": 5
+   },
+   "serialCodeCampaignRewards": {
+    "list": 6
+   }
+  }
+ },
+ "serialCodeItems": {
+  "kind": "array",
+  "rows": 3,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3
+   },
+   "serialCodeCampaignId": {
+    "int": 3
+   },
+   "name": {
+    "str": 3
+   },
+   "description": {
+    "str": 3
+   },
+   "assetbundleName": {
+    "str": 3
+   }
+  }
+ },
+ "shopItems": {
+  "kind": "array",
+  "rows": 2542,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 2542
+   },
+   "shopId": {
+    "int": 2542
+   },
+   "seq": {
+    "int": 2542
+   },
+   "releaseConditionId": {
+    "int": 2542
+   },
+   "resourceBoxId": {
+    "int": 2542
+   },
+   "costs": {
+    "list": 2542
+   },
+   "startAt": {
+    "int": 2542
+   }
+  }
+ },
+ "shops": {
+  "kind": "array",
+  "rows": 11,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 11
+   },
+   "seq": {
+    "int": 11
+   },
+   "shopType": {
+    "str": 11
+   },
+   "areaId": {
+    "int": 11
+   },
+   "name": {
+    "str": 11
+   },
+   "releaseConditionId": {
+    "int": 11
+   }
+  }
+ },
+ "skillPracticeTickets": {
+  "kind": "array",
+  "rows": 82,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 82
+   },
+   "name": {
+    "str": 82
+   },
+   "exp": {
+    "int": 82
+   },
+   "flavorText": {
+    "str": 82
+   },
+   "characterId": {
+    "int": 78
+   }
+  }
+ },
+ "skills": {
+  "kind": "array",
+  "rows": 22,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 22
+   },
+   "shortDescription": {
+    "str": 22
+   },
+   "description": {
+    "str": 22
+   },
+   "descriptionSpriteName": {
+    "str": 22
+   },
+   "skillFilterId": {
+    "int": 22
+   },
+   "skillEffects": {
+    "list": 22
+   }
+  }
+ },
+ "specialSeasonAreas": {
+  "kind": "array",
+  "rows": 80,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 80
+   },
+   "specialSeasonId": {
+    "int": 80
+   },
+   "areaId": {
+    "int": 80
+   },
+   "assetbundleName": {
+    "str": 80
+   },
+   "fileName": {
+    "str": 80
+   },
+   "specialSeasonAreaUseType": {
+    "str": 80
+   }
+  }
+ },
+ "specialSeasons": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 5
+   },
+   "specialSeasonType": {
+    "str": 5
+   },
+   "startAt": {
+    "int": 5
+   },
+   "endAt": {
+    "int": 5
+   },
+   "priority": {
+    "int": 5
+   }
+  }
+ },
+ "specialStories": {
+  "kind": "array",
+  "rows": 68,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 68
+   },
+   "seq": {
+    "int": 68
+   },
+   "title": {
+    "str": 68
+   },
+   "assetbundleName": {
+    "str": 68
+   },
+   "startAt": {
+    "int": 68
+   },
+   "endAt": {
+    "int": 68
+   },
+   "episodes": {
+    "list": 68
+   }
+  }
+ },
+ "stamps": {
+  "kind": "array",
+  "rows": 1152,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1152
+   },
+   "stampType": {
+    "str": 1152
+   },
+   "seq": {
+    "int": 1152
+   },
+   "name": {
+    "str": 1152
+   },
+   "assetbundleName": {
+    "str": 1152
+   },
+   "balloonAssetbundleName": {
+    "str": 1152
+   },
+   "characterId1": {
+    "int": 1043
+   },
+   "gameCharacterUnitId": {
+    "int": 829
+   },
+   "archivePublishedAt": {
+    "int": 1152
+   },
+   "description": {
+    "str": 1048
+   },
+   "archiveDisplayType": {
+    "str": 108
+   },
+   "characterId2": {
+    "int": 240
+   }
+  }
+ },
+ "storyMissions": {
+  "kind": "array",
+  "rows": 200,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 200
+   },
+   "requirement": {
+    "int": 200
+   },
+   "resourceBoxId": {
+    "int": 200
+   }
+  }
+ },
+ "streamingLiveArchives": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 5
+   },
+   "virtualLiveId": {
+    "int": 5
+   },
+   "virtualLivePart": {
+    "int": 5
+   },
+   "streamingLiveCategoryId": {
+    "int": 5
+   },
+   "streamingLiveSetlists": {
+    "list": 5
+   },
+   "playTime": {
+    "str": 5
+   },
+   "assetbundleName": {
+    "str": 5
+   }
+  }
+ },
+ "streamingLiveBgms": {
+  "kind": "array",
+  "rows": 12,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 12
+   },
+   "virtualLiveId": {
+    "int": 12
+   },
+   "seq": {
+    "int": 12
+   },
+   "musicVocalId": {
+    "int": 12
+   }
+  }
+ },
+ "streamingLiveCategory": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "name": {
+    "str": 1
+   }
+  }
+ },
+ "subGameCharacterPenlightColors": {
+  "kind": "array",
+  "rows": 71,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 71
+   },
+   "groupId": {
+    "int": 71
+   },
+   "penlightColorDisplayPositionType": {
+    "str": 71
+   },
+   "penlightColorDisplayPositionTypeId": {
+    "int": 71
+   },
+   "seq": {
+    "int": 71
+   },
+   "uiColorCode": {
+    "str": 71
+   },
+   "penlightColorCode": {
+    "str": 71
+   },
+   "assetbundleName": {
+    "str": 17
+   },
+   "character2dId": {
+    "int": 54
+   }
+  }
+ },
+ "subGameCharacters": {
+  "kind": "array",
+  "rows": 83,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 83
+   },
+   "seq": {
+    "int": 83
+   },
+   "name": {
+    "str": 83
+   }
+  }
+ },
+ "systemLive2ds": {
+  "kind": "array",
+  "rows": 7132,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 7132
+   },
+   "characterId": {
+    "int": 7132
+   },
+   "unit": {
+    "str": 7132
+   },
+   "serif": {
+    "str": 7132
+   },
+   "assetbundleName": {
+    "str": 7132
+   },
+   "voice": {
+    "str": 7132
+   },
+   "motion": {
+    "str": 7132
+   },
+   "expression": {
+    "str": 7132
+   },
+   "publishedAt": {
+    "int": 7132
+   },
+   "closedAt": {
+    "int": 7132
+   },
+   "weight": {
+    "int": 7132
+   },
+   "specialSeasonId": {
+    "int": 310
+   }
+  }
+ },
+ "tips": {
+  "kind": "array",
+  "rows": 131,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 131
+   },
+   "title": {
+    "str": 131
+   },
+   "description": {
+    "str": 63
+   },
+   "fromUserRank": {
+    "int": 131
+   },
+   "toUserRank": {
+    "int": 131
+   },
+   "assetbundleName": {
+    "str": 68
+   }
+  }
+ },
+ "topics": {
+  "kind": "array",
+  "rows": 3921,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 3921
+   },
+   "topicType": {
+    "str": 3921
+   },
+   "topicTypeId": {
+    "int": 3921
+   },
+   "releaseConditionId": {
+    "int": 3921
+   }
+  }
+ },
+ "unitAssets": {
+  "kind": "array",
+  "rows": 7,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 7
+   },
+   "unit": {
+    "str": 7
+   }
+  }
+ },
+ "unitProfiles": {
+  "kind": "array",
+  "rows": 6,
+  "id_unique": false,
+  "fields": {
+   "unit": {
+    "str": 6
+   },
+   "unitName": {
+    "str": 6
+   },
+   "unitProfileName": {
+    "str": 6
+   },
+   "seq": {
+    "int": 6
+   },
+   "profileSentence": {
+    "str": 6
+   },
+   "colorCode": {
+    "str": 6
+   }
+  }
+ },
+ "unitStories": {
+  "kind": "array",
+  "rows": 6,
+  "id_unique": false,
+  "fields": {
+   "unit": {
+    "str": 6
+   },
+   "seq": {
+    "int": 6
+   },
+   "chapters": {
+    "list": 6
+   }
+  }
+ },
+ "unitStoryEpisodeGroups": {
+  "kind": "array",
+  "rows": 10,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 10
+   },
+   "unit": {
+    "str": 10
+   },
+   "unitEpisodeCategory": {
+    "str": 10
+   },
+   "outline": {
+    "str": 10
+   },
+   "assetbundleName": {
+    "str": 10
+   }
+  }
+ },
+ "userHomeBanners": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": false,
+  "fields": {
+   "homeBannerId": {
+    "int": 5
+   },
+   "seq": {
+    "int": 5
+   },
+   "homeBannerType": {
+    "str": 5
+   },
+   "name": {
+    "str": 5
+   },
+   "assetbundleName": {
+    "str": 5
+   },
+   "transitionDestinationType": {
+    "str": 5
+   },
+   "startAt": {
+    "int": 5
+   },
+   "endAt": {
+    "int": 5
+   },
+   "url": {
+    "str": 1
+   },
+   "transitionDestinationId": {
+    "int": 4
+   }
+  }
+ },
+ "userInformations": {
+  "kind": "array",
+  "rows": 104,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 104
+   },
+   "seq": {
+    "int": 104
+   },
+   "displayOrder": {
+    "int": 104
+   },
+   "informationType": {
+    "str": 104
+   },
+   "informationTag": {
+    "str": 104
+   },
+   "browseType": {
+    "str": 104
+   },
+   "platform": {
+    "str": 104
+   },
+   "title": {
+    "str": 104
+   },
+   "path": {
+    "str": 104
+   },
+   "startAt": {
+    "int": 104
+   },
+   "bannerAssetbundleName": {
+    "str": 53
+   },
+   "endAt": {
+    "int": 56
+   }
+  }
+ },
+ "versions": {
+  "kind": "object",
+  "keys": [
+   "appHash",
+   "appVersion",
+   "appVersionStatus",
+   "assetHash",
+   "assetVersion",
+   "dataVersion",
+   "multiPlayVersion",
+   "systemProfile"
+  ]
+ },
+ "virtualBoothShops": {
+  "kind": "array",
+  "rows": 143,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 143
+   },
+   "virtualLiveId": {
+    "int": 143
+   },
+   "virtualBoothShopType": {
+    "str": 143
+   },
+   "targetId": {
+    "int": 143
+   }
+  }
+ },
+ "virtualItemRelations": {
+  "kind": "array",
+  "rows": 9,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 9
+   },
+   "groupId": {
+    "int": 9
+   },
+   "virtualItemId": {
+    "int": 9
+   }
+  }
+ },
+ "virtualItems": {
+  "kind": "array",
+  "rows": 214,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 214
+   },
+   "virtualItemCategory": {
+    "str": 214
+   },
+   "seq": {
+    "int": 214
+   },
+   "priority": {
+    "int": 214
+   },
+   "name": {
+    "str": 214
+   },
+   "assetbundleName": {
+    "str": 214
+   },
+   "costVirtualCoin": {
+    "int": 214
+   },
+   "costJewel": {
+    "int": 214
+   },
+   "effectAssetbundleName": {
+    "str": 214
+   },
+   "effectExpressionType": {
+    "str": 214
+   },
+   "unit": {
+    "str": 12
+   },
+   "gameCharacterUnitId": {
+    "int": 78
+   },
+   "subGameCharacterId": {
+    "int": 69
+   }
+  }
+ },
+ "virtualLiveCheerMessageDisplayLimits": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 5
+   },
+   "displayLimit": {
+    "int": 5
+   }
+  }
+ },
+ "virtualLiveCheerMessageRelations": {
+  "kind": "array",
+  "rows": 10,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 10
+   },
+   "groupId": {
+    "int": 10
+   },
+   "virtualLiveCheerMessageId": {
+    "int": 10
+   }
+  }
+ },
+ "virtualLiveCheerMessages": {
+  "kind": "array",
+  "rows": 50,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 50
+   },
+   "virtualLiveType": {
+    "str": 50
+   },
+   "resourceType": {
+    "str": 50
+   },
+   "fromCost": {
+    "int": 50
+   },
+   "toCost": {
+    "int": 50
+   },
+   "assetbundleName": {
+    "str": 50
+   },
+   "messageLengthLimit": {
+    "int": 50
+   },
+   "displaySec": {
+    "float": 50
+   },
+   "messageSize": {
+    "str": 50
+   },
+   "colorCode": {
+    "str": 50
+   },
+   "virtualLiveCheerMessageDisplayLimitId": {
+    "int": 50
+   }
+  }
+ },
+ "virtualLiveGroups": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "name": {
+    "str": 1
+   },
+   "assetbundleName": {
+    "str": 1
+   },
+   "startAt": {
+    "int": 1
+   },
+   "endAt": {
+    "int": 1
+   }
+  }
+ },
+ "virtualLivePamphlets": {
+  "kind": "array",
+  "rows": 14,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 14
+   },
+   "virtualLiveId": {
+    "int": 14
+   },
+   "name": {
+    "str": 14
+   },
+   "flavorText": {
+    "str": 14
+   },
+   "assetbundleName": {
+    "str": 14
+   }
+  }
+ },
+ "virtualLiveTickets": {
+  "kind": "array",
+  "rows": 29,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 29
+   },
+   "virtualLiveId": {
+    "int": 28
+   },
+   "virtualLiveTicketType": {
+    "str": 29
+   },
+   "name": {
+    "str": 29
+   },
+   "flavorText": {
+    "str": 29
+   },
+   "assetbundleName": {
+    "str": 29
+   },
+   "virtualLiveScheduleId": {
+    "int": 7
+   }
+  }
+ },
+ "virtualLiveTransitionItems": {
+  "kind": "array",
+  "rows": 26,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 26
+   },
+   "name": {
+    "str": 26
+   },
+   "flavorText": {
+    "str": 26
+   },
+   "assetbundleName": {
+    "str": 26
+   },
+   "virtualLiveId": {
+    "int": 26
+   }
+  }
+ },
+ "virtualLives": {
+  "kind": "array",
+  "rows": 492,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 492
+   },
+   "virtualLiveType": {
+    "str": 492
+   },
+   "virtualLivePlatform": {
+    "str": 492
+   },
+   "seq": {
+    "int": 492
+   },
+   "name": {
+    "str": 492
+   },
+   "assetbundleName": {
+    "str": 492
+   },
+   "screenMvMusicVocalId": {
+    "int": 466
+   },
+   "startAt": {
+    "int": 492
+   },
+   "endAt": {
+    "int": 492
+   },
+   "rankingAnnounceAt": {
+    "int": 492
+   },
+   "virtualLiveSetlists": {
+    "list": 492
+   },
+   "virtualLiveBeginnerSchedules": {
+    "list": 492
+   },
+   "virtualLiveSchedules": {
+    "list": 492
+   },
+   "virtualLiveCharacters": {
+    "list": 492
+   },
+   "virtualLiveRewards": {
+    "list": 492
+   },
+   "virtualLiveCheerPointRewards": {
+    "list": 492
+   },
+   "virtualLiveWaitingRoom": {
+    "object": 492
+   },
+   "virtualItems": {
+    "list": 492
+   },
+   "virtualLiveAppeals": {
+    "list": 492
+   },
+   "virtualLiveBackgroundMusics": {
+    "list": 492
+   },
+   "virtualLiveInformation": {
+    "object": 492
+   },
+   "archiveReleaseConditionId": {
+    "int": 205
+   },
+   "subGameCharacterPenlightColorGroupId": {
+    "int": 3
+   },
+   "virtualLiveGroupId": {
+    "int": 26
+   }
+  }
+ },
+ "virtualShopItemFirstPurchaseBonuses": {
+  "kind": "array",
+  "rows": 1,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1
+   },
+   "resourceBoxId": {
+    "int": 1
+   },
+   "bonusResourceBoxId": {
+    "int": 1
+   }
+  }
+ },
+ "virtualShops": {
+  "kind": "array",
+  "rows": 322,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 322
+   },
+   "seq": {
+    "int": 322
+   },
+   "name": {
+    "str": 322
+   },
+   "virtualShopItems": {
+    "list": 322
+   },
+   "virtualShopType": {
+    "str": 322
+   },
+   "virtualShopDisplayType": {
+    "str": 322
+   },
+   "virtualLiveId": {
+    "int": 34
+   }
+  }
+ },
+ "wordings": {
+  "kind": "array",
+  "rows": 3541,
+  "id_unique": false,
+  "fields": {
+   "wordingKey": {
+    "str": 3541
+   },
+   "value": {
+    "str": 3541
+   }
+  }
+ },
+ "worldBloomChapterRankingRewardRanges": {
+  "kind": "array",
+  "rows": 1404,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 1404
+   },
+   "eventId": {
+    "int": 1404
+   },
+   "gameCharacterId": {
+    "int": 1404
+   },
+   "fromRank": {
+    "int": 1404
+   },
+   "toRank": {
+    "int": 1404
+   },
+   "isToRankBorder": {
+    "bool": 1404
+   },
+   "resourceBoxId": {
+    "int": 1404
+   }
+  }
+ },
+ "worldBloomCostume2ds": {
+  "kind": "array",
+  "rows": 130,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 130
+   },
+   "eventId": {
+    "int": 130
+   },
+   "gameCharacterId": {
+    "int": 130
+   },
+   "costume2dId": {
+    "int": 130
+   }
+  }
+ },
+ "worldBloomDifferentAttributeBonuses": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": false,
+  "fields": {
+   "attributeCount": {
+    "int": 5
+   },
+   "bonusRate": {
+    "float": 5
+   }
+  }
+ },
+ "worldBloomSupportDeckBonuses": {
+  "kind": "array",
+  "rows": 5,
+  "id_unique": false,
+  "fields": {
+   "cardRarityType": {
+    "str": 5
+   },
+   "worldBloomSupportDeckCharacterBonuses": {
+    "list": 5
+   },
+   "worldBloomSupportDeckMasterRankBonuses": {
+    "list": 5
+   },
+   "worldBloomSupportDeckSkillLevelBonuses": {
+    "list": 5
+   }
+  }
+ },
+ "worldBloomSupportDeckUnitEventLimitedBonuses": {
+  "kind": "array",
+  "rows": 156,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 156
+   },
+   "eventId": {
+    "int": 156
+   },
+   "gameCharacterId": {
+    "int": 156
+   },
+   "cardId": {
+    "int": 156
+   },
+   "bonusRate": {
+    "float": 156
+   }
+  }
+ },
+ "worldBlooms": {
+  "kind": "array",
+  "rows": 80,
+  "id_unique": true,
+  "fields": {
+   "id": {
+    "int": 80
+   },
+   "eventId": {
+    "int": 80
+   },
+   "gameCharacterId": {
+    "int": 78
+   },
+   "worldBloomChapterType": {
+    "str": 80
+   },
+   "chapterNo": {
+    "int": 80
+   },
+   "chapterStartAt": {
+    "int": 80
+   },
+   "aggregateAt": {
+    "int": 80
+   },
+   "chapterEndAt": {
+    "int": 80
+   },
+   "isSupplemental": {
+    "bool": 80
+   }
+  }
+ }
+}

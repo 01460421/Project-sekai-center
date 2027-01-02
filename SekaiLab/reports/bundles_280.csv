@@ -1,0 +1,124 @@
+category,path,size,status,obfuscated,unity_version,types,mono_scripts
+(root),stamp_balloon,148415,ok,True,0.0.0,"{""Texture2D"": 7, ""AssetBundle"": 1}",
+actionset,actionset/group4,12912,ok,True,0.0.0,"{""MonoBehaviour"": 100, ""AssetBundle"": 1, ""MonoScript"": 1}",Sekai.ActionSetData
+actionset,actionset/group1,18392,ok,True,0.0.0,"{""MonoBehaviour"": 182, ""AssetBundle"": 1, ""MonoScript"": 1}",Sekai.ActionSetData
+actionset,actionset/group16,17181,ok,True,0.0.0,"{""MonoBehaviour"": 100, ""AssetBundle"": 1, ""MonoScript"": 1}",Sekai.ActionSetData
+area,area/area4_af,1168583,ok,True,0.0.0,"{""Transform"": 77, ""MonoBehaviour"": 61, ""Texture2D"": 16, ""GameObject"": 77, ""Material"": 5, ""Sprite"": 14, ""MonoScript"": 9, ""ParticleSystem"": 6, ""SpriteRenderer"": 14, ""Shader"": 1, ""ParticleSystemRenderer"": 6, ""AssetBundle"": 1}",Sekai.AreaDataController;Sekai.AreaGridData;Sekai.AreaObjectAreaItem;Sekai.AreaObjectStatic;Sekai.AreaObjectStaticView;Sekai.AreaSpriteRenderer;Sekai.PanoramaAreaMultiScroller;Sekai.PanoramaAreaWalkPathData;Sekai.PanoramaAreaWalkPathSnippet
+area,area/area4,1083260,ok,True,0.0.0,"{""Texture2D"": 14, ""MonoBehaviour"": 61, ""SpriteRenderer"": 14, ""Transform"": 71, ""GameObject"": 71, ""MonoScript"": 9, ""Material"": 2, ""Sprite"": 14, ""AssetBundle"": 1}",Sekai.AreaDataController;Sekai.AreaGridData;Sekai.AreaObjectAreaItem;Sekai.AreaObjectStatic;Sekai.AreaObjectStaticView;Sekai.AreaSpriteRenderer;Sekai.PanoramaAreaMultiScroller;Sekai.PanoramaAreaWalkPathData;Sekai.PanoramaAreaWalkPathSnippet
+area,area/area2_af,1124775,ok,True,0.0.0,"{""ParticleSystemRenderer"": 7, ""GameObject"": 67, ""Texture2D"": 6, ""MonoBehaviour"": 48, ""Transform"": 67, ""MonoScript"": 9, ""Material"": 6, ""Sprite"": 4, ""SpriteRenderer"": 4, ""ParticleSystem"": 7, ""Shader"": 1, ""AssetBundle"": 1}",Sekai.AreaDataController;Sekai.AreaGridData;Sekai.AreaIconAreaChange;Sekai.AreaObjectAreaItem;Sekai.AreaObjectStatic;Sekai.AreaObjectStaticView;Sekai.AreaSpriteRenderer;Sekai.PanoramaAreaWalkPathData;Sekai.PanoramaAreaWalkPathSnippet
+area_sd,area_sd/sd_23len_idol,82906,ok,True,0.0.0,"{""MonoBehaviour"": 2, ""TextAsset"": 1, ""Shader"": 1, ""MonoScript"": 2, ""AssetBundle"": 1, ""Material"": 1, ""Texture2D"": 1}",Sekai.SpineBuildData;Spine.Unity.AtlasAsset
+area_sd,area_sd/sd_26kaito_night_r,74025,ok,True,0.0.0,"{""Material"": 1, ""MonoBehaviour"": 2, ""Shader"": 1, ""MonoScript"": 2, ""AssetBundle"": 1, ""TextAsset"": 1, ""Texture2D"": 1}",Sekai.SpineBuildData;Spine.Unity.AtlasAsset
+area_sd,area_sd/sd_24luka_idol,96940,ok,True,0.0.0,"{""MonoBehaviour"": 2, ""Texture2D"": 1, ""Shader"": 1, ""MonoScript"": 2, ""AssetBundle"": 1, ""Material"": 1, ""TextAsset"": 1}",Sekai.SpineBuildData;Spine.Unity.AtlasAsset
+areaitem,areaitem/areaitem1,15056,ok,True,0.0.0,"{""Transform"": 3, ""Material"": 1, ""GameObject"": 3, ""MonoScript"": 3, ""MonoBehaviour"": 3, ""AssetBundle"": 1, ""SpriteRenderer"": 1, ""Texture2D"": 1, ""Sprite"": 1}",Sekai.AreaObjectAreaItemView;Sekai.AreaSpriteRenderer;Sekai.ColorFader
+areaitem,areaitem/areaitem0705,22379,ok,True,0.0.0,"{""GameObject"": 3, ""Texture2D"": 1, ""Transform"": 3, ""Sprite"": 1, ""Material"": 1, ""MonoScript"": 3, ""AssetBundle"": 1, ""MonoBehaviour"": 3, ""SpriteRenderer"": 1}",Sekai.AreaObjectAreaItemView;Sekai.AreaSpriteRenderer;Sekai.ColorFader
+areaitem,areaitem/areaitem0905,26606,ok,True,0.0.0,"{""MonoBehaviour"": 3, ""SpriteRenderer"": 1, ""Sprite"": 1, ""Transform"": 3, ""GameObject"": 3, ""Material"": 1, ""MonoScript"": 3, ""AssetBundle"": 1, ""Texture2D"": 1}",Sekai.AreaObjectAreaItemView;Sekai.AreaSpriteRenderer;Sekai.ColorFader
+bonds_honor,bonds_honor/word/honorname_0405_01_01,8688,ok,True,0.0.0,"{""Sprite"": 1, ""AssetBundle"": 1, ""Texture2D"": 1}",
+bonds_honor,bonds_honor/word/honorname_0822_03_01,8176,ok,True,0.0.0,"{""Texture2D"": 1, ""Sprite"": 1, ""AssetBundle"": 1}",
+bonds_honor,bonds_honor/word/honorname_0405_01_02,8678,ok,True,0.0.0,"{""Texture2D"": 1, ""Sprite"": 1, ""AssetBundle"": 1}",
+campaign,campaign/friend_invitation_pre_3rd_anniv,5488725,ok,True,0.0.0,"{""Sprite"": 741, ""CanvasRenderer"": 84, ""MonoBehaviour"": 114, ""RectTransform"": 93, ""GameObject"": 93, ""Font"": 1, ""Material"": 2, ""Texture2D"": 15, ""MonoScript"": 10, ""SpriteAtlas"": 1, ""AssetBundle"": 1, ""Shader"": 1}",SafeArea.SafeAreaAdjuster;Sekai.FriendInviteGuestMissionContent;Sekai.FriendInviteHostMissionContent;Sekai.FriendInviteMissionNode;Sekai.FriendInviteMissionSheet;Sekai.UI.CustomButton;Sekai.UI.CustomImage;Sekai.UI.CustomText;Sekai.UIPartsSortFilterButton;UnityEngine.UI.LetterSpacing
+character,character/member_small/res025_no016,432046,ok,True,0.0.0,"{""AssetBundle"": 1, ""Texture2D"": 2}",
+character,character/member_cutout_trm/res002_no021,265237,ok,True,0.0.0,"{""Texture2D"": 2, ""AssetBundle"": 1, ""Sprite"": 2}",
+character,character/member_small/res012_no022,433594,ok,True,0.0.0,"{""Texture2D"": 2, ""AssetBundle"": 1}",
+character_archive,character_archive/bg_area_small,875730,ok,True,0.0.0,"{""Texture2D"": 12, ""AssetBundle"": 1}",
+comic,comic/one_frame,3624763,ok,True,0.0.0,"{""Sprite"": 41, ""Texture2D"": 41, ""AssetBundle"": 1}",
+crystal_shop,crystal_shop/thumbnail/jewel,103629,ok,True,0.0.0,"{""Sprite"": 13, ""Texture2D"": 13, ""AssetBundle"": 1}",
+crystal_shop,crystal_shop/thumbnail/value_set,1248036,ok,True,0.0.0,"{""Sprite"": 65, ""Texture2D"": 65, ""AssetBundle"": 1}",
+crystal_shop,crystal_shop/thumbnail/shop_8,22473,ok,True,0.0.0,"{""Texture2D"": 1, ""Sprite"": 1, ""AssetBundle"": 1}",
+custom_profile,custom_profile/other/logo,118894,ok,True,0.0.0,"{""Texture2D"": 7, ""Sprite"": 7, ""AssetBundle"": 1}",
+custom_profile,custom_profile/collection/rosette,62936,ok,True,0.0.0,"{""Texture2D"": 4, ""Sprite"": 4, ""AssetBundle"": 1}",
+custom_profile,custom_profile/other/amulet,1154065,ok,True,0.0.0,"{""Texture2D"": 64, ""Sprite"": 64, ""AssetBundle"": 1}",
+effect_asset,effect_asset/live/skill/default,253106,ok,True,0.0.0,"{""GameObject"": 9, ""AnimationClip"": 3, ""Transform"": 9, ""AnimatorController"": 3, ""Texture2D"": 12, ""Animator"": 2, ""Material"": 7, ""ParticleSystem"": 5, ""Sprite"": 8, ""Shader"": 1, ""AssetBundle"": 1, ""ParticleSystemRenderer"": 5, ""SpriteRenderer"": 1, ""SpriteMask"": 1}",
+effect_asset,effect_asset/lesson/default,435174,ok,True,0.0.0,"{""Material"": 15, ""GameObject"": 34, ""ParticleSystemRenderer"": 27, ""ParticleSystem"": 27, ""Transform"": 34, ""Shader"": 4, ""Texture2D"": 12, ""AnimatorController"": 2, ""Sprite"": 2, ""SpriteRenderer"": 5, ""AssetBundle"": 1, ""AnimationClip"": 2, ""Animator"": 1, ""MonoScript"": 1, ""MonoBehaviour"": 1}",Sekai.AnimationClipSoundEvent
+effect_asset,effect_asset/live/fever/default,463062,ok,True,0.0.0,"{""SpriteRenderer"": 76, ""Transform"": 129, ""GameObject"": 129, ""Material"": 12, ""MonoScript"": 2, ""AnimatorController"": 9, ""Sprite"": 34, ""ParticleSystem"": 32, ""ParticleSystemRenderer"": 32, ""AnimationClip"": 11, ""Animator"": 5, ""Texture2D"": 18, ""Mesh"": 2, ""MeshRenderer"": 2, ""MonoBehaviour"": 8, ""Shader"": 1, ""SpriteMask"": 4, ""AssetBundle"": 1, ""MeshFilter"": 2}",Sekai.Core.Live.ParticleShaderSettings;Sekai.Core.MaterialST
+event,event/event_runaway_2023/screen,1234857,ok,True,0.0.0,"{""Sprite"": 2, ""AssetBundle"": 1, ""Texture2D"": 2}",
+event,event/event_noseek_2022/screen,1203392,ok,True,0.0.0,"{""Texture2D"": 3, ""Sprite"": 3, ""AssetBundle"": 1}",
+event,event/event_infinitelygray_2021/bgm,539885,ok,True,0.0.0,"{""MonoScript"": 1, ""TextAsset"": 1, ""AssetBundle"": 1, ""MonoBehaviour"": 1}",Sekai.SoundBundleBuildData
+event_story,event_story/event_runaway_2023/screen_image,1017827,ok,True,0.0.0,"{""Texture2D"": 3, ""AssetBundle"": 1}",
+event_story,event_story/event_prayer_2022/screen_image,1085980,ok,True,0.0.0,"{""Texture2D"": 3, ""AssetBundle"": 1}",
+event_story,event_story/event_peaky_2022/episode_image,142857,ok,True,0.0.0,"{""Texture2D"": 8, ""AssetBundle"": 1}",
+gacha,gacha/ab_gacha_348/logo,131055,ok,True,0.0.0,"{""AssetBundle"": 1, ""Texture2D"": 1}",
+gacha,gacha/ab_gacha_224/logo,54073,ok,True,0.0.0,"{""AssetBundle"": 1, ""Texture2D"": 1}",
+gacha,gacha/ab_gacha_129/logo,71841,ok,True,0.0.0,"{""AssetBundle"": 1, ""Texture2D"": 1}",
+home,home/banner/event_retie_2023,40764,ok,True,0.0.0,"{""AssetBundle"": 1, ""Texture2D"": 1}",
+home,home/banner/banner_colorfulpass_renewal_202302,30781,ok,True,0.0.0,"{""Texture2D"": 1, ""AssetBundle"": 1}",
+home,home/banner/banner_gacha164,43366,ok,True,0.0.0,"{""Texture2D"": 1, ""AssetBundle"": 1}",
+honor,honor/honor_0827,22300,ok,True,0.0.0,"{""Texture2D"": 4, ""AssetBundle"": 1}",
+honor,honor/honor_2957,15387,ok,True,0.0.0,"{""Texture2D"": 2, ""AssetBundle"": 1}",
+honor,honor/honor_0499,21818,ok,True,0.0.0,"{""Texture2D"": 4, ""AssetBundle"": 1}",
+live,live/voice/cutin/system_commoncp_012_first_2,13711,ok,True,0.0.0,"{""TextAsset"": 1, ""MonoScript"": 1, ""AssetBundle"": 1, ""MonoBehaviour"": 1}",Sekai.SoundBundleBuildData
+live,live/voice/cutin/system_bondscp_047_003_first_2,34471,ok,True,0.0.0,"{""TextAsset"": 1, ""MonoScript"": 1, ""AssetBundle"": 1, ""MonoBehaviour"": 1}",Sekai.SoundBundleBuildData
+live,live/tap_se/dummy01,339351,ok,True,0.0.0,"{""TextAsset"": 1, ""MonoScript"": 1, ""MonoBehaviour"": 1, ""AssetBundle"": 1}",Sekai.SoundBundleBuildData
+live2d,live2d/model/sub_shinonomefather,900066,ok,True,0.0.0,"{""MonoBehaviour"": 1, ""TextAsset"": 3, ""AssetBundle"": 1, ""Texture2D"": 1, ""MonoScript"": 1}",Sekai.Live2D.Live2DBuildModelData
+live2d,live2d/model/sub_anfather_rw,743696,ok,True,0.0.0,"{""MonoBehaviour"": 1, ""TextAsset"": 3, ""AssetBundle"": 1, ""Texture2D"": 1, ""MonoScript"": 1}",Sekai.Live2D.Live2DBuildModelData
+live2d,live2d/motion/sub_youta_motion_base,19527,ok,True,0.0.0,"{""AnimationClip"": 26, ""MonoBehaviour"": 27, ""MonoScript"": 3, ""AssetBundle"": 1}",Sekai.Live2D.Live2DBuildMotionData;Sekai.Live2D.Live2DBuildMotionMetaData
+live_pv,live_pv/model/character/color_variation/body/99/0418/boys/03,264766,ok,True,0.0.0,"{""Texture2D"": 3, ""AssetBundle"": 1}",
+live_pv,live_pv/model/character/color_variation/body/99/0252/ladies_m/02,286285,ok,True,0.0.0,"{""Texture2D"": 3, ""AssetBundle"": 1}",
+live_pv,live_pv/model/character/color_variation/body/99/0405/ladies_m/02,390635,ok,True,0.0.0,"{""Texture2D"": 3, ""AssetBundle"": 1}",
+livetalk,livetalk/voice/areatalk_2_007,399806,ok,True,0.0.0,"{""MonoScript"": 1, ""TextAsset"": 1, ""AssetBundle"": 1, ""MonoBehaviour"": 1}",Sekai.SoundBundleBuildData
+loginbonus,loginbonus/event/collaboration_akuno,1410471,ok,True,0.0.0,"{""Texture2D"": 1, ""AssetBundle"": 1, ""Sprite"": 1}",
+loginbonus,loginbonus/event/whiteday_2023,1289023,ok,True,0.0.0,"{""Sprite"": 1, ""Texture2D"": 1, ""AssetBundle"": 1}",
+loginbonus,loginbonus/event/collaboration_pocarisweat,1278577,ok,True,0.0.0,"{""AssetBundle"": 1, ""Texture2D"": 1, ""Sprite"": 1}",
+lottery_game,lottery_game/new_year_2022_material,827291,ok,True,0.0.0,"{""Texture2D"": 25, ""Sprite"": 25, ""AssetBundle"": 1}",
+lottery_game,lottery_game/new_year_2023_sound,270893,ok,True,0.0.0,"{""MonoScript"": 1, ""MonoBehaviour"": 1, ""AssetBundle"": 1, ""TextAsset"": 1}",Sekai.SoundBundleBuildData
+lottery_game,lottery_game/new_year_2023,776969,ok,True,0.0.0,"{""Transform"": 107, ""MonoBehaviour"": 102, ""Texture2D"": 28, ""ParticleSystemRenderer"": 106, ""ParticleSystem"": 106, ""CanvasRenderer"": 66, ""GameObject"": 176, ""CanvasGroup"": 6, ""RectTransform"": 69, ""AnimationClip"": 22, ""Material"": 8, ""Animator"": 1, ""Sprite"": 19, ""MonoScript"": 11, ""Shader"": 2, ""AssetBundle"": 1, ""Mesh"": 1, ""AnimatorController"": 1}",CP.AnimationSEPlayer;Coffee.UIExtensions.UIParticle;Sekai.Core.Live.ParticleShaderSettings;Sekai.LotteryGame.ControlObject;Sekai.LotteryGame.LotteryResultView;Sekai.LotteryGame.PerformanceRootAccessor;Sekai.UI.CustomImage;Sekai.UI.CustomText;Sekai.UI.FadeText;Sekai.UI.VerticalText;UnityEngine.UI.RectMask2D
+mission,mission/event_mission/complete_icon,13672,ok,True,0.0.0,"{""Texture2D"": 4, ""AssetBundle"": 1}",
+model3d,model3d/model/stage_object/guitar09,129032,ok,True,0.0.0,"{""Transform"": 16, ""GameObject"": 16, ""SkinnedMeshRenderer"": 2, ""Mesh"": 1, ""Animator"": 1, ""Texture2D"": 4, ""Material"": 2, ""AssetBundle"": 1}",
+model3d,model3d/motion/result/09,94810,ok,True,0.0.0,"{""AnimationClip"": 4, ""AssetBundle"": 1}",
+model3d,model3d/motion/result/21,97791,ok,True,0.0.0,"{""AnimationClip"": 4, ""AssetBundle"": 1}",
+movie,movie/gacha/ab_gacha_310_mv5,1613768,ok,True,0.0.0,"{""TextAsset"": 8, ""MonoScript"": 1, ""AssetBundle"": 1, ""MonoBehaviour"": 1}",Sekai.Movie.MovieBundleBuildData
+movie,movie/gacha/ab_gacha_120_mv1,1771073,ok,True,0.0.0,"{""MonoBehaviour"": 1, ""TextAsset"": 8, ""MonoScript"": 1, ""AssetBundle"": 1}",Sekai.Movie.MovieBundleBuildData
+movie,movie/gacha/ab_gacha_195_mv2,1870081,ok,True,0.0.0,"{""TextAsset"": 9, ""MonoBehaviour"": 1, ""MonoScript"": 1, ""AssetBundle"": 1}",Sekai.Movie.MovieBundleBuildData
+multi_room,multi_room/room3,14226,ok,True,0.0.0,"{""AssetBundle"": 1, ""Texture2D"": 1}",
+multi_room,multi_room/room4,14440,ok,True,0.0.0,"{""AssetBundle"": 1, ""Texture2D"": 1}",
+multi_room,multi_room/room1,10111,ok,True,0.0.0,"{""AssetBundle"": 1, ""Texture2D"": 1}",
+music,music/short/an_0100_02,411502,ok,True,0.0.0,"{""MonoScript"": 1, ""AssetBundle"": 1, ""TextAsset"": 1, ""MonoBehaviour"": 1}",Sekai.SoundBundleBuildData
+music,music/long/vs_0305_01,1904332,ok,True,0.0.0,"{""MonoScript"": 1, ""MonoBehaviour"": 1, ""AssetBundle"": 1, ""TextAsset"": 1}",Sekai.SoundBundleBuildData
+music,music/music_score/0356_01,12471,ok,True,0.0.0,"{""TextAsset"": 5, ""AssetBundle"": 1}",
+paid_virtual_live,paid_virtual_live/thumbnail/vl_archive_icon_3028/icon,27644,ok,True,0.0.0,"{""Texture2D"": 1, ""AssetBundle"": 1}",
+paid_virtual_live,paid_virtual_live/thumbnail/vl_archive_icon_2003/icon,29195,ok,True,0.0.0,"{""AssetBundle"": 1, ""Texture2D"": 1}",
+paid_virtual_live,paid_virtual_live/thumbnail/vl_archive_icon_3013/icon,28519,ok,True,0.0.0,"{""AssetBundle"": 1, ""Texture2D"": 1}",
+rank_live,rank_live/icon/grade_04,103711,ok,True,0.0.0,"{""Texture2D"": 2, ""AssetBundle"": 1, ""Sprite"": 1}",
+rank_live,rank_live/logo/2023_spring,10619,ok,True,0.0.0,"{""AssetBundle"": 1, ""Sprite"": 1, ""Texture2D"": 1}",
+rank_live,rank_live/icon/2022_autumn_background,21836,ok,True,0.0.0,"{""AssetBundle"": 1, ""Sprite"": 1, ""Texture2D"": 1}",
+rank_match,rank_match/tier/gradeassetbundlename,17858,ok,True,0.0.0,"{""AssetBundle"": 1, ""Texture2D"": 1}",
+rank_match,rank_match/tier/assetbundlename,2789,ok,True,0.0.0,"{""Texture2D"": 1, ""AssetBundle"": 1}",
+rank_match,rank_match/tier/tierassetbundlename,7455,ok,True,0.0.0,"{""AssetBundle"": 1, ""Texture2D"": 1}",
+scenario,scenario/effect/pepper_loop,86287,ok,True,0.0.0,"{""GameObject"": 5, ""MonoBehaviour"": 4, ""ParticleSystemRenderer"": 4, ""Animator"": 1, ""RectTransform"": 5, ""ParticleSystem"": 4, ""Shader"": 1, ""AnimatorController"": 1, ""AnimationClip"": 2, ""AssetBundle"": 1, ""Material"": 2, ""MonoScript"": 2, ""Texture2D"": 2}",Sekai.Core.Live.ParticleShaderSettings;Sekai.ScenarioEffector
+scenario,scenario/background/bg_a003503,1030940,ok,True,0.0.0,"{""Texture2D"": 1, ""AssetBundle"": 1}",
+scenario,scenario/background/bg_a000011,1119169,ok,True,0.0.0,"{""AssetBundle"": 1, ""Texture2D"": 1}",
+shader,shader/rp_common,64031,ok,True,0.0.0,"{""Shader"": 24, ""AssetBundle"": 1, ""ShaderVariantCollection"": 1}",
+shader,shader/sandbox,77275,ok,True,0.0.0,"{""Shader"": 8, ""ShaderVariantCollection"": 1, ""AssetBundle"": 1}",
+shader,shader/live,147305,ok,True,0.0.0,"{""Shader"": 56, ""AssetBundle"": 1, ""TextAsset"": 1, ""Material"": 1, ""ShaderVariantCollection"": 1}",
+sound,sound/card_scenario/voice/010023_an02,971324,ok,True,0.0.0,"{""MonoScript"": 1, ""AssetBundle"": 1, ""MonoBehaviour"": 1, ""TextAsset"": 1}",Sekai.SoundBundleBuildData
+sound,sound/actionset/voice/areatalk02_193,291195,ok,True,0.0.0,"{""MonoBehaviour"": 1, ""MonoScript"": 1, ""AssetBundle"": 1, ""TextAsset"": 1}",Sekai.SoundBundleBuildData
+sound,sound/actionset/voice/areatalk02_278,180989,ok,True,0.0.0,"{""MonoScript"": 1, ""AssetBundle"": 1, ""TextAsset"": 1, ""MonoBehaviour"": 1}",Sekai.SoundBundleBuildData
+stamp,stamp/stamp0277,26733,ok,True,0.0.0,"{""Sprite"": 1, ""AssetBundle"": 1, ""Texture2D"": 1}",
+stamp,stamp/stamp0353,6970,ok,True,0.0.0,"{""AssetBundle"": 1, ""Sprite"": 1, ""Texture2D"": 1}",
+stamp,stamp/stamp0090,23527,ok,True,0.0.0,"{""Texture2D"": 1, ""AssetBundle"": 1, ""Sprite"": 1}",
+stamp_mission,stamp_mission/2nd_anniv_pm_bgm,939855,ok,True,0.0.0,"{""MonoScript"": 1, ""TextAsset"": 1, ""AssetBundle"": 1, ""MonoBehaviour"": 1}",Sekai.SoundBundleBuildData
+story,story/title_image/light-sound-story-chapter,349550,ok,True,0.0.0,"{""Texture2D"": 1, ""AssetBundle"": 1}",
+story,story/title_image/street-story-chapter,290800,ok,True,0.0.0,"{""AssetBundle"": 1, ""Texture2D"": 1}",
+story,story/episode_image/special-story,19141,ok,True,0.0.0,"{""Texture2D"": 1, ""AssetBundle"": 1}",
+streaming_live,streaming_live/timeline/mc_1st_live_lon_b_easy,27395,ok,True,0.0.0,"{""MonoBehaviour"": 92, ""MonoScript"": 30, ""AnimationClip"": 6, ""AssetBundle"": 1}",Sekai.LivePerformance.EffectTrack;Sekai.LivePerformance.RenderAmbientLightClip;Sekai.LivePerformance.RenderAmbientLightTrack;Sekai.LivePerformance.RenderCharacterAmbientLightClip;Sekai.LivePerformance.RenderCharacterAmbientLightTrack;Sekai.LivePerformance.RenderCharacterRimLightClip;Sekai.LivePerformance.RenderCharacterRimLightTrack;Sekai.LivePerformance.RenderFlareLightClip;Sekai.LivePerformance.RenderFlareLightTrack;Sekai.LivePerformance.RenderGlobalSettingsClip;Sekai.LivePerformance.RenderGlobalSettingsTrack;Sekai.LivePerformance.RenderStagePointLightClip;Sekai.LivePerformance.RenderStagePointLightTrack;Sekai.LivePerformance.SekaiAtomClip;Sekai.LivePerformance.SekaiAtomTrack;Sekai.LivePerformance.SekaiManaClip;Sekai.LivePerformance.SekaiManaTrack;Sekai.LivePerformance.StageSwitchClip;Sekai.LivePerformance.StageSwitchTrack;Sekai.Timeline.Common.ShaderProperty.ColorClip;Sekai.Timeline.Common.ShaderProperty.IntensityClip;Sekai.Timeline.Common.ShaderProperty.MetaColorTrack;Sekai.Timeline.Common.ShaderProperty.MetaIntensityTrack;UnityEngine.Timeline.AnimationPlayableAsset;UnityEngine.Timeline.AnimationTrack;UnityEngine.Timeline.GroupTrack;UnityEngine.Timeline.MarkerTrack;UnityEngine.Timeline.TimelineAsset
+streaming_live,streaming_live/short_timeline/1st_live_mmj_mc_stamp10,27797,ok,True,0.0.0,"{""MonoBehaviour"": 89, ""MonoScript"": 27, ""AnimationClip"": 6, ""AssetBundle"": 1}",Sekai.LivePerformance.EffectTrack;Sekai.LivePerformance.RenderAmbientLightClip;Sekai.LivePerformance.RenderAmbientLightTrack;Sekai.LivePerformance.RenderCharacterAmbientLightClip;Sekai.LivePerformance.RenderCharacterAmbientLightTrack;Sekai.LivePerformance.RenderCharacterRimLightClip;Sekai.LivePerformance.RenderCharacterRimLightTrack;Sekai.LivePerformance.RenderFlareLightClip;Sekai.LivePerformance.RenderFlareLightTrack;Sekai.LivePerformance.RenderGlobalSettingsClip;Sekai.LivePerformance.RenderGlobalSettingsTrack;Sekai.LivePerformance.RenderStagePointLightClip;Sekai.LivePerformance.RenderStagePointLightTrack;Sekai.LivePerformance.SekaiManaClip;Sekai.LivePerformance.SekaiManaTrack;Sekai.LivePerformance.ShoutTimeClip;Sekai.LivePerformance.ShoutTimeTrack;Sekai.Timeline.Common.ShaderProperty.ColorClip;Sekai.Timeline.Common.ShaderProperty.IntensityClip;Sekai.Timeline.Common.ShaderProperty.MetaColorTrack;Sekai.Timeline.Common.ShaderProperty.MetaIntensityTrack;UnityEngine.Timeline.AnimationPlayableAsset;UnityEngine.Timeline.AnimationTrack;UnityEngine.Timeline.GroupTrack;UnityEngine.Timeline.MarkerTrack;UnityEngine.Timeline.TimelineAsset
+streaming_live,streaming_live/video/svl_usm_dis_0141_01,781703,ok,True,0.0.0,"{""MonoScript"": 1, ""TextAsset"": 1, ""AssetBundle"": 1, ""MonoBehaviour"": 1}",Sekai.Movie.MovieBundleBuildData
+thumbnail,thumbnail/common_event/badge_cool,7278,ok,True,0.0.0,"{""Sprite"": 2, ""Texture2D"": 2, ""AssetBundle"": 1}",
+thumbnail,thumbnail/resource_box,509382,ok,True,0.0.0,"{""Texture2D"": 150, ""AssetBundle"": 1}",
+thumbnail,thumbnail/character_rank_exp,3853,ok,True,0.0.0,"{""Texture2D"": 1, ""AssetBundle"": 1}",
+title_screen,title_screen/default_start_effect,99311,ok,True,0.0.0,"{""ParticleSystem"": 4, ""GameObject"": 6, ""Transform"": 4, ""Sprite"": 3, ""ParticleSystemRenderer"": 4, ""RectTransform"": 2, ""Shader"": 2, ""AnimationClip"": 2, ""Texture2D"": 5, ""AnimatorController"": 1, ""Animator"": 1, ""AssetBundle"": 1, ""Material"": 5}",
+title_screen,title_screen/bgm_title,1200380,ok,True,0.0.0,"{""MonoBehaviour"": 1, ""MonoScript"": 1, ""TextAsset"": 1, ""AssetBundle"": 1}",Sekai.SoundBundleBuildData
+title_screen,title_screen/anniversary_2nd_logo,621244,ok,True,0.0.0,"{""Texture2D"": 13, ""CanvasRenderer"": 5, ""Transform"": 43, ""Sprite"": 47, ""GameObject"": 48, ""MeshFilter"": 5, ""Material"": 9, ""SpriteRenderer"": 33, ""MeshRenderer"": 5, ""MonoScript"": 4, ""AnimationClip"": 2, ""ParticleSystem"": 5, ""MonoBehaviour"": 10, ""Mesh"": 2, ""AnimatorController"": 1, ""Shader"": 4, ""ParticleSystemRenderer"": 5, ""RectTransform"": 5, ""Animator"": 1, ""AssetBundle"": 1, ""SpriteMask"": 1}",CP.OrderInLayerSetter;Coffee.UIExtensions.UIParticle;Sekai.AnimationClipEvent;Sekai.TitleContent
+tutorial,tutorial/slide/world_map,229807,ok,True,0.0.0,"{""MonoScript"": 1, ""Sprite"": 1, ""Texture2D"": 1, ""AssetBundle"": 1, ""MonoBehaviour"": 1}",Sekai.TutorialSlideBuildData
+tutorial,tutorial/slide/story_event,130052,ok,True,0.0.0,"{""MonoScript"": 1, ""AssetBundle"": 1, ""Texture2D"": 1, ""Sprite"": 1, ""MonoBehaviour"": 1}",Sekai.TutorialSlideBuildData
+tutorial,tutorial/slide/mission,137798,ok,True,0.0.0,"{""MonoBehaviour"": 1, ""Sprite"": 1, ""MonoScript"": 1, ""AssetBundle"": 1, ""Texture2D"": 1}",Sekai.TutorialSlideBuildData
+unit,unit/set_image,2573637,ok,True,0.0.0,"{""Texture2D"": 11, ""AssetBundle"": 1, ""Sprite"": 1}",
+unit_story,unit_story/main_street_piapro/screen_image,47003,ok,True,0.0.0,"{""Texture2D"": 1, ""AssetBundle"": 1, ""Sprite"": 1}",
+unit_story,unit_story/main_themepark_piapro/screen_image,48285,ok,True,0.0.0,"{""Sprite"": 1, ""AssetBundle"": 1, ""Texture2D"": 1}",
+unit_story,unit_story/main_schoolrefusal_piapro/screen_image,39235,ok,True,0.0.0,"{""Texture2D"": 1, ""AssetBundle"": 1, ""Sprite"": 1}",
+virtual_live,virtual_live/avatar/skin/avatar_costume_0110,42148,ok,True,0.0.0,"{""Texture2D"": 3, ""AssetBundle"": 1}",
+virtual_live,virtual_live/live/stage_performance_animation/piapro_slcolorbottom_clear,7127,ok,True,0.0.0,"{""AssetBundle"": 1, ""AnimationClip"": 1, ""MonoScript"": 1}",
+virtual_live,virtual_live/mc/voice/mc_ev_shuffle_34_2,1548949,ok,True,0.0.0,"{""TextAsset"": 1, ""MonoScript"": 1, ""AssetBundle"": 1, ""MonoBehaviour"": 1}",Sekai.SoundBundleBuildData
+virtual_live_booth_shop,virtual_live_booth_shop/goods/thumbnail,36419,ok,True,0.0.0,"{""Sprite"": 3, ""Texture2D"": 3, ""AssetBundle"": 1}",
+worldmap,worldmap/real_overlay_object/april_fool_2022,160468,ok,True,0.0.0,"{""ParticleSystemRenderer"": 24, ""GameObject"": 25, ""ParticleSystem"": 24, ""Transform"": 25, ""AnimationClip"": 1, ""Material"": 6, ""AnimatorController"": 1, ""AssetBundle"": 1, ""Texture2D"": 3, ""Animator"": 1}",
+worldmap,worldmap/contents/collaboration/area14,209425,ok,True,0.0.0,"{""MonoBehaviour"": 7, ""RectTransform"": 4, ""MonoScript"": 4, ""ParticleSystemRenderer"": 3, ""Texture2D"": 6, ""ParticleSystem"": 3, ""GameObject"": 7, ""Transform"": 3, ""CanvasRenderer"": 4, ""Material"": 2, ""AssetBundle"": 1, ""Sprite"": 1}",Coffee.UIExtensions.UIParticle;Sekai.Core.Live.ParticleShaderSettings;UnityEngine.UI.Image;UnityEngine.UI.Mask
+worldmap,worldmap/contents/april_fool_2022,1275566,ok,True,0.0.0,"{""Transform"": 58, ""GameObject"": 58, ""Texture2D"": 32, ""SpriteRenderer"": 18, ""Sprite"": 17, ""MonoBehaviour"": 15, ""BoxCollider2D"": 7, ""Material"": 1, ""MonoScript"": 3, ""AssetBundle"": 1}",Sekai.EventSystemGestureHandler;Sekai.WorldMapAreaContainer;Sekai.WorldMapAreaDataContoller

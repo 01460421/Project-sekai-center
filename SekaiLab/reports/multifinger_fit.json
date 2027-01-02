@@ -1,0 +1,78 @@
+{
+ "master": {
+  "n": 716,
+  "spearman": {
+   "action_nps": 0.79,
+   "nps": 0.736,
+   "slide_share": -0.342,
+   "peak2": 0.595,
+   "chord_rate": -0.183,
+   "mf_mean": -0.347,
+   "mf_ge3": 0.084,
+   "mf_ge4": 0.083,
+   "mf_load_nps": 0.77,
+   "mf_load_peak2": 0.534,
+   "mf_held_heads_nps": 0.062,
+   "mf_held2_share": 0.084,
+   "mf_max": 0.108
+  },
+  "loo_baseline": [
+   0.961,
+   0.716
+  ],
+  "loo_baseline_plus_mf": [
+   0.939,
+   0.728
+  ],
+  "loo_mf_only": [
+   1.08,
+   0.663
+  ],
+  "loo_load_nps_only": [
+   1.185,
+   0.63
+  ],
+  "loo_action_nps_only": [
+   1.111,
+   0.655
+  ]
+ },
+ "append": {
+  "n": 151,
+  "spearman": {
+   "action_nps": 0.86,
+   "nps": 0.854,
+   "slide_share": -0.489,
+   "peak2": 0.735,
+   "chord_rate": 0.087,
+   "mf_mean": -0.186,
+   "mf_ge3": -0.037,
+   "mf_ge4": 0.03,
+   "mf_load_nps": 0.879,
+   "mf_load_peak2": 0.615,
+   "mf_held_heads_nps": 0.389,
+   "mf_held2_share": -0.047,
+   "mf_max": 0.287
+  },
+  "loo_baseline": [
+   1.492,
+   0.589
+  ],
+  "loo_baseline_plus_mf": [
+   1.587,
+   0.543
+  ],
+  "loo_mf_only": [
+   1.611,
+   0.523
+  ],
+  "loo_load_nps_only": [
+   1.85,
+   0.464
+  ],
+  "loo_action_nps_only": [
+   1.711,
+   0.457
+  ]
+ }
+}

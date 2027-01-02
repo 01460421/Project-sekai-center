@@ -1,0 +1,431 @@
+{
+ "meta": {
+  "title": "WTSD",
+  "artist": "",
+  "designer": "SekaiLab",
+  "difficulty": 4,
+  "level": 36,
+  "wave": "WTSD .wav"
+ },
+ "sections": [
+  {
+   "name": "前奏",
+   "start": 0,
+   "end": 34,
+   "density": 2.8,
+   "floor": 0.3,
+   "crit": 0.2,
+   "style": {
+    "rest": 0.6,
+    "long_slide": 0.4
+   }
+  },
+  {
+   "name": "前奏-鼓進",
+   "start": 34,
+   "end": 50,
+   "density": 7.5,
+   "crit": 0.25,
+   "style": {
+    "stream": 0.4,
+    "rest": 0.2,
+    "hold_tap": 0.2,
+    "stair": 0.2
+   }
+  },
+  {
+   "name": "主歌A",
+   "start": 50,
+   "end": 98,
+   "density": 14.5,
+   "chord": 0.25,
+   "flick": 0.15,
+   "crit": 0.3,
+   "style": {
+    "hold_tap": 0.32,
+    "zig": 0.1,
+    "stream": 0.134,
+    "stair": 0.1,
+    "trill": 0.066,
+    "chord": 0.066,
+    "slide_chain": 0.134,
+    "double_slide": 0.08
+   },
+   "flick_note": 0.25,
+   "crit_any": 0.12,
+   "visible_steps": 0.7,
+   "dense_steps": true,
+   "hold_chord": 0.25,
+   "slide_flick": 0.35
+  },
+  {
+   "name": "導歌X1",
+   "start": 98,
+   "end": 146,
+   "density": 16.0,
+   "chord": 0.3,
+   "burst": 0.12,
+   "crit": 0.3,
+   "style": {
+    "stair": 0.3,
+    "stream": 0.2,
+    "trill": 0.1,
+    "hold_tap": 0.15,
+    "zig": 0.1,
+    "chord": 0.15
+   },
+   "flick_note": 0.25,
+   "crit_any": 0.15,
+   "hold_chord": 0.2
+  },
+  {
+   "name": "副歌Y1",
+   "start": 146,
+   "end": 226,
+   "density": 19.0,
+   "chord": 0.45,
+   "burst": 0.08,
+   "quad": 0.2,
+   "crit": 0.45,
+   "crit_any": 0.3,
+   "crit_slide": 0.35,
+   "flick": 0.3,
+   "slide_flick": 0.45,
+   "style": {
+    "chord": 0.12,
+    "hold_tap": 0.28,
+    "double_slide": 0.22,
+    "slide_chain": 0.2,
+    "zig": 0.08,
+    "stream": 0.04,
+    "trace": 0.03,
+    "jump": 0.03
+   },
+   "flick_note": 0.3,
+   "visible_steps": 0.7,
+   "dense_steps": true,
+   "hold_chord": 0.4
+  },
+  {
+   "name": "導歌X2",
+   "start": 226,
+   "end": 274,
+   "density": 17.0,
+   "chord": 0.35,
+   "burst": 0.15,
+   "crit": 0.35,
+   "style": {
+    "stair": 0.166,
+    "trill": 0.066,
+    "hold_tap": 0.254,
+    "zig": 0.1,
+    "stream": 0.1,
+    "jump": 0.1,
+    "slide_chain": 0.134,
+    "double_slide": 0.08
+   },
+   "flick_note": 0.25,
+   "crit_any": 0.2,
+   "visible_steps": 0.7,
+   "dense_steps": true,
+   "hold_chord": 0.25,
+   "slide_flick": 0.35
+  },
+  {
+   "name": "間奏",
+   "start": 274,
+   "end": 290,
+   "density": 5.5,
+   "crit": 0.3,
+   "style": {
+    "long_slide": 0.4,
+    "rest": 0.2,
+    "hold_tap": 0.4
+   }
+  },
+  {
+   "name": "漸強",
+   "start": 290,
+   "end": 319,
+   "density": 15.0,
+   "burst": 0.12,
+   "chord": 0.35,
+   "crit": 0.35,
+   "style": {
+    "stream": 0.3,
+    "stair": 0.3,
+    "trace": 0.2,
+    "chord": 0.2
+   },
+   "flick_note": 0.25,
+   "crit_any": 0.15,
+   "hold_chord": 0.2
+  },
+  {
+   "name": "停頓",
+   "start": 319,
+   "end": 330,
+   "density": 4.0,
+   "crit": 0.4,
+   "style": {
+    "rest": 0.7,
+    "long_slide": 0.3
+   }
+  },
+  {
+   "name": "橋段",
+   "start": 330,
+   "end": 370,
+   "density": 15.5,
+   "chord": 0.35,
+   "flick": 0.3,
+   "crit": 0.35,
+   "style": {
+    "jump": 0.166,
+    "chord": 0.134,
+    "stream": 0.1,
+    "hold_tap": 0.22,
+    "zig": 0.1,
+    "trill": 0.066,
+    "slide_chain": 0.134,
+    "double_slide": 0.08
+   },
+   "flick_note": 0.25,
+   "crit_any": 0.2,
+   "visible_steps": 0.7,
+   "dense_steps": true,
+   "hold_chord": 0.25,
+   "slide_flick": 0.35
+  },
+  {
+   "name": "副歌Y'（Fever）",
+   "start": 370,
+   "end": 418,
+   "density": 19.5,
+   "chord": 0.45,
+   "burst": 0.1,
+   "quad": 0.25,
+   "crit": 0.6,
+   "crit_any": 0.4,
+   "crit_slide": 0.5,
+   "flick": 0.3,
+   "slide_flick": 0.45,
+   "style": {
+    "chord": 0.12,
+    "hold_tap": 0.28,
+    "double_slide": 0.22,
+    "slide_chain": 0.2,
+    "zig": 0.08,
+    "stream": 0.04,
+    "trace": 0.03,
+    "jump": 0.03
+   },
+   "flick_note": 0.3,
+   "visible_steps": 0.7,
+   "dense_steps": true,
+   "hold_chord": 0.4
+  },
+  {
+   "name": "過門",
+   "start": 418,
+   "end": 434,
+   "density": 12.0,
+   "crit": 0.3,
+   "style": {
+    "long_slide": 0.3,
+    "stream": 0.4,
+    "trace": 0.3
+   },
+   "flick_note": 0.15
+  },
+  {
+   "name": "最終副歌",
+   "start": 434,
+   "end": 498,
+   "density": 21.0,
+   "chord": 0.5,
+   "burst": 0.2,
+   "quad": 0.3,
+   "crit": 0.5,
+   "crit_any": 0.3,
+   "crit_slide": 0.4,
+   "flick": 0.35,
+   "slide_flick": 0.45,
+   "style": {
+    "chord": 0.12,
+    "hold_tap": 0.28,
+    "double_slide": 0.22,
+    "slide_chain": 0.2,
+    "zig": 0.08,
+    "stream": 0.04,
+    "trace": 0.03,
+    "jump": 0.03
+   },
+   "flick_note": 0.3,
+   "visible_steps": 0.7,
+   "dense_steps": true,
+   "hold_chord": 0.4
+  },
+  {
+   "name": "收尾",
+   "start": 498,
+   "end": 514,
+   "density": 7.5,
+   "crit": 0.3,
+   "style": {
+    "long_slide": 0.35,
+    "rest": 0.25,
+    "stream": 0.4
+   },
+   "flick_note": 0.15
+  },
+  {
+   "name": "尾奏",
+   "start": 514,
+   "end": 562,
+   "density": 2.5,
+   "floor": 0.3,
+   "crit": 0.2,
+   "style": {
+    "rest": 0.6,
+    "long_slide": 0.4
+   }
+  }
+ ],
+ "skills": [
+  90,
+  186,
+  250,
+  338,
+  446,
+  482
+ ],
+ "fever": [
+  370,
+  418
+ ],
+ "speed": [
+  [
+   0,
+   0.7
+  ],
+  [
+   34,
+   1.0
+  ],
+  [
+   274,
+   0.5
+  ],
+  [
+   282,
+   0.75
+  ],
+  [
+   289.8333,
+   10000
+  ],
+  [
+   290,
+   1.0
+  ],
+  [
+   298,
+   1.15
+  ],
+  [
+   306,
+   1.3
+  ],
+  [
+   314,
+   1.5
+  ],
+  [
+   319,
+   0.01
+  ],
+  [
+   323,
+   10000
+  ],
+  [
+   323.1667,
+   1.0
+  ],
+  [
+   418,
+   0.6
+  ],
+  [
+   420,
+   1.0
+  ],
+  [
+   426,
+   10000
+  ],
+  [
+   426.1667,
+   1.0
+  ],
+  [
+   498,
+   0.8
+  ],
+  [
+   514,
+   0.6
+  ]
+ ],
+ "guides": [
+  [
+   0,
+   8,
+   3,
+   9
+  ],
+  [
+   8,
+   16,
+   9,
+   3
+  ],
+  [
+   16,
+   24,
+   2,
+   8
+  ],
+  [
+   24,
+   32,
+   8,
+   2
+  ],
+  [
+   514,
+   522,
+   3,
+   9
+  ],
+  [
+   522,
+   530,
+   9,
+   3
+  ],
+  [
+   530,
+   546,
+   2,
+   10
+  ],
+  [
+   546,
+   560,
+   10,
+   2
+  ]
+ ]
+}

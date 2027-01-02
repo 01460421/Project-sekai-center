@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SekaiLab</title>
+<style>
+:root { --bg:#14161f; --panel:#1e2130; --line:#2e3346; --fg:#e8eaf2; --mute:#9aa0b6; --acc:#33ccbb; --acc2:#ff77aa; --bad:#ff6b6b; }
+* { box-sizing: border-box; }
+body { margin:0; font:15px/1.5 system-ui, -apple-system, "Noto Sans TC", "Hiragino Sans", sans-serif; background:var(--bg); color:var(--fg); }
+header { display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+header h1 { font-size:18px; margin:0; color:var(--acc); }
+nav { display:flex; gap:4px; flex-wrap:wrap; }
+nav button { background:none; border:1px solid transparent; color:var(--mute); padding:6px 10px; border-radius:6px; cursor:pointer; font:inherit; }
+nav button.on { color:var(--fg); border-color:var(--line); background:var(--bg); }
+#who { margin-left:auto; color:var(--mute); font-size:13px; }
+main { max-width:1000px; margin:0 auto; padding:16px; }
+section { display:none; } section.on { display:block; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+.card h2 { font-size:16px; margin:0 0 10px; }
+.row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0; }
+input, select, textarea { background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
+input[type=number] { width:90px; }
+button.b { background:var(--acc); color:#06201d; border:0; border-radius:6px; padding:7px 14px; font:inherit; font-weight:600; cursor:pointer; }
+button.b.alt { background:var(--line); color:var(--fg); }
+button.b.pink { background:var(--acc2); color:#2a0716; }
+button.b:disabled { opacity:.4; cursor:default; }
+table { border-collapse:collapse; width:100%; font-size:14px; }
+th, td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--line); }
+th { color:var(--mute); font-weight:500; }
+.mute { color:var(--mute); font-size:13px; }
+.err { color:var(--bad); }
+.ok { color:var(--acc); }
+.tag { display:inline-block; padding:1px 7px; border-radius:10px; background:var(--line); font-size:12px; }
+.tag.host { background:var(--acc2); color:#2a0716; }
+.tag.ready { background:var(--acc); color:#06201d; }
+#toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--panel); border:1px solid var(--line); padding:8px 14px; border-radius:8px; display:none; max-width:90vw; }
+#chatlog { height:180px; overflow:auto; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font-size:14px; }
+.bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; min-width:120px; }
+.bar > i { display:block; height:100%; background:var(--acc); }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media (max-width:720px) { .grid2 { grid-template-columns:1fr; } }
+.pick { max-height:260px; overflow:auto; }
+.pick tr { cursor:pointer; } .pick tr:hover td { background:var(--bg); }
+.slot { display:inline-flex; flex-direction:column; width:150px; min-height:58px; padding:6px 8px; margin:4px; border:1px dashed var(--line); border-radius:8px; font-size:13px; vertical-align:top; }
+.slot.f { border-style:solid; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SekaiLab</h1>
+  <nav id="nav">
+    <button data-p="account">帳號</button>
+    <button data-p="cards">卡片／編隊</button>
+    <button data-p="friends">好友</button>
+    <button data-p="lobby">大廳</button>
+    <button data-p="room">房間</button>
+    <button data-p="results">戰績</button>
+    <button data-p="admin">管理</button>
+  </nav>
+  <span id="who"></span>
+</header>
+<main>
+
+<!-- 帳號 -->
+<section id="p-account">
+  <div class="card" id="acct-out">
+    <h2>建立帳號</h2>
+    <div class="row"><input id="reg-name" maxlength="20" placeholder="暱稱（1–20 字）"><button class="b" id="reg-go">建立</button></div>
+    <p class="mute">建立後會拿到一組登入碼（token）。它只會顯示這一次，請自己存好；換裝置時用它登入。</p>
+    <h2 style="margin-top:16px">用登入碼登入</h2>
+    <div class="row"><input id="login-token" style="flex:1;min-width:240px" placeholder="貼上登入碼"><button class="b alt" id="login-go">登入</button></div>
+  </div>
+  <div class="card" id="acct-in" hidden>
+    <h2>個人資料</h2>
+    <div class="row">使用者 ID：<b id="me-id"></b></div>
+    <div class="row">暱稱 <input id="me-name" maxlength="20"></div>
+    <div class="row">簡介 <input id="me-comment" maxlength="100" style="flex:1;min-width:240px"></div>
+    <div class="row"><button class="b" id="me-save">儲存</button><button class="b alt" id="logout">登出</button></div>
+    <div id="newtoken" hidden class="card" style="border-color:var(--acc2)">
+      <b>你的登入碼（只顯示這一次）：</b>
+      <div class="row"><code id="newtoken-v" style="word-break:break-all"></code></div>
+      <button class="b alt" id="newtoken-copy">複製</button>
+    </div>
+  </div>
+</section>
+
+<!-- 卡片／編隊 -->
+<section id="p-cards">
+  <div class="grid2">
+    <div class="card">
+      <h2>我的卡片 <span class="mute" id="cards-n"></span></h2>
+      <p class="mute">新帳號沒有卡片，請伺服器管理員在「管理」頁發卡。點一張卡把它放進下方編隊。</p>
+      <div class="pick"><table><thead><tr><th>ID</th><th>角色</th><th>卡名</th><th>稀有度</th><th>Lv</th><th>技能</th><th>突破</th></tr></thead><tbody id="cards-t"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>編隊</h2>
+      <div class="row">編隊 <select id="deck-no"></select> <span class="mute" id="deck-active"></span></div>
+      <div id="deck-slots"></div>
+      <p class="mute">第 1 格是隊長。同一個角色不能放兩張。點格子把卡拿掉。</p>
+      <div class="row"><button class="b" id="deck-save">儲存編隊</button><button class="b alt" id="deck-setactive">設為使用中</button></div>
+      <div id="deck-info"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 好友 -->
+<section id="p-friends">
+  <div class="card">
+    <h2>加好友</h2>
+    <div class="row"><input id="fr-id" type="number" placeholder="對方 ID"><button class="b" id="fr-add">送出邀請</button></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>好友</h2><table><tbody id="fr-list"></tbody></table></div>
+    <div class="card"><h2>邀請</h2><div class="mute">收到的</div><table><tbody id="fr-in"></tbody></table><div class="mute" style="margin-top:8px">送出的</div><table><tbody id="fr-out"></tbody></table></div>
+  </div>
+</section>
+
+<!-- 大廳 -->
+<section id="p-lobby">
+  <div class="card">
+    <h2>開房間</h2>
+    <div class="row">大廳 <select id="lb-sel"></select></div>
+    <div class="row">歌曲 <input id="mu-q" placeholder="搜尋曲名或 ID" style="flex:1;min-width:200px"></div>
+    <div class="pick" style="max-height:200px"><table><tbody id="mu-t"></tbody></table></div>
+    <div class="row">已選：<b id="mu-picked">（未選）</b> 難度 <select id="diff-sel"></select></div>
+    <div class="row">人數上限 <select id="max-p"><option>2</option><option>3</option><option>4</option><option selected>5</option></select>
+      <label><input type="checkbox" id="priv"> 私人房（不列在清單，靠房號加入）</label></div>
+    <div class="row"><button class="b" id="room-create">建立並加入</button><button class="b alt" id="match-go">自動配對</button></div>
+  </div>
+  <div class="card">
+    <h2>公開房間 <button class="b alt" id="rooms-refresh" style="padding:3px 10px">重新整理</button></h2>
+    <table><thead><tr><th>房號</th><th>大廳</th><th>歌曲</th><th>難度</th><th>人數</th><th>狀態</th><th></th></tr></thead><tbody id="rooms-t"></tbody></table>
+    <div class="row" style="margin-top:8px">用房號加入 <input id="join-id" placeholder="房號"><button class="b alt" id="join-go">加入</button></div>
+  </div>
+</section>
+
+<!-- 房間 -->
+<section id="p-room">
+  <div class="card" id="room-none"><p class="mute">還沒加入房間。到「大廳」開一間或加入。</p></div>
+  <div id="room-in" hidden>
+    <div class="card">
+      <h2>房間 <code id="rm-id"></code> <span class="tag" id="rm-state"></span></h2>
+      <div class="row">歌曲：<b id="rm-song"></b> <span id="rm-diff"></span> <span class="mute" id="rm-notes"></span></div>
+      <table><thead><tr><th>玩家</th><th>綜合力</th><th>狀態</th><th>進度</th></tr></thead><tbody id="rm-members"></tbody></table>
+      <div class="row" style="margin-top:8px">
+        <button class="b" id="rm-ready">準備</button>
+        <button class="b pink" id="rm-start" hidden>開始</button>
+        <button class="b alt" id="rm-leave">離開房間</button>
+      </div>
+      <div class="row" id="rm-hostsel" hidden>換歌（房主）：<input id="rm-mu" type="number" placeholder="歌曲 ID"> <select id="rm-df"></select><button class="b alt" id="rm-select">換</button></div>
+    </div>
+    <div class="card" id="rm-play" hidden>
+      <h2>演奏 <span id="rm-count" class="mute"></span></h2>
+      <p class="mute">目前打歌環節先手動輸入判定（之後會接上 Project SEKAI Center 的譜面模擬器）。五種判定加起來要等於總音符數。</p>
+      <div class="row" id="rm-judges"></div>
+      <div class="row">最大 combo <input type="number" id="j-max_combo" min="0"> <span id="j-sum" class="mute"></span></div>
+      <div class="row"><button class="b alt" id="j-rand">隨機填一組</button><button class="b" id="j-send">送出成績</button></div>
+    </div>
+    <div class="card" id="rm-result" hidden>
+      <h2>結果</h2>
+      <table><thead><tr><th>名次</th><th>玩家</th><th>技術分</th><th>P</th><th>GR</th><th>GD</th><th>B</th><th>M</th><th>最大 combo</th></tr></thead><tbody id="rm-rank"></tbody></table>
+      <p class="mute">排名依官方技術分（master 的 rank_match 權重）。正式分數還沒能計算，所以不顯示。</p>
+    </div>
+    <div class="card">
+      <h2>聊天</h2>
+      <div id="chatlog"></div>
+      <div class="row"><input id="chat-in" maxlength="100" style="flex:1" placeholder="說點什麼"><button class="b alt" id="chat-go">送出</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 戰績 -->
+<section id="p-results">
+  <div class="card">
+    <h2>最近戰績</h2>
+    <table><thead><tr><th>時間</th><th>歌曲</th><th>難度</th><th>名次</th><th>技術分</th><th>P/GR/GD/B/M</th><th>最大 combo</th></tr></thead><tbody id="res-t"></tbody></table>
+  </div>
+</section>
+
+<!-- 管理 -->
+<section id="p-admin">
+  <div class="card">
+    <h2>管理員</h2>
+    <p class="mute">需要啟動伺服器時設定的管理碼（SEKAI_ADMIN_TOKEN）。只存在這個分頁，關掉就清除。</p>
+    <div class="row"><input id="ad-token" type="password" placeholder="管理碼" style="min-width:240px"><button class="b alt" id="ad-check">確認</button> <span id="ad-stat" class="mute"></span></div>
+  </div>
+  <div class="card">
+    <h2>發卡</h2>
+    <div class="row">對象使用者 ID <input id="ad-uid" type="number"></div>
+    <div class="row">搜尋卡片 <input id="ad-q" placeholder="角色名、卡名或卡片 ID" style="flex:1;min-width:200px"></div>
+    <div class="pick" style="max-height:200px"><table><tbody id="ad-cards"></tbody></table></div>
+    <div class="row">已選：<b id="ad-picked">（未選）</b></div>
+    <div class="row">等級 <input id="ad-lv" type="number" min="1" placeholder="預設最低">
+      技能等級 <input id="ad-sl" type="number" min="1" value="1">
+      突破 <input id="ad-mr" type="number" min="0" max="5" value="0">
+      <label><input type="checkbox" id="ad-tr"> 已特訓</label>
+      <label><input type="checkbox" id="ad-ep"> 劇情全讀</label></div>
+    <div class="row"><button class="b" id="ad-grant">發卡</button> <span id="ad-hint" class="mute"></span></div>
+  </div>
+  <div class="card">
+    <h2>角色等級</h2>
+    <div class="row">使用者 ID <input id="ad-uid2" type="number"> 角色 <select id="ad-char"></select> 等級 <input id="ad-rank" type="number" min="1" value="1"><button class="b alt" id="ad-setrank">設定</button></div>
+  </div>
+</section>
+
+</main>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ---------- 共用 ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const JUDGES = ['perfect', 'great', 'good', 'bad', 'miss'];
+const DIFFS = ['easy', 'normal', 'hard', 'expert', 'master', 'append'];
+const RARITY = { rarity_1:'★1', rarity_2:'★2', rarity_3:'★3', rarity_4:'★4', rarity_birthday:'BD' };
+let token = localStorage.getItem('sekailab.token') || '';
+let adminToken = sessionStorage.getItem('sekailab.admin') || '';
+let me = null;
+const M = { cards:{}, chars:{}, musics:{}, diffs:{}, lobbies:{} };
+
+function toast(msg, bad) {
+  const t = $('toast'); t.textContent = msg; t.className = bad ? 'err' : ''; t.style.display = 'block';
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', 3500);
+}
+async function api(method, path, body, admin) {
+  const h = { 'Content-Type': 'application/json' };
+  if (admin) h['X-Admin-Token'] = adminToken; else if (token) h['Authorization'] = 'Bearer ' + token;
+  const r = await fetch(path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+  let d = null; try { d = await r.json(); } catch (e) {}
+  if (!r.ok) {
+    const det = d && d.detail;
+    throw new Error(typeof det === 'string' ? det : Array.isArray(det) ? det.map(x => x.msg).join('; ') : 'HTTP ' + r.status);
+  }
+  return d;
+}
+const run = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, true); } };
+
+/* ---------- master data（顯示名稱用） ---------- */
+async function masterAll(table) {
+  const out = []; let off = 0;
+  for (;;) { const rows = await api('GET', `/api/master/${table}?offset=${off}&limit=1000`); out.push(...rows); if (rows.length < 1000) return out; off += 1000; }
+}
+async function loadMaster() {
+  const [cards, chars, musics, diffs, lobbies] = await Promise.all([masterAll('cards'), masterAll('gameCharacters'), masterAll('musics'), masterAll('musicDifficulties'), api('GET', '/api/lobbies')]);
+  chars.forEach(c => M.chars[c.id] = c.firstName ? c.firstName + c.givenName : c.givenName);
+  cards.forEach(c => M.cards[c.id] = c);
+  musics.forEach(m => M.musics[m.id] = m);
+  diffs.forEach(d => (M.diffs[d.musicId] ||= {})[d.musicDifficulty] = d);
+  lobbies.forEach(l => M.lobbies[l.id] = l);
+  $('lb-sel').innerHTML = lobbies.map(l => `<option value="${l.id}">${esc(l.name)}${l.matchingLogic === 'power' ? `（綜合力 ${l.totalPower} 以上）` : ''}</option>`).join('');
+  $('ad-char').innerHTML = chars.map(c => `<option value="${c.id}">${esc(M.chars[c.id])}</option>`).join('');
+  renderMusicPick(); renderAdminCards();
+}
+const charName = id => M.chars[id] || ('#' + id);
+const songName = id => (M.musics[id] && M.musics[id].title) || ('#' + id);
+const cardLabel = id => { const c = M.cards[id]; return c ? `${charName(c.characterId)}「${c.prefix}」` : '#' + id; };
+
+/* ---------- 分頁 ---------- */
+function show(p) {
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+  document.querySelectorAll('main > section').forEach(s => s.classList.toggle('on', s.id === 'p-' + p));
+  location.hash = p;
+  if (!me && !['account', 'lobby', 'admin'].includes(p)) return;
+  ({ cards: loadCards, friends: loadFriends, lobby: loadRooms, results: loadResults })[p]?.();
+}
+$('nav').onclick = e => { if (e.target.dataset.p) run(show)(e.target.dataset.p); };
+
+/* ---------- 帳號 ---------- */
+async function refreshMe() {
+  if (!token) { me = null; } else { try { me = await api('GET', '/api/me'); } catch (e) { me = null; if (/token/.test(e.message)) { token = ''; localStorage.removeItem('sekailab.token'); } } }
+  $('acct-out').hidden = !!me; $('acct-in').hidden = !me;
+  $('who').textContent = me ? `${me.name}（ID ${me.id}）` : '未登入';
+  if (me) { $('me-id').textContent = me.id; $('me-name').value = me.name; $('me-comment').value = me.comment || ''; }
+}
+$('reg-go').onclick = run(async () => {
+  const name = $('reg-name').value.trim(); if (!name) throw new Error('請輸入暱稱');
+  const r = await api('POST', '/api/accounts', { name });
+  token = r.token; localStorage.setItem('sekailab.token', token);
+  await refreshMe(); $('newtoken').hidden = false; $('newtoken-v').textContent = r.token;
+});
+$('newtoken-copy').onclick = () => navigator.clipboard?.writeText($('newtoken-v').textContent).then(() => toast('已複製'));
+$('login-go').onclick = run(async () => {
+  token = $('login-token').value.trim(); localStorage.setItem('sekailab.token', token);
+  await refreshMe(); if (!me) throw new Error('登入碼無效');
+  toast('已登入');
+});
+$('me-save').onclick = run(async () => {
+  me = await api('PUT', '/api/me', { name: $('me-name').value.trim(), comment: $('me-comment').value });
+  await refreshMe(); toast('已儲存');
+});
+$('logout').onclick = () => { if (ws) ws.close(); token = ''; localStorage.removeItem('sekailab.token'); $('newtoken').hidden = true; refreshMe(); };
+
+/* ---------- 卡片／編隊 ---------- */
+let myCards = [], deck = [];
+for (let i = 1; i <= 10; i++) $('deck-no').insertAdjacentHTML('beforeend', `<option>${i}</option>`);
+async function loadCards() {
+  myCards = await api('GET', '/api/me/cards');
+  $('cards-n').textContent = `（${myCards.length} 張）`;
+  $('cards-t').innerHTML = myCards.map(c => { const m = M.cards[c.card_id] || {};
+    return `<tr data-id="${c.card_id}"><td>${c.card_id}</td><td>${esc(charName(m.characterId))}</td><td>${esc(m.prefix)}</td><td>${RARITY[m.cardRarityType] || ''}</td><td>${c.level}${c.special_training === 'done' ? '＋' : ''}</td><td>${c.skill_level}</td><td>${c.master_rank}</td></tr>`; }).join('')
+    || '<tr><td colspan="7" class="mute">沒有卡片</td></tr>';
+  await loadDeck();
+}
+async function loadDeck() {
+  const no = +$('deck-no').value;
+  try { const d = await api('GET', `/api/me/decks/${no}`); deck = d.card_ids; renderDeck(d); }
+  catch (e) { deck = []; renderDeck(null); }
+}
+function renderDeck(d) {
+  $('deck-slots').innerHTML = [0, 1, 2, 3, 4].map(i => deck[i]
+    ? `<div class="slot f" data-i="${i}">${i === 0 ? '<span class="tag host">隊長</span>' : ''}<span>${esc(cardLabel(deck[i]))}</span></div>`
+    : `<div class="slot" data-i="${i}"><span class="mute">空</span></div>`).join('');
+  if (!d) { $('deck-info').innerHTML = '<p class="mute">這個編隊還沒儲存。</p>'; return; }
+  const p = d.power || {};
+  $('deck-info').innerHTML = `<p>綜合力 <b class="ok" style="font-size:20px">${p.total ?? '-'}</b></p>` +
+    (Array.isArray(p.cards) ? '' : '') +
+    `<details><summary class="mute">計算明細</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(JSON.stringify({ power: d.power, skills: d.skills }, null, 1))}</pre></details>`;
+}
+$('cards-t').onclick = e => {
+  const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+  const id = +tr.dataset.id; if (deck.includes(id)) return toast('已經在編隊裡', true);
+  if (deck.length >= 5) return toast('編隊已滿（5 張）', true);
+  const ch = M.cards[id]?.characterId; if (deck.some(x => M.cards[x]?.characterId === ch)) return toast('同一個角色不能放兩張', true);
+  deck.push(id); renderDeck(null);
+};
+$('deck-slots').onclick = e => { const s = e.target.closest('.slot.f'); if (s) { deck.splice(+s.dataset.i, 1); renderDeck(null); } };
+$('deck-no').onchange = run(loadDeck);
+$('deck-save').onclick = run(async () => { if (!deck.length) throw new Error('編隊至少要一張卡'); const d = await api('PUT', `/api/me/decks/${$('deck-no').value}`, { card_ids: deck }); renderDeck(d); toast('已儲存'); });
+$('deck-setactive').onclick = run(async () => { await api('PUT', `/api/me/active_deck/${$('deck-no').value}`); $('deck-active').textContent = '（使用中）'; toast(`編隊 ${$('deck-no').value} 設為使用中`); });
+
+/* ---------- 好友 ---------- */
+async function loadFriends() {
+  const f = await api('GET', '/api/friends');
+  const row = (u, btns) => `<tr><td>${esc(u.name)} <span class="mute">ID ${u.id}</span></td><td style="text-align:right">${btns}</td></tr>`;
+  $('fr-list').innerHTML = f.friends.map(u => row(u, `<button class="b alt" data-del="${u.id}">刪除</button>`)).join('') || '<tr><td class="mute">還沒有好友</td></tr>';
+  $('fr-in').innerHTML = f.incoming.map(u => row(u, `<button class="b" data-acc="${u.id}">接受</button> <button class="b alt" data-del="${u.id}">拒絕</button>`)).join('') || '<tr><td class="mute">無</td></tr>';
+  $('fr-out').innerHTML = f.outgoing.map(u => row(u, `<button class="b alt" data-del="${u.id}">取消</button>`)).join('') || '<tr><td class="mute">無</td></tr>';
+}
+$('p-friends').onclick = run(async e => {
+  const b = e.target; if (b.dataset.acc) { await api('POST', `/api/friends/${b.dataset.acc}/accept`); await loadFriends(); }
+  else if (b.dataset.del) { await api('DELETE', `/api/friends/${b.dataset.del}`); await loadFriends(); }
+});
+$('fr-add').onclick = run(async () => { const r = await api('POST', `/api/friends/${+$('fr-id').value}`); toast(r.status === 'accepted' ? '已成為好友' : '已送出邀請'); await loadFriends(); });
+
+/* ---------- 大廳 ---------- */
+let pickedMusic = null;
+function renderMusicPick() {
+  const q = $('mu-q').value.trim().toLowerCase();
+  const list = Object.values(M.musics).filter(m => M.diffs[m.id] && (!q || String(m.id) === q || (m.title || '').toLowerCase().includes(q) || (m.pronunciation || '').includes(q))).slice(0, 80);
+  $('mu-t').innerHTML = list.map(m => `<tr data-id="${m.id}"><td>${m.id}</td><td>${esc(m.title)}</td><td class="mute">${esc(m.composer || '')}</td></tr>`).join('');
+}
+function fillDiffs(sel, musicId) {
+  const ds = M.diffs[musicId] || {};
+  sel.innerHTML = DIFFS.filter(d => ds[d]).map(d => `<option value="${d}">${d.toUpperCase()} Lv${ds[d].playLevel}（${ds[d].totalNoteCount}）</option>`).join('');
+  if (ds.master) sel.value = 'master';
+}
+$('mu-q').oninput = renderMusicPick;
+$('mu-t').onclick = e => { const tr = e.target.closest('tr[data-id]'); if (!tr) return; pickedMusic = +tr.dataset.id; $('mu-picked').textContent = songName(pickedMusic); fillDiffs($('diff-sel'), pickedMusic); };
+async function loadRooms() {
+  const rs = await api('GET', '/api/rooms');
+  $('rooms-t').innerHTML = rs.map(r => `<tr><td><code>${r.id}</code></td><td>${esc(M.lobbies[r.lobby_id]?.name || r.lobby_id)}</td><td>${esc(songName(r.music_id))}</td><td>${r.difficulty}</td><td>${r.members.length}/${r.max_players}</td><td>${r.state === 'waiting' ? '等待中' : '演奏中'}</td><td>${r.state === 'waiting' && r.members.length < r.max_players ? `<button class="b alt" data-join="${r.id}">加入</button>` : ''}</td></tr>`).join('')
+    || '<tr><td colspan="7" class="mute">目前沒有公開房間</td></tr>';
+}
+$('rooms-refresh').onclick = run(loadRooms);
+$('rooms-t').onclick = e => { const id = e.target.dataset.join; if (id) joinRoom(id); };
+$('join-go').onclick = () => { const id = $('join-id').value.trim(); if (id) joinRoom(id); };
+$('room-create').onclick = run(async () => {
+  if (!me) throw new Error('請先登入'); if (!pickedMusic) throw new Error('請先選歌');
+  const r = await api('POST', '/api/rooms', { lobby_id: +$('lb-sel').value, music_id: pickedMusic, difficulty: $('diff-sel').value, max_players: +$('max-p').value, private: $('priv').checked });
+  joinRoom(r.id);
+});
+$('match-go').onclick = run(async () => {
+  if (!me) throw new Error('請先登入');
+  const t0 = Date.now(), lobby = +$('lb-sel').value;
+  for (let i = 0; i < 10; i++) {
+    const r = await api('POST', '/api/matchmaking', { lobby_id: lobby, waited_ms: Date.now() - t0 });
+    if (r.room) return joinRoom(r.room.id);
+    toast(`配對中…（綜合力 ${r.power}）`); await new Promise(res => setTimeout(res, 3000));
+  }
+  toast('找不到合適的房間，可以自己開一間', true);
+});
+
+/* ---------- 房間（WebSocket） ---------- */
+let ws = null, room = null, startAt = 0, countTimer = null, progress = {}, finished = new Set();
+function joinRoom(id) {
+  if (!me) return toast('請先登入', true);
+  if (ws) ws.close();
+  const sock = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/rooms/' + encodeURIComponent(id));
+  ws = sock;
+  sock.onopen = () => sock.send(JSON.stringify({ type: 'auth', token }));
+  sock.onmessage = e => onRoomMsg(JSON.parse(e.data));
+  sock.onclose = () => { if (ws !== sock) return; ws = null; room = null; renderRoom(); toast('已離開房間'); };
+  $('chatlog').innerHTML = ''; $('rm-result').hidden = true; $('rm-play').hidden = true; progress = {}; finished = new Set();
+  show('room');
+}
+function onRoomMsg(m) {
+  switch (m.type) {
+    case 'room_state': room = m.room; break;
+    case 'member_left': room = m.room; chat(`（${m.user_id} 離開了）`); break;
+    case 'start':
+      startAt = m.start_at * 1000; room.state = 'playing'; progress = {}; finished = new Set();
+      $('rm-result').hidden = true; setupPlay(m.total_notes); break;
+    case 'progress': progress[m.user_id] = m; break;
+    case 'member_finished': finished.add(m.user_id); break;
+    case 'result': room = m.room; $('rm-play').hidden = true; showRanking(m.ranking); break;
+    case 'chat': { const who = room?.members.find(x => x.user_id === m.user_id); chat(`${who ? who.name : m.user_id}：${m.text}`); break; }
+    case 'error': toast(m.error, true); break;
+  }
+  renderRoom();
+}
+function chat(line) { const d = document.createElement('div'); d.textContent = line; $('chatlog').append(d); $('chatlog').scrollTop = 1e9; }
+function renderRoom() {
+  $('room-none').hidden = !!room; $('room-in').hidden = !room; if (!room) return;
+  const amHost = room.host_id === me.id, mine = room.members.find(x => x.user_id === me.id);
+  $('rm-id').textContent = room.id;
+  $('rm-state').textContent = room.state === 'waiting' ? '等待中' : '演奏中';
+  $('rm-song').textContent = songName(room.music_id);
+  const d = M.diffs[room.music_id]?.[room.difficulty];
+  $('rm-diff').innerHTML = `<span class="tag">${room.difficulty.toUpperCase()}${d ? ' Lv' + d.playLevel : ''}</span>`;
+  $('rm-notes').textContent = `總音符 ${room.total_notes}`;
+  $('rm-members').innerHTML = room.members.map(x => {
+    const p = progress[x.user_id], done = p ? JUDGES.reduce((s, k) => s + (p[k] || 0), 0) : 0;
+    const st = room.state === 'playing' ? (finished.has(x.user_id) ? '<span class="tag ready">完成</span>' : '演奏中') : (x.ready ? '<span class="tag ready">準備好了</span>' : '<span class="mute">未準備</span>');
+    return `<tr><td>${esc(x.name)} ${x.user_id === room.host_id ? '<span class="tag host">房主</span>' : ''}</td><td>${x.power}</td><td>${st}</td>
+      <td>${room.state === 'playing' && p ? `<div class="bar"><i style="width:${Math.round(done / room.total_notes * 100)}%"></i></div><span class="mute">combo ${p.combo}</span>` : ''}</td></tr>`;
+  }).join('');
+  const waiting = room.state === 'waiting';
+  $('rm-ready').hidden = !waiting; $('rm-ready').textContent = mine?.ready ? '取消準備' : '準備';
+  $('rm-start').hidden = !(waiting && amHost); $('rm-start').disabled = !room.members.every(x => x.ready);
+  $('rm-hostsel').hidden = !(waiting && amHost);
+}
+const send = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+$('rm-ready').onclick = () => { const mine = room.members.find(x => x.user_id === me.id); send({ type: 'ready', ready: !mine.ready }); };
+$('rm-start').onclick = () => send({ type: 'start' });
+$('rm-leave').onclick = () => ws && ws.close();
+$('rm-mu').oninput = () => fillDiffs($('rm-df'), +$('rm-mu').value);
+$('rm-select').onclick = () => send({ type: 'select', music_id: +$('rm-mu').value, difficulty: $('rm-df').value });
+$('chat-go').onclick = () => { const t = $('chat-in').value.trim(); if (t) { send({ type: 'chat', text: t }); $('chat-in').value = ''; } };
+$('chat-in').onkeydown = e => { if (e.key === 'Enter') $('chat-go').click(); };
+
+/* 打歌環節：目前手動輸入判定；之後由譜面模擬器呼叫 submitResult(stats) */
+let playTotal = 0;
+function setupPlay(total) {
+  playTotal = total; $('rm-play').hidden = false;
+  $('rm-judges').innerHTML = JUDGES.map(k => `${k.toUpperCase()} <input type="number" min="0" id="j-${k}" value="${k === 'perfect' ? total : 0}">`).join(' ');
+  $('j-max_combo').value = total; JUDGES.forEach(k => $('j-' + k).oninput = checkSum); checkSum();
+  clearInterval(countTimer);
+  countTimer = setInterval(() => { const s = Math.ceil((startAt - Date.now()) / 1000); $('rm-count').textContent = s > 0 ? `${s} 秒後開始` : ''; if (s <= 0) clearInterval(countTimer); }, 250);
+}
+function checkSum() {
+  const s = JUDGES.reduce((a, k) => a + (+$('j-' + k).value || 0), 0);
+  $('j-sum').innerHTML = s === playTotal ? `<span class="ok">合計 ${s} / ${playTotal}</span>` : `<span class="err">合計 ${s} / ${playTotal}</span>`;
+  $('j-send').disabled = s !== playTotal;
+}
+$('j-rand').onclick = () => {
+  let left = playTotal; const r = {};
+  r.miss = Math.floor(left * Math.random() * .05); left -= r.miss;
+  r.bad = Math.floor(left * Math.random() * .02); left -= r.bad;
+  r.good = Math.floor(left * Math.random() * .05); left -= r.good;
+  r.great = Math.floor(left * Math.random() * .2); left -= r.great; r.perfect = left;
+  JUDGES.forEach(k => $('j-' + k).value = r[k]);
+  const breaks = r.miss + r.bad + r.good;
+  $('j-max_combo').value = breaks ? Math.max(1, Math.floor((r.perfect + r.great) / (breaks + 1) * (1 + Math.random()))) : playTotal;
+  checkSum();
+};
+function submitResult(stats) { send({ type: 'finish', ...stats }); }
+$('j-send').onclick = () => {
+  const s = {}; JUDGES.forEach(k => s[k] = +$('j-' + k).value || 0); s.max_combo = +$('j-max_combo').value || 0;
+  submitResult(s); $('j-send').disabled = true;
+};
+function showRanking(rk) {
+  $('rm-result').hidden = false;
+  $('rm-rank').innerHTML = rk.map(r => `<tr><td>${r.rank}</td><td>${esc(r.name)}</td><td><b>${r.technical_score}</b></td><td>${r.perfect}</td><td>${r.great}</td><td>${r.good}</td><td>${r.bad}</td><td>${r.miss}</td><td>${r.max_combo}</td></tr>`).join('');
+}
+
+/* ---------- 戰績 ---------- */
+const fmtTime = t => { const d = typeof t === 'number' ? new Date(t * 1000) : new Date(t); return isNaN(d) ? String(t) : d.toLocaleString('zh-TW', { hour12: false }); };
+async function loadResults() {
+  const rs = await api('GET', '/api/me/results');
+  $('res-t').innerHTML = rs.map(r => `<tr><td class="mute">${esc(fmtTime(r.created_at))}</td><td>${esc(songName(r.music_id))}</td><td>${r.difficulty}</td><td>${r.rank_in_room}</td><td>${r.technical_score}</td><td>${r.perfect}/${r.great}/${r.good}/${r.bad}/${r.miss}</td><td>${r.max_combo}</td></tr>`).join('')
+    || '<tr><td colspan="7" class="mute">還沒有戰績</td></tr>';
+}
+
+/* ---------- 管理 ---------- */
+let adPicked = null;
+$('ad-token').value = adminToken;
+$('ad-check').onclick = run(async () => {
+  adminToken = $('ad-token').value; sessionStorage.setItem('sekailab.admin', adminToken);
+  const s = await api('GET', '/admin/stats', undefined, true);
+  $('ad-stat').textContent = `OK：使用者 ${s.users}、戰績 ${s.results}、房間 ${s.rooms}`;
+});
+function renderAdminCards() {
+  const q = $('ad-q').value.trim();
+  const exact = M.cards[+q] && String(+q) === q ? [M.cards[+q]] : [];
+  const list = exact.concat(Object.values(M.cards).filter(c => !exact.includes(c) && (!q || (c.prefix || '').includes(q) || charName(c.characterId).includes(q))).slice(-80).reverse());
+  $('ad-cards').innerHTML = list.map(c => `<tr data-id="${c.id}"><td>${c.id}</td><td>${esc(charName(c.characterId))}</td><td>${esc(c.prefix)}</td><td>${RARITY[c.cardRarityType] || ''}</td><td class="mute">${c.attr}</td></tr>`).join('');
+}
+$('ad-q').oninput = renderAdminCards;
+$('ad-cards').onclick = e => {
+  const tr = e.target.closest('tr[data-id]'); if (!tr) return; adPicked = +tr.dataset.id;
+  const c = M.cards[adPicked], lv = c.cardParameters.map(p => p.cardLevel);
+  $('ad-picked').textContent = `${adPicked} ${cardLabel(adPicked)}`;
+  $('ad-hint').textContent = `可用等級 ${Math.min(...lv)}–${Math.max(...lv)}（未特訓有上限，伺服器會檢查）`;
+};
+$('ad-grant').onclick = run(async () => {
+  if (!adPicked) throw new Error('請先選卡'); const uid = +$('ad-uid').value; if (!uid) throw new Error('請填使用者 ID');
+  const body = { card_id: adPicked, skill_level: +$('ad-sl').value || 1, master_rank: +$('ad-mr').value || 0, special_training: $('ad-tr').checked, episodes_read: [] };
+  if ($('ad-lv').value) body.level = +$('ad-lv').value;
+  if ($('ad-ep').checked) {
+    const eps = await masterEpisodes(); body.episodes_read = eps.filter(e => e.cardId === adPicked).map(e => e.id);
+  }
+  await api('POST', `/admin/users/${uid}/cards`, body, true); toast(`已發卡 ${adPicked} 給 ${uid}`);
+});
+let _eps = null; const masterEpisodes = async () => _eps || (_eps = await masterAll('cardEpisodes'));
+$('ad-setrank').onclick = run(async () => {
+  await api('PUT', `/admin/users/${+$('ad-uid2').value}/characters`, { character_id: +$('ad-char').value, character_rank: +$('ad-rank').value }, true); toast('已設定');
+});
+
+/* ---------- 啟動 ---------- */
+(async () => {
+  try { await loadMaster(); } catch (e) { toast('master data 載入失敗：' + e.message, true); }
+  await refreshMe();
+  if (me) $('ad-uid').value = me.id;
+  show(location.hash.slice(1) || (me ? 'lobby' : 'account'));
+})();
+</script>
+</body>
+</html>

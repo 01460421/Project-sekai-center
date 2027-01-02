@@ -1,0 +1,283 @@
+{
+ "old_files": 36117,
+ "new_files": 40664,
+ "added": 23254,
+ "removed": 18707,
+ "unchanged": 0,
+ "changed": 17410,
+ "by_category": {
+  "(root)": {
+   "added": 3,
+   "added_bytes": 1089773,
+   "changed": 2
+  },
+  "actionset": {
+   "added": 12,
+   "added_bytes": 187240,
+   "changed": 19
+  },
+  "area": {
+   "added": 19,
+   "added_bytes": 56031441,
+   "changed": 29
+  },
+  "area_image": {
+   "added": 12,
+   "added_bytes": 3055223
+  },
+  "area_sd": {
+   "added": 172,
+   "added_bytes": 23095051,
+   "removed": 12,
+   "changed": 183
+  },
+  "areaitem": {
+   "changed": 57
+  },
+  "bonds_honor": {
+   "added": 2946,
+   "added_bytes": 13439693,
+   "changed": 1221
+  },
+  "campaign": {
+   "added": 4,
+   "added_bytes": 5766647,
+   "changed": 2
+  },
+  "character": {
+   "added": 2446,
+   "added_bytes": 1966197040,
+   "changed": 3031
+  },
+  "character_archive": {
+   "added": 1,
+   "added_bytes": 1023332,
+   "changed": 1
+  },
+  "character_icon": {
+   "added": 5,
+   "added_bytes": 1839777
+  },
+  "comic": {
+   "changed": 1
+  },
+  "crystal_shop": {
+   "added": 25,
+   "added_bytes": 4152668,
+   "removed": 4,
+   "changed": 6
+  },
+  "custom_profile": {
+   "added": 16,
+   "added_bytes": 67256347,
+   "changed": 15
+  },
+  "effect_asset": {
+   "added": 5,
+   "added_bytes": 3455220,
+   "removed": 2,
+   "changed": 6
+  },
+  "event": {
+   "added": 564,
+   "added_bytes": 396556467,
+   "changed": 606
+  },
+  "event_story": {
+   "added": 390,
+   "added_bytes": 421764366,
+   "changed": 386
+  },
+  "exchange": {
+   "added": 2,
+   "added_bytes": 606775
+  },
+  "font": {
+   "added": 1,
+   "added_bytes": 5469776
+  },
+  "gacha": {
+   "added": 1370,
+   "added_bytes": 3768574848,
+   "removed": 693,
+   "changed": 56
+  },
+  "home": {
+   "added": 680,
+   "added_bytes": 27302063,
+   "changed": 595
+  },
+  "honor": {
+   "added": 1879,
+   "added_bytes": 16951180,
+   "changed": 1016
+  },
+  "honor_frame": {
+   "added": 104,
+   "added_bytes": 2643025
+  },
+  "live": {
+   "added": 2414,
+   "added_bytes": 62967378,
+   "removed": 195,
+   "changed": 2823
+  },
+  "live2d": {
+   "added": 435,
+   "added_bytes": 441893057,
+   "changed": 431
+  },
+  "live_pv": {
+   "added": 637,
+   "added_bytes": 193858903,
+   "removed": 9791,
+   "changed": 450
+  },
+  "livetalk": {
+   "removed": 1
+  },
+  "loginbonus": {
+   "added": 123,
+   "added_bytes": 136448562,
+   "removed": 71,
+   "changed": 3
+  },
+  "lottery_game": {
+   "added": 9,
+   "added_bytes": 6704536,
+   "changed": 6
+  },
+  "mission": {
+   "added": 1,
+   "added_bytes": 101240,
+   "changed": 1
+  },
+  "model3d": {
+   "added": 38,
+   "added_bytes": 4914055,
+   "changed": 43
+  },
+  "movie": {
+   "added": 559,
+   "added_bytes": 2531867791,
+   "removed": 363
+  },
+  "multi_room": {
+   "changed": 4
+  },
+  "music": {
+   "added": 2574,
+   "added_bytes": 2276754618,
+   "removed": 14,
+   "changed": 2455
+  },
+  "music_collabo": {
+   "added": 2,
+   "added_bytes": 597733
+  },
+  "mysekai": {
+   "added": 1641,
+   "added_bytes": 404662142
+  },
+  "paid_virtual_live": {
+   "added": 109,
+   "added_bytes": 8684071,
+   "changed": 133
+  },
+  "player_frame": {
+   "added": 312,
+   "added_bytes": 9472659
+  },
+  "rank_live": {
+   "added": 37,
+   "added_bytes": 611840,
+   "changed": 78
+  },
+  "rank_match": {
+   "changed": 3
+  },
+  "scenario": {
+   "added": 970,
+   "added_bytes": 1839466192,
+   "changed": 961
+  },
+  "score_maker": {
+   "added": 126,
+   "added_bytes": 5137864
+  },
+  "serial_code": {
+   "added": 1,
+   "added_bytes": 1152452
+  },
+  "shader": {
+   "changed": 7
+  },
+  "sound": {
+   "added": 780,
+   "added_bytes": 321382556,
+   "removed": 4137,
+   "changed": 871
+  },
+  "stamp": {
+   "added": 1369,
+   "added_bytes": 21859411,
+   "changed": 1233
+  },
+  "stamp_mission": {
+   "added": 38,
+   "added_bytes": 190269835,
+   "changed": 2
+  },
+  "story": {
+   "added": 20,
+   "added_bytes": 10133158,
+   "removed": 10,
+   "changed": 19
+  },
+  "streaming_live": {
+   "removed": 649,
+   "changed": 5
+  },
+  "thumbnail": {
+   "added": 40,
+   "added_bytes": 1063916,
+   "changed": 32
+  },
+  "title_screen": {
+   "added": 20,
+   "added_bytes": 482455853,
+   "changed": 8
+  },
+  "tutorial": {
+   "added": 13,
+   "added_bytes": 14374322,
+   "changed": 48
+  },
+  "ui": {
+   "added": 5,
+   "added_bytes": 425091
+  },
+  "unit": {
+   "changed": 1
+  },
+  "unit_story": {
+   "added": 10,
+   "added_bytes": 11743294,
+   "changed": 10
+  },
+  "virtual_live": {
+   "added": 310,
+   "added_bytes": 38918985,
+   "removed": 2765,
+   "changed": 544
+  },
+  "virtual_live_booth_shop": {
+   "changed": 1
+  },
+  "worldmap": {
+   "added": 5,
+   "added_bytes": 1092472,
+   "changed": 6
+  }
+ }
+}
